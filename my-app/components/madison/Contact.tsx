@@ -10,6 +10,7 @@ export default function Contact() {
   return (
     <footer id="contact" className="chapter">
       <ChapterTitle title="Let’s talk" tile="mail" />
+      <p className="roleIntro">I’m looking for software engineering internships and collaborators. I’m especially interested in building full-stack products and applying AI to everyday work.</p>
       <div className="contactRow">
         <a className="address" href="mailto:cfurby@wisc.edu">
           cfurby@wisc.edu <ArrowUpRight />

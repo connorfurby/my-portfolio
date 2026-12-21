@@ -122,3 +122,8 @@
 @keyframes spinBit {to{transform:rotate(360deg)}}
 @keyframes meterBit {to{transform:scaleY(.32)}}
 @keyframes railBit {from{left:-16%}to{left:100%}}
+
+dialog.palette {border-radius:2px;border:2px solid #75669a;box-shadow:0 5px #080820}
+dialog.palette a {border-radius:0;min-height:46px;align-items:center;font:400 15px/1.45 var(--font-shore),var(--font-mono)}
+dialog.palette a:is(:focus-visible,:hover) {color:#ffce99;background:#292440}
+dialog.palette input {font-size:16px}

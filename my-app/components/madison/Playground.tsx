@@ -27,6 +27,7 @@ const archive = [
   projects[4],
   projects[5],
 ]
+const galleryKeys = ["cityscape", "ice-dodo", "slashercrush", "slidecentral", "portfolio", "more"]
 const blurbs = [
   "The Java project that inspired this site. I randomized the buildings, checked for overlaps and animated the window lights.",
   "I redesigned the interface, shipped 17 levels and made a trailer for a game with more than 600,000 users.",
@@ -49,6 +50,17 @@ export default function Playground() {
     move(0)
     show(false)
   }
+  useEffect(() => {
+    function openGallery() {
+      const match = galleryKeys.findIndex(key => location.hash === "#gallery-" + key)
+      if (match < 0) return
+      change(match)
+      document.getElementById("playground")?.scrollIntoView({block:"start"})
+    }
+    openGallery()
+    window.addEventListener("hashchange", openGallery)
+    return () => window.removeEventListener("hashchange", openGallery)
+  }, [])
   const step = (n: number) =>
     move((p) => (p + n + item.images.length) % item.images.length)
   function picture(big: boolean) {
@@ -102,7 +114,12 @@ export default function Playground() {
           "More builds",
         ]}
         selected={index}
-        change={change}
+        change={(i) => {
+          change(i)
+          if (location.hash.startsWith("#gallery-")) {
+            history.replaceState(history.state, "", "#gallery-" + galleryKeys[i])
+          }
+        }}
       />
       <div
         className="showcase"

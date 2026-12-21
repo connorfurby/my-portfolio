@@ -166,9 +166,9 @@ function buildCommandResponse(
           "current focus: full-stack product engineering, AI-enabled workflows, and polished interface work.",
         ],
         actions: [
-          { label: "Open Education", section: "about" },
+          { label: "Open Education", href: "/#education" },
           { label: "Open Experience", section: "experience" },
-          ...(emailLink ? [{ label: "View Resume", href: "/ConnorFurbySoftwareResume.pdf" }] : []),
+          { label: "View Resume", href: "/ConnorFurbySoftwareResume.pdf" },
         ],
       }
     case "contact":
@@ -305,7 +305,7 @@ function buildCommandResponse(
           `${techClusters.length} skill clusters mapped across frontend, full-stack, AI, foundations, creativity, and delivery.`,
           "Open Technical skills beneath the project cards.",
         ],
-        actions: [{ label: "Explore work", href: "/#work" }],
+        actions: [{ label: "Explore skills", href: "/#skills" }],
       }
     default:
       return {

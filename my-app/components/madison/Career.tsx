@@ -213,8 +213,10 @@ export function Career() {
 }
 const destinations: Record<string,string> = {
  "DistrictZero":"/work/districtzero", "Concierge Law":"/work/concierge-law",
- "SlideCentral":"/work/slidecentral","Personal Portfolio Site":"#home",
- "CodeBytes Camp":"#about", "Ice Dodo":"#education"
+ "SlideCentral":"/work/slidecentral","Personal Portfolio Site":"#gallery-portfolio",
+ "CodeBytes Camp":"#about", "Ice Dodo":"#gallery-ice-dodo",
+ "SlasherCrush":"#gallery-slashercrush", "Animated Cityscape":"#gallery-cityscape",
+ "Additional Builds":"#gallery-more", "Maze Solver":"#gallery-more"
 }
 export function Skills() {
   const [pos, go] = useState(0),

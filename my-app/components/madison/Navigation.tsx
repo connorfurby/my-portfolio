@@ -275,7 +275,12 @@ export default function Navigation() {
             <X />
           </button>
           {choices.map(([n, url]) => (
-            <a key={n} onClick={() => box.current?.close()} href={url}>
+            <a key={n} onClick={() => {
+              box.current?.close()
+              if (url.startsWith("/#tools-") && location.pathname === "/" && url === "/" + location.hash) {
+                document.getElementById("tools")?.scrollIntoView()
+              }
+            }} href={url}>
               {n}
               <ArrowUpRight size={18} />
             </a>
