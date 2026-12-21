@@ -1,17 +1,15 @@
 "use client"
 
 import Image from "next/image"
+import { Pixel, requestedTool, toolTabs } from "../madison/Pixel"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { createPortal } from "react-dom"
 import {
   Activity,
-  Bot,
   Code2,
-  Command,
   ExternalLink,
   FolderGit2,
   GitBranch,
-  Linkedin,
   Music4,
   Users,
   X,
@@ -296,6 +294,20 @@ export default function GitHubDashboard() {
     threshold: 0.01,
   })
   const [activeTab, setActiveTab] = useState("terminal")
+  useEffect(() => {
+    function syncTab() {
+      const key = requestedTool()
+      if (key) setActiveTab(key)
+    }
+    syncTab()
+    window.addEventListener("hashchange", syncTab)
+    return () => window.removeEventListener("hashchange", syncTab)
+  }, [])
+
+  function chooseTool(key: string) {
+    setActiveTab(key)
+    history.replaceState(history.state, "", "#tools-" + key)
+  }
   const [githubData, setGitHubData] = useState<GitHubDashboardResponse | null>(null)
   const [githubError, setGitHubError] = useState<string | null>(null)
   const [githubLoading, setGitHubLoading] = useState(true)
@@ -550,30 +562,19 @@ export default function GitHubDashboard() {
 
   return (
     <AnimatedSection id="integrations" className="mb-16 pt-6" delay={0.04}>
-      <section ref={sectionRef}>
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="mb-4 flex h-auto w-fit max-w-full flex-wrap justify-start gap-1 rounded-xl p-1">
-          <TabsTrigger value="ai-chat" className="h-8 gap-2 px-3.5">
-            <Bot className="h-4 w-4" />
-            AI Chat
-          </TabsTrigger>
-          <TabsTrigger value="linkedin" className="h-8 gap-2 px-3.5">
-            <Linkedin className="h-4 w-4" />
-            LinkedIn
-          </TabsTrigger>
-          <TabsTrigger value="terminal" className="h-8 gap-2 px-3.5">
-            <Command className="h-4 w-4" />
-            Terminal
-          </TabsTrigger>
-          <TabsTrigger value="github" className="h-8 gap-2 px-3.5">
-            <FolderGit2 className="h-4 w-4" />
-            GitHub
-          </TabsTrigger>
-          <TabsTrigger value="spotify" className="h-8 gap-2 px-3.5">
-            <Music4 className="h-4 w-4" />
-            Spotify
-          </TabsTrigger>
+      <section ref={sectionRef} data-tool={activeTab} data-playing={spotifyData?.playback?.state === "playing"}>
+      <Tabs value={activeTab} onValueChange={chooseTool} className="w-full">
+        <TabsList aria-label="Live tools" className="toolDeck">
+          {toolTabs.map(([key, label]) => (
+            <TabsTrigger key={key} value={key} className="toolKey">
+              <Pixel name={key} />
+              {label}
+            </TabsTrigger>
+          ))}
         </TabsList>
+        <div className="signalRail" key={activeTab} aria-hidden="true">
+          {Array.from({ length: 12 }, (_, i) => <i key={i} />)}
+        </div>
 
         <TabsContent value="terminal" className="mt-0">
           <IntegrationTerminal
@@ -584,7 +585,7 @@ export default function GitHubDashboard() {
             latestRepoName={githubRepositoryPreview[0]?.name}
             linkedinProfileUrl={linkedinProfileUrl}
             linkedinPostCount={linkedinArchivePosts.length}
-            onSelectTab={setActiveTab}
+            onSelectTab={chooseTool}
             spotifyTrack={
               spotifyData?.playback
                 ? {

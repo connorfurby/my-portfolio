@@ -1,4 +1,5 @@
 "use client"
+import { requestedTool } from "./Pixel"
 import { ChapterTitle } from "./Sprite"
 import { useState, useRef, useEffect } from "react"
 import dynamic from "next/dynamic"
@@ -213,7 +214,17 @@ export function Tools() {
       { rootMargin: "400px" },
     )
     observer.observe(ref.current!)
-    return () => observer.disconnect()
+    function openRequestedTool() {
+      if(!requestedTool()) return
+      ready(true)
+      ref.current?.scrollIntoView({block:"start"})
+    }
+    openRequestedTool()
+    window.addEventListener("hashchange",openRequestedTool)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener("hashchange",openRequestedTool)
+    }
   }, [])
   return (
     <section ref={ref} className="chapter toolsArea" id="tools">

@@ -2,7 +2,7 @@
 import World, { Weather } from "./World"
 import Journey from "./Journey"
 import { useState, useEffect, useRef } from "react"
-import { ArrowUpRight, Menu, X, Command, Palette, Check } from "lucide-react"
+import { ArrowUpRight, X, Check } from "lucide-react"
 import { usePathname } from "next/navigation"
 import {
   useTransform,
@@ -10,6 +10,7 @@ import {
   useReducedMotion,
   useScroll,
 } from "framer-motion"
+import { Pixel, toolTabs } from "./Pixel"
 import { links, stories, resume } from "./stories"
 const palettes = [
   ["Wisteria", "#c8b3ff", 0],
@@ -20,6 +21,7 @@ const palettes = [
 ] as const
 const items = [
   ...links.map(([a, b]) => [a, "/#" + b]),
+  ...toolTabs.map(([key, name]) => [name + " · Live tools", "/#tools-" + key]),
   ...stories.map((s) => [s.name, "/work/" + s.slug]),
   ["Résumé", resume],
   ["How it’s built", "/#studio"],
@@ -149,6 +151,7 @@ export default function Navigation() {
             {links.map(([label, id]) => (
               <a
                 key={id}
+                aria-current={active === id ? "location" : undefined}
                 className={active === id ? "active" : ""}
                 onClick={() => open(false)}
                 href={"/#" + id}
@@ -174,7 +177,7 @@ export default function Navigation() {
               aria-label="Open command palette"
               onClick={launch}
             >
-              <Command size={14} /> K
+              <Pixel name="search" /><span>⌘K</span>
             </button>
             <button
               className="tone"
@@ -185,7 +188,7 @@ export default function Navigation() {
                 appearance.current?.showModal()
               }}
             >
-              <Palette size={19} />
+              <Pixel name="color" />
             </button>
             <a
               className="resume"
@@ -193,7 +196,7 @@ export default function Navigation() {
               rel="noreferrer"
               href={resume}
             >
-              Résumé <ArrowUpRight size={16} />
+              Resume <Pixel name="arrow" />
             </a>
             <button
               ref={trigger}
@@ -203,7 +206,7 @@ export default function Navigation() {
               aria-expanded={menu}
               onClick={() => open(!menu)}
             >
-              {menu ? <X /> : <Menu />}
+              <Pixel name={menu ? "close" : "menu"} />
             </button>
           </div>
         </div>

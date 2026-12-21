@@ -2,14 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { Command, CornerDownLeft, Moon, Palette, Sun, TerminalSquare } from "lucide-react"
+import { Command, CornerDownLeft, Moon, Palette, Sun } from "lucide-react"
 import { useTheme } from "next-themes"
 
 import { contactLinks, educationProfile, internshipEntries, projects, techClusters } from "@/components/portfolio/data"
 import type { SectionId } from "@/components/portfolio/types"
 import { scrollToSection } from "@/components/portfolio/utils"
 import { accentThemes, type AccentThemeId, useAccentTheme } from "@/components/theme-provider"
-import { Badge } from "@/components/ui/badge"
+import { Pixel } from "../madison/Pixel"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
@@ -409,46 +409,26 @@ export default function IntegrationTerminal(props: IntegrationTerminalProps) {
     <Card className="overflow-hidden rounded-2xl border-white/10 bg-[linear-gradient(180deg,rgba(5,12,24,0.96),rgba(9,18,34,0.94))] text-slate-100">
       <CardContent className="p-0">
         <div className="border-b border-white/10 px-4 py-4 sm:px-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2">
-                <span className="h-3 w-3 rounded-full bg-rose-400/80" />
-                <span className="h-3 w-3 rounded-full bg-amber-300/80" />
-                <span className="h-3 w-3 rounded-full bg-emerald-400/80" />
-              </div>
-              <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-slate-400">
-                  Terminal Interface
-                </p>
-                <div className="mt-1 flex items-center gap-2 text-lg font-semibold text-white">
-                  <TerminalSquare className="h-4 w-4 text-cyan-300" />
-                  Developer Console
-                </div>
-              </div>
-            </div>
-            <Badge className="rounded-lg border border-cyan-300/20 bg-cyan-300/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-cyan-100">
-              Interactive
-            </Badge>
+          <div className="bootLine">
+            <Pixel name="terminal" /> connor@madison
+            <span className="promptBit" />
           </div>
-        </div>
-
-        <div className="border-b border-white/10 px-4 py-4 sm:px-5">
-          <div className="flex flex-wrap items-center gap-2 text-sm text-slate-400">
-            <TerminalSquare className="h-4 w-4 text-cyan-300" />
-            Run commands for projects, resume, contact, GitHub, LinkedIn, Spotify, and site appearance.
-          </div>
+          <p className="mt-2 text-sm text-slate-300">Tap a command or type below. Try help for the full list.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {terminalCommands.slice(0, 10).map((command) => (
               <button
                 key={command.name}
                 type="button"
-                onClick={() => setInputValue(command.name)}
+                disabled={isRunning}
+                onClick={() => runCommand(command.name)}
                 className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-300 transition-colors hover:bg-white/[0.08]"
               >
                 {command.name}
               </button>
             ))}
           </div>
+          <details className="consoleSettings">
+            <summary>Appearance and connections</summary>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
             <span className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1">
               {resolvedTheme === "light" ? "Light" : "Dark"} mode
@@ -463,7 +443,7 @@ export default function IntegrationTerminal(props: IntegrationTerminalProps) {
             ) : null}
             {props.spotifyTrack?.title ? (
               <span className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1">
-                Now playing: {props.spotifyTrack.title}
+                Spotify: {props.spotifyTrack.title}
               </span>
             ) : null}
           </div>
@@ -516,9 +496,10 @@ export default function IntegrationTerminal(props: IntegrationTerminalProps) {
               ))}
             </div>
           </div>
+          </details>
         </div>
 
-        <div ref={outputRef} aria-live="polite" className="h-[22rem] overflow-y-auto px-4 py-4 font-mono text-sm sm:px-5">
+        <div ref={outputRef} aria-live="polite" className="h-[min(22rem,40svh)] overflow-y-auto px-4 py-4 font-mono text-sm sm:px-5">
           <AnimatePresence initial={false}>
             {entries.map((entry) => (
               <motion.div

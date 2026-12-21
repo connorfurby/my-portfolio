@@ -1,0 +1,124 @@
+/* Navigation uses the same bitmap face as the lakeshore signs. */
+.mast .topbar {width:min(94%,1520px)}
+.mast .topbar nav a,.mast .resume,.mast .cmd,.academic strong,.bootLine {
+  font:400 clamp(14px,1.16vw,18px)/1.3 var(--font-shore),var(--font-mono);
+  letter-spacing:0;
+  text-shadow:0 2px #0a091e;
+}
+.mast .navActions {gap:8px}
+.mast .navActions>* {
+  border-radius:0;
+  min-height:42px;
+  background:#191834;
+  box-shadow:inset 0 2px #ffffff16,inset 0 -3px #08091c;
+  border:1px solid #8884be66;
+  clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px),0 4px,4px 4px);
+}
+.mast .navActions .resume {background:#ffc58e;color:#261738;text-shadow:none;box-shadow:inset 0 3px #ffdea5,inset 0 -4px #c67865;padding:9px 14px;gap:7px}
+.mast .navActions>*:is(:hover,:focus-visible) {filter:brightness(1.24);box-shadow:inset 0 0 0 3px #ffe1ad}
+.mast .navActions>*:active {translate:0 2px}
+.mast .cmd {display:flex;align-items:center;justify-content:center;min-width:42px}
+.mast .cmd span {font:13px var(--font-mono)}
+.mast .burger {width:42px;place-items:center}
+.mast .navLine {height:3px;background:repeating-linear-gradient(90deg,#ffca90 0 5px,transparent 5px 7px)}
+.mast .logo span {image-rendering:pixelated}
+@media(min-width:971px){
+  .mast .topbar nav {position:static;transform:none;gap:clamp(14px,1.65vw,34px)}
+  .mast .topbar nav a {white-space:nowrap}
+}
+@media(max-width:1170px){
+  .mast .cmd span {display:none}
+  .mast .navActions {gap:5px}
+  .mast .navActions .resume {padding-inline:10px}
+}
+@media(max-width:970px){
+  .mast .topbar nav.shown {border-bottom:4px solid var(--iris);background:linear-gradient(#111026ef,#0e0e26),#141532}
+  .mast .topbar nav.shown a {font-size:19px;padding:14px 0}
+  .mast .topbar nav.shown a:before {content:"";display:inline-block;width:8px;height:8px;margin:0 15px 2px 2px;background:#595378}
+  .mast .topbar nav.shown a:is(:hover,.active):before {background:#ffc58e;box-shadow:3px 3px #9c4465}
+}
+@media(max-width:365px){
+  .mast .resume svg {display:none}
+  .mast .navActions .resume {padding-inline:7px}
+}
+#education,#tools {scroll-margin-top:82px}
+.roleIntro,.academic p,.skillBody .evidence p {color:#c5c4dd;line-height:1.65;margin-top:14px}
+.academic {border-left:3px solid var(--iris);padding-left:16px;margin-top:22px}
+.academic strong {color:#ffca90;font-size:23px}
+.school .academic p {font-size:15px;margin-top:6px}
+.evidence summary,.consoleSettings summary {cursor:pointer;color:#ffcf9f;padding:12px 0;font:14px/1.5 var(--font-mono)}
+.evidence small {display:block;color:#99ddce;margin:14px 0;line-height:1.6}
+.skillBody .examples {display:flex;flex-wrap:wrap;gap:6px 16px}
+.skillBody .examples a {display:inline-flex;align-items:center;gap:4px;font-size:14px;margin:0;padding:8px 0}
+.skillBody .examples a:hover {text-decoration:underline}
+
+/* Five tool cartridges, with a shared rail that changes on selection. */
+#integrations [data-tool] {--signal:#8eeacc;min-width:0}
+#integrations [data-tool="github"] {--signal:#c1adff}
+#integrations [data-tool="linkedin"] {--signal:#96d8ff}
+#integrations [data-tool="spotify"] {--signal:#a4ed93}
+#integrations [data-tool="ai-chat"] {--signal:#ff9ab9}
+#tools #integrations .toolDeck {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;
+  gap:clamp(3px,.7vw,10px);border:0;background:none;padding:0;
+}
+#tools #integrations .toolKey {
+  flex-direction:column;gap:7px;padding:13px 0;min-width:0;
+  font:400 clamp(10px,2.8vw,17px)/1.25 var(--font-shore),var(--font-mono);
+  letter-spacing:0;color:#dddaf4;background:#1a1b38;
+  border:1px solid #454266;border-top:3px solid #625c83;
+  box-shadow:inset 0 -4px #101126;
+}
+.toolKey .bit {width:clamp(24px,4vw,36px);height:auto;filter:drop-shadow(0 3px #0c0d23)}
+.bit-terminal {color:#8eeacc}
+.bit-github {color:#c1adff}
+.bit-linkedin {color:#96d8ff}
+.bit-spotify {color:#a4ed93}
+.bit-ai-chat {color:#ff9ab9}
+#tools #integrations .toolKey[data-state="active"] {
+  color:var(--signal);background:color-mix(in srgb,var(--signal) 15%,#0b0d25);
+  border-color:var(--signal);box-shadow:inset 0 -4px var(--signal);
+}
+#tools #integrations .toolKey:is(:hover,:focus-visible) {outline:2px solid #ffe0ac;outline-offset:-3px}
+.signalRail {position:relative;display:flex;align-items:center;gap:4px;height:28px;overflow:hidden}
+.signalRail:after {content:"";height:3px;flex:1;background:repeating-linear-gradient(90deg,var(--signal) 0 6px,transparent 6px 10px);opacity:.4}
+.signalRail i {width:4px;height:6px;background:var(--signal)}
+.signalRail i:nth-child(3n) {height:16px;animation-delay:-.3s!important}
+.signalRail i:nth-child(even) {height:10px;animation-delay:-.16s!important}
+#tools #integrations [role=tabpanel] {min-width:0;border-left:2px solid var(--signal);background:#0e1025;box-shadow:0 5px #06071a}
+#tools #integrations [role=tabpanel] :is(.surface-card,.rounded-2xl,.rounded-xl,button,input,textarea) {border-radius:2px}
+#tools #integrations [role=tabpanel] .surface-card {background:#15172e;border-color:#3c4061;box-shadow:inset 0 2px #ffffff0c}
+#tools #integrations [role=tabpanel] .font-display {font:400 clamp(17px,1.8vw,26px)/1.35 var(--font-shore),var(--font-mono);letter-spacing:0;overflow-wrap:anywhere}
+#tools #integrations [role=tabpanel] button:hover {box-shadow:inset 0 -2px var(--signal)}
+#tools #integrations [role=tabpanel] :focus-visible {outline:2px solid var(--signal);outline-offset:1px}
+.bootLine {display:flex;align-items:center;color:var(--signal);font-size:19px;gap:9px}
+.bootLine svg {width:28px;height:28px}
+.promptBit {width:9px;height:16px;background:var(--signal)}
+#tools #integrations [data-tool=terminal] [aria-live=polite] {background:repeating-linear-gradient(#11132a 0 3px,#101127 3px 4px);overflow-wrap:anywhere}
+@media(max-width:600px){
+  #tools #integrations .toolKey {font-size:clamp(9px,2.75vw,14px);padding:10px 0}
+  #tools #integrations [role=tabpanel] :is(input,textarea) {font-size:16px}
+  #tools #integrations [role=tabpanel] button {min-height:40px}
+}
+@media(prefers-reduced-motion:no-preference){
+  html[data-motion=on] .mast .logo span {animation:hopBit 6s steps(3) infinite}
+  html[data-motion=on] .mast .tone:hover svg {animation:spinBit 1.6s steps(4) infinite}
+  html[data-motion=on] .mast nav a:hover {translate:0 -2px}
+  html[data-motion=on] .toolsArea.inFrame .wink,
+  html[data-motion=on] .toolsArea.inFrame .promptBit {animation:blinkBit 1s steps(1) infinite}
+  html[data-motion=on] .toolsArea.inFrame .pulseNode {animation:nodeBit 1.9s steps(4) infinite}
+  html[data-motion=on] .toolsArea.inFrame .reader {animation:scanBit 3s steps(7) infinite}
+  html[data-motion=on] .toolsArea.inFrame .eyes {animation:eyeBit 4s steps(1) infinite}
+  html[data-motion=on] .toolsArea.inFrame :is([data-playing=true],.toolKey:hover) .vinyl {transform-origin:center;animation:spinBit 2s steps(12) infinite}
+  html[data-motion=on] .toolsArea.inFrame .signalRail i {animation:meterBit .7s steps(4) alternate infinite}
+  html[data-motion=on] .signalRail:before {content:"";position:absolute;width:16%;height:4px;background:var(--signal);animation:railBit .65s steps(24) both}
+  html[data-motion=on] .toolKey[data-state=active] svg {animation:hopBit .45s steps(3)}
+}
+@keyframes hopBit {0%,20%,100%{translate:0 0}10%{translate:0 -4px}}
+@keyframes blinkBit {50%{opacity:0}}
+@keyframes nodeBit {50%{fill:#ffcc8a}}
+@keyframes eyeBit {92%,96%{opacity:0}95%,99%{opacity:1}}
+@keyframes scanBit {0%,100%{transform:translateY(-5px)}50%{transform:translateY(4px)}}
+@keyframes spinBit {to{transform:rotate(360deg)}}
+@keyframes meterBit {to{transform:scaleY(.32)}}
+@keyframes railBit {from{left:-16%}to{left:100%}}

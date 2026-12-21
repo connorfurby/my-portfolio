@@ -11,6 +11,7 @@ import {
 } from "lucide-react"
 import Image from "next/image"
 import {
+  achievements,
   internshipEntries,
   workEntries,
   volunteerEntries,
@@ -105,7 +106,7 @@ export function Career() {
     reduce = useReducedMotion(),
     dir = useRef(1)
   const company =
-    group === 2 ? item.title : item.subtitle.split(" • ")[0].split(",")[0]
+    group === 2 ? item.title : item.subtitle.split(" • ")[0]
   const go = (i: number) => {
     dir.current = i < pos ? -1 : 1
     jump(i)
@@ -160,6 +161,7 @@ export function Career() {
               </div>
             </div>
             {group !== 2 && <h4>{item.title}</h4>}
+            <p className="roleIntro">{item.summary}</p>
             <div className="roleStats">
               {item.stats?.map((t, i) => (
                 <motion.span
@@ -209,6 +211,11 @@ export function Career() {
     </section>
   )
 }
+const destinations: Record<string,string> = {
+ "DistrictZero":"/work/districtzero", "Concierge Law":"/work/concierge-law",
+ "SlideCentral":"/work/slidecentral","Personal Portfolio Site":"#home",
+ "CodeBytes Camp":"#about", "Ice Dodo":"#education"
+}
 export function Skills() {
   const [pos, go] = useState(0),
     g = techClusters[pos],
@@ -227,10 +234,15 @@ export function Skills() {
         <div>
           <Icon size={28} />
           <h3>{g.title}</h3>
-          <p>{g.proofs[0]}</p>
-          <a href="#work">
-            {g.projects.slice(0, 3).join(" · ")} <ArrowUpRight size={16} />
-          </a>
+          <p>{g.summary}</p>
+          <details className="evidence">
+            <summary>How I used these skills</summary>
+            {g.proofs.map(proof=><p key={proof}>{proof}</p>)}
+            <small>{g.focus.join(" · ")}</small>
+          </details>
+          <div className="examples">
+           {g.projects.map(project=><a key={project} href={destinations[project] ?? "#playground"}>{project}<ArrowUpRight size={14}/></a>)}
+          </div>
         </div>
         <motion.ul
           initial="start"
@@ -261,7 +273,7 @@ export function School() {
   const groups = [
     educationProfile.involvement,
     ...courseworkGroups.map((g) => g.items),
-    educationProfile.honors,
+    Array.from(new Set([...educationProfile.honors,...achievements.filter(a=>!a.includes("GPA"))])),
   ]
   return (
     <section id="education" className="school">
@@ -269,6 +281,10 @@ export function School() {
         <h3>University of Wisconsin–Madison</h3>
         <p>B.S. Computer Science · Expected 2029</p>
         <p>Business and African American Studies certificates</p>
+        <div className="academic">
+          <strong>{educationProfile.highlights[0]}</strong>
+          {educationProfile.highlights.slice(1).map(text=><p key={text}>{text}</p>)}
+        </div>
       </div>
       <div>
         <Switcher

@@ -73,6 +73,7 @@ export const links = [
   ["Skills", "skills"],
   ["Playground", "playground"],
   ["About", "about"],
+  ["Education", "education"],
   ["Tools", "tools"],
   ["Contact", "contact"],
 ]
