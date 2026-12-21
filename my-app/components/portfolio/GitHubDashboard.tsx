@@ -846,16 +846,13 @@ export default function GitHubDashboard() {
               <div className="h-[22rem] rounded-[1.3rem] bg-foreground/6 animate-pulse" />
               <div className="h-[18rem] rounded-[1.3rem] bg-foreground/6 animate-pulse xl:col-span-2" />
             </div>
-          ) : spotifyError || !spotifyData ? (
-            <Card className="surface-card rounded-[1.3rem] border-border bg-card">
-              <div className="p-4 text-sm leading-7 text-muted-foreground">
-                {spotifyError ?? "Spotify activity is temporarily unavailable."}
-              </div>
-            </Card>
-          ) : spotifyData.mode !== "configured" ? (
-            <Card className="surface-card rounded-[1.3rem] border-border bg-card">
-              <div className="p-4 text-sm leading-7 text-muted-foreground">{spotifyData.message}</div>
-            </Card>
+          ) : spotifyError || !spotifyData || spotifyData.mode !== "configured" ? (
+            <>
+              <p role="status" className="p-4 text-sm leading-6 text-slate-300">
+                Live listening is unavailable. You can still play my playlist picks below.
+              </p>
+              <PlaylistPicks />
+            </>
           ) : (
             <div className="grid gap-3 xl:grid-cols-[minmax(0,1.05fr)_minmax(24rem,0.95fr)]">
               <Card className="surface-card relative flex h-full items-center overflow-hidden rounded-2xl border-border bg-card">
@@ -1106,36 +1103,7 @@ export default function GitHubDashboard() {
                 </div>
               </Card>
 
-              <Card className="surface-card rounded-[1.3rem] border-border bg-card xl:col-span-2">
-                <CardContent className="p-4 sm:p-5">
-                  <div className="mb-4 flex items-center gap-2 text-xl font-display font-semibold tracking-tight">
-                    <Music4 className="h-5 w-5 text-primary" />
-                    Playlist picks
-                  </div>
-                  <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                    {spotifyPlaylists.map((playlist) => (
-                      <div key={playlist.src} className="flex h-full flex-col rounded-[1.2rem] border border-foreground/10 bg-background/45 p-3.5">
-                        <div className="mb-3 text-xs uppercase tracking-[0.22em] text-muted-foreground">
-                          {playlist.label}
-                        </div>
-                        <div className="overflow-hidden rounded-[1rem] border border-foreground/10 bg-background/60">
-                          <iframe
-                            style={{ borderRadius: "12px" }}
-                            src={playlist.src}
-                            width="100%"
-                            height="352"
-                            frameBorder="0"
-                            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                            loading="lazy"
-                            title={playlist.description}
-                          />
-                        </div>
-                        <p className="mt-3 text-sm leading-6 text-muted-foreground">{playlist.description}</p>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+              <PlaylistPicks />
 
               {typeof document !== "undefined" && isSpotifyDetailsOpen
                 ? createPortal(
@@ -1439,5 +1407,42 @@ export default function GitHubDashboard() {
       </Tabs>
       </section>
     </AnimatedSection>
+  )
+}
+
+function PlaylistPicks() {
+  return (
+  <Card className="surface-card rounded-[1.3rem] border-border bg-card xl:col-span-2">
+    <CardContent className="p-4 sm:p-5">
+      <div className="mb-4 flex items-center gap-2 text-xl font-display font-semibold tracking-tight">
+        <Pixel name="spotify" />
+        Playlist picks
+      </div>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {spotifyPlaylists.map((playlist) => (
+          <div key={playlist.src} className="flex h-full flex-col rounded-[1.2rem] border border-foreground/10 bg-background/45 p-3.5">
+            <div className="mb-3 text-xs uppercase tracking-[0.22em] text-muted-foreground">
+              <a href={playlist.src.replace("/embed/", "/")} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                {playlist.label} ↗
+              </a>
+            </div>
+            <div className="overflow-hidden rounded-[1rem] border border-foreground/10 bg-background/60">
+              <iframe
+                style={{ borderRadius: "12px" }}
+                src={playlist.src}
+                width="100%"
+                height="352"
+                frameBorder="0"
+                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                loading="lazy"
+                title={playlist.description}
+              />
+            </div>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">{playlist.description}</p>
+          </div>
+        ))}
+      </div>
+    </CardContent>
+  </Card>
   )
 }
