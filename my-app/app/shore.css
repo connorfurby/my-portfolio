@@ -1,0 +1,559 @@
+/* The sky continues under the opaque skyline, shore and passing scenery. */
+html {
+  --ink: #0b0b1c;
+}
+body {
+  background: #0b0b1c;
+}
+#main {
+  position: relative;
+  isolation: isolate;
+}
+.worldSky {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+html:is([data-sky="Rain"], [data-sky="Snow"]) .worldSky {
+  z-index: 3;
+}
+html:is([data-sky="Rain"], [data-sky="Snow"]) .hero .intro,
+html:is([data-sky="Rain"], [data-sky="Snow"]) .projectCopy {
+  isolation: isolate;
+}
+.palette .weatherChoice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 6px 15px;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 8px;
+}
+.palette .weatherChoice button {
+  position: static;
+  flex: 1;
+  min-height: 44px;
+  font:
+    15px var(--font-shore),
+    monospace;
+  color: var(--soft);
+}
+.palette .weatherChoice [aria-pressed="true"] {
+  background: var(--iris);
+  color: var(--ink);
+  box-shadow: inset 0 -4px #2a1a4d44;
+}
+.appearance h2 {
+  font: 24px var(--font-shore);
+  letter-spacing: 0;
+}
+.appearance .swatch i {
+  border-radius: 0;
+  box-shadow: inset 0 -4px #14122d55;
+}
+.hero .intro:not(.studio) h1,
+.chapter > h2[aria-label],
+.studio h1 {
+  font-family: var(--font-shore), var(--font-mono), monospace;
+  font-weight: 400;
+  letter-spacing: 0;
+  font-synthesis: none;
+  color: #fff0d9;
+  text-shadow:
+    0 0.058em #ca717c,
+    0 0.11em #572f61,
+    0.057em 0.11em #572f61,
+    0.057em 0.167em #100d27;
+}
+.hero .intro:not(.studio) h1 {
+  line-height: 1.025;
+  font-size: min(9.3vw, 12.8svh, 144px);
+  margin: 0 0 0.36em;
+}
+.hero .word {
+  display: block;
+}
+.hero .word + .word {
+  margin: 0;
+  color: #ffb686;
+  text-shadow:
+    0 0.058em #bc5468,
+    0 0.11em #532751,
+    0.057em 0.11em #532751,
+    0.057em 0.167em #100d27;
+}
+.hero .word b {
+  color: var(--iris);
+}
+.hero .role {
+  margin-block: 16px 12px;
+}
+.hero .role > i {
+  border-radius: 0;
+  width: 6px;
+  height: 6px;
+}
+.hero .role span {
+  color: #ffdbb4;
+}
+.hero .intro p {
+  max-width: 32ch;
+}
+.hero .intro .actions {
+  margin-top: 24px;
+}
+.hero .intro .primary,
+.inspect,
+.orbitSwitch,
+.orbitBar button,
+.primary,
+.simulate,
+.caseLink,
+.textControl,
+.nextCase,
+.resume,
+.demo .steps button {
+  font-family: var(--font-shore), var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 0;
+  font-size: 15px;
+}
+.orbitBar button,
+.resume,
+.inspect {
+  font-size: 14px;
+}
+.orbitBar button,
+.inspect {
+  border-radius: 0;
+  box-shadow: 0 3px #100e2c;
+  border-color: #e9bede66;
+}
+.actions .talk {
+  font-size: 15px;
+}
+.hero .actions .primary {
+  background: #ffc18c;
+  color: #21142f;
+}
+.hero .actions .primary:hover {
+  background: #ffe3ab;
+}
+.topbar nav a {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: -0.035em;
+}
+.topbar nav a.active {
+  color: #ffc88d;
+}
+.mast.solid {
+  background: #0c0c20e8;
+  border-bottom: 1px solid #b298e526;
+}
+.hero .sceneFrame:after {
+  pointer-events: none;
+}
+.sceneFrame .orbitBar {
+  z-index: 5;
+}
+@media (min-width: 801px) and (min-aspect-ratio: 1/1) {
+  .hero:not(.inspecting) .heroBody {
+    padding: 100px 0 104px;
+  }
+  .hero:not(.inspecting):not(.orbital):after {
+    background:
+      linear-gradient(0deg, #0b0b1c, transparent 18%),
+      linear-gradient(90deg, #090920f5, #100f2cb3 28%, transparent 58%);
+  }
+}
+.chapter {
+  border: 0;
+  padding: 0 0 clamp(30px, 4vw, 64px);
+  position: relative;
+}
+#work {
+  padding-top: 0;
+}
+.vista {
+  --pan: 0;
+  --height: clamp(230px, 24vw, 448px);
+  --focus: 69%;
+  position: relative;
+  isolation: isolate;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  height: var(--height);
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+  background: #0b0b1c;
+}
+.vistaPlate {
+  position: absolute;
+  width: max(104vw, calc(var(--height) * 4.24));
+  aspect-ratio: 4/1;
+  left: var(--focus);
+  top: 50%;
+  transform: translate(
+    calc(0% - var(--focus) + var(--pan) * 2.7%),
+    calc(-50% + var(--pan) * 7%)
+  );
+  image-rendering: pixelated;
+  filter: hue-rotate(var(--tint-angle, 0deg));
+}
+.vistaPlate img,
+.vistaPlate canvas {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  image-rendering: pixelated;
+}
+.vista:after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    #0b0b1c84 5%,
+    #0b0b1c55 35%,
+    transparent 61%
+  );
+  pointer-events: none;
+}
+.vista-rail {
+  --height: clamp(205px, 19vw, 369px);
+}
+.vista-signal {
+  --height: clamp(222px, 22vw, 406px);
+}
+.vista-arcade {
+  --height: clamp(260px, 27vw, 480px);
+}
+.vista-camp {
+  --height: clamp(225px, 20vw, 376px);
+  margin-block: 42px 0;
+}
+.vista-dawn {
+  --height: clamp(264px, 28vw, 490px);
+}
+.closeTrees {
+  position: absolute;
+  inset: 0 -10%;
+  pointer-events: none;
+  background: linear-gradient(transparent 60%, #09091eff);
+  transform: translate(calc(var(--pan) * -10%), calc(var(--pan) * 6%));
+  clip-path: polygon(
+    0 0,
+    9% 60%,
+    14% 74%,
+    20% 83%,
+    29% 97%,
+    73% 94%,
+    86% 77%,
+    91% 56%,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
+}
+#work,
+.case.f0 {
+  --glint: #ffae87;
+  --night: #642739;
+}
+#experience,
+.case.f1 {
+  --glint: #e0b4ff;
+  --night: #573983;
+}
+#skills,
+.case.f2 {
+  --glint: #7cebd3;
+  --night: #1f6466;
+}
+#playground {
+  --glint: #ffa5c5;
+  --night: #7e3359;
+}
+#about {
+  --glint: #bbbcff;
+  --night: #393574;
+}
+#tools {
+  --glint: #92d6ff;
+  --night: #2e436d;
+}
+#contact {
+  --glint: #ffc18f;
+  --night: #8a3951;
+}
+.chapter > h2[aria-label] {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  line-height: 1.15;
+  font-size: clamp(33px, 4.9vw, 78px);
+  margin: 0;
+  margin-top: calc(-1 * clamp(230px, 24vw, 448px) * 0.56);
+  margin-bottom: calc(clamp(230px, 24vw, 448px) * 0.56 - 1.15em + 12px);
+  pointer-events: none;
+  text-shadow:
+    0 0.055em var(--night),
+    0.055em 0.11em #100d27,
+    0 5px 20px #0b0b1caa;
+}
+.chapter .letterRun span {
+  color: var(--glint);
+}
+html[data-motion="on"] .chapter > h2[aria-label] {
+  letter-spacing: 0;
+}
+.chapter > h2[aria-label] .tile {
+  width: 0.67em;
+  vertical-align: top;
+  margin-top: 0.14em;
+  filter: drop-shadow(2px 3px #0b0925);
+}
+#experience > h2 {
+  margin-top: calc(-1 * clamp(205px, 19vw, 369px) * 0.39);
+  margin-bottom: calc(clamp(205px, 19vw, 369px) * 0.39 - 1em + 28px);
+}
+#skills > h2 {
+  margin-top: calc(-1 * clamp(222px, 22vw, 406px) * 0.58);
+  margin-bottom: calc(clamp(222px, 22vw, 406px) * 0.58 - 1em + 14px);
+}
+#contact > h2 {
+  margin-top: calc(-1 * clamp(264px, 28vw, 490px) * 0.58);
+  margin-bottom: 1.1em;
+}
+#contact .contactRow {
+  position: relative;
+}
+#contact .address {
+  color: #ffe9c8;
+  font:
+    italic 400 clamp(20px, 3.15vw, 49px) var(--font-serif),
+    serif;
+}
+#contact .textControl {
+  color: var(--glint);
+}
+#contact .end {
+  margin-top: 50px;
+}
+#about {
+  padding-top: clamp(32px, 5vw, 82px);
+}
+#about .school {
+  margin-top: 0;
+  border: 0;
+  padding-top: 15px;
+}
+#about .aboutGrid h2 {
+  line-height: 1.25;
+}
+#about .portrait {
+  border-radius: 0;
+  border: 4px solid #fff1d3;
+  box-shadow: 5px 6px #a0697e;
+  rotate: -4deg;
+}
+#about .print {
+  border-radius: 0;
+}
+#about .print span {
+  font: 400 18px var(--font-shore);
+}
+#about .photoCaption p {
+  line-height: 1.6;
+}
+#tools #integrations [role="tablist"] {
+  background: #13172c;
+  border-radius: 0;
+  border-bottom: 2px solid #345075;
+}
+#tools #integrations [role="tab"] {
+  border-radius: 0;
+  font: 13px var(--font-mono);
+}
+#tools #integrations [role="tab"][data-state="active"] {
+  background: #243a58;
+  color: #a6e5ff;
+}
+#tools #integrations [role="tabpanel"] > div {
+  border-radius: 4px;
+}
+.chapter .switcher button[aria-pressed="true"],
+.chapter .switcher button:hover,
+.chapter .skillBody a {
+  color: var(--glint);
+}
+.chapter .switcher b {
+  font: 500 14px var(--font-mono);
+}
+.chapter .arrows button,
+.photoCaption button,
+.contactRow button {
+  color: var(--glint);
+  background: var(--night);
+}
+.chapter .arrows button:hover,
+.photoCaption button:hover,
+.contactRow button:hover {
+  background: var(--glint);
+  color: var(--ink);
+}
+.case .vista {
+  --height: clamp(182px, 21vw, 360px);
+  margin-block: -40px -24px;
+  z-index: -1;
+}
+.case .demo {
+  box-shadow:
+    0 6px var(--surface),
+    0 8px var(--tint);
+  border: 1px solid var(--tint);
+}
+.case .demo h3,
+.case article h2 {
+  font: clamp(21px, 2.2vw, 33px) var(--font-shore);
+  letter-spacing: 0;
+  color: var(--glint);
+}
+.case .nextCase {
+  font-size: clamp(18px, 2.3vw, 32px);
+}
+.case .stage {
+  animation: station-in 0.32s both;
+}
+@keyframes station-in {
+  from {
+    opacity: 0.4;
+    transform: translateY(7px);
+  }
+}
+@media (max-width: 800px), (max-aspect-ratio: 1/1) {
+  .hero .intro:not(.studio) h1 {
+    font-size: min(11.45vw, 78px);
+    margin: 5px 0 0.38em;
+    line-height: 1.07;
+  }
+  .hero .word {
+    display: inline-block;
+  }
+  .hero .word + .word {
+    margin-left: 0.26em;
+  }
+  .hero .role {
+    margin: 13px 0 12px;
+  }
+  .hero .intro p {
+    max-width: 38ch;
+  }
+  .hero .intro .actions {
+    margin-top: 17px;
+    gap: 14px;
+  }
+  .hero .actions .primary {
+    font-size: 13px;
+    gap: 7px;
+  }
+  .hero .actions .talk {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .hero .inspect,
+  .hero .orbitBar button {
+    font-size: 12px;
+  }
+  .chapter > .vista,
+  .case .vista {
+    --height: clamp(213px, 58vw, 315px);
+  }
+  .vista-rail {
+    --focus: 73%;
+  }
+  .vista-signal {
+    --focus: 70%;
+  }
+  .vista-arcade {
+    --focus: 67%;
+  }
+  .vista-beacon {
+    --focus: 69%;
+  }
+  .vista:after {
+    background: linear-gradient(
+      0deg,
+      #0b0b1c 0%,
+      #0b0b1c7a 23%,
+      transparent 51%
+    );
+  }
+  #main .chapter > h2[aria-label] {
+    margin-top: -1.7em;
+    margin-bottom: 1.25em;
+    font-size: min(8.8vw, 53px);
+    text-shadow:
+      0 0.07em var(--night),
+      0 0.14em #0b091e,
+      0 2px 12px #0b0b1c;
+  }
+  #main .chapter > h2[aria-label] .tile {
+    width: 0.69em;
+  }
+  .chapter .switcher b {
+    font-size: 13px;
+  }
+  .chapter .switcher {
+    margin-top: -8px;
+  }
+  .chapter .switcher button {
+    min-height: 48px;
+  }
+  .hero .hud {
+    margin-top: 14px;
+  }
+  .hero .word + .word {
+    display: inline-block;
+  }
+  #main .chapter .caseLink {
+    font-size: 15px;
+  }
+  #main .chapter .textControl {
+    font-size: 14px;
+  }
+  .vista-camp {
+    margin-top: 18px;
+  }
+}
+@media (max-width: 355px) {
+  .hero .intro .actions {
+    gap: 10px;
+  }
+  .hero .actions .primary {
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+  .hero .actions .talk {
+    font-size: 13px;
+  }
+  .hero .hud .inspect {
+    font-size: 11px;
+  }
+}
+@media (min-width: 700px) and (max-height: 530px) and (orientation: landscape) {
+  .hero .intro:not(.studio) h1 {
+    font-size: 5.55vw;
+  }
+  .hero .word {
+    display: inline-block;
+  }
+  .hero .word + .word {
+    margin-left: 0.25em;
+  }
+}

@@ -22,7 +22,7 @@ import AnimatedSection from "@/components/portfolio/AnimatedSection"
 import IntegrationTerminal from "@/components/portfolio/IntegrationTerminal"
 import LinkedInArchive, { linkedinArchivePosts } from "@/components/portfolio/LinkedInArchive"
 import PortfolioChat from "@/components/portfolio/PortfolioChat"
-import SectionHeading from "@/components/portfolio/SectionHeading"
+
 import { useNearViewport } from "@/components/portfolio/useNearViewport"
 import { contactLinks, spotifyPlaylists } from "@/components/portfolio/data"
 import { Badge } from "@/components/ui/badge"
@@ -293,9 +293,9 @@ function getSpotifyTimeRangeLabel(value: SpotifyTimeRange) {
 export default function GitHubDashboard() {
   const { ref: sectionRef, isNearViewport: isIntegrationsVisible } = useNearViewport<HTMLElement>({
     rootMargin: "260px 0px",
-    threshold: 0.18,
+    threshold: 0.01,
   })
-  const [activeTab, setActiveTab] = useState("ai-chat")
+  const [activeTab, setActiveTab] = useState("terminal")
   const [githubData, setGitHubData] = useState<GitHubDashboardResponse | null>(null)
   const [githubError, setGitHubError] = useState<string | null>(null)
   const [githubLoading, setGitHubLoading] = useState(true)
@@ -551,14 +551,6 @@ export default function GitHubDashboard() {
   return (
     <AnimatedSection id="integrations" className="mb-16 pt-6" delay={0.04}>
       <section ref={sectionRef}>
-      <div className="mb-3">
-        <SectionHeading
-          eyebrow="Integrations"
-          title="A live hub around the work"
-          description="Chat the portfolio, skim LinkedIn, drive a terminal, check GitHub activity, and peek at Spotify — useful signal, not dashboard clutter."
-        />
-      </div>
-
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="mb-4 flex h-auto w-fit max-w-full flex-wrap justify-start gap-1 rounded-xl p-1">
           <TabsTrigger value="ai-chat" className="h-8 gap-2 px-3.5">

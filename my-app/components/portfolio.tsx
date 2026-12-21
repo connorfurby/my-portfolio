@@ -1,7 +1,7 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useState } from "react"
 
 import About from "@/components/portfolio/About"
 import Experience from "@/components/portfolio/Experience"
@@ -27,13 +27,6 @@ export default function Portfolio() {
   const [fullscreenIndex, setFullscreenIndex] = useState(0)
   const [carouselApis, setCarouselApis] = useState<Record<string, CarouselApi>>({})
 
-  const scrollNext = useCallback(
-    (projectTitle: string) => {
-      carouselApis[projectTitle]?.scrollNext()
-    },
-    [carouselApis]
-  )
-
   const registerCarouselApi = useCallback((title: string, api: CarouselApi) => {
     setCarouselApis((prev) => {
       if (prev[title] === api) {
@@ -53,38 +46,6 @@ export default function Portfolio() {
     },
     [carouselApis]
   )
-
-  useEffect(() => {
-    const intervals: NodeJS.Timeout[] = []
-    const cleanupCallbacks: Array<() => void> = []
-
-    Object.entries(carouselApis).forEach(([projectTitle, api]) => {
-      if (!api) {
-        return
-      }
-
-      const startInterval = () =>
-        setInterval(() => {
-          scrollNext(projectTitle)
-        }, 10000)
-
-      let interval = startInterval()
-      intervals.push(interval)
-
-      const onSelect = () => {
-        clearInterval(interval)
-        interval = startInterval()
-      }
-
-      api.on("select", onSelect)
-      cleanupCallbacks.push(() => api.off("select", onSelect))
-    })
-
-    return () => {
-      intervals.forEach(clearInterval)
-      cleanupCallbacks.forEach((cleanup) => cleanup())
-    }
-  }, [carouselApis, scrollNext])
 
   useScrollFrameSync(() => {
     let nextSection: SectionId = "about"

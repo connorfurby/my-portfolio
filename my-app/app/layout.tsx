@@ -1,50 +1,77 @@
-import './globals.css'
-import type { Metadata } from 'next'
-import { Cormorant_Garamond, JetBrains_Mono, Space_Grotesk, Syne } from 'next/font/google'
+import "./globals.css"
+import "./madison.css"
+import "./arcade.css"
+import "./orbit.css"
+import "./shore.css"
+import type { Metadata } from "next"
+import localFont from "next/font/local"
 import { ThemeProvider } from "@/components/theme-provider"
+import Navigation from "@/components/madison/Navigation"
 
-const spaceGrotesk = Space_Grotesk({
-  subsets: ['latin'],
-  variable: '--font-sans',
+const shoreline = localFont({
+  src: "./fonts/Shoreline.woff",
+  weight: "400",
+  variable: "--font-shore",
+  adjustFontFallback: false,
 })
-
-const jetBrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  variable: '--font-mono',
+const display = localFont({
+  src: "./fonts/SpaceGrotesk-Bold.woff2",
+  weight: "700",
+  variable: "--font-grotesk",
 })
-
-const syne = Syne({
-  subsets: ['latin'],
-  variable: '--font-display',
+const italic = localFont({
+  src: "./fonts/LibreBaskerville-Italic.woff2",
+  weight: "400",
+  style: "italic",
+  variable: "--font-serif",
+  preload: false,
 })
-
-const cormorantGaramond = Cormorant_Garamond({
-  subsets: ['latin'],
-  variable: '--font-accent',
-  weight: ['400', '500', '600', '700'],
-  style: ['normal', 'italic'],
+const sans = localFont({
+  src: "./fonts/GeistVF.woff",
+  variable: "--font-sans",
+  weight: "100 900",
 })
-
+const mono = localFont({
+  src: "./fonts/GeistMonoVF.woff",
+  variable: "--font-mono",
+  weight: "100 900",
+})
 export const metadata: Metadata = {
-  title: 'Connor Furby | Software Engineer',
-  description: 'Software engineer building polished full-stack and AI-powered products with a strong focus on product feel, responsive UI, and thoughtful execution.',
-  icons: {
-    icon: '/favicon.ico',
+  metadataBase: new URL("https://www.connorfurby.com"),
+  title: {
+    default: "Connor Furby | Software Engineer",
+    template: "%s | Connor Furby",
   },
+  description:
+    "Software engineer at UW-Madison building full-stack tools for student support, legal research and campus life.",
+  openGraph: { images: ["/madison.png"] },
+  icons: { icon: "/pixel.svg" },
 }
-
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className="dark" data-accent="azure" suppressHydrationWarning>
-      <head>
-        <link rel="icon" href="/favicon.ico" />
-      </head>
-      <body className={`${spaceGrotesk.variable} ${jetBrainsMono.variable} ${syne.variable} ${cormorantGaramond.variable}`}>
-        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <body
+        className={[
+          sans.variable,
+          shoreline.variable,
+          mono.variable,
+          display.variable,
+          italic.variable,
+        ].join(" ")}
+      >
+        <a className="skip" href="#main">
+          Skip to content
+        </a>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="dark"
+          enableSystem={false}
+        >
+          <Navigation />
           {children}
         </ThemeProvider>
       </body>

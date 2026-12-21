@@ -52,6 +52,7 @@ type TerminalCommand = {
 }
 
 const terminalCommands: TerminalCommand[] = [
+  { name: "skyline", aliases: ["seed"], description: "Open the city generator." },
   { name: "help", aliases: ["?", "ls", "dir"], description: "List the available console commands." },
   { name: "projects", aliases: ["work", "experience"], description: "Show featured builds and jump to the work section." },
   { name: "resume", aliases: ["whoami", "about", "bio"], description: "Return the short current academic and internship snapshot." },
@@ -62,7 +63,7 @@ const terminalCommands: TerminalCommand[] = [
   { name: "theme", aliases: ["appearance", "mode"], description: "Inspect or switch the current site theme." },
   { name: "accent", aliases: ["color", "palette"], description: "Preview or switch the active accent theme." },
   { name: "status", aliases: ["state", "uptime"], description: "Show a compact snapshot of loaded integrations." },
-  { name: "skills", aliases: ["stack", "map"], description: "Jump to the live skills map and cluster view." },
+  { name: "skills", aliases: ["stack", "map"], description: "Explore technical skills." },
   { name: "clear", aliases: ["cls", "reset"], description: "Clear the console output and reprint the boot log." },
 ]
 
@@ -126,6 +127,8 @@ function buildCommandResponse(
   }
 
   switch (command.name) {
+    case "skyline":
+      return {id:createId(),type:"response",lines:["Run the skyline inspector to generate a new city."], actions:[{label:"Inspect scene",href:"/#studio"}]}
     case "help":
       return {
         id: createId(),
@@ -135,7 +138,7 @@ function buildCommandResponse(
           ...terminalCommands.map((item) => `${item.name.padEnd(8, " ")} ${item.description}`),
         ],
         actions: [
-          { label: "Open Work", section: "experience" },
+          { label: "Open Work", href: "/#work" },
           { label: "Open Contact", section: "contact" },
           { label: "Check Status", command: "status" },
         ],
@@ -146,10 +149,10 @@ function buildCommandResponse(
         type: "response",
         lines: [
           `featured builds: ${projects.slice(0, 5).map((project) => project.title).join(", ")}`,
-          "media walkthroughs and deeper breakdowns live in the experience section.",
+          "Try the demos in Selected work.",
         ],
         actions: [
-          { label: "View Projects", section: "experience" },
+          { label: "View Projects", href: "/#work" },
           { label: "Open GitHub", href: gitHubLink },
         ],
       }
@@ -163,9 +166,9 @@ function buildCommandResponse(
           "current focus: full-stack product engineering, AI-enabled workflows, and polished interface work.",
         ],
         actions: [
-          { label: "Open Education", section: "education" },
+          { label: "Open Education", section: "about" },
           { label: "Open Experience", section: "experience" },
-          ...(emailLink ? [{ label: "Request Resume", href: emailLink.href }] : []),
+          ...(emailLink ? [{ label: "View Resume", href: "/ConnorFurbySoftwareResume.pdf" }] : []),
         ],
       }
     case "contact":
@@ -178,7 +181,7 @@ function buildCommandResponse(
           `github: ${gitHubLink}`,
         ],
         actions: [
-          { label: "Open Contact Form", section: "contact" },
+          { label: "Open Contact", section: "contact" },
           ...(emailLink ? [{ label: "Send Email", href: emailLink.href }] : []),
           ...(linkedInLink ? [{ label: "Open LinkedIn", href: linkedInLink }] : []),
         ],
@@ -300,9 +303,9 @@ function buildCommandResponse(
         type: "response",
         lines: [
           `${techClusters.length} skill clusters mapped across frontend, full-stack, AI, foundations, creativity, and delivery.`,
-          "the map connects the tools and strengths that show up together most often in my projects.",
+          "Open Technical skills beneath the project cards.",
         ],
-        actions: [{ label: "Open Skills Map", section: "skills" }],
+        actions: [{ label: "Explore work", href: "/#work" }],
       }
     default:
       return {
@@ -560,7 +563,7 @@ export default function IntegrationTerminal(props: IntegrationTerminalProps) {
                             size="sm"
                             className="h-8 rounded-lg border-white/10 bg-white/[0.04] px-3 text-xs text-slate-100 hover:bg-white/[0.08]"
                           >
-                            <a href={action.href} target="_blank" rel="noreferrer">
+                            <a href={action.href} target={action.href.startsWith("/#")?"_self":"_blank"} rel="noreferrer">
                               {action.label}
                             </a>
                           </Button>
