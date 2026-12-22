@@ -7,10 +7,21 @@
 // Each line is laid out like a road, with straights and round corners. Distance
 // becomes time through a table of paces, in metres of travel per screen of
 // scrolling, and everything is then smoothed together.
-import { rise, LIFT } from "./campus"
+import { floorAt, LIFT } from "./ground"
 import { drive as observatory } from "./hill"
 import { langdon } from "./langdon"
-import { ENTRY, homeEye, homeward, lakePath, STAIR, WINDOW } from "./dorm"
+import {
+  DOOR,
+  ENTRY,
+  HELLO,
+  homeEye,
+  homeward,
+  inRoom,
+  lakePath,
+  STAIR,
+  WINDOW,
+} from "./dorm"
+import { boards } from "./spots"
 import { march } from "./randall"
 import { stateLine } from "./mall"
 import { SLOPE } from "./avenue"
@@ -40,7 +51,13 @@ export type DriveKey = {
   night: number
   fov: number
 }
-export type Take = { keys: DriveKey[]; screens: number; marks: number[][] }
+export type Take = {
+  keys: DriveKey[]
+  screens: number
+  marks: number[][]
+  // When it stands in front of each board: from, until.
+  stays: Record<string, [number, number]>
+}
 type P2 = [number, number]
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const ease = (a: number, b: number, v: number) => {
@@ -53,7 +70,7 @@ const along = (rows: number[][], s: number) => {
   while (i < rows.length - 2 && s > rows[i + 1][0]) i++
   return mix(rows[i][1], rows[i + 1][1], ease(rows[i][0], rows[i + 1][0], s))
 }
-export const floorAt = (x: number, z: number) => (8.2 + rise(x, z)) * LIFT
+export { floorAt }
 
 class Line {
   at: P2[]
@@ -156,6 +173,8 @@ function film(p: Plan): Take {
         d = e
         best = i
       }
+      // A line can come back past the same spot. The first time is the one.
+      if (d < 6 && e > d + 12) break
     }
     const from = max(after, best - v.from),
       until = min(end, max(from + 1, best - v.until))
@@ -186,9 +205,21 @@ function film(p: Plan): Take {
     if (i < end - 4) was = near(atan2(u - x, z - v))
     let yaw = was,
       tilt = along(p.tilt, i),
-      pace = along(p.pace, i)
-    const sea = p.sea ? along(p.sea, i) : 0,
-      y = along(p.high, i) + (1 - sea) * floorAt(x, z)
+      pace = along(p.pace, i),
+      fov = along(p.lens, i)
+    const sea = p.sea ? along(p.sea, i) : 0
+    let y = along(p.high, i) + (1 - sea) * floorAt(x, z)
+    // Level with a board, and through its lens, by the time it stops there.
+    for (const { board: b, from, by } of shots) {
+      if (!b) continue
+      const w =
+        ease(from, by - b.still, i) *
+        (by + b.still >= end
+          ? 1
+          : 1 - ease(by + b.still, by + b.still + b.out, i))
+      y = mix(y, b.eye, w)
+      fov = mix(fov, b.lens, w)
+    }
     for (const [a, b, gx, gz, k, over = 60] of p.gaze ?? []) {
       const span = min(over, (b - a) / 2),
         w = ease(a, a + span, i) * (b >= end ? 1 : 1 - ease(b - span, b, i)) * k
@@ -202,9 +233,14 @@ function film(p: Plan): Take {
       yaw = aim
       tilt = max(
         s.low ?? -0.8,
-        min(0.5, (floorAt(gx, gz) + s.high * LIFT - y) / max(8, far)),
+        min(
+          0.5,
+          s.board
+            ? (s.board.at[1] - y) / max(1, far)
+            : (floorAt(gx, gz) + s.high * LIFT - y) / max(8, far),
+        ),
       )
-      pace = (s.until - s.from) / (s.hold * 0.86)
+      if (!s.board) pace = (s.until - s.from) / (s.hold * 0.86)
     }
     return {
       x,
@@ -212,18 +248,35 @@ function film(p: Plan): Take {
       y,
       yaw,
       tilt,
-      fov: along(p.lens, i),
+      fov,
       sun: along(p.sun, i),
       low: along(p.low, i),
       night: along(p.night, i),
       pace,
     }
   })
+  // Boards are timed in screens, on the way in and in front of them.
+  const spans = [
+    ...shots.flatMap(({ board: b, from, by }) =>
+      b
+        ? [
+            [
+              min(by - b.still, end - 2 * b.still),
+              min(by + b.still, end),
+              b.stay,
+            ],
+            [from, min(by - b.still, end - 2 * b.still), b.lead],
+            [by + b.still, by + b.still + b.out, b.lead * 0.8],
+          ]
+        : [],
+    ),
+    ...(p.spans ?? []),
+  ]
   const clock = [0]
   for (let i = 1; i < stops.length; i++) {
     const a = stops[i - 1],
       b = stops[i]
-    const set = p.spans?.find(([from, to]) => i > from && i <= to)
+    const set = spans.find(([from, to]) => i > from && i <= to)
     clock.push(
       clock[i - 1] +
         (set
@@ -292,9 +345,19 @@ function film(p: Plan): Take {
       fov,
     }
   })
+  const stays: Take["stays"] = {}
+  for (const { board: b, by } of shots)
+    if (b)
+      stays[b.id] = [
+        clock[min(by - b.still, end - 2 * b.still)] / total,
+        // The head has started to turn a little before the feet do.
+        (clock[min(by + b.still, end)] - (by + b.still < end ? 0.5 : 0)) /
+          total,
+      ]
   return {
     keys,
     screens: total,
+    stays,
     // A sign comes up as the camera starts to settle on its subject.
     marks: shots.map((v, i) => [
       (clock[v.from] + 0.06) / total,
@@ -344,7 +407,11 @@ export function town(): Take {
   const down = l.length
   // Along Johnson Street, past the front of Union South, and left on Randall.
   l.through(
-    [...room(-1, 58), 18],
+    [...room(20, 41.5), 5],
+    [...room(8.9, 43.5), 2],
+    [...room(3.4, 53), 4],
+    [...room(-1, 58), 5],
+    [...room(-9, 64), 10],
     [-1899, 264, 18],
     [RANDALL, 216, 22],
     [RANDALL, DAYTON - 24],
@@ -370,6 +437,9 @@ export function town(): Take {
   const pocket = l.length
   // Behind the passer, then downfield under the ball.
   l.to(GATE[0] + 3, 546)
+  const whistle = l.length
+  // Then up over the players to the video board.
+  l.through([-2315, 556, 10], [-2295.8, 580.7], [-2295, 582.4])
   const end = l.length
   return film({
     line: l,
@@ -425,7 +495,8 @@ export function town(): Take {
       [rim + 6, 64],
       [pocket, 9.5],
       [pocket + 26, 7.5],
-      [end, 6.5],
+      [whistle, 6.5],
+      [end, 20],
     ],
     // The approach is measured from the lake, everything after from the street.
     sea: [
@@ -464,7 +535,8 @@ export function town(): Take {
       [rim + 14, -0.09],
       [pocket - 8, -0.1],
       [pocket + 20, 0.03],
-      [end, -0.02],
+      [whistle, -0.02],
+      [end, 0.1],
     ],
     lens: [
       [0, 34],
@@ -483,7 +555,8 @@ export function town(): Take {
       [walk, 48],
       [rim, 52],
       [pocket, 52],
-      [end, 42],
+      [whistle, 42],
+      [end, 30],
     ],
     // Between subjects. Each view sets its own pace.
     pace: [
@@ -518,7 +591,9 @@ export function town(): Take {
       [pocket - 12, 48],
       [pocket + 2, 17],
       [pocket + 12, 34],
-      [end - 10, 34],
+      [whistle - 10, 34],
+      [whistle, 9],
+      [whistle + 6, 14],
       [end, 9],
     ],
     gaze: [
@@ -527,7 +602,7 @@ export function town(): Take {
       // In toward the middle of the atrium, all the way up and down.
       [inside - 8, down + 4, cx, cz, 1, 9],
       // The end zone.
-      [rim - 30, end, -2317, 590, 1],
+      [rim - 30, whistle + 8, -2317, 590, 1, 26],
     ],
     sun: [
       [0, 276],
@@ -616,27 +691,31 @@ export function hill(): Take {
   const second = l.length
   l.through(
     [STAIR.down, -360, 0.7],
-    [-2542.8, -360, 0.7],
-    [-2542.8, -357.6, 0.8],
-    [-2542.05, -356.4],
+    [DOOR, -360, 0.7],
+    [...inRoom(-2542.8, -357.6), 0.8],
+    inRoom(-2542.05, -356.4),
   )
   // A slow look around, then straight out the open window.
   const cosy = l.length
-  l.turn(-2541.5, -356.4, 0.55, PI, -2 * PI)
+  l.turn(...inRoom(-2541.5, -356.4), 0.55, 0, -2 * PI)
   const seen = l.length
+  // To the television, over to the desk, and back to the window.
   l.through(
-    [-2542.05, -355.6, 0.6],
-    [WINDOW.x, -354.9, 0.5],
+    [...inRoom(-2542.2, -355.5), 0.3],
+    inRoom(-2542.83, -354.83),
+    [...inRoom(-2542.3, -355.35), 0.2],
+    [...inRoom(-2541, -355.3), 0.5],
+    inRoom(-2539.95, -354.8),
+    [...inRoom(-2540.55, -354.9), 0.1],
     [WINDOW.x, WINDOW.z],
   )
   const sill = l.length
-  l.to(WINDOW.x, WINDOW.z + 2)
+  l.to(WINDOW.x, WINDOW.z - 2)
   l.fine = 1
   // Over the roofs to the Lakeshore Path, around the point, down Willow Drive.
   l.through(
-    [WINDOW.x, -344, 6.5],
-    [-2557, -344, 7.5],
-    [-2560, -390, 13],
+    [WINDOW.x, -377, 7],
+    [-2558, -391, 13],
     [-2586, -406.6, 12],
     ...lakePath
       .slice(3, -1)
@@ -648,7 +727,7 @@ export function hill(): Take {
     [-2795, -203.5, 15],
     [-2939, -204],
   )
-  const roof = l.find(-2558, -365, sill),
+  const roof = l.find(-2556, -389, sill),
     lakeside = l.find(-2604.6, -407.9, sill),
     point = l.find(-2805, -492, lakeside),
     bend = l.find(-2809, -421, point),
@@ -662,8 +741,14 @@ export function hill(): Take {
   l.turn(-2977, -256, 12, 0, -PI / 2)
   l.to(-2999, -268)
   const climb = l.length
-  l.turn(-2999, -277.5, 9.5, PI / 2, PI)
-  l.to(-2965, -287).to(-2938, -295)
+  l.turn(-2999, -277.5, 9.5, PI / 2, PI * 0.62)
+  l.through(
+    [-3003, -283, 3],
+    [-2992, -284.6],
+    [-2984, -286.4, 6],
+    [-2965, -287, 6],
+    [-2938, -295],
+  )
   const courts = l.length
   // Over the courts, down onto the ice, and through to the pool.
   l.to(-2868, -296)
@@ -684,12 +769,12 @@ export function hill(): Take {
     bearing: -2.35,
     views: views.skills,
     // Hello to whoever is in the hall.
-    gaze: [[second - 1, second + 13, -2540.9, -359.55, 0.95, 4]],
+    gaze: [[second - 1, second + 17, ...HELLO, 0.95, 4]],
     spans: [
       [first - 3, first + 15, 1.35],
       [landing - 3, landing + 15, 1.35],
       [second - 3, second + 8, 1.7],
-      [cosy, seen, 4.6],
+      [cosy, seen, 3],
     ],
     // Indoors it only looks a step or two ahead.
     ahead: [
@@ -755,8 +840,9 @@ export function hill(): Take {
       [lobby - 18, 0.3],
       [lobby + 6, 0.2],
       [climb, 5.2],
-      [climb + 32, 14.4],
-      [climb + 52, 20.4],
+      [climb + 22, 15],
+      [climb + 34, 16.4],
+      [climb + 48, 20.4],
       [courts + 60, 20.4],
       [ice - 14, 18.6],
       [ice + 20, 6.4],
@@ -913,7 +999,92 @@ export function hill(): Take {
     ],
   })
 }
-export const takes: Record<string, Take> = { work: town(), skills: hill() }
+// ------------------------------------------------ over the lake to the raft
+export function lake(): Take {
+  const [dx, dz] = boards.find((b) => b.id === "contact")!.stand
+  const l = new Line(-1520, -700)
+  l.through(
+    [-1250, -600, 90],
+    [-960, -700, 120],
+    [dx, dz],
+    [dx - 40, dz - 40, 30],
+    [dx - 150, dz - 210],
+  )
+  const end = l.length,
+    moor = l.find(dx, dz)
+  return film({
+    line: l,
+    keys: 160,
+    smooth: 0.17,
+    turn: 0.22,
+    views: views.contact,
+    bearing: 1.9,
+    // Lady Liberty when the lake is frozen, and the Terrace when it isn't.
+    gaze: [
+      [0, 330, -1086, -446, 0.85, 90],
+      // Up and back to see the whole skyline off.
+      [moor + 2, end, -60, 0, 1, 30],
+    ],
+    high: [
+      [0, 74],
+      [230, 22],
+      [420, 12],
+      [moor + 10, 9],
+      [end, 62],
+    ],
+    sea: [
+      [0, 1],
+      [end, 1],
+    ],
+    tilt: [
+      [0, -0.1],
+      [230, -0.01],
+      [end, 0.015],
+    ],
+    lens: [
+      [0, 36],
+      [230, 36],
+      [moor, 44],
+      [end, 24],
+    ],
+    pace: [
+      [0, 170],
+      [230, 150],
+      [moor, 60],
+      [end, 90],
+    ],
+    sun: [
+      [0, 122],
+      [end, 128],
+    ],
+    low: [
+      [0, 0.2],
+      [end, 0.19],
+    ],
+    night: [
+      [0, 0.3],
+      [end, 0.02],
+    ],
+  })
+}
+export const takes: Record<string, Take> = {
+  work: town(),
+  skills: hill(),
+  contact: lake(),
+}
+// How squarely a ride is stopped at a board: which one, and how much.
+export function reading(name: string, p: number) {
+  const { stays, screens } = takes[name] ?? {}
+  if (!stays) return null
+  for (const [id, [a, b]] of Object.entries(stays)) {
+    const lead = 0.62 / screens,
+      k =
+        ease(a - lead, a + lead * 0.1, p) *
+        (1 - ease(b - lead * 0.1, b + lead, p))
+    if (k > 0) return { id, k: b > 0.995 ? ease(a - lead, a, p) : k }
+  }
+  return null
+}
 // When a take first comes level with a spot on the map.
 export function when(name: string, x: number, z: number, after = 0) {
   let best = 0,

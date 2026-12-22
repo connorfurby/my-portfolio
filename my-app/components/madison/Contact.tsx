@@ -3,20 +3,19 @@ import { ChapterTitle } from "./Sprite"
 import { Rink } from "./Stages"
 import { useState } from "react"
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion"
-import Encore from "./Encore"
-import { ArrowUpRight, ArrowUp, Copy, Check, Mail } from "./icons"
+import { ArrowUpRight, Copy, Check, Mail } from "./icons"
 export default function Contact() {
   const [compose, open] = useState(false),
     [feedback, status] = useState(""),
     reduce = useReducedMotion()
   return (
-    <footer id="contact" className="chapter">
+    <section id="contact" className="chapter">
       <ChapterTitle title="Let’s talk" tile="mail" />
       <Rink />
       <p className="roleIntro">
-        I’m looking for software engineering internships and collaborators. I’m
-        especially interested in building full-stack products and applying AI to
-        everyday work.
+        I’m looking for a software engineering internship, and for people who
+        like building things. Full-stack products and useful AI are my favorite
+        kind of trouble.
       </p>
       <div className="contactRow">
         <a className="address" href="mailto:cfurby@wisc.edu">
@@ -95,18 +94,6 @@ export default function Contact() {
           </motion.form>
         )}
       </AnimatePresence>
-      <Encore title="One more ride" />
-      <div className="end">
-        <a href="https://github.com/connorfurby">GitHub ↗</a>
-        <a href="https://www.linkedin.com/in/connorfurby/">LinkedIn ↗</a>
-        <a href="https://www.openstreetmap.org/copyright">
-          Map © OpenStreetMap contributors
-        </a>
-        <a href="https://open-meteo.com/">Weather by Open-Meteo</a>
-        <a href="#home">
-          Back to top <ArrowUp size={16} />
-        </a>
-      </div>
-    </footer>
+    </section>
   )
 }

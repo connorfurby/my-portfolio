@@ -730,10 +730,7 @@ html[data-motion="on"]:not([data-flight="off"]) .leg.take {
 .streetSigns .touchdown b {
   font-size: clamp(25px, 2.5vw, 42px);
 }
-.skipFlight {
-  position: absolute;
-  right: 5.5vw;
-  bottom: 28px;
+.rideKey {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -747,7 +744,7 @@ html[data-motion="on"]:not([data-flight="off"]) .leg.take {
   pointer-events: auto;
 }
 /* Every small control is cut from the same dark tile as the top bar. */
-.skipFlight,
+.rideKey,
 .hero .hud button,
 .hero .hud .inspect,
 .hero .socials a {
@@ -786,14 +783,14 @@ html[data-motion="on"]:not([data-flight="off"]) .leg.take {
   min-height: 44px;
   padding: 0 14px 2px;
 }
-:is(.skipFlight, .hero .hud button, .hero .hud .inspect, .hero .socials a):is(
+:is(.rideKey, .hero .hud button, .hero .hud .inspect, .hero .socials a):is(
   :hover,
   :focus-visible
 ) {
   background: #3a2f6b;
   color: #ffcf8a;
 }
-:is(.skipFlight, .hero .hud button, .hero .hud .inspect):active {
+:is(.rideKey, .hero .hud button, .hero .hud .inspect):active {
   translate: 0 2px;
 }
 .hero .hud > div {
@@ -875,13 +872,13 @@ html[data-motion="on"]:not([data-flight="off"]) .leg.take {
   height: 16px;
   fill: currentColor;
 }
-.skipFlight svg {
+.rideKey svg {
   width: 13px;
   height: 13px;
   fill: #ffcf8a;
   filter: drop-shadow(1px 1px #14102c);
 }
-.skipFlight:is(:hover, :focus-visible) {
+.rideKey:is(:hover, :focus-visible) {
   color: #ffcf8a;
 }
 /* The street name leads, then makes room for the buildings. */
@@ -1097,10 +1094,6 @@ dialog.palette :is(a, input) {
   }
   .leg.take .legStage {
     padding-bottom: calc(100lvh - 100svh + 11svh);
-  }
-  .skipFlight {
-    right: 3%;
-    bottom: calc(100lvh - 100svh + 5svh - 8px);
   }
   html[data-motion="on"]:not([data-flight="off"]) .leg.take {
     height: calc(var(--screens) * 86svh);
@@ -1388,7 +1381,7 @@ html[data-aloft="true"] .mast.solid::before {
   pointer-events: auto;
   transition-delay: 0s;
 }
-.leg.over :is(.streetSigns, .skipFlight) {
+.leg.over .streetSigns {
   opacity: 0;
   pointer-events: none;
 }

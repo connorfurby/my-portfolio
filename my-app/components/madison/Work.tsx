@@ -21,6 +21,7 @@ import {
   Monitor,
   RotateCcw,
 } from "./icons"
+import { riding } from "./flight"
 import { stories } from "./stories"
 const signals = [
   ["Student check-in", "“Can someone check in with me today?”", UserRound],
@@ -302,7 +303,8 @@ export default function Work() {
       revert = () => {}
     Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(
       ([{ gsap }, { ScrollTrigger }]) => {
-        if (!live) return
+        // On a ride the cards are in a panel, which doesn't scroll the window.
+        if (!live || riding()) return
         gsap.registerPlugin(ScrollTrigger)
         const media = gsap.matchMedia()
         media.add(

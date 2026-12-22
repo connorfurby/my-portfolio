@@ -822,8 +822,8 @@ export function buildBakke(k: Kit) {
   {
     const z = -298,
       x0 = -3016,
-      x1 = -2992,
-      cols = 10,
+      x1 = -2985,
+      cols = 13,
       rows = 7,
       jut = (i: number, j: number) => {
         const v = sin(i * 12.9 + j * 78.2) * 43758.5
@@ -869,10 +869,10 @@ export function buildBakke(k: Kit) {
           )
         }
       }
-    prop(-3004, 10, z + 3.4, 25, 0.6, 5, 0x211d2c)
+    prop(-3000.5, 10, z + 3.4, 32, 0.6, 5, 0x211d2c)
     for (let i = 0; i < 5; i++)
       prop(
-        -3001 + i * 2,
+        -3012 + i * 3,
         10.6,
         z + 3,
         0.06,

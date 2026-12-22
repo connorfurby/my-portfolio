@@ -51,8 +51,11 @@ import {
   traffic,
 } from "./life"
 import { room } from "./morgridge"
+import { buildRegion, REACH } from "./region"
 import { ENTRY, WINDOW } from "./dorm"
-import { around, floorAt, passing, takes, when } from "./drive"
+import { around, floorAt, passing, reading, takes, when } from "./drive"
+import { ASPECT, boards, TALL } from "./spots"
+export { reading, takes }
 import { CATCH, game } from "./football"
 import { buildSerpent } from "./serpent"
 import type { Ear } from "./sound"
@@ -90,6 +93,7 @@ const dusk = when("skills", -1640, -142)
 const legs: Record<string, Key[]> = {
   work: takes.work.keys,
   skills: takes.skills.keys,
+  contact: takes.contact.keys,
   home: [
     {
       at: 0,
@@ -135,65 +139,6 @@ const legs: Record<string, Key[]> = {
       low: 0.2,
       night: 0.1,
       fov: 34,
-    },
-  ],
-  // On the ice the last flight goes out to meet Lady Liberty.
-  liberty: [
-    {
-      at: 0,
-      pos: [-1440, 74, -640],
-      aim: [-860, 26, -330],
-      sun: 122,
-      low: 0.2,
-      night: 0.3,
-      fov: 34,
-    },
-    {
-      at: 0.5,
-      pos: [-1222, 13, -506],
-      aim: [-1086, 21, -446],
-      sun: 118,
-      low: 0.2,
-      night: 0.12,
-      fov: 32,
-    },
-    {
-      at: 1,
-      pos: [-1300, 34, -544],
-      aim: [-1040, 25, -430],
-      sun: 116,
-      low: 0.2,
-      night: 0.02,
-      fov: 22,
-    },
-  ],
-  contact: [
-    {
-      at: 0,
-      pos: [-1420, 70, -560],
-      aim: [-300, 40, -60],
-      sun: 128,
-      low: 0.18,
-      night: 0.3,
-      fov: 34,
-    },
-    {
-      at: 0.5,
-      pos: [-1330, 60, -1100],
-      aim: [-60, 60, -20],
-      sun: 136,
-      low: 0.18,
-      night: 0.12,
-      fov: 30,
-    },
-    {
-      at: 1,
-      pos: [-1250, 78, -1700],
-      aim: [0, 80, 0],
-      sun: 143,
-      low: 0.2,
-      night: 0.02,
-      fov: 22,
     },
   ],
 }
@@ -255,13 +200,19 @@ export function sample(name: string, p: number) {
 }
 // Which sign is up. The last one waits for the catch.
 export function sign(name: string, p: number) {
-  if (name === "work" && played(p) > CATCH + 0.01) return -2
+  if (
+    name === "work" &&
+    played(p) > CATCH + 0.01 &&
+    p < takes.work.stays.honors[0] - 1.1 / takes.work.screens
+  )
+    return -2
   return passing(name, p)
 }
 // The snap comes as the camera clears the north stands.
 const rim = when("work", -2322, 432, 0.8),
-  kickoff = when("work", -2322, 474, 0.8)
-export const played = (p: number) => (p - kickoff) / (0.985 - kickoff)
+  kickoff = when("work", -2322, 474, 0.8),
+  whistle = when("work", -2319, 545, 0.8)
+export const played = (p: number) => (p - kickoff) / (whistle - kickoff)
 
 // ------------------------------------------------------------- painted parts
 const rgb = (h: string) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16))
@@ -593,6 +544,8 @@ const landFragment = /* glsl */ `
 ${common}
 varying vec3 vWorld,vN; varying vec4 vTint; varying vec2 vUvW,vFx; uniform float uMirror; uniform vec3 uStadium;
 void main(){
+ // Party lasers, which would be stray dots from across town.
+ if(vFx.x>7.5){ if(length(vWorld-uEye)>210.) discard; gl_FragColor=vec4(vTint.rgb,.6); return; }
  if(uMirror>.5&&vWorld.y<.3) discard;
  vec3 n=normalize(vN), ray=vWorld-uEye; float dist=length(ray);
  vec3 side=vec3(sin(uSun.x+1.1),.0,-cos(uSun.x+1.1));
@@ -697,6 +650,32 @@ void main(){
  c=mix(c,haze(ray),pool(dist,vWorld.y));
  gl_FragColor=vec4(c,.3);
 }`
+// Past the detailed map: section roads, fields, neighborhoods and woods.
+const countyFragment = /* glsl */ `
+${common}
+varying vec3 vWorld; uniform sampler2D uChart; uniform float uMirror; uniform vec4 uExtent;
+void main(){
+ vec3 m=texture2D(uChart,(vWorld.xz+${REACH}.)/${REACH * 2}.).rgb;
+ vec2 e=vWorld.xz-uExtent.xy; if(m.r>.5||(e.x>0.&&e.y>0.&&e.x<uExtent.z&&e.y<uExtent.w)||(uMirror>.5&&vWorld.y<.3)) discard;
+ vec3 ray=vWorld-uEye; float dist=length(ray), px=dist*uPx, town=smoothstep(.12,.42,m.g), wood=smoothstep(.2,.6,m.b);
+ vec2 g=vWorld.xz/vec2(402.,201.), id=floor(g); float crop=hash(id);
+ vec3 c=mix(mix(uEarth,uGrass,.55),uGrass*1.1,step(.4,crop)); c=mix(c,mix(uEarth,uLeafB,.4),step(.8,crop)*.6);
+ float rows=step(.5,fract((crop>.5?vWorld.x:vWorld.z)/max(26.,px*6.))); c*=.94+.1*rows*(1.-town);
+ c=mix(c,uEarth*1.05,town*.8); c=mix(c,mix(uLeafA,uGrass,.35),wood*.75);
+ float speck=hash(floor(vWorld.xz/max(6.,px*2.))); c*=.86+.26*step(.7,speck);
+ c=mix(c,uSnowC*(.84+.14*speck),uSnow*(1.-wood*.45)*step(.08,speck));
+ vec2 q=fract(vWorld.xz/804.)*804.; float road=step(min(q.x,q.y),max(9.,px*.9));
+ vec2 s=fract(vWorld.xz/vec2(134.,96.))*vec2(134.,96.); road=max(road,town*step(min(s.x,s.y),max(7.,px*.7))*.7);
+ c=mix(c,uRoad,road*.7);
+ c=grade(c)*(1.+uFlash*.6);
+ // Windows and streetlights, never smaller than a pixel.
+ float n=exp2(max(0.,ceil(log2(px*6./34.)))), cell=34.*n; vec2 k=floor(vWorld.xz/cell), o=(k+.25+.5*vec2(hash(k),hash(k+9.)))*cell, d=abs(vWorld.xz-o);
+ float on=step(hash(k+3.),mix(.02,.62,town))*step(.3,max(uLamp,uNight));
+ float tilt=max(.12,abs(ray.y)/dist);
+ if(on>.5&&d.x<px*.8&&d.y<px*.8/tilt) c=mix(hex(255.,183.,111.),hex(255.,229.,170.),step(.6,hash(k+5.)));
+ c=mix(c,haze(ray),pool(dist,vWorld.y)*.94);
+ gl_FragColor=vec4(c,.3);
+}`
 const screenVertex = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,1.,1.); }`
 const skyFragment = /* glsl */ `
 ${common}
@@ -706,7 +685,7 @@ void main(){ vec2 q=vUv*2.-1.+uShift; vec3 d=normalize(uFront+uRight*q.x*uLens.x
  vec4 t=texture2D(uSky,vec2(fract((p.x+1024.)/2048.),1.-clamp(p.y,1.,398.)/400.));
  float r=length(vec2(p.x,p.y-(378.-uSun.y))), R=mix(87.,40.,smoothstep(.55,.75,uNight))*uDisc, y=p.y-(378.-uSun.y);
  bool band=y>5.*R/87.&&mod(y+3.,11.)<ceil((y-4.)/18.)&&uNight<.6&&uBands>.5;
- bool star=t.r>.98&&t.g>.88;
+ bool star=t.r>.9&&t.g>.8&&t.b>.84;
  if(r<R&&!band) c=mix(uSunA,uSunB,clamp((y+R)/(R*1.84),0.,1.));
  else if(star) c=mix(c,vec3(1.,.93,.96),min(1.,t.a*max(uStars,uNight*step(uOver,.5)))*(.55+.45*sin(uTime*1.6+floor(p.x)*3.1)));
  else c=mix(c,mix(t.rgb,mix(uCloudA,uCloudB,smoothstep(.18,.62,dot(t.rgb,vec3(.3,.55,.15)))),uCloud),t.a);
@@ -722,8 +701,8 @@ void main(){ vec2 q=vUv*2.-1.+uShift; vec3 d=normalize(uFront+uRight*q.x*uLens.x
  { float beat=floor(uTime/5.5), u=fract(uTime/5.5)*9.; vec2 a=vec2((hash(vec2(beat,1.))-.5)*700.,40.+hash(vec2(beat,2.))*130.), v=p-a-vec2(u*110.,u*42.); float w=dot(v,vec2(-.934,-.357)), h=abs(dot(v,vec2(-.357,.934)));
   if(u<1.6&&w>0.&&w<46.&&h<.8) c=mix(c,vec3(1.,.95,.98),(1.-w/46.)*min(1.,max(uStars-.6,uNight*step(uOver,.5)))); }
  if(uAurora>.01){ float w=sin(p.x*.011+uTime*.22)+.5*sin(p.x*.031-uTime*.37), base=262.+w*26., h=70.+26.*sin(p.x*.05+uTime*.6);
-  float q=(base-p.y)/h, ray2=.55+.45*sin(p.x*.17+sin(p.x*.04+uTime*.5)*3.);
-  if(q>0.&&q<1.) c=mix(c,mix(hex(127.,192.,168.),hex(90.,98.,168.),floor(q*4.)/3.),uAurora*(1.-q)*ray2*.72);
+  float q=(base-p.y)/h, hem=smoothstep(0.,.16,q), ray2=.55+.45*sin(p.x*.17+sin(p.x*.04+uTime*.5)*3.);
+  if(q>0.&&q<1.) c=mix(c,mix(hex(127.,192.,168.),hex(90.,98.,168.),floor(q*4.)/3.),uAurora*(1.-q)*hem*ray2*.72);
   // On a big night there is a second, taller curtain with a violet hem.
   float w2=sin(p.x*.007-uTime*.15)+.6*sin(p.x*.019+uTime*.21), b2=196.+w2*34., q2=(b2-p.y)/(120.+30.*sin(p.x*.03-uTime*.4)), r2=.5+.5*sin(p.x*.11+sin(p.x*.03-uTime*.4)*4.);
   if(uAurora>1.&&q2>0.&&q2<1.) c=mix(c,q2<.1?hex(201.,113.,200.):mix(hex(120.,240.,170.),hex(110.,80.,190.),floor(q2*5.)/4.),(uAurora-1.)*(1.-q2)*(.3+.7*r2)*.75); }
@@ -791,6 +770,20 @@ const FIT = {
   base: 1.65,
 }
 export type Engine = Awaited<ReturnType<typeof createEngine>>
+// Reads a picture back as numbers.
+async function readable(image: HTMLImageElement): Promise<MapData> {
+  await image.decode()
+  const canvas = document.createElement("canvas")
+  canvas.width = image.width
+  canvas.height = image.height
+  const c = canvas.getContext("2d", { willReadFrequently: true })!
+  c.drawImage(image, 0, 0)
+  return {
+    pixels: c.getImageData(0, 0, image.width, image.height).data,
+    w: image.width,
+    h: image.height,
+  }
+}
 async function loadMap(root: string) {
   const image = new Image()
   image.src = root + "madison.png"
@@ -799,22 +792,11 @@ async function loadMap(root: string) {
       if (!r.ok) throw Error("Map unavailable")
       return r.arrayBuffer()
     }),
-    image.decode(),
   ])
-  const canvas = document.createElement("canvas")
-  canvas.width = image.width
-  canvas.height = image.height
-  const c = canvas.getContext("2d", { willReadFrequently: true })!
-  c.drawImage(image, 0, 0)
-  return {
-    data,
-    image,
-    map: {
-      pixels: c.getImageData(0, 0, image.width, image.height).data,
-      w: image.width,
-      h: image.height,
-    },
-  }
+  const wide = new Image()
+  wide.src = root + "region.png"
+  const [map, region] = await Promise.all([readable(image), readable(wide)])
+  return { data, image, map, wide, region }
 }
 // Theme fields and the uniforms they drive.
 const tints = {
@@ -897,7 +879,7 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     premultipliedAlpha: true,
     powerPreference: "high-performance",
   })
-  const { data, image, map } = await loadMap(root).catch((e) => {
+  const { data, image, map, wide, region } = await loadMap(root).catch((e) => {
     gl.dispose()
     throw e
   })
@@ -1002,6 +984,38 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
       soil,
       material(groundVertex, groundFragment, { side: DoubleSide }),
     ),
+  )
+  // The rest of Dane County.
+  const outskirts = buildRegion(region),
+    chart = keep(new Texture(wide)),
+    county = keep(new BufferGeometry()),
+    homes = keep(new BufferGeometry())
+  chart.flipY = false
+  chart.minFilter = chart.magFilter = LinearFilter
+  chart.generateMipmaps = false
+  chart.needsUpdate = true
+  uniforms.uChart = { value: chart }
+  county.setAttribute("position", new BufferAttribute(outskirts.ground, 3))
+  county.setIndex(new BufferAttribute(outskirts.faces, 1))
+  add(
+    solid,
+    new Mesh(
+      county,
+      material(groundVertex, countyFragment, { side: DoubleSide }),
+    ),
+  )
+  for (const [name, size] of [
+    ["position", 3],
+    ["normal", 3],
+    ["tint", 4],
+    ["uv", 2],
+    ["fx", 2],
+  ] as const)
+    homes.setAttribute(name, new BufferAttribute(outskirts.houses[name], size))
+  homes.setIndex(new BufferAttribute(outskirts.houses.index, 1))
+  add(
+    solid,
+    new Mesh(homes, material(landVertex, landFragment, { side: DoubleSide })),
   )
   const plate = keep(new PlaneGeometry(2, 2))
   add(
@@ -1117,11 +1131,14 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec4 t=texture2D(uSprites,vT);
     { side: DoubleSide },
   )
   {
-    const n = world.sprites.length / 5,
-      { spot, kind } = sprites(n)
-    for (let i = 0; i < n; i++) {
-      spot.array.set(world.sprites.subarray(i * 5, i * 5 + 4), i * 4)
-      kind.array.set([world.sprites[i * 5 + 4], i % 2 ? 1 : -1], i * 2)
+    const all = [world.sprites, outskirts.trees]
+    for (const list of all) {
+      const n = list.length / 5,
+        { spot, kind } = sprites(n)
+      for (let i = 0; i < n; i++) {
+        spot.array.set(list.subarray(i * 5, i * 5 + 4), i * 4)
+        kind.array.set([list[i * 5 + 4], i % 2 ? 1 : -1], i * 2)
+      }
     }
   }
   // ---------------------------------------------------------- the living city
@@ -1229,7 +1246,7 @@ void main(){ if(uMirror>.5) discard; vec3 ray=vWorld-uEye; float lit=.62+.38*ste
     new Points(
       cars,
       material(
-        `attribute float aTone; varying float vTone,vD; uniform vec3 uEye; uniform float uLamp,uNight; void main(){ vTone=aTone; vD=distance(position,uEye); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); gl_PointSize=max(uLamp,uNight)<.3?0.:vD<180.?3.:vD<900.?2.:1.; }`,
+        `attribute float aTone; varying float vTone,vD; uniform vec3 uEye; uniform float uLamp,uNight; void main(){ vTone=aTone; vD=distance(position,uEye); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); gl_PointSize=max(uLamp,uNight)<.3?0.:vD<180.?3.:vD<900.?2.:1.; if(gl_PointSize<.5) gl_Position=vec4(2.,2.,2.,1.); }`,
         `${common} varying float vTone,vD; void main(){ gl_FragColor=vec4(mix(vTone>.5?hex(255.,229.,170.):hex(255.,109.,98.),haze(vec3(1.,0.,1.)),fog(vD)*.5),0.); }`,
       ),
     ),
@@ -1254,7 +1271,7 @@ void main(){ if(uMirror>.5) discard; vec3 ray=vWorld-uEye; float lit=.62+.38*ste
       material(
         /* glsl */ `attribute vec4 position4; varying vec3 vC; uniform vec3 uLights[3],uEye; uniform float uTime,uGarland;
 void main(){ vec3 p=position4.xyz; float i=position4.w, k=mod(i,3.), d=distance(p,uEye); vC=k<.5?uLights[0]:k<1.5?uLights[1]:uLights[2];
- vC*=.62+.38*step(.35,fract(uTime*.55+i*.31)); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=uGarland<.2||(d>620.&&mod(i,2.)>.5)?0.:d<210.?3.:2.; }`,
+ vC*=.62+.38*step(.35,fract(uTime*.55+i*.31)); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=uGarland<.2||(d>620.&&mod(i,2.)>.5)?0.:d<210.?3.:2.; if(gl_PointSize<.5) gl_Position=vec4(2.,2.,2.,1.); }`,
         `precision highp float; varying vec3 vC; void main(){ gl_FragColor=vec4(vC,0.); }`,
       ),
     ),
@@ -1303,7 +1320,7 @@ void main(){ vec3 p=position4.xyz; float i=position4.w, k=mod(i,3.), d=distance(
         /* glsl */ `attribute vec4 aAt; varying vec4 vC; uniform float uTime,uLamp,uNight;
 void main(){ vec3 p=aAt.xyz; float on=step(.55,fract(uTime*.6+aAt.x*.013)); vC=vec4(1.,.25,.3,on);
  if(aAt.w>.5){ float i=aAt.x, d=mod(uTime*46.+i*2600.,8400.)-4200.; p=vec3(d*(mod(i,2.)<.5?1.:-1.)-600.,560.+i*110.,-1500.+i*1300.+d*.32); vC=aAt.w<1.5?vec4(1.,.96,.85,1.):vec4(1.,.3,.32,step(.7,fract(uTime*1.4+i*.3))); if(aAt.w>1.5) p.x-=7.; }
- gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=vC.a*max(uLamp,uNight)<.3?0.:2.; }`,
+ gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=vC.a*max(uLamp,uNight)<.3?0.:2.; if(gl_PointSize<.5) gl_Position=vec4(2.,2.,2.,1.); }`,
         `precision highp float; varying vec4 vC; void main(){ gl_FragColor=vec4(vC.rgb,0.); }`,
       ),
     ),
@@ -1338,7 +1355,7 @@ void main(){ vec3 p=aAt.xyz; float on=step(.55,fract(uTime*.6+aAt.x*.013)); vC=v
         /* glsl */ `attribute vec2 aSeed; varying vec3 vWorld; varying float vA; uniform vec3 uEye; uniform float uTime,uPx,uSteam;
 void main(){ float big=aSeed.y, a=fract(aSeed.x+uTime*(.055+.02*fract(position.x*.37))), s=fract(sin(aSeed.x*91.7+position.x)*4375.5);
  vec3 p=position+vec3(a*a*34.+sin(a*9.+uTime*.7+position.x)*2.,a*20.,a*9.+(s-.5)*5.*a)*big; vWorld=p; vA=a; vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v;
- gl_PointSize=big<1.5&&uSteam<.5?0.:clamp((1.1+a*5.)*big*(.6+.6*s)/(uPx*-v.z),0.,16.); }`,
+ gl_PointSize=big<1.5&&uSteam<.5?0.:clamp((1.1+a*5.)*big*(.6+.6*s)/(uPx*-v.z),0.,16.); if(gl_PointSize<.5) gl_Position=vec4(2.,2.,2.,1.); }`,
         /* glsl */ `
 ${common}
 varying vec3 vWorld; varying float vA; uniform float uMirror;
@@ -1428,8 +1445,8 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
  float r=fract(s*31.);
  vC=uKind<1.5?vec3(.97,.98,1.):uKind<2.5?vec3(.66,.76,.9):uKind<3.5?mix(vec3(.72,.29,.25),uLeafB,r):uKind<4.5?mix(vec3(1.,.72,.82),vec3(1.,.93,.95),r):uKind<5.5?(r<.45?vec3(.88,.22,.29):r<.8?vec3(1.):vec3(1.,.77,.2)):uKind<6.5?mix(vec3(1.,.5,.16),vec3(1.,.8,.4),r):vec3(.85,1.,.55)*step(.35,sin(uTime*2.1+s*50.));
  if(uKind>2.5&&uKind<5.5) vC*=.72+.28*step(.5,fract(uTime*2.4+s*9.));
- if(uKind>6.5&&(vC.g<.1||p.y>uEye.y+8.)) gl_PointSize=0.;
- if(p.y<.4) gl_Position=vec4(2.,2.,2.,1.); }`
+ if(uKind>6.5&&(vC.g<.1||p.y>uEye.y+8.||uEye.y>58.)) gl_PointSize=0.;
+ if(p.y<.4||gl_PointSize<.5) gl_Position=vec4(2.,2.,2.,1.); }`
   const fallInk = keep(
     new ShaderMaterial({
       uniforms: { ...uniforms, ...fallUniforms },
@@ -1577,7 +1594,7 @@ void main(){ float id=position.x,span=2.7,clock=uTime+id*.83,cycle=floor(clock/s
  vec3 o=uBurst.xyz+vec3((r-.5)*(uBurst.w>1.05?170.:260.),110.+q*70.,120.+(q-.5)*160.)*uBurst.w; float fuse=.55; vec3 p; float a;
  if(t<fuse){ p=mix(vec3(o.x,max(3.,uBurst.y+8.),o.z),o,1.-pow(1.-t/fuse,2.)); p.y-=position.y*14.; a=step(position.y,.12); }
  else { float u=max(0.,t-fuse-position.z*.075); p=o+aDir*(1.-exp(-u*2.7))*(38.+24.*r)*uBurst.w; p.y-=u*u*8.; a=max(0.,1.-u/2.); a*=a*(1.-position.z*.3)*(.7+.3*sin(uTime*30.+position.y*400.)); }
- vC=vec4(r<.4?vec3(1.,.24,.3):r<.6?vec3(1.,.91,.8):r<.8||uBurst.w<1.05?vec3(1.,.72,.4):r<.9?vec3(.5,.85,1.):vec3(.75,.55,1.),a*uShow); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=a*uShow<.03?0.:uBurst.w>1.05&&t<fuse+.9?3.:2.; }`,
+ vC=vec4(r<.4?vec3(1.,.24,.3):r<.6?vec3(1.,.91,.8):r<.8||uBurst.w<1.05?vec3(1.,.72,.4):r<.9?vec3(.5,.85,1.):vec3(.75,.55,1.),a*uShow); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=a*uShow<.03?0.:uBurst.w>1.05&&t<fuse+.9?3.:2.; if(gl_PointSize<.5) gl_Position=vec4(2.,2.,2.,1.); }`,
         `precision highp float; varying vec4 vC; void main(){ gl_FragColor=vec4(vC.rgb*vC.a,0.); }`,
         light,
       ),
@@ -1647,6 +1664,7 @@ void main(){ gl_FragColor=vec4(tap(0.)*.27+(tap(1.)+tap(-1.))*.22+(tap(2.2)+tap(
     uCube: { value: null as Data3DTexture | null },
     uGrain: { value: 0.03 },
     uBloom: { value: 1 },
+    uTrim: { value: 0.8 },
     uView: { value: new Vector2(0, 1) },
   }
   const finish = keep(
@@ -1658,7 +1676,7 @@ void main(){ gl_FragColor=vec4(tap(0.)*.27+(tap(1.)+tap(-1.))*.22+(tap(2.2)+tap(
       blending: NoBlending,
       fragmentShader: /* glsl */ `
 precision highp float; precision highp sampler3D;
-varying vec2 vUv; uniform sampler2D uColor,uDepth,uGlow; uniform sampler3D uCube; uniform vec2 uSize; uniform vec2 uView; uniform float uNight,uGrain,uBloom; uniform vec3 uRim;
+varying vec2 vUv; uniform sampler2D uColor,uDepth,uGlow; uniform sampler3D uCube; uniform vec2 uSize; uniform vec2 uView; uniform float uNight,uGrain,uBloom,uTrim; uniform vec3 uRim;
 uniform float uNear; float far(vec2 uv){ float z=texture2D(uDepth,uv).r*2.-1.; return 2.*uNear*12000./(12000.+uNear-z*(12000.-uNear)); }
 float dither(vec2 p){ int x=int(mod(p.x,4.)),y=int(mod(p.y,4.)),i=x+y*4;
  float m[16]; m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
@@ -1670,7 +1688,7 @@ void main(){
  vec4 s=texture2D(uColor,vUv); vec3 c=s.rgb;
  // One bright pixel along every roofline.
  if(s.a>.9){ float z=far(vUv), up=far(vUv+vec2(0.,1./uSize.y));
-  if(up>z*1.03+3.) c=mix(c,mix(uRim,uRim*vec3(.55,.64,1.),uNight*.8),.82*(1.-smoothstep(1500.,5200.,z))); }
+  if(up>z*1.03+3.) c=mix(c,mix(uRim,uRim*vec3(.55,.64,1.),uNight*.8),uTrim*mix(1.,.3,smoothstep(260.,1500.,z))*(1.-smoothstep(1500.,3400.,z))); }
  c+=texture2D(uGlow,vUv).rgb*mix(.2,.3,uNight)*uBloom*(1.-c*(1.-uBloom));
  c+=(d-.5)*uGrain;
  gl_FragColor=vec4(texture(uCube,(clamp(c,0.,1.)*31.+.5)/32.).rgb,1.);
@@ -1719,6 +1737,8 @@ void main(){
     finishUniforms.uCube.value = cubes.get(key)!
     finishUniforms.uGrain.value = print === prints[0] ? 0.03 : 0.13
     finishUniforms.uBloom.value = theme.lamp < 0.9 ? 0.35 : 1
+    // A pale edge on a dark city reads as wire, so the night looks get less.
+    finishUniforms.uTrim.value = theme.stars > 1 ? 0.42 : 0.8
     actors = cast(theme, world.height)
     monument.visible = !!theme.life.liberty
     strung.visible = theme.garland > 0
@@ -1793,12 +1813,21 @@ void main(){
   }
   const woke = { jump: -99, bozho: -99 }
   // What the microphone would pick up, for the sound of the ride.
-  const ear = { leg: "", inside: 0, night: 0, roar: 0, x: 0, y: 0, z: 0 }
+  const ear = {
+    leg: "",
+    inside: 0,
+    reading: 0,
+    night: 0,
+    roar: 0,
+    x: 0,
+    y: 0,
+    z: 0,
+  }
   const mark = new Vector3()
   function draw({ leg, p, time, view, night, px, py, match }: Shot) {
     blend(time)
     const at = sample(
-        leg === "contact" && theme.life.liberty ? "liberty" : leg,
+        leg,
         leg === "home" || leg === "work" ? min(1, p) : clamp(p),
       ),
       sun = at[6]
@@ -1868,6 +1897,9 @@ void main(){
       uniforms.uDisc.value += max(0, (FIT.disc * h) / 0.075 - theme.disc) * e
     }
     dark = max(dark, night * 0.78)
+    // In front of a board it holds its breath and looks dead center.
+    const read = reading(leg, p)?.k ?? 0,
+      breath = 1 - read
     // Rooms need the camera to see things right in front of it.
     const depth =
       leg === "skills"
@@ -1888,15 +1920,15 @@ void main(){
       // whole camera over once there is nothing around to lean into.
       sway = 0.3 - depth * 0.2 + clamp((y - 34) / 90) * 17
     // The camera breathes a little, by the same amount however far it looks.
-    x += (-dz / len) * px * sway + sin(time * 0.3) * 0.08
+    x += (-dz / len) * px * sway + sin(time * 0.3) * 0.08 * breath
     z += (dx / len) * px * sway
     const turned = len * (1 - clamp((y - 34) / 90)) * (0.055 - depth * 0.02)
     ax += (-dz / len) * px * turned
     az += (dx / len) * px * turned
     ay -= py * turned * 0.55
     y = max(
-      leg === "skills" ? 5.5 : 10,
-      y - py * sway * 0.4 + sin(time * 0.42) * 0.07,
+      leg === "skills" ? 5.5 : leg === "contact" ? 3 : 10,
+      y - py * sway * 0.4 + sin(time * 0.42) * 0.07 * breath,
     )
     const rad = (fov * PI) / 180
     uniforms.uTime.value = time
@@ -1946,10 +1978,12 @@ void main(){
       }
     }
     const type = leg === "home" ? clamp((p - 0.1) / 0.4) : 1
-    const sx = portrait ? 0 : -0.22 * type,
+    const sx = portrait ? 0 : -0.22 * type * (1 - read),
       rest = theme.id === "dusk" && !current.print.tones.length ? 0 : 0.34,
       // On a phone the live opening view sits above the words.
-      sy = portrait ? -0.16 * type - rest * (1 - type) : 0
+      sy = portrait
+        ? -0.16 * type * (1 - read) - 0.05 * read - rest * (1 - type)
+        : 0
     for (const cam of [lens, mirror]) {
       cam.fov = fov
       cam.aspect = width / tall
@@ -1967,6 +2001,7 @@ void main(){
     gl.render(solid, mirror)
 
     Object.assign(ear, { leg, inside: depth, night: clamp(dark), x, y, z })
+    ear.reading = read
     ear.roar = max(hopping ? 1 : 0, roar)
     lens.position.set(x, y, z)
     look.set(ax, ay, az)
@@ -2036,6 +2071,52 @@ void main(){
       mark.applyMatrix4(lens.projectionMatrix)
       return [(mark.x + 1) / 2, (1 - mark.y) / 2, far]
     },
+    // Which board the camera is reading, and how squarely, 0 to 1.
+    reading,
+    // The corners of a board on screen, as shares of it: top left, top right,
+    // bottom right, bottom left. Upright on a phone. Null when it is behind.
+    pin(id: string) {
+      const {
+        at,
+        face,
+        wide,
+        leg,
+        lens: glass,
+      } = boards.find((b) => b.id === id)!
+      const tallScreen = width < tall,
+        // Sized for where the camera really stops.
+        [from, until] = takes[leg].stays[id],
+        [px, , pz] = sample(leg, (from + until) / 2),
+        far = hypot(at[0] - px, at[2] - pz),
+        angle = tallScreen ? min(68, glass * 1.55) : glass,
+        high = 2 * far * Math.tan((angle * PI) / 360),
+        across = (high * width) / tall
+      let w = min(wide, across * 0.94),
+        h = w / ASPECT
+      if (tallScreen) {
+        w = min(across * 0.93, high * 0.68 * TALL)
+        h = w / TALL
+      }
+      const points: number[] = []
+      for (const [u, v] of [
+        [-1, 1],
+        [1, 1],
+        [1, -1],
+        [-1, -1],
+      ]) {
+        mark
+          .set(
+            at[0] + (face[1] * u * w) / 2,
+            at[1] + (v * h) / 2,
+            at[2] - (face[0] * u * w) / 2,
+          )
+          .applyMatrix4(lens.matrixWorldInverse)
+        if (mark.z > -0.3) return null
+        mark.applyMatrix4(lens.projectionMatrix)
+        points.push((mark.x + 1) / 2, (1 - mark.y) / 2)
+      }
+      return { points, tall: tallScreen }
+    },
     hear(): Ear {
       const { x, y, z } = ear,
         m = lens.matrixWorld.elements,
@@ -2069,6 +2150,7 @@ void main(){
         show: uniforms.uShow.value,
         jets: flight.visible,
         shore,
+        reading: ear.reading,
         rides,
       }
     },

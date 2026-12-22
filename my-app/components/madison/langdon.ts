@@ -2689,7 +2689,7 @@ export function buildLangdon(k: Kit) {
         [ex + 0.3, ey, ez],
         [ex - 0.3, ey, ez],
         c,
-        LIGHT,
+        8,
         1,
       )
     }
@@ -2706,38 +2706,17 @@ export function buildLangdon(k: Kit) {
         0.08,
         i % 2 ? 0x8a4af0 : 0xe0304a,
       )
-    box(13, 0.9, 1.8, 6.6, 4.2, 0.3, 0x18122c)
-    for (let i = 0; i < 12; i++)
-      for (let j = 0; j < 7; j++) {
-        // A heart in lights behind the decks.
-        const hx = (i - 5.5) / 3.6,
-          hy = (j - 2.7) / 2.5,
-          on = (hx * hx + hy * hy - 1) ** 3 - hx * hx * hy ** 3 < 0
-        glow(
-          10.25 + i * 0.5,
-          1.2 + j * 0.54,
-          1.98,
-          0.4,
-          0.42,
-          0.08,
-          on ? 0xff3a58 : (i + j) % 2 ? 0x4a2a8a : 0x3a2070,
-        )
-      }
     box(13, 0.9, 3.4, 2.8, 1.1, 0.9, 0x18122c)
     glow(13, 1.1, 3.9, 2.4, 0.7, 0.06, 0xb07aff)
     for (const q of [-0.8, 0.8])
       ring(13 + q, 2, 3.4, 0.36, 0.36, 0.08, 0x4a4468, 0xd8cede, 10)
     for (const u of [9.2, 16.8]) {
-      for (let j = 0; j < 3; j++) {
+      for (let j = 0; j < 2; j++) {
         box(u, 0.1 + j * 1.3, 4, 1.4, 1.25, 1.2, 0x211a36)
         ring(u, 0.7 + j * 1.3, 4.62, 0.01, 0.01, 0.01, iron)
         box(u, 0.3 + j * 1.3, 4.62, 0.9, 0.85, 0.06, 0x4a4468)
       }
-      box(u, 4, 4, 0.14, 2.4, 0.14, iron)
-      for (const q of [-0.5, 0.5])
-        glow(u + q, 6.2, 4.2, 0.5, 0.5, 0.5, q > 0 ? 0xe0304a : 0x8a4af0)
     }
-    box(13, 6.3, 4, 7.8, 0.16, 0.16, iron)
     // The heart on the front lawn, for photos.
     for (let i = -7; i <= 7; i++)
       for (let j = -6; j <= 7; j++) {

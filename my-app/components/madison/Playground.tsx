@@ -72,7 +72,13 @@ export default function Projects() {
       )
       if (match < 0) return
       change(match)
-      document.getElementById("gallery")?.scrollIntoView({ block: "start" })
+      setTimeout(
+        () =>
+          document
+            .getElementById("gallery")
+            ?.scrollIntoView({ block: "start" }),
+        60,
+      )
     }
     openGallery()
     window.addEventListener("hashchange", openGallery)

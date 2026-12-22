@@ -4,6 +4,9 @@
 import { ShapeUtils, Vector2 } from "three"
 import { buildAvenue, EAST_END, middle, WEST_END, type Kit } from "./avenue"
 import { glyphs, spell } from "./glyphs"
+import { buildBoards } from "./frames"
+import { LIFT, rise } from "./ground"
+export { LIFT, rise }
 import { buildHill, inAirway } from "./hill"
 import { buildBakke, onBakke } from "./bakke"
 import { buildMorgridge, buildOrchard, inMorgridge } from "./morgridge"
@@ -15,14 +18,12 @@ import { buildMall, onRoute } from "./mall"
 import { buildRandall, onRandall } from "./randall"
 import { buildStreet } from "./street"
 type V = [number, number, number]
-const { sin, cos, PI, floor, min, max, abs, hypot, exp, round } = Math
+const { sin, cos, PI, floor, min, max, abs, hypot, round } = Math
 const tau = PI * 2
 export const PLAIN = 0,
   WINDOWS = 1,
   LIGHT = 2,
   PAVE = 3
-// Heights are stretched a little so hills and roofs read at a small size.
-export const LIFT = 1.3
 export const MAP = { x0: -3600, z0: -1800, w: 5300, d: 2900 }
 
 const smooth = (a: number, b: number, v: number) => {
@@ -30,16 +31,6 @@ const smooth = (a: number, b: number, v: number) => {
   return t * t * (3 - 2 * t)
 }
 export type MapData = { pixels: Uint8ClampedArray; w: number; h: number }
-// The hills alone, without the shoreline. The camera routes use this too.
-export const rise = (x: number, z: number) =>
-  24 * exp(-((hypot(x, z) / 430) ** 2)) +
-  28 *
-    smooth(-1385, -1590, x) *
-    (1 - smooth(-1760, -2010, x)) *
-    (1 - smooth(95, 210, abs(z + 55))) +
-  30 * exp(-(((x + 2000) / 190) ** 2) - ((z + 160) / 90) ** 2) +
-  26 * exp(-(((x + 2790) / 300) ** 2) - ((z - 420) / 300) ** 2) +
-  7 * exp(-(((x + 170) / 260) ** 2) - ((z + 560) / 200) ** 2)
 export function terrain({ pixels, w, h }: MapData) {
   const shore = (x: number, z: number) => {
     const u = min(w - 1.01, max(0, ((x - MAP.x0) / MAP.w) * w - 0.5)),
@@ -2509,6 +2500,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   buildWest(kit)
   buildDorm(kit)
   buildFields(kit)
+  buildBoards(kit)
   buildBakke(kit)
   buildMorgridge(kit)
   buildOrchard(kit)

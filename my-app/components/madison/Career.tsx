@@ -1,7 +1,7 @@
 "use client"
 import { ChapterTitle } from "./Sprite"
 import { ChairTabs, Climb, Constellation } from "./Stages"
-import { useState, useId, useRef } from "react"
+import { useEffect, useState, useId, useRef } from "react"
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion"
 import { ChevronRight, ChevronLeft, Plus, Minus, ArrowUpRight } from "./icons"
 import Image from "next/image"
@@ -92,6 +92,14 @@ export function Arrows({
     </div>
   )
 }
+// Lets a board in the city open a section at one of its tabs.
+function useAsked(what: string, go: (n: number) => void) {
+  useEffect(() => {
+    const show = (e: Event) => go((e as CustomEvent<number>).detail)
+    addEventListener(what, show)
+    return () => removeEventListener(what, show)
+  }, [what, go])
+}
 export function Career() {
   const [group, setGroup] = useState(0),
     [pos, jump] = useState(0),
@@ -110,6 +118,17 @@ export function Career() {
     })),
   )
   const before = groups.slice(0, group).reduce((n, g) => n + g.length, 0)
+  // A board in the city can ask for one role.
+  useEffect(() => {
+    const show = (e: Event) => {
+      const [g, n] = (e as CustomEvent<[number, number]>).detail
+      setGroup(g)
+      jump(n)
+      toggle(false)
+    }
+    addEventListener("role", show)
+    return () => removeEventListener("role", show)
+  }, [])
   const go = (i: number) => {
     dir.current = i < pos ? -1 : 1
     jump(i)
@@ -241,6 +260,7 @@ const destinations: Record<string, string> = {
 export function Skills() {
   const [pos, go] = useState(0),
     g = techClusters[pos]
+  useAsked("route", go)
   return (
     <section id="skills" className="chapter">
       <ChapterTitle title="Technical skills" tile="skills" />
@@ -278,6 +298,7 @@ export function Skills() {
 export function School() {
   const [pos, go] = useState(0),
     reduce = useReducedMotion()
+  useAsked("course", go)
   const groups = [
     educationProfile.involvement,
     ...courseworkGroups.map((g) => g.items),

@@ -12,7 +12,7 @@ Run from `my-app` with Node 24. The Next.js app uses React, three.js for the fli
 
 ## The flight over Madison
 
-One canvas sits behind the page. Two long takes and a short flight over the ice carry the page. The first runs from the Capitol to a touchdown at Camp Randall. The second runs down Langdon Street to the Terrace, over Bascom Hill and along Observatory Drive into the Bakke. Native scroll stays in control and only the camera is smoothed.
+One canvas sits behind the page. Two long takes and a flight out to a raft on Lake Mendota carry the page. The first runs from the Capitol to a touchdown at Camp Randall. The second runs down Langdon Street to the Terrace, over Bascom Hill and along Observatory Drive into the Bakke. Native scroll stays in control and only the camera is smoothed.
 
 - `public/map` holds the shoreline, roads, 2,588 building footprints and 4,310 trees around the isthmus. Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Keep the credit in the footer. Building heights are estimates.
 - `components/madison/campus.ts` extrudes that map and models the landmarks on top, in metres from the Capitol. Bascom Hill, Memorial Union and Camp Randall follow aerial photos on Wikimedia Commons and the Union’s National Register nomination. No photos ship with the site.
@@ -28,7 +28,7 @@ One canvas sits behind the page. Two long takes and a short flight over the ice 
 1. The Capitol, all of State Street, Library Mall, left on East Campus Mall, under the museums' gallery bridge, right on University, in through the front doors of Morgridge Hall, up the atrium to the seventh floor and back down, out the back onto Orchard, along Johnson past Union South, left on Randall, right through the Memorial Arch, over the north gate and down to the field.
 2. Langdon Street past the fraternity and sorority houses, Alumni Park, the Terrace, Park Street, Bascom Hill, around Bascom Hall to the Carillon, past Washburn Observatory and down Observatory Drive, through the Lakeshore halls and into Swenson House, out along the Lakeshore Path and down Willow Drive to the Bakke: lobby, atrium, courts, ice and pool. A picker on the last screen changes the scene and starts the page again from the top.
 
-The hero and the first take share one curve. `join()` in `engine.ts` stretches it to match how far each part scrolls, so the camera never rests at the seam. Links that cross a take jump over it, and each take has a skip button.
+The hero and the first take share one curve. `join()` in `engine.ts` stretches it to match how far each part scrolls, so the camera never rests at the seam. Links that cross a take jump over it, and each take has a Next stop button.
 
 `street.ts` holds State Street: shops by block, cross streets, landmarks and the painted blocks. `randall.ts` holds Randall Avenue, Union South and the arch. `dorm.ts` holds the Lakeshore halls, Kronshage and the room inside Swenson House. `eggs.ts` lists the easter eggs; each one is tied to a sign on a ride, and `Eggs.tsx` places and plays them. `langdon.ts` holds Langdon Street, house by house, and Alumni Park; a house whose tenant could not be confirmed has no letters. `hill.ts` holds Park Street, the hill and Observatory Drive. `fields.ts` holds Dejope and the halls and labs around the recreation fields. `west.ts` holds Observatory Drive past the hill, and `bakke.ts` holds the Bakke, outside and in. `morgridge.ts` holds Morgridge Hall, outside and in, from the architects' floor plans, section and photos; the openings are lined up a little so one camera can rise through them, and the rooms behind the balconies are made up. It also holds Orchard Street and the front of Union South. `critters.ts` draws the animals and the delivery rovers, for the city and for `Trail.tsx`, which walks them between sections as the page scrolls. `Encore.tsx` is the picker. `football.ts` runs the Hail Mary as a function of scroll, so it plays backward too, and `jets.ts` holds the fighters and the touchdown board. Shops that couldn't be confirmed carry a plain word such as "CAFE".
 
@@ -56,9 +56,21 @@ The color button opens the theme panel. Each theme changes the light, weather, t
 
 ## Sound
 
-Sound is off until someone turns it on, and nothing loads before then. There are no recordings: `synth.ts` builds every noise with Web Audio, and `score.ts` holds five original tunes, one note at a time.
+Sound is off until someone turns it on, and nothing loads before then. After that, each file is fetched the first time the camera gets near something that needs it.
 
-`sound.ts` places about 70 sources on the map. Each has a spot, how far it carries, and either a steady bed or occasional hits. The engine reports where the camera is (`hear()`), and distance sets the volume, direction sets the speaker, and walls muffle it. Add a source to the list there. `Mixer.tsx` is the panel, and it remembers the last settings.
+- `sound.ts` places the sources on the map. Each has a spot, how far it carries, and a steady bed or occasional hits. The engine reports where the camera is (`hear()`), and distance sets the volume, direction sets the speaker, and walls muffle it. The city drops back at a board, and the soundtrack drops back near a band.
+- `samples.ts` names every sound, `score.ts` lists the six loops, and `Mixer.tsx` is the panel.
+- `scripts/sound/music.py` composes and renders the soundtrack to `public/audio/music`. `scripts/sound/city.py` cuts the recordings and the bands to `public/audio/city`, and prints the lengths that `samples.ts` needs. Both need Python with numpy and scipy, FluidSynth and ffmpeg.
+- Recordings come from [Moodist](https://github.com/remvze/moodist) (Pixabay Content License and CC0), a CC0 stream by gluckose through [Blanket](https://github.com/rafaelmardojai/blanket), and [Kenney](https://kenney.nl) interface sounds (CC0). Instruments are GeneralUser GS by S. Christian Collins.
+
+## Sections in the city
+
+Every section stands somewhere on a ride. `stops.ts` lists the boards in order and `spots.ts` says where each one is, where the camera stops, and for how long.
+
+- `frames.ts` builds what holds each board up. `Boards.tsx` lays a real page over it, matched corner to corner every frame, so links, focus and text selection all work.
+- Longer reading opens in a `Panel.tsx` dialog. `travel.ts` drives the camera for menu links and the Next stop button, and keeps the old hash links working.
+- With motion off, or without WebGL, the sections show as an ordinary page. Change copy in both places.
+- `region.ts` draws the land, lakes and towns out to the horizon from `public/map/region.png`, traced from OpenStreetMap. `ground.ts` holds the height of the ground.
 
 ## Chapter scenes
 

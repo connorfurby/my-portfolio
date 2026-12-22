@@ -10,6 +10,7 @@ import { usePathname } from "next/navigation"
 import { motion, useReducedMotion } from "framer-motion"
 import { Pixel, toolTabs } from "./Pixel"
 import { links, stories, resume } from "./stories"
+import { riding } from "./flight"
 const items = [
   ...links.map(([a, b]) => [a, "/#" + b]),
   ...toolTabs.map(([key, name]) => [name + " · Live tools", "/#tools-" + key]),
@@ -79,6 +80,8 @@ export default function Navigation() {
     function move() {
       frame = 0
       setScroll(scrollY > 44)
+      // On a ride the boards say where we are.
+      if (path === "/" && riding()) return
       select(
         links
           .filter(
@@ -90,10 +93,13 @@ export default function Navigation() {
           .at(-1)?.[1] || "",
       )
     }
+    const stop = (e: Event) => select((e as CustomEvent<string>).detail)
     move()
+    window.addEventListener("stop", stop)
     window.addEventListener("keydown", keys)
     window.addEventListener("scroll", schedule, { passive: true })
     return () => {
+      window.removeEventListener("stop", stop)
       window.removeEventListener("keydown", keys)
       window.removeEventListener("scroll", schedule)
       cancelAnimationFrame(frame)

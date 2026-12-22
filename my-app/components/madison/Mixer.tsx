@@ -5,14 +5,15 @@ import { Speaker, SpeakerOff, X } from "./icons"
 import type { Mix, SoundBox } from "./sound"
 
 const KEY = "madison-sound"
-// The names live here so the synthesizers only load when somebody wants them.
+// The names live here so the sounds only load when somebody wants them.
 const choices = [
   ["ride", "Follow the ride", "Changes with the part of town"],
-  ["terrace", "Terrace Nights", "Slow, dusty and warm"],
+  ["terrace", "Terrace Nights", "Electric piano on a warm evening"],
   ["state", "Eight Bit State", "Chiptune for a busy street"],
-  ["gameday", "Game Day", "Brass, drums and nerves"],
-  ["langdon", "Night Drive", "Synths after dark"],
-  ["snow", "First Snow", "A music box by the lake"],
+  ["gameday", "Game Day", "Brass and a drumline"],
+  ["langdon", "Night Drive", "Synths with the windows down"],
+  ["snow", "First Snow", "A music box and a quiet lake"],
+  ["quiet", "Study Hours", "Soft piano for getting work done"],
   ["off", "No music", "Just the city"],
 ] as const
 type State = Mix & { on: boolean }
@@ -223,13 +224,13 @@ export default function Mixer() {
     </>
   )
 }
-// Beside the skip button on each ride, until the sound is on.
+// In the corner of each ride, until the sound is on.
 export function RideSound() {
   const { on } = useSound()
   if (on) return null
   return (
     <button
-      className="skipFlight rideSound"
+      className="rideKey rideSound"
       onClick={() => setSound({ on: true })}
     >
       Sound on

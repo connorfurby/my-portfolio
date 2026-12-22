@@ -417,14 +417,3 @@ html[data-motion="on"] .eggNews > div {
   outline: 3px solid #fff4e0;
   outline-offset: 2px;
 }
-.skipFlight.rideSound {
-  bottom: 84px;
-}
-.leg.over .rideSound {
-  display: none;
-}
-@media (max-width: 800px), (max-aspect-ratio: 1/1) {
-  .skipFlight.rideSound {
-    bottom: calc(100lvh - 100svh + 5svh + 46px);
-  }
-}

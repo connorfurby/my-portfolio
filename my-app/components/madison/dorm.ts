@@ -17,8 +17,19 @@ export const homeEye = (y: number) => BASE + y * 1.3
 // Swenson House, its stair, and the room.
 const S = { x0: -2549.7, x1: -2515.4, z0: -366.5, z1: -353.5 }
 export const STAIR = { up: -2546.6, down: -2544.6, foot: -361, head: -364.9 }
-export const ROOM = { x0: -2544.4, x1: -2538.4, z0: -358.9, z1: -353.7 }
-export const WINDOW = { x: -2540.55, z: -353.5 }
+// The room is on the stair side of the hall: up the stairs, turn left, first door
+// on the left. It was drawn facing the other way, so it is turned around on the
+// spot. inRoom goes from the drawing to the map.
+const ROOM = { x0: -2544.4, x1: -2538.4, z0: -358.9, z1: -353.7 },
+  TURN: P2 = [-5081.8, -720]
+export const inRoom = (x: number, z: number): P2 => [TURN[0] - x, TURN[1] - z]
+const PANE = { x: -2540.55, z: -353.5 }
+const [wx, wz] = inRoom(PANE.x, PANE.z)
+export const WINDOW = { x: wx, z: wz }
+// Its door, on the north side of the hall.
+export const DOOR = TURN[0] + 2542.8
+// Where Connor waits in the hall.
+export const HELLO: P2 = [-2536.9, -359.75]
 export const ENTRY: P2 = [-2544.6, -366.5]
 // From Observatory Drive to the courtyard, and along the lake afterward.
 export const homeward: [number, number, number?][] = [
@@ -490,33 +501,39 @@ export function buildDorm(k: Kit) {
       [ex] = ENTRY,
       hole = 0.95
     // North wall around the open door.
-    rubble([x1, z0], [ex + hole, z0], -2, ROOF - 0.4, 0.9)
-    rubble([ex - hole, z0], [x0, z0], -2, ROOF - 0.4, 0.9)
-    rubble([ex + hole, z0], [ex - hole, z0], 2.5, ROOF - 0.4, 0.9)
-    rubble([ex + hole, z0], [ex - hole, z0], -2, 0.3, 0.9)
-    rubble([x0, z0], [x0, z1], -2, ROOF - 0.4, 1)
-    rubble([x1, z1], [x1, z0], -2, ROOF - 0.4, 1)
-    // South wall around the window that opens.
     const f = floors[1],
-      wa = WINDOW.x - 0.68,
-      wb = WINDOW.x + 0.68,
-      va = wa - 1.6,
-      vb = wa - 0.26
-    rubble([x0, z1], [va, z1], -2, ROOF - 0.4, 1)
-    rubble([wb, z1], [x1, z1], -2, ROOF - 0.4, 1)
-    rubble([va, z1], [wb, z1], -2, f + 1.15, 0.9)
-    rubble([va, z1], [wb, z1], f + 2.5, ROOF - 0.4, 0.9)
-    pane([vb, z1], [wa, z1], f + 1.15, f + 2.5, 0x5a4236, PLAIN, 0.2)
+      lo = WINDOW.x - 0.68,
+      hi = lo + 2.96
+    // Around the window that opens, and the one beside it with its blinds down.
+    rubble([x1, z0], [hi, z0], -2, ROOF - 0.4, 0.9)
+    rubble([lo, z0], [ex + hole, z0], -2, ROOF - 0.4, 0.9)
+    rubble([hi, z0], [lo, z0], -2, f + 1.15, 0.9)
+    rubble([hi, z0], [lo, z0], f + 2.5, ROOF - 0.4, 0.9)
     pane(
-      [va, z1 + 0.02],
-      [vb, z1 + 0.02],
+      [hi - 1.34, z0],
+      [hi - 1.6, z0],
+      f + 1.15,
+      f + 2.5,
+      0x5a4236,
+      PLAIN,
+      0.2,
+    )
+    pane(
+      [hi, z0 - 0.02],
+      [hi - 1.34, z0 - 0.02],
       f + 1.15,
       f + 2.5,
       0xffdca0,
       LIGHT,
       0.8,
     )
-    box((va + wb) / 2, f + 0.98, z1 + 0.1, wb - va + 0.3, 0.17, 0.3, 0xc6b496)
+    box((lo + hi) / 2, f + 0.98, z0 - 0.1, hi - lo + 0.3, 0.17, 0.3, 0xc6b496)
+    rubble([ex - hole, z0], [x0, z0], -2, ROOF - 0.4, 0.9)
+    rubble([ex + hole, z0], [ex - hole, z0], 2.5, ROOF - 0.4, 0.9)
+    rubble([ex + hole, z0], [ex - hole, z0], -2, 0.3, 0.9)
+    rubble([x0, z0], [x0, z1], -2, ROOF - 0.4, 1)
+    rubble([x1, z1], [x1, z0], -2, ROOF - 0.4, 1)
+    rubble([x0, z1], [x1, z1], -2, ROOF - 0.4, 1)
     for (const [y, l, x, z, w, d] of [
       [7.5, 0, (x0 + x1) / 2, z0 - 0.08, x1 - x0, 0.26],
       [7.5, 0, (x0 + x1) / 2, z1 + 0.08, x1 - x0, 0.26],
@@ -541,13 +558,13 @@ export function buildDorm(k: Kit) {
     for (let i = 0; i < 7; i++) {
       const x = -2538.8 + i * 3.6
       for (const y of floors)
-        if (abs(x + 2521.4) > 2.2 || y > 7) sash(x, z0, 0, -1, y + 1.1)
+        if ((abs(x + 2521.4) > 2.2 || y > 7) && (i || y !== f))
+          sash(x, z0, 0, -1, y + 1.1)
     }
     sash(ex, z0, 0, -1, floors[2] + 1.1)
     for (let i = 0; i < 9; i++)
       for (const y of floors) {
         const x = -2547.4 + i * 3.7
-        if (y === f && x > va - 1.2 && x < wb + 1.2) continue
         sash(x, z1, 0, 1, y + 1.1)
       }
     for (const z of [-363.5, -357])
@@ -772,19 +789,20 @@ export function buildDorm(k: Kit) {
         )
       }
       if (f === f2) lid(S.x0 + 0.2, S.x1 - 0.2, -361, ROOM.z0, top, 0xc8bdb0)
-      pane([b, -361], [S.x1 - 0.2, -361], f, top, plaster)
+      if (f === f1) pane([b, -361], [S.x1 - 0.2, -361], f, top, plaster)
+      else {
+        // The one door that matters.
+        pane([b, -361], [DOOR - 0.58, -361], f, top, plaster)
+        pane([DOOR + 0.58, -361], [S.x1 - 0.2, -361], f, top, plaster)
+        pane([DOOR - 0.58, -361], [DOOR + 0.58, -361], f + 2.35, top, plaster)
+      }
       pane([S.x0 + 0.2, -361], [a, -361], f, top, plaster)
       pane([S.x0 + 0.2, ROOM.z0], [S.x0 + 0.2, -361], f, top, 0xb8ab9a)
       pane([S.x1 - 0.2, -361], [S.x1 - 0.2, ROOM.z0], f, top, 0xb8ab9a)
-      // The south wall, opened for the one door that matters.
+      // The south wall and its doors.
       const dx = -2542.8,
         z = ROOM.z0 - 0.12
-      if (f === f1) pane([S.x1, z], [S.x0, z], f, top, plaster)
-      else {
-        pane([S.x1, z], [dx + 0.58, z], f, top, plaster)
-        pane([dx - 0.58, z], [S.x0, z], f, top, plaster)
-        pane([dx + 0.58, z], [dx - 0.58, z], f + 2.35, top, plaster)
-      }
+      pane([S.x1, z], [S.x0, z], f, top, plaster)
       box(
         (S.x0 + S.x1) / 2,
         f,
@@ -814,10 +832,6 @@ export function buildDorm(k: Kit) {
       }
       for (let i = -1; i < 7; i++) {
         const x = dx + i * 3.7
-        if (f === f2 && !i) {
-          frame(x, z, 1)
-          continue
-        }
         if (x < S.x0 + 1 || x > S.x1 - 1) continue
         frame(x, z, 1)
         box(
@@ -855,6 +869,7 @@ export function buildDorm(k: Kit) {
             INSIDE,
           )
       }
+      if (f === f2) frame(DOOR, -361, -1)
       for (let i = 0; i < 6; i++) {
         const x = S.x0 + 3 + i * 5.6
         slab(
@@ -870,8 +885,7 @@ export function buildDorm(k: Kit) {
       }
     }
     // Connor, facing the stairs. Dark jacket, white tee, blue shorts.
-    const cx = -2540.9,
-      cz = -359.55,
+    const [cx, cz] = HELLO,
       y = f2,
       part = (
         u: number,
@@ -909,6 +923,7 @@ export function buildDorm(k: Kit) {
   }
 
   // -------------------------------------------------------------- the room
+  k.place(...TURN, PI, BASE)
   {
     const { x0, x1, z0, z1 } = ROOM,
       f = floors[1],
@@ -916,8 +931,8 @@ export function buildDorm(k: Kit) {
       wall = 0xc9bca6,
       shade = 0xbdb09c,
       dx = -2542.8,
-      wa = WINDOW.x - 0.68,
-      wb = WINDOW.x + 0.68,
+      wa = PANE.x - 0.68,
+      wb = PANE.x + 0.68,
       va = wa - 1.6,
       vb = wa - 0.26
     const P = (
@@ -1247,7 +1262,7 @@ export function buildDorm(k: Kit) {
       )
     for (const q of [0.3, 0.7])
       P(va + (vb - va) * q, 1.16, z1 - 0.03, 0.03, 1.32, 0.02, 0xd8c8b0)
-    P(WINDOW.x, 2.36, z1 - 0.06, 1.34, 0.13, 0.1, 0x7a4a2c)
+    P(PANE.x, 2.36, z1 - 0.06, 1.34, 0.13, 0.1, 0x7a4a2c)
     // Box fan on the sill.
     {
       const x = (va + vb) / 2 + 0.16,

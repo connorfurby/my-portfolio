@@ -2,6 +2,7 @@
 // addresses follow the map, and the notable fronts follow photos.
 // Positions are metres from the Capitol, x east and z south.
 import { tools, type Kit } from "./avenue"
+import { MARQUEE } from "./spots"
 import { stateLine } from "./mall"
 const { sin, cos, max, min, PI, floor, abs, round } = Math
 
@@ -725,22 +726,62 @@ export function buildStreet(k: Kit) {
     box(0, 18, 0, 17, 0.9, 1.2, 0xc4b2a4)
     box(0, 18.9, -0.2, 7, 1.6, 0.9, 0xc4b2a4)
     wall([-7, 0.1], [7, 0.1], 0.1, 3.4, 7, 1, () => lamp(0.95, 0x35406a))
-    box(0, 3.7, 1.9, 13, 1.9, 3.8, 0x5a1a2c, 0x5a1a2c, PLAIN, 0.4)
-    box(0, 3.55, 1.9, 12.6, 0.16, 3.5, 0xffe5aa, 0, LIGHT, 1)
-    for (const y of [3.75, 5.45])
-      for (let i = 0; i < 22; i++)
-        box(-6.3 + i * 0.6, y, 3.84, 0.24, 0.24, 0.1, 0xffe5aa, 0, LIGHT, 1)
-    sign("ORPHEUM", 0, 4.05, 3.86, 0.22, 0xffffff, [1, 0])
-    box(0, 6.4, 1.5, 0.9, 13.6, 2.6, 0x8c1f30, 0x8c1f30, PLAIN, 0.6)
+    {
+      // The marquee, with room on the front for whatever is showing.
+      const { deep, low, tall } = MARQUEE
+      box(0, low, deep / 2, 11.6, tall, deep, 0x5a1a2c, 0x5a1a2c, PLAIN, 0.4)
+      box(
+        0,
+        low - 0.15,
+        deep / 2,
+        11.2,
+        0.16,
+        deep - 0.3,
+        0xffe5aa,
+        0,
+        LIGHT,
+        1,
+      )
+      box(0, low + 0.3, deep, 10, tall - 0.6, 0.1, 0xfff0d2, 0, LIGHT, 0.9)
+      for (const y of [low + 0.02, low + tall - 0.26])
+        for (let i = 0; i < 20; i++)
+          box(
+            -5.6 + i * 0.59,
+            y,
+            deep + 0.06,
+            0.24,
+            0.24,
+            0.14,
+            0xffe5aa,
+            0,
+            LIGHT,
+            1,
+          )
+      for (const q of [-1, 1])
+        for (let i = 0; i < 8; i++)
+          box(
+            q * 5.62,
+            low + 0.5 + i * 0.58,
+            deep + 0.06,
+            0.24,
+            0.24,
+            0.14,
+            0xffe5aa,
+            0,
+            LIGHT,
+            1,
+          )
+    }
+    box(0, 8.9, 1.2, 0.9, 12.6, 2.2, 0x8c1f30, 0x8c1f30, PLAIN, 0.6)
     "ORPHEUM".split("").forEach((c, i) => {
       for (const q of [1, -1])
-        sign(c, q * 0.47, 18 - i * 1.78, 1.5, 0.27, 0xfff0c4, [0, -q])
+        sign(c, q * 0.47, 19.6 - i * 1.62, 1.2, 0.25, 0xfff0c4, [0, -q])
     })
     for (let i = 0; i < 24; i++)
       box(
         0,
-        6.5 + i * 0.56,
-        2.84,
+        9 + i * 0.52,
+        2.34,
         0.5,
         0.26,
         0.1,
@@ -908,6 +949,8 @@ export function buildStreet(k: Kit) {
         y = up(x, z) + 0.36,
         kind = (n + (q > 0 ? 2 : 0)) % 4
       if (abs(x + 417) < 11 && q > 0) continue
+      // Nothing stands between the street and a board.
+      if (q < 0 && (abs(x + 378) < 15 || abs(x + 690) < 15)) continue
       if (abs(x + 580) < 11 && q < 0) continue
       if (kind === 0) {
         // Street trees stay small so the shop fronts show.

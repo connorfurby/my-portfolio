@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { critters } from "./critters"
 import { eggs, type Effect, type Egg } from "./eggs"
-import { flight } from "./flight"
+import { flight, type Track } from "./flight"
 import { X } from "./icons"
 import { views } from "./places"
 import { setTheme } from "./themes"
@@ -338,9 +338,9 @@ export default function Eggs() {
       }
     } catch {}
     const theater = (show.current = stage(screen.current!))
-    flight.track = (engine, leg, p, opening) => {
+    const track: Track = (engine, leg, p, opening) => {
       if (engine) wake.current = engine.wake
-      const over = document.querySelector(".leg-skills.over")
+      const over = document.querySelector(".leg.over")
       hidden.forEach((spot, i) => {
         const el = spots.current[i]
         if (!spot || !el) return
@@ -348,6 +348,7 @@ export default function Eggs() {
         let on =
           !!engine &&
           !over &&
+          !engine.reading(leg, p) &&
           egg.leg === leg &&
           engine.around(leg, spot.index, p, 0.8, egg.early ?? 0.2)
         if (on) {
@@ -368,6 +369,7 @@ export default function Eggs() {
         if (el.hidden === on) el.hidden = !on
       })
     }
+    flight.tracks.add(track)
     // Five quick taps on the logo, or the oldest cheat code there is.
     let taps: number[] = [],
       typed: string[] = []
@@ -404,7 +406,7 @@ export default function Eggs() {
     addEventListener("keydown", press)
     addEventListener("eggs", open)
     return () => {
-      flight.track = null
+      flight.tracks.delete(track)
       theater.stop()
       clearTimeout(timer.current)
       removeEventListener("logotap", tap)

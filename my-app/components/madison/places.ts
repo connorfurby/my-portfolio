@@ -1,5 +1,6 @@
+import { boards } from "./spots"
 import { HEART, room } from "./morgridge"
-import { ENTRY } from "./dorm"
+import { ENTRY, inRoom } from "./dorm"
 
 // What the camera turns to look at on each long take, in order, with the sign
 // that comes up as it does. Spots are metres from the Capitol, x east and z
@@ -22,6 +23,24 @@ export type View = {
   low?: number
   // The sign comes up, but the camera keeps to its own path.
   loose?: boolean
+  // Stops in front of one of the boards.
+  board?: (typeof boards)[number]
+}
+// Where each board comes on its ride.
+const stop = (id: string): View => {
+  const board = boards.find((b) => b.id === id)!
+  return {
+    name: board.name,
+    note: "",
+    at: [board.at[0], board.at[2]],
+    high: 0,
+    from: board.from,
+    until: -board.still - 1,
+    hold: board.stay,
+    via: board.stand,
+    aside: board.aside,
+    board,
+  }
 }
 const view = (
   name: string,
@@ -39,7 +58,7 @@ export const views: Record<string, View[]> = {
   work: [
     view(
       "Orpheum Theatre",
-      "On State Street since 1927",
+      "Movie palace since 1927. Check who's on the marquee",
       [-376, -17],
       13,
       96,
@@ -47,9 +66,10 @@ export const views: Record<string, View[]> = {
       1.1,
       2.6,
     ),
+    stop("internships"),
     view(
       "Overture Center",
-      "Concerts, Broadway and a free gallery",
+      "Broadway tours, the symphony and a free gallery",
       [-410, 2],
       14,
       54,
@@ -59,7 +79,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "300 State",
-      "Ragstock, Soap Opera and friends",
+      "Ragstock for the costume, the Soap Opera for the gift",
       [-576, -2],
       5,
       62,
@@ -69,7 +89,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Flock to State",
-      "The painted, bus-free blocks",
+      "No buses here, just painted pavement and people",
       [-712, -15],
       0,
       106,
@@ -78,7 +98,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Peace Park",
-      "Lisa Link Peace Park",
+      "A pocket park with a good guitar player",
       [-690, -33],
       3,
       42,
@@ -86,9 +106,10 @@ export const views: Record<string, View[]> = {
       0.8,
       2.6,
     ),
+    stop("jobs"),
     view(
       "500 State",
-      "Student towers over the shops",
+      "Coffee below, a few thousand students above",
       [-884, -4],
       13,
       124,
@@ -97,7 +118,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "State Street Brats",
-      "Red brick and a beer garden",
+      "Red brick and a beer garden that fills up on game days",
       [-965, -11],
       5,
       58,
@@ -107,7 +128,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Library Mall",
-      "Bascom Hall straight ahead",
+      "Food carts, the fountain and Bascom dead ahead",
       [-1262, -62],
       8,
       178,
@@ -116,7 +137,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "East Campus Mall",
-      "Toward the museums' gallery bridge",
+      "Under the art museum's bridge, then right",
       [-1208.5, 103],
       12,
       112,
@@ -125,7 +146,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Grainger Hall",
-      "Wisconsin School of Business",
+      "The business school, where the avenue opens up",
       [-1386, 178],
       9,
       124,
@@ -134,7 +155,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Luther Memorial",
-      "Across from Lathrop Hall",
+      "Listen for the bells, across from Lathrop Hall",
       [-1558, 192],
       15,
       112,
@@ -143,7 +164,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Morgridge Hall",
-      "Home of computer science",
+      "Computer science lives here, all seven floors of it",
       room(70, 12),
       8,
       110,
@@ -152,7 +173,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "The heart",
-      "Seven floors around one stair",
+      "Seven floors of people debugging around one stair",
       room(35, 45),
       13,
       17,
@@ -163,7 +184,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Seventh floor",
-      "And all the way back down",
+      "Look straight down. Then hold on",
       room(...HEART),
       0,
       2,
@@ -173,40 +194,58 @@ export const views: Record<string, View[]> = {
       room(33.4, 39.7),
       -2.1,
     ),
+    stop("projects"),
     view(
       "Out the back",
-      "Orchard Street, then Johnson",
+      "Past Orchard Street and over to Johnson",
       room(-1, 58),
       3,
       24,
       5,
       1,
     ),
-    view("Union South", "Across Johnson Street", [-1962, 278], 7, 46, 8, 1.5),
+    view(
+      "Union South",
+      "Bowling, burgers and a movie under one roof",
+      [-1962, 278],
+      7,
+      46,
+      8,
+      1.5,
+    ),
     view(
       "Memorial Arch",
-      "The band plays everyone in",
+      "Up since 1912. The band marches everyone through",
       [-2052, 398],
       6,
       108,
       16,
       1.8,
     ),
-    view("Camp Randall", "Night game", [-2300, 428], 20, 170, 60, 0.8),
+    view(
+      "Camp Randall",
+      "Night game, and the student section is already jumping",
+      [-2300, 428],
+      20,
+      170,
+      60,
+      0.8,
+    ),
     view(
       "Fourth quarter",
-      "Time for one more play",
+      "One play left. Somebody go deep",
       [-2317, 590],
       3,
       104,
       100,
       0.1,
     ),
+    stop("honors"),
   ],
   skills: [
     view(
       "Phi Gamma Delta",
-      "Lakefront limestone at 16 Langdon",
+      "16 Langdon, limestone with the lake out back",
       [-516.5, -433.7],
       4,
       24,
@@ -296,7 +335,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Sigma Phi Epsilon",
-      "237 Langdon, and everyone is here",
+      "237 Langdon. My chapter, and everyone is on the lawn",
       [-771.5, -121.5],
       5.5,
       40,
@@ -304,6 +343,7 @@ export const views: Record<string, View[]> = {
       4.6,
       -3.2,
     ),
+    stop("leadership"),
     view(
       "250 Langdon",
       "Half-timbered in 1906",
@@ -346,7 +386,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Red Gym",
-      "The old armory, from 1894",
+      "An 1894 armory built like a castle",
       [-1150, -152],
       9,
       72,
@@ -356,7 +396,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Library Mall",
-      "The fountain, the food carts and the way to State",
+      "Back past the fountain. State Street starts right here",
       [-1212, -88],
       3,
       4,
@@ -365,7 +405,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Memorial Union",
-      "Sunburst chairs and live music",
+      "Grab a sunburst chair. The band is on",
       [-1262, -226],
       5,
       170,
@@ -374,18 +414,35 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Science Hall",
-      "Red brick at the foot of the hill",
+      "Red brick turrets at the foot of the hill",
       [-1368, -184],
       13,
       50,
       17,
       1.2,
     ),
-    view("Bascom Hill", "The climb to class", [-1626, -70], 9, 226, 74, 1.6),
-    view("Bascom Hall", "Abe Lincoln out front", [-1616, -70], 8, 60, 14, 1.1),
+    view(
+      "Bascom Hill",
+      "The climb to class. It's steeper in January",
+      [-1626, -70],
+      9,
+      226,
+      74,
+      1.6,
+    ),
+    stop("education"),
+    view(
+      "Bascom Hall",
+      "Rub Abe's foot for luck on your way past",
+      [-1616, -70],
+      8,
+      60,
+      14,
+      1.1,
+    ),
     view(
       "Carillon Tower",
-      "56 bells above the lake",
+      "56 bells above the lake, played by hand",
       [-1663, -116],
       16,
       62,
@@ -403,7 +460,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Allen Centennial Garden",
-      "Flowers around the old dean's house",
+      "The quietest corner of campus, all in bloom",
       [-2372, -262],
       4,
       96,
@@ -412,7 +469,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "The Cole courts",
-      "Tennis, hoops and sand volleyball",
+      "Tennis, hoops and sand volleyball, close to my dorm",
       [-2516, -252],
       2,
       30,
@@ -423,7 +480,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Kronshage",
-      "Sandstone houses around a courtyard",
+      "Sandstone houses around a courtyard. Almost home",
       [-2563, -381],
       5,
       16,
@@ -434,7 +491,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Swenson House",
-      "Home. It's the door on the right",
+      "Home. Take the door on the right",
       ENTRY,
       2.4,
       16,
@@ -460,20 +517,22 @@ export const views: Record<string, View[]> = {
     {
       ...view(
         "My room",
-        "Lofted beds, too many screens and a lava lamp",
-        [-2541.5, -356.4],
+        "Lofted beds, too many screens and one lava lamp",
+        inRoom(-2541.5, -356.4),
         2,
         6,
         -16,
         1,
         0,
-        [-2542.05, -356.4],
+        inRoom(-2542.05, -356.4),
       ),
       loose: true,
     },
+    stop("about"),
+    stop("tools"),
     view(
       "Lakeshore Path",
-      "Along Mendota, out to Willow Beach",
+      "The long way to the gym, with Mendota beside you",
       [-2720, -520],
       0,
       30,
@@ -484,7 +543,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Recreation fields",
-      "Under the lights until late",
+      "Pickup games under the lights until late",
       [-2694, -246],
       3,
       64,
@@ -535,6 +594,7 @@ export const views: Record<string, View[]> = {
       0,
       [-3008.5, -277.5],
     ),
+    stop("skills"),
     view(
       "Orbit and the track",
       "Three red lanes around the top floor",
@@ -548,7 +608,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "The courts",
-      "Eight of them, and somebody has next",
+      "Eight courts, and somebody always has next",
       [-2880, -314],
       11,
       56,
@@ -580,6 +640,11 @@ export const views: Record<string, View[]> = {
       [-2918, -284],
     ),
   ],
+  contact: [stop("contact")],
 }
 // How many screens of scrolling each take lasts.
-export const screens: Record<string, number> = { work: 27, skills: 75.5 }
+export const screens: Record<string, number> = {
+  work: 37,
+  skills: 84,
+  contact: 9,
+}

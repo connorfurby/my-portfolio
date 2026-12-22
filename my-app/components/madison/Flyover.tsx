@@ -1,10 +1,10 @@
 "use client"
 import Encore from "./Encore"
-import { RideSound } from "./Mixer"
 import { useEffect, useRef } from "react"
 import type { Engine } from "./engine"
 import { screens, views } from "./places"
-import { flight } from "./flight"
+import { flight, riding } from "./flight"
+import { boardOf, stops as boards } from "./stops"
 import { current } from "./themes"
 
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n))
@@ -49,19 +49,17 @@ export const stops = {
 export type StopName = keyof typeof stops
 
 const openings: Partial<Record<StopName, [string, string]>> = {
-  work: ["State Street", "From the Capitol to a night game, in one take."],
+  work: [
+    "State Street",
+    "From the Capitol to a night game. My work is on the walls along the way.",
+  ],
   skills: [
     "Langdon Street",
-    "The houses, the Terrace, the hill and the Bakke, in one take.",
+    "Past my fraternity and up the hill, then home to my dorm room.",
   ],
+  contact: ["Lake Mendota", "One last stop, a little way off shore."],
 }
-// The long takes can be skipped. A smooth scroll that far would be a blur, so
-// this jumps.
-export function jump(id: string) {
-  document.getElementById(id)?.scrollIntoView({ behavior: "instant" })
-  history.replaceState(history.state, "", "#" + id)
-}
-export function Leg({ to, skip }: { to: StopName; skip?: string }) {
+export function Leg({ to }: { to: StopName }) {
   const [place, note] = openings[to] ?? [stops[to].place, stops[to].note],
     signs = views[to]
   return (
@@ -90,8 +88,8 @@ export function Leg({ to, skip }: { to: StopName; skip?: string }) {
         </div>
         {signs && (
           <div className="streetSigns" aria-hidden>
-            {signs.map(({ name, note: about }) => (
-              <p key={name}>
+            {signs.map(({ name, note: about, board }) => (
+              <p key={name} className={board && "atBoard"}>
                 <b>{name}</b>
                 <span>{about}</span>
               </p>
@@ -104,24 +102,7 @@ export function Leg({ to, skip }: { to: StopName; skip?: string }) {
             )}
           </div>
         )}
-        {skip && (
-          <a
-            className="skipFlight"
-            href={"#" + to}
-            aria-label={skip}
-            onClick={(e) => {
-              e.preventDefault()
-              jump(to)
-            }}
-          >
-            Skip
-            <svg viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden>
-              <path d="M0 1h9v2H8v1H7v1H6v1H5v1H4V6H3V5H2V4H1V3H0zM0 8h9v1H0z" />
-            </svg>
-          </a>
-        )}
-        {signs && <RideSound />}
-        {to === "skills" && <Encore title="Pick your next ride" />}
+        {to === "contact" && <Encore title="Go again" />}
       </div>
     </div>
   )
@@ -212,11 +193,15 @@ export default function Flyover() {
       hero!.classList.remove("aloft")
       window.dispatchEvent(new window.Event("flightless"))
     }
+    flight.ready = async () => {
+      kit ??= await import("./engine")
+    }
     function load() {
       if (loading || engine || html.dataset.flight === "off") return
       loading = true
       import("./engine")
         .then(async (m) => {
+          kit = m
           const built = await m.createEngine(canvas)
           if (!alive) return built.dispose()
           built.setTheme(current.theme, true)
@@ -234,7 +219,6 @@ export default function Flyover() {
           })
           if (!alive) return built.dispose()
           engine = built
-          kit = m
           html.dataset.flight = "on"
           update()
         })
@@ -333,6 +317,20 @@ export default function Flyover() {
         el.classList.toggle("here", r.top < H * 0.45 && r.bottom > H * 0.72)
       }
     }
+    // Where to scroll so the camera is parked halfway through a stop.
+    flight.where = (id) => {
+      if (!kit) return 0
+      const board = boards.find((b) => b.id === id)!,
+        [a, b] = kit.takes[board.leg].stays[id],
+        p = a + (b - a) * 0.42,
+        el = sections.find((el) => el.dataset.leg === board.leg)!,
+        H = canvas.clientHeight || innerHeight,
+        y = el.getBoundingClientRect().top + scrollY
+      if (board.leg !== "work") return y + p * (el.offsetHeight + H * 0.1) - H
+      const h = hero!.offsetHeight,
+        seam = Math.min(0, (ruler.offsetHeight || innerHeight) - h) + h
+      return y - seam + p * (el.offsetHeight + seam - H * 0.9)
+    }
     function tick(stamp: number) {
       frame = 0
       const dt = Math.min(0.06, (stamp - last) / 1000 || 0.016),
@@ -373,7 +371,7 @@ export default function Flyover() {
       const aloft = String(visible && opening[0] <= 0 && opening[1] > 0.12)
       if (html.dataset.aloft !== aloft) html.dataset.aloft = aloft
       if (!visible || !engine) {
-        flight.track?.(null, leg, 0, opening)
+        flight.tracks.forEach((tell) => tell(null, leg, 0, opening))
         flight.hear?.(null)
         if ((settling || (home && themed())) && move) request()
         return
@@ -381,16 +379,18 @@ export default function Flyover() {
       if (move) {
         clock += dt
         const k = 1 - Math.exp(-dt * 3.2)
-        px += (tx - px) * k
-        py += (ty - py) * k
+        // It holds still while there is something to read and tap.
+        const calm = home ? 1 : 1 - (kit?.reading(leg, now)?.k ?? 0) * 0.75
+        px += (tx * calm - px) * k
+        py += (ty * calm - py) * k
       }
       if (kit && !home) light(leg, kit.sign(leg, now))
-      // The last screen and a half of the second ride belongs to the picker.
+      // The last screen and a half of the last ride belongs to the picker.
       posts
-        .get("skills")
+        .get("contact")
         ?.leg.classList.toggle(
           "over",
-          leg === "skills" && (1 - now) * unit < 1.35,
+          leg === "contact" && (1 - now) * unit < 1.35,
         )
       engine.draw({
         leg,
@@ -402,7 +402,7 @@ export default function Flyover() {
         py,
         match,
       })
-      flight.track?.(engine, leg, now, opening)
+      flight.tracks.forEach((tell) => tell(engine, leg, now, opening))
       flight.hear?.(engine.hear())
       if (move) {
         if (settling) {
@@ -445,11 +445,12 @@ export default function Flyover() {
     // Flights add height after the page opens, so keep a deep link in place
     // until the layout settles or the visitor takes over.
     const hash = location.hash.slice(1)
-    const deep = hash.startsWith("gallery-")
-      ? "gallery"
-      : hash === "playground"
+    const deep =
+      hash.startsWith("gallery-") || hash === "playground"
         ? "projects"
-        : hash
+        : hash.startsWith("tools-")
+          ? "tools"
+          : hash
     let landing = !!deep
     const release = () => (landing = false)
     const takeover = ["wheel", "touchstart", "pointerdown", "keydown"]
@@ -457,31 +458,18 @@ export default function Flyover() {
       window.addEventListener(e, release, { passive: true, once: true }),
     )
     const arrive = () => {
-      if (landing && deep)
+      if (!landing || !deep) return
+      const board = riding() && boardOf(deep)
+      if (board && !kit) void flight.ready().then(arrive)
+      else if (board)
+        scrollTo({ top: flight.where(board), behavior: "instant" })
+      else
         document.getElementById(deep)?.scrollIntoView({ behavior: "instant" })
     }
     const settle = [60, 400, 1000, 1800].map((ms) =>
       window.setTimeout(arrive, ms),
     )
     const landed = window.setTimeout(release, 2000)
-    // Links that cross a long take jump over it.
-    const leap = (e: MouseEvent) => {
-      const link = (e.target as Element).closest?.<HTMLAnchorElement>(
-        'a[href^="#"], a[href^="/#"]',
-      )
-      if (!link || e.defaultPrevented || e.metaKey || e.ctrlKey) return
-      const id = link.hash.slice(1),
-        target = document.getElementById(id)
-      if (!target || !running()) return
-      if (
-        Math.abs(target.getBoundingClientRect().top) <
-        (canvas.clientHeight || innerHeight) * 6
-      )
-        return
-      e.preventDefault()
-      jump(id)
-    }
-    document.addEventListener("click", leap)
     const resize = new ResizeObserver(update)
     resize.observe(document.body)
     window.addEventListener("scroll", update, { passive: true })
@@ -504,7 +492,8 @@ export default function Flyover() {
       takeover.forEach((e) => window.removeEventListener(e, release))
       cancelAnimationFrame(frame)
       ruler.remove()
-      document.removeEventListener("click", leap)
+      flight.where = () => 0
+      flight.ready = async () => {}
       resize.disconnect()
       window.removeEventListener("scroll", update)
       window.removeEventListener("resize", update)
