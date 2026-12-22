@@ -509,22 +509,22 @@ export function buildAvenue(k: Kit) {
     k.place(x, z, turn, ground(x) + 0.1)
 
   // Brogden Psychology: windowless brick, warm orange, with a deep cap.
-  set(-1799, 232)
-  box(0, 0, 0, 50, 19, 72, 0xb5714c, 0x4a3346)
+  set(-1789, 249)
+  box(0, 0, 0, 40, 19, 38, 0xb5714c, 0x4a3346)
   for (let j = 0; j < 9; j++)
     for (let i = 0; i < 5; i++)
       if (rand() > 0.35)
         box(
-          -20 + i * 9 + rand() * 4,
+          -16 + i * 7.4 + rand() * 3,
           3 + j * 1.7,
-          -36.1,
+          -19.1,
           5 + rand() * 4,
           0.5,
           0.2,
           0x95593f,
         )
-  box(0, 19, 0, 52, 1.4, 74, 0x6b5a6e)
-  box(4, 20, 4, 30, 5, 40, 0xb5714c, 0x4a3346)
+  box(0, 19, 0, 42, 1.4, 40, 0x6b5a6e)
+  box(3, 20, 2, 24, 5, 22, 0xb5714c, 0x4a3346)
 
   // Wisconsin Institute for Discovery: a wedge of glass and pale panels.
   {
@@ -541,11 +541,11 @@ export function buildAvenue(k: Kit) {
         bays = max(6, round(hypot(b[0] - a[0], b[1] - a[1]) / 3))
       wall(b, a, 4.6, 21, bays, 5, (n, j) =>
         j === 4 || n % 7 === 0
-          ? [0xa9b3c4, PLAIN, 0.2]
+          ? [0x9a5644, PLAIN, 0.1]
           : lamp(0.2, (n + j) % 3 ? 0x4c7f8e : 0x3a5f7c, 0.28),
       )
       wall(b, a, 0, 4.6, bays, 1, (n) =>
-        n % 4 === 3 ? [0x8c88a8, PLAIN, 0.2] : lamp(0.75, 0x35527c),
+        n % 4 === 3 ? [0x8a4c3e, PLAIN, 0.1] : lamp(0.75, 0x35527c),
       )
     })
     slab(plan, 21, 0x5a5f80)

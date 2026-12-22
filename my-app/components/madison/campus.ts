@@ -8,6 +8,7 @@ import { buildHill, inAirway } from "./hill"
 import { buildBakke, onBakke } from "./bakke"
 import { buildMorgridge, buildOrchard, inMorgridge } from "./morgridge"
 import { buildDorm, lakeshoreStone, onDorm, rebuilt } from "./dorm"
+import { buildFields, fieldHalls, trueHeights } from "./fields"
 import { buildWest, onWest } from "./west"
 import { buildLangdon, onLangdon, replaced } from "./langdon"
 import { buildMall, onRoute } from "./mall"
@@ -692,6 +693,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     608,
     // Kronshage and its neighbors
     ...rebuilt,
+    ...fieldHalls,
   ]
   const stoneHalls: Record<number, number> = {
     699: 0x7f5767,
@@ -712,7 +714,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   for (let i = 0; i < buildings; i++) {
     const n = view.getUint8(at),
       house = view.getUint8(at + 1),
-      tall = view.getUint16(at + 2, true) / 10
+      tall = trueHeights[i]?.[0] ?? view.getUint16(at + 2, true) / 10
     at += 4
     const p: [number, number][] = []
     for (let k = 0; k < n; k++, at += 4)
@@ -737,6 +739,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
             (hypot(mx + 1990, mz + 130) < 130 ? min(tall, 8) : tall) * LIFT,
       seed = rand(),
       c =
+        trueHeights[i]?.[1] ??
         stoneHalls[i] ??
         (lakeshoreStone.includes(i) ? 0x8a7258 : null) ??
         (house ? pick([0x3a2859, 0x412c4c, 0x4a2c52, 0x362450]) : pick(brick))
@@ -2505,6 +2508,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   buildLangdon(kit)
   buildWest(kit)
   buildDorm(kit)
+  buildFields(kit)
   buildBakke(kit)
   buildMorgridge(kit)
   buildOrchard(kit)

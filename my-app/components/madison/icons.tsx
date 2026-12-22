@@ -104,3 +104,9 @@ export const Linkedin = glyph(
 export const ArrowLeft = glyph(
   "M4 1h2v1H4zM3 2h3v1H3zM2 3h3v1H2zM1 4h9v1H1zM0 5h10v1H0zM1 6h9v1H1zM2 7h3v1H2zM3 8h3v1H3zM4 9h2v1H4z",
 )
+export const Speaker = glyph(
+  "M4 1h2v1H4zM3 2h3v1H3zM8 2h1v1H8zM0 3h6v1H0zM9 3h1v1H9zM0 4h6v1H0zM7 4h1v1H7zM9 4h1v1H9zM0 5h6v1H0zM7 5h1v1H7zM9 5h1v1H9zM0 6h6v1H0zM7 6h1v1H7zM9 6h1v1H9zM0 7h6v1H0zM9 7h1v1H9zM3 8h3v1H3zM8 8h1v1H8zM4 9h2v1H4z",
+)
+export const SpeakerOff = glyph(
+  "M4 1h2v1H4zM3 2h3v1H3zM0 3h6v1H0zM7 3h1v1H7zM10 3h1v1h-1zM0 4h6v1H0zM8 4h2v1H8zM0 5h6v1H0zM8 5h2v1H8zM0 6h6v1H0zM7 6h1v1H7zM10 6h1v1h-1zM0 7h6v1H0zM3 8h3v1H3zM4 9h2v1H4z",
+)

@@ -1,6 +1,7 @@
 "use client"
 import World from "./World"
 import Scenes, { PrintFilter } from "./Scenes"
+import Mixer from "./Mixer"
 import { setTheme, themes } from "./themes"
 import Journey from "./Journey"
 import { useState, useEffect, useRef } from "react"
@@ -14,6 +15,7 @@ const items = [
   ...toolTabs.map(([key, name]) => [name + " · Live tools", "/#tools-" + key]),
   ...stories.map((s) => [s.name, "/work/" + s.slug]),
   ["Easter eggs", "/#eggs"],
+  ["Sound and music", "#sound"],
   ["Résumé", resume],
   ["How it’s built", "/#studio"],
   ["GitHub", "https://github.com/connorfurby"],
@@ -172,6 +174,7 @@ export default function Navigation() {
             >
               <Pixel name="color" />
             </button>
+            <Mixer />
             <a
               className="resume"
               target="_blank"
@@ -230,6 +233,11 @@ export default function Navigation() {
               key={n}
               onClick={(e) => {
                 box.current?.close()
+                if (url === "#sound") {
+                  e.preventDefault()
+                  document.querySelector<HTMLElement>(".soundKey")?.click()
+                  return
+                }
                 if (url.startsWith("#theme-")) {
                   e.preventDefault()
                   setTheme(url.slice(7))

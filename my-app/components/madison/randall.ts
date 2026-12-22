@@ -167,10 +167,10 @@ export function buildRandall(k: Kit, fx: number, turf: number, fz: number) {
     }
   for (const z of [201, 232, 390, 415])
     for (const q of [-1, 1]) {
-      box(X + q * 9, 0, z, 0.28, 6.4, 0.28, 0x8a86a0)
-      box(X + q * 5, 6.1, z, 8, 0.2, 0.2, 0x8a86a0)
-      box(X + q * 3, 4.9, z, 0.6, 1.5, 0.44, 0x2b2440)
-      box(X + q * 3, 5, z - 0.26, 0.36, 0.36, 0.06, 0x7fe0a0, 0, LIGHT, 1)
+      box(X + q * 9, 0, z, 0.28, 8.2, 0.28, 0x8a86a0)
+      box(X + q * 5, 7.9, z, 8, 0.2, 0.2, 0x8a86a0)
+      box(X + q * 3, 6.7, z, 0.6, 1.5, 0.44, 0x2b2440)
+      box(X + q * 3, 6.8, z - 0.26, 0.36, 0.36, 0.06, 0x7fe0a0, 0, LIGHT, 1)
     }
 
   // The new engineering building, under construction since 2025.
@@ -616,6 +616,8 @@ export function buildRandall(k: Kit, fx: number, turf: number, fz: number) {
         const x = a + ((c - a) * u) / l - (q * (d - b) * 5.4) / l,
           z = b + ((d - b) * u) / l + (q * (c - a) * 5.4) / l,
           y = up(x, z) + 0.3
+        // The ride cuts this corner on its way in from Randall.
+        if (x > -2048 && z < 400) continue
         box(x, y, z, 0.2, 4.2, 0.2, 0x2b2440)
         box(x, y + 4.2, z, 0.7, 0.9, 0.7, 0xffe5aa, 0x2b2440, LIGHT, 1)
         box(x, y + 2.2, z, 0.14, 1.6, 0.9, 0xb8283a, 0xb8283a, PLAIN, 0.6)

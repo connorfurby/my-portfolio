@@ -316,36 +316,210 @@ export function buildMall(k: Kit) {
     }
   })
 
+  // Both limestone neighbours are built from walls with real depth: piers stand
+  // out, windows sit back. A wall runs a to b with the outside on its left.
+  const slabOn = (
+    [a, b]: P2,
+    [c, d]: P2,
+    y0: number,
+    y1: number,
+    rgb: number,
+    out: number,
+    kind = PLAIN,
+    glow = 0.12,
+  ) => {
+    const l = Math.hypot(c - a, d - b),
+      nx = (-(d - b) / l) * out,
+      nz = ((c - a) / l) * out
+    quad(
+      [a + nx, y0, b + nz],
+      [c + nx, y0, d + nz],
+      [c + nx, y1, d + nz],
+      [a + nx, y1, b + nz],
+      rgb,
+      kind,
+      glow,
+    )
+  }
+  const along2 = ([a, b]: P2, [c, d]: P2, t: number, out = 0): P2 => {
+    const l = Math.hypot(c - a, d - b)
+    return [
+      a + (c - a) * t - ((d - b) / l) * out,
+      b + (d - b) * t + ((c - a) / l) * out,
+    ]
+  }
+  // The four sides of a block, listed so the outside stays outside.
+  const sides = (
+    x0: number,
+    x1: number,
+    z0: number,
+    z1: number,
+  ): [P2, P2][] => [
+    [
+      [x1, z0],
+      [x0, z0],
+    ],
+    [
+      [x0, z0],
+      [x0, z1],
+    ],
+    [
+      [x0, z1],
+      [x1, z1],
+    ],
+    [
+      [x1, z1],
+      [x1, z0],
+    ],
+  ]
+  const pane = (a: P2, b: P2, y0: number, y1: number, share: number) => {
+    const lit = rand() < share
+    slabOn(
+      a,
+      b,
+      y0,
+      y1,
+      lit ? pick([0xffdaab, 0xffc98a, 0xffe5aa]) : 0x33476a,
+      0,
+      lit ? LIGHT : PLAIN,
+      lit ? 0.8 : 0.3,
+    )
+  }
   // --------------------------------------------------------- Memorial Library
-  // Bedford limestone, cut only by tall window slots. The stacks rise behind.
+  // Pale Bedford stone from 1953: tall bays of glass between flat piers, a pink
+  // granite door on the mall, and the stacks stepping up behind.
   {
-    const lime = 0x9a8882,
-      shade = 0x94858e,
-      slot = 0x4a5f86
+    const lime = 0x93857c,
+      light = 0xa4968a,
+      shade = 0x776a68,
+      spandrel = 0x55637c
     k.place(0, 0, 0, height(-1120, -60))
-    const slots =
-      (n: number, share = 0.35) =>
-      (i: number, j: number): [number, number, number] | [number] =>
-        i % 2 === 1 && j > 0 && j < n
-          ? rand() < share
-            ? [0xffdaab, LIGHT, 0.8]
-            : [slot, PLAIN, 0.3]
-          : [lime]
-    // West pavilion, facing Library Mall.
-    box(-1150, 0, -73.5, 24, 18, 67, lime, 0x6b5a6e)
-    wall([-1162.1, -106], [-1162.1, -41], 1.5, 16, 25, 5, slots(4))
-    wall([-1161, -39.9], [-1139, -39.9], 1.5, 16, 9, 5, slots(4))
-    box(-1150, 18, -73.5, 24.8, 0.8, 67.8, shade, 0x6b5a6e)
-    box(-1162.6, 0, -73.5, 1.2, 1.4, 67, shade)
-    // East pavilion on Lake Street.
-    box(-1094, 0, -70, 23, 18, 72, lime, 0x6b5a6e)
-    wall([-1105, -33.9], [-1083, -33.9], 1.5, 16, 9, 5, slots(4))
-    wall([-1082.4, -36], [-1082.4, -104], 1.5, 16, 25, 5, slots(4))
-    box(-1094, 18, -70, 23.8, 0.8, 72.8, shade, 0x6b5a6e)
-    // The entrance court between them, up a flight of steps.
-    box(-1122, 0, -82, 34, 20, 50, lime, 0x6b5a6e)
-    wall([-1137, -56.9], [-1106, -56.9], 5.4, 19, 15, 5, slots(5, 0.5))
-    wall([-1134, -56.8], [-1109, -56.8], 1.4, 4.8, 12, 1, () => lamp(0.9, slot))
+    const bays = (
+      a: P2,
+      b: P2,
+      top: number,
+      { gap = 4.2, base = 4.4, share = 0.4, rows = 3 } = {},
+    ) => {
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        n = max(1, round((l - 5) / gap)),
+        edge = (l - n * gap) / 2,
+        at = (u: number, out = 0) => along2(a, b, u / l, out)
+      slabOn(a, b, -2, top, lime, 0)
+      // Courses in the stone.
+      for (let y = 1.2; y < top; y += 1.6)
+        slabOn(a, b, y, y + 0.07, shade, 0.03)
+      slabOn(a, b, base - 0.5, base, light, 0.35)
+      slabOn(a, b, top - 1.1, top - 0.8, light, 0.3)
+      for (let i = 0; i < n; i++) {
+        const u = edge + i * gap
+        // Low windows in the base.
+        pane(at(u + 1, 0.05), at(u + gap - 1, 0.05), 1.3, 2.9, 0.5)
+        // The tall bay: glass, blue panels between floors, thin mullions.
+        const h = (top - 2 - base) / rows
+        for (let j = 0; j < rows; j++) {
+          const y = base + j * h
+          slabOn(
+            at(u + 0.7),
+            at(u + gap - 0.7),
+            y,
+            y + h * 0.26,
+            spandrel,
+            0.06,
+          )
+          pane(
+            at(u + 0.7, 0.06),
+            at(u + gap - 0.7, 0.06),
+            y + h * 0.26,
+            y + h,
+            share,
+          )
+          slabOn(
+            at(u + 0.7),
+            at(u + gap - 0.7),
+            y + h * 0.62,
+            y + h * 0.66,
+            0x3c4258,
+            0.09,
+          )
+        }
+        for (const q of [1 / 3, 2 / 3]) {
+          const m = u + 0.7 + (gap - 1.4) * q
+          slabOn(at(m - 0.06), at(m + 0.06), base, top - 2, 0x4a4e64, 0.12)
+        }
+      }
+      // Piers, proud of the glass, with a cap.
+      for (let i = 0; i <= n; i++) {
+        const [x, z] = at(edge + i * gap, 0.3)
+        box(x, base, z, 1.3, top - 2 - base, 1.3, light, light)
+      }
+    }
+    const block = (
+      x0: number,
+      x1: number,
+      z0: number,
+      z1: number,
+      top: number,
+      skip: number[] = [],
+    ) => {
+      sides(x0, x1, z0, z1).forEach(([a, b], i) => {
+        if (!skip.includes(i)) bays(a, b, top)
+      })
+      box(
+        (x0 + x1) / 2,
+        top,
+        (z0 + z1) / 2,
+        x1 - x0 + 0.9,
+        0.7,
+        z1 - z0 + 0.9,
+        light,
+        0x5b5064,
+      )
+    }
+    // Wings on the mall and on Lake Street, and the long side on Langdon.
+    block(-1162, -1138, -107, -40, 17)
+    block(-1106, -1082, -107, -34, 17)
+    block(-1138, -1106, -107, -57, 18.4, [1, 3])
+    // Setbacks: each tier has its own ribbon of dark glass.
+    for (const [x0, x1, z0, z1, y, h] of [
+      [-1156, -1090, -101, -62, 17.6, 4.6],
+      [-1146, -1092, -98, -66, 22.2, 4.6],
+      [-1128, -1094, -96, -70, 26.8, 6.4],
+    ]) {
+      box((x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0, h, z1 - z0, lime, 0x5b5064)
+      box(
+        (x0 + x1) / 2,
+        y + h,
+        (z0 + z1) / 2,
+        x1 - x0 + 0.6,
+        0.4,
+        z1 - z0 + 0.6,
+        light,
+        0x5b5064,
+      )
+      for (const [a, b] of sides(x0, x1, z0, z1)) {
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+          n = round(l / 2.6)
+        for (let i = 1; i < n - 1; i++)
+          pane(
+            along2(a, b, (i + 0.14) / n, 0.06),
+            along2(a, b, (i + 0.86) / n, 0.06),
+            y + 1.4,
+            y + 3.3,
+            0.3,
+          )
+      }
+    }
+    // The pink granite door on the mall, up its steps.
+    box(-1163.6, 0, -73.5, 4, 7.4, 17, 0xb08484, 0x9a7274)
+    box(-1165.8, 0.9, -73.5, 0.5, 5, 7.4, 0xffe5aa, 0xffe5aa, LIGHT, 0.85)
+    for (const q of [-3.8, -1.3, 1.3, 3.8])
+      box(-1166, 0.9, -73.5 + q, 0.4, 5.2, 0.35, 0x8a6468)
+    for (let i = 0; i < 5; i++)
+      box(-1167.5 - i * 0.5, 0, -73.5, 5.4 - i, 0.9 - i * 0.18, 20, 0xb9aebf)
+    k.place(-1165.8, -73.5, -PI / 2, height(-1120, -60))
+    letters("LIBRARY", 0, 6.2, 0, 0.2, 0x4a3038, 0, PLAIN)
+    k.place(0, 0, 0, height(-1120, -60))
+    // The State Street doors, in the court between the wings.
     for (let i = 0; i < 5; i++)
       box(-1121.5, i * 0.28, -44.5 - i * 0.6, 28, 0.28, 24 - i * 1.2, 0xb9aebf)
     box(-1120.5, 4.9, -44, 25, 0.6, 7, 0xd0c2c4, 0x8f84a4)
@@ -354,45 +528,132 @@ export function buildMall(k: Kit) {
     box(-1120.5, 4.75, -44, 23, 0.12, 5.4, 0xffe5aa, 0xffe5aa, LIGHT, 0.8)
     k.place(-1120.5, -40.2, PI, height(-1120, -60))
     letters("LIBRARY", 0, 7.4, 0, 0.62, 0x3a3658, 0, PLAIN)
-    k.place(0, 0, 0, height(-1120, -60))
-    // The book stacks.
-    box(-1118, 18, -88, 44, 16, 34, 0xa5949a, 0x5b4d66)
-    for (let i = 0; i < 14; i++)
-      for (const [x, z, w, d] of [
-        [-1137.5 + i * 3, -70.9, 0.8, 0.2],
-        [-1140.1, -103 + i * 2.35, 0.2, 0.8],
-      ])
-        box(x, 19.5, z, w, 12.5, d, 0x4a4670)
   }
   // ----------------------------------------------- Wisconsin Historical Society
-  // Beaux-Arts limestone, with an Ionic colonnade over Library Mall.
+  // Beaux-Arts limestone from 1900. A rusticated base, two tall storeys of
+  // pedimented windows between pilasters, an attic, and a balustrade. The front
+  // on Library Mall trades its pilasters for a row of Ionic columns.
   {
-    const lime = 0x9f8b88,
-      trim = 0xb7a398
+    const lime = 0x90826f,
+      trim = 0xa99b86,
+      shade = 0x6b5f56,
+      [x0, x1, z0, z1] = [-1322, -1262, -106, -46]
     k.place(0, 0, 0, height(-1262, -76))
-    box(-1290, 0, -76, 60, 5, 62, lime, 0x6b5a6e)
-    box(-1292, 5, -76, 56, 12, 60, lime, 0x6b5a6e)
-    for (let z = -104; z <= -48; z += 4)
-      arch(-1259.9, 1, z, 1.7, 3, EAST, rand() < 0.7 ? 0xffc49d : 0x4a4670)
-    wall([-1263.9, -50], [-1263.9, -102], 6.6, 15, 27, 3, (i, j) =>
-      i % 2 && j !== 1 ? lamp(0.55, 0x4a4670, 0.3) : [lime],
-    )
-    for (let i = 0; i < 12; i++) {
-      const z = -98 + i * 4
-      ring(-1261.6, 5, z, 0.85, 0.7, 10.6, trim, 0, 10)
-      box(-1261.6, 5, z, 2, 0.5, 2, trim)
-      box(-1261.6, 15.2, z, 2.1, 0.6, 1.6, trim)
+    const front = (a: P2, b: P2, columns: boolean) => {
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        n = 11,
+        end = 7.2,
+        gap = (l - end * 2) / n,
+        at = (u: number, out = 0) => along2(a, b, u / l, out)
+      slabOn(a, b, -3, 19, lime, 0)
+      // Deep joints in the base, then a wide belt.
+      for (let j = 0; j < 7; j++)
+        slabOn(a, b, 0.2 + j * 0.72, 0.32 + j * 0.72, shade, 0.62)
+      for (let j = 0; j < 7; j++)
+        slabOn(a, b, -0.4 + j * 0.72, 0.2 + j * 0.72, lime, 0.6)
+      slabOn(a, b, 4.9, 5.7, trim, 0.9)
+      const bay = (u: number, w: number, first: boolean) => {
+        const p = (q: number, out: number) => at(u + q, out)
+        pane(p(-w, 0.68), p(w, 0.68), 1.1, 3.6, 0.45)
+        slabOn(p(-w - 0.25, 0), p(w + 0.25, 0), 3.6, 4.1, trim, 0.72)
+        // Principal floor, with a pediment, and a square window above.
+        slabOn(p(-w - 0.35, 0), p(w + 0.35, 0), 6.2, 11.2, trim, 0.05)
+        pane(p(-w, 0.1), p(w, 0.1), 6.8, 10.7, 0.5)
+        slabOn(p(-0.06, 0), p(0.06, 0), 6.8, 10.7, 0x4a4a60, 0.14)
+        slabOn(p(-w, 0), p(w, 0), 9.2, 9.35, 0x4a4a60, 0.14)
+        slabOn(p(-w - 0.6, 0), p(w + 0.6, 0), 11.2, 11.6, trim, 0.4)
+        if (first) {
+          const [s, e, m] = [p(-w - 0.6, 0.4), p(w + 0.6, 0.4), p(0, 0.4)]
+          quad(
+            [s[0], 11.6, s[1]],
+            [e[0], 11.6, e[1]],
+            [m[0], 12.6, m[1]],
+            [m[0], 12.6, m[1]],
+            trim,
+          )
+        }
+        slabOn(p(-w - 0.2, 0), p(w + 0.2, 0), 12.9, 15.1, trim, 0.05)
+        pane(p(-w + 0.1, 0.1), p(w - 0.1, 0.1), 13.1, 14.9, 0.4)
+      }
+      for (let i = 0; i < n; i++) bay(end + (i + 0.5) * gap, 0.95, i % 2 === 0)
+      for (const u of [end * 0.55, l - end * 0.55]) bay(u, 1.1, true)
+      for (let i = 0; i <= n; i++) {
+        const u = end + i * gap,
+          [x, z] = at(u, columns ? 1.5 : 0.25)
+        if (columns) {
+          ring(x, 5.7, z, 0.66, 0.54, 9.6, trim, 0, 12)
+          box(x, 5.7, z, 1.6, 0.4, 1.6, trim)
+          box(x, 15, z, 1.8, 0.5, 1.2, trim)
+        } else {
+          box(x, 5.7, z, 0.9, 9.4, 0.9, trim)
+          box(x, 15.1, z, 1.2, 0.4, 1.2, trim)
+        }
+      }
+      // Quoins on the corners.
+      for (let j = 0; j < 14; j++)
+        for (const [s, e] of [
+          [0, j % 2 ? 1 : 1.5],
+          [l - (j % 2 ? 1 : 1.5), l],
+        ])
+          slabOn(at(s), at(e), 5.9 + j * 0.7, 6.45 + j * 0.7, trim, 0.12)
+      // Frieze windows, cornice with its dentils, and the balustrade.
+      slabOn(a, b, 15.5, 15.9, trim, columns ? 2.2 : 0.9)
+      for (let i = 0; i < 22; i++) {
+        const u = ((i + 0.5) * l) / 22
+        pane(at(u - 0.5, 0.06), at(u + 0.5, 0.06), 16.4, 17.5, 0.3)
+      }
+      for (let u = 0.6; u < l; u += 1.3)
+        slabOn(at(u), at(u + 0.6), 17.9, 18.4, trim, 1)
     }
-    for (const z of [-104, -48]) box(-1262, 5, z, 6, 11, 6, lime)
-    box(-1290, 16, -76, 62.6, 1.6, 64, trim, 0x8f7f86)
-    box(-1290, 17.6, -76, 63.6, 0.5, 65, trim, 0x8f7f86)
-    for (let z = -106; z <= -46; z += 2)
-      box(-1259.6, 18.1, z, 0.5, 1.1, 0.7, trim)
-    box(-1259.6, 19.1, -76, 0.8, 0.3, 62, trim)
-    // Its south front looks across the end of State Street.
-    wall([-1318, -45.9], [-1264, -45.9], 6.6, 15, 21, 3, (i, j) =>
-      i % 2 && j !== 1 ? lamp(0.5, 0x4a4670, 0.3) : [lime],
-    )
+    sides(x0, x1, z0, z1).forEach(([a, b], i) => front(a, b, i === 3))
+    // The porch the columns stand on.
+    box(x1 + 1.2, 0, -76, 3, 5.7, 47, lime, trim)
+    box(x1 + 1.1, 15.5, -76, 3.4, 3.4, 47, lime, trim)
+    for (let i = 0; i < 11; i++) {
+      const z = -97.5 + i * 4.3
+      if (abs(z + 76) < 9) continue
+      arch(
+        x1 + 2.76,
+        0.9,
+        z,
+        1.9,
+        3.1,
+        EAST,
+        rand() < 0.6 ? 0xffc49d : 0x4a4670,
+      )
+    }
+    for (let j = 1; j < 7; j++)
+      box(x1 + 2.7, j * 0.8, -76, 0.12, 0.1, 47, shade)
+    // The name, cut into the frieze.
+    k.place(x1 + 2.86, -76, PI / 2, height(-1262, -76))
+    letters("HISTORICAL SOCIETY", 0, 16.4, 0, 0.3, 0x4a4048, 0, PLAIN)
+    k.place(0, 0, 0, height(-1262, -76))
+    const [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2]
+    box(mx, 18.4, mz, x1 - x0 + 3, 0.9, z1 - z0 + 3, trim, shade)
+    for (const [a, b] of sides(x0 - 0.8, x1 + 0.8, z0 - 0.8, z1 + 0.8)) {
+      const n = 46
+      for (let i = 0; i <= n; i++) {
+        const [x, z] = along2(a, b, i / n)
+        box(x, 19.3, z, i % 6 ? 0.28 : 0.9, 1.2, i % 6 ? 0.28 : 0.9, trim)
+      }
+      const [x, z] = along2(a, b, 0.5),
+        flat2 = a[1] === b[1]
+      box(x, 20.5, z, flat2 ? 62 : 0.7, 0.3, flat2 ? 0.7 : 62, trim)
+    }
+    box(mx, 19.3, mz, 40, 2.6, 34, shade, 0x5b5064)
+    // The steps on the mall.
+    for (let i = 0; i < 6; i++)
+      box(
+        x1 + 5.4 + i * 0.7,
+        0,
+        -76,
+        5 - i * 0.6,
+        3 - i * 0.5,
+        16,
+        trim,
+        0xb9aebf,
+      )
+    box(x1 + 2.9, 0.6, -76, 0.4, 3.9, 3, 0xffe5aa, 0xffe5aa, LIGHT, 0.85)
   }
 
   // ------------------------------------------------- the south side of the mall

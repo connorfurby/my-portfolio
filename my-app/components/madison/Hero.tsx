@@ -16,7 +16,7 @@ import {
   Mail,
 } from "./icons"
 import dynamic from "next/dynamic"
-import { flight } from "./Flyover"
+import { flight } from "./flight"
 import Fireworks from "./Fireworks"
 import { stories } from "./stories"
 import { current, type Report } from "./themes"

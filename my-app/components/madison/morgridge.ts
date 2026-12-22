@@ -118,6 +118,9 @@ const wells: P2[][] = (
     ],
   ] as P2[][]
 ).map((w) => soften(w))
+// The second floor stops at the glass, so its opening has to as well: there is
+// always a walk at least this wide around it.
+const WALK = 3.6
 // How far a line from the middle of the heart runs before it meets an outline.
 const reach = (pts: P2[], a: number) => {
   const c = cos(a),
@@ -137,6 +140,11 @@ const reach = (pts: P2[], a: number) => {
   }
   return best
 }
+wells[0] = wells[0].map(([u, v]): P2 => {
+  const a = atan2(v - HEART[1], u - HEART[0]),
+    r = min(hypot(u - HEART[0], v - HEART[1]), reach(base, a) - WALK)
+  return [HEART[0] + cos(a) * r, HEART[1] + sin(a) * r]
+})
 // A spot on a balcony: which floor, which way from the middle, how far back.
 export const balcony = (level: number, a: number, back: number): P2 => {
   const r = reach(wells[level - 2], a) + back
@@ -160,15 +168,26 @@ export const tables: [number, number, number][] = [
     }),
   ),
 ]
-// Flights of the ribbon stair: from, to, and the level each one leaves.
+// Flights of the ribbon stair: from, to, and the level each one leaves. Both
+// ends rest on the rim of a floor, so none of them hangs in the air.
+const rim = (level: number, a: number): P2 => balcony(level, a, 0.35)
 export const flights: [P2, P2, number][] = [
-  [[27, 46.6], [41, 46.6], 1],
-  [[42.6, 40.4], [33.2, 48.2], 2],
-  [[20, 43], [20, 31.4], 3],
-  [[29.4, 27], [41, 27.4], 4],
-  [[19.7, 42.4], [19.7, 32.4], 5],
-  [[29.6, 26.9], [40.6, 27.2], 6],
+  [[27, 46.4], rim(2, 0.8), 1],
+  [rim(2, 0.35), rim(3, 1.32), 2],
+  [rim(3, 2.55), rim(4, 3.5), 3],
+  [rim(4, 4.55), rim(5, 5.55), 4],
+  [rim(5, 2.55), rim(6, 3.45), 5],
+  [rim(6, 4.6), rim(7, 5.6), 6],
 ]
+// Where the ribbon opens to let a stair through: [angle, half width].
+const gaps = (level: number): [number, number][] =>
+  flights.flatMap(([a, b, from]): [number, number][] => {
+    const end = from === level ? a : from + 1 === level ? b : null
+    if (!end || (from === 1 && end === a)) return []
+    const u = end[0] - HEART[0],
+      v = end[1] - HEART[1]
+    return [[(atan2(v, u) + PI * 2) % (PI * 2), 1.75 / hypot(u, v)]]
+  })
 
 export function buildMorgridge(k: Kit) {
   const { PLAIN, LIGHT, PAVE, rand, quad, box, ring } = k
@@ -777,7 +796,8 @@ export function buildMorgridge(k: Kit) {
       high = levels[n] - 0.7,
       well = wells[n - 2],
       edge = n === 2 ? base : upper,
-      warm = n < 4
+      warm = n < 4,
+      doors = gaps(n)
     deck(
       well,
       edge,
@@ -809,7 +829,11 @@ export function buildMorgridge(k: Kit) {
       // side of the third floor is plain glass.
       const low = (t: number) =>
           y - 1.05 - 0.34 * sin(t * 2 + n * 1.7) - 0.16 * sin(t * 5 + n),
-        glassy = n === 3 && a > 0.55 && a < 1.5
+        open = doors.some(
+          ([t, w]) => abs(((a - t + PI * 3) % (PI * 2)) - PI) < w,
+        ),
+        top = open ? y + 0.02 : y + 1.12,
+        glassy = n === 3 && a > 0.55 && a < 1.5 && !open
       if (glassy) {
         wall(A, B, y - 0.9, y + 0.05, white)
         wall(A, B, y + 1.1, y + 1.18, steel)
@@ -820,22 +844,22 @@ export function buildMorgridge(k: Kit) {
         quad(
           [A[0], low(a), A[1]],
           [B[0], low(b), B[1]],
-          [B[0], y + 1.12, B[1]],
-          [A[0], y + 1.12, A[1]],
+          [B[0], top, B[1]],
+          [A[0], top, A[1]],
           tone,
           MAPLE,
           0,
           long,
-          y + 1.12 - low(a),
+          top - low(a),
           ((i * 13) % 97) / 97,
         )
         const o = around(a, ra + 0.14),
           q = around(b, rb + 0.14)
         quad(
-          [A[0], y + 1.13, A[1]],
-          [o[0], y + 1.13, o[1]],
-          [q[0], y + 1.13, q[1]],
-          [B[0], y + 1.13, B[1]],
+          [A[0], top + 0.01, A[1]],
+          [o[0], top + 0.01, o[1]],
+          [q[0], top + 0.01, q[1]],
+          [B[0], top + 0.01, B[1]],
           0xe4c692,
           INSIDE,
         )
@@ -1038,6 +1062,29 @@ export function buildMorgridge(k: Kit) {
         y,
         b + dz * l * t + dx * s,
       ]
+    // A landing at each end carries the treads onto the floor.
+    for (const [t, far, y] of [
+      [0, -1.5 / l, y0],
+      [1, 1 + 1.5 / l, y1],
+    ]) {
+      if (from === 1 && !t) continue
+      quad(
+        p(t, w, y + 0.05),
+        p(t, -w, y + 0.05),
+        p(far, -w, y + 0.05),
+        p(far, w, y + 0.05),
+        0xd6d0de,
+        INSIDE,
+      )
+      quad(
+        p(far, w, y - 0.72),
+        p(far, -w, y - 0.72),
+        p(t, -w, y - 0.6),
+        p(t, w, y - 0.6),
+        0xb8b2c2,
+        INSIDE,
+      )
+    }
     for (let i = 0; i < n; i++) {
       const t = i / n,
         q = (i + 1) / n,
@@ -1231,6 +1278,8 @@ export function buildOrchard(k: Kit) {
     for (const q of [-1, 1]) {
       const x = X + q * 6.4,
         y = at(x, z)
+      // One post stays out: the ride turns the corner there.
+      if (n % 2 && q > 0 && z === 235) continue
       if (n % 2) {
         box(x, y, z, 0.2, 5.6, 0.2, 0x2b2440)
         box(x - q * 0.7, y + 5.5, z, 1.7, 0.14, 0.2, 0x2b2440)

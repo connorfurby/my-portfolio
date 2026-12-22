@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { critters } from "./critters"
 import { eggs, type Effect, type Egg } from "./eggs"
-import { flight } from "./Flyover"
+import { flight } from "./flight"
 import { X } from "./icons"
 import { views } from "./places"
 import { setTheme } from "./themes"
@@ -111,7 +111,7 @@ const recipes: Partial<Record<Effect, Recipe>> = {
   snow: [["flake", "bit"], ["#ffffff", "#cfe8ff"], 90, "fall"],
   splash: [["bit", "duck"], ["#7addd6", "#ffffff", "#ffd84a"], 70, "burst"],
 }
-// The only sound on the site, and only for someone who rings the bells.
+// For someone who rings the bells before turning the sound on.
 function chime() {
   try {
     const room = new AudioContext(),
@@ -305,9 +305,11 @@ export default function Eggs() {
           setTimeout(() => delete html.dataset.jumping, 3000)
         }
       }
-      if (egg.id === "bells") chime()
+      // The bells ring for anyone who taps them, even with the sound off.
+      if (!flight.sfx(egg.effect) && egg.id === "bells") chime()
       announce({ egg, title: egg.name, line: egg.line })
       if (have.current.includes(egg.id)) return
+      flight.sfx("found")
       const next = [...have.current, egg.id]
       have.current = next
       collect(next)
@@ -317,6 +319,7 @@ export default function Eggs() {
       if (next.length === eggs.length)
         setTimeout(() => {
           setTheme("fireworks")
+          flight.sfx("all")
           if (!calm()) show.current?.play("everyone", 0, 0)
           announce({
             title: "You found all " + eggs.length,

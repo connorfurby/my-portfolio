@@ -1,28 +1,16 @@
 "use client"
 import Encore from "./Encore"
+import { RideSound } from "./Mixer"
 import { useEffect, useRef } from "react"
 import type { Engine } from "./engine"
 import { screens, views } from "./places"
+import { flight } from "./flight"
 import { current } from "./themes"
 
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n))
 const ease = (a: number, b: number, v: number) => {
   const t = clamp((v - a) / (b - a))
   return t * t * (3 - 2 * t)
-}
-// Shared by the hero controls and the canvas behind the whole page.
-export const flight = {
-  night: false,
-  wake: () => {},
-  // Told after every frame what is on screen, for the easter eggs.
-  track: null as
-    | null
-    | ((
-        engine: Engine | null,
-        leg: string,
-        p: number,
-        opening: [number, number],
-      ) => void),
 }
 export const stops = {
   work: {
@@ -132,6 +120,7 @@ export function Leg({ to, skip }: { to: StopName; skip?: string }) {
             </svg>
           </a>
         )}
+        {signs && <RideSound />}
         {to === "skills" && <Encore title="Pick your next ride" />}
       </div>
     </div>
@@ -385,6 +374,7 @@ export default function Flyover() {
       if (html.dataset.aloft !== aloft) html.dataset.aloft = aloft
       if (!visible || !engine) {
         flight.track?.(null, leg, 0, opening)
+        flight.hear?.(null)
         if ((settling || (home && themed())) && move) request()
         return
       }
@@ -413,6 +403,7 @@ export default function Flyover() {
         match,
       })
       flight.track?.(engine, leg, now, opening)
+      flight.hear?.(engine.hear())
       if (move) {
         if (settling) {
           slow += dt
@@ -433,6 +424,14 @@ export default function Flyover() {
       if (e.pointerType !== "mouse") return
       tx = (e.clientX / innerWidth) * 2 - 1
       ty = (e.clientY / innerHeight) * 2 - 1
+      clearTimeout(resting)
+      resting = window.setTimeout(center, 2200)
+    }
+    // A pointer that rests, leaves or goes off to take a screenshot lets the
+    // camera come back to the middle.
+    let resting = 0
+    function center() {
+      tx = ty = 0
     }
     function lost(e: Event) {
       e.preventDefault()
@@ -490,6 +489,8 @@ export default function Flyover() {
     window.addEventListener("scenechange", update)
     window.addEventListener("themechange", restyle)
     window.addEventListener("pointermove", point, { passive: true })
+    window.addEventListener("blur", center)
+    html.addEventListener("mouseleave", center)
     document.addEventListener("visibilitychange", update)
     canvas.addEventListener("webglcontextlost", lost)
     update()
@@ -510,6 +511,9 @@ export default function Flyover() {
       window.removeEventListener("scenechange", update)
       window.removeEventListener("themechange", restyle)
       window.removeEventListener("pointermove", point)
+      window.removeEventListener("blur", center)
+      html.removeEventListener("mouseleave", center)
+      clearTimeout(resting)
       document.removeEventListener("visibilitychange", update)
       canvas.removeEventListener("webglcontextlost", lost)
       engine?.dispose()

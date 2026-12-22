@@ -55,6 +55,7 @@ import { ENTRY, WINDOW } from "./dorm"
 import { around, floorAt, passing, takes, when } from "./drive"
 import { CATCH, game } from "./football"
 import { buildSerpent } from "./serpent"
+import type { Ear } from "./sound"
 import { buildBoard, buildJets } from "./jets"
 import { current, prints, type Theme } from "./themes"
 
@@ -1101,6 +1102,8 @@ vec3 flesh(float i){ return i<.45?hex(255.,190.,150.):i<.68?hex(226.,158.,116.):
 float weave(float who,vec2 at,float hi){ float k=fract(who*41.3); if(hi<.9) return 1.; float y=mod(floor(at.y),40.);
  if(k<.18) return mod(y,4.)<2.?1.:.66; if(k<.3) return y>16.?1.3:.8; if(k<.42) return mod(y,5.)<1.||mod(floor(at.x),5.)<1.?.7:1.08; return 1.; }
 void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec4 t=texture2D(uSprites,vT); if(t.a<.5) discard;
+ // Nobody walks into the lens: up close people and leaves dither away.
+ float reach=vKind<7.5?2.4:1.; if(hash(floor(gl_FragCoord.xy)+.5)<1.-smoothstep(1.3*reach,2.9*reach,length(vWorld-uEye))) discard;
  vec3 ray=vWorld-uEye, c=t.rgb; float hi=max(c.r,max(c.g,c.b));
  if(vKind>7.5&&hi>.4){ if(c.g<.02&&abs(c.r-c.b)<.02) c=coat(vWho,step(99.5,vKind)*step(vKind,103.5)+step(73.5,vKind)*step(vKind,75.5))*weave(vWho,vT*vec2(256.,40.*${ROWS}.),hi)*hi; else if(c.r<.02){ if(abs(c.g-c.b)<.02) c=hair(fract(vWho*7.3))*hi; else if(c.g<.02) c=legs(fract(vWho*13.7))*hi; else if(c.b<.02) c=flesh(fract(vWho*29.1))*hi; } }
  float lum=dot(c,vec3(.3,.55,.15)), bit=hash(floor(vT*vec2(256.,320.)));
@@ -1789,6 +1792,8 @@ void main(){
     uniforms.uEye.value.copy(cam.position)
   }
   const woke = { jump: -99, bozho: -99 }
+  // What the microphone would pick up, for the sound of the ride.
+  const ear = { leg: "", inside: 0, night: 0, roar: 0, x: 0, y: 0, z: 0 }
   const mark = new Vector3()
   function draw({ leg, p, time, view, night, px, py, match }: Shot) {
     blend(time)
@@ -1873,18 +1878,25 @@ void main(){
         : leg === "work"
           ? clamp((p - within[0]) * 200 + 1) * clamp((within[1] - p) * 200 + 1)
           : 0
-    lens.near = mirror.near = 4 - 3.78 * depth
+    lens.near = mirror.near =
+      0.22 + (1 - depth) * (0.28 + clamp((y - 24) / 60) * 3.5)
     finishUniforms.uNear.value = lens.near
     const dx = ax - x,
       dz = az - z,
       len = hypot(dx, dz) || 1,
-      sway = min(60, len * 0.035) * (1 - depth * 0.985)
+      // Down among the buildings the pointer only turns the head. It leans the
+      // whole camera over once there is nothing around to lean into.
+      sway = 0.3 - depth * 0.2 + clamp((y - 34) / 90) * 17
     // The camera breathes a little, by the same amount however far it looks.
-    x += (-dz / len) * px * sway + sin(time * 0.3) * 0.14
+    x += (-dz / len) * px * sway + sin(time * 0.3) * 0.08
     z += (dx / len) * px * sway
+    const turned = len * (1 - clamp((y - 34) / 90)) * (0.055 - depth * 0.02)
+    ax += (-dz / len) * px * turned
+    az += (dx / len) * px * turned
+    ay -= py * turned * 0.55
     y = max(
       leg === "skills" ? 5.5 : 10,
-      y - py * sway * 0.4 + sin(time * 0.42) * 0.09,
+      y - py * sway * 0.4 + sin(time * 0.42) * 0.07,
     )
     const rad = (fov * PI) / 180
     uniforms.uTime.value = time
@@ -1954,6 +1966,8 @@ void main(){
     gl.render(backdrop, flatCam)
     gl.render(solid, mirror)
 
+    Object.assign(ear, { leg, inside: depth, night: clamp(dark), x, y, z })
+    ear.roar = max(hopping ? 1 : 0, roar)
     lens.position.set(x, y, z)
     look.set(ax, ay, az)
     lens.lookAt(look)
@@ -2021,6 +2035,42 @@ void main(){
       const far = -mark.z
       mark.applyMatrix4(lens.projectionMatrix)
       return [(mark.x + 1) / 2, (1 - mark.y) / 2, far]
+    },
+    hear(): Ear {
+      const { x, y, z } = ear,
+        m = lens.matrixWorld.elements,
+        flat = hypot(m[0], m[2]) || 1
+      let shore = 400
+      for (const r of [0, 12, 28, 55, 90])
+        for (let i = 0; i < 8 && shore > r; i++)
+          if (
+            world.height(x + cos(i * 0.785) * r, z + sin(i * 0.785) * r) < 0.3
+          )
+            shore = r
+      const rides: Ear["rides"] = [],
+        at = ridePlace.array
+      for (let i = 0; i < RIDES; i++) {
+        const u = at[i * 3],
+          v = at[i * 3 + 2]
+        if (abs(u - x) < 80 && abs(v - z) < 80)
+          rides.push({ id: i, x: u, z: v, bus: !!streets.rides[i].bus })
+      }
+      return {
+        leg: ear.leg,
+        pos: [x, y, z],
+        right: [m[0] / flat, m[2] / flat],
+        inside: ear.inside,
+        high: y - max(0, world.height(x, z)),
+        night: ear.night,
+        snow: uniforms.uSnow.value,
+        rain: fallen === 2,
+        flash: uniforms.uFlash.value,
+        roar: ear.roar,
+        show: uniforms.uShow.value,
+        jets: flight.visible,
+        shore,
+        rides,
+      }
     },
     wake(what: string) {
       if (what in woke) woke[what as keyof typeof woke] = uniforms.uTime.value

@@ -22,8 +22,9 @@ export const WINDOW = { x: -2540.55, z: -353.5 }
 export const ENTRY: P2 = [-2544.6, -366.5]
 // From Observatory Drive to the courtyard, and along the lake afterward.
 export const homeward: [number, number, number?][] = [
-  [-2471.6, -289, 7],
-  [-2469.4, -307, 9],
+  [-2471.6, -262, 14],
+  [-2468.8, -282, 14],
+  [-2468.6, -313, 7],
   [-2489.5, -321.5, 9],
   [-2501, -342, 12],
   [-2508.5, -362, 12],
@@ -68,7 +69,7 @@ export const onDorm = (x: number, z: number) =>
   (x > -2562 && x < -2521 && z > -404 && z < -386) ||
   near(walkIn, x, z, 6) ||
   near(lakePath, x, z, 5) ||
-  near(willow, x, z, 7) ||
+  near(willow, x, z, 10) ||
   // The way out of the window and over the roofs.
   (x > -2600 && x < -2530 && z > -410 && z < -330)
 // Outlines on the map that are modelled here instead.
@@ -413,49 +414,60 @@ export function buildDorm(k: Kit) {
     }
     quad([x0, 14, z1], [x1, 14, z1], [x1, 14, z0], [x0, 14, z0], 0x3a3050)
   }
-  // Holt Center: glass and stone, glowing at dinner time.
+  // Holt Center: buff brick, with white fins between tall panes of glass.
   k.place(0, 0, 0, BASE + 1)
   for (const [x0, x1, z0, z1, h] of [
-    [-2485, -2450, -355, -325, 6],
-    [-2464, -2448, -375, -355, 7.4],
+    [-2485, -2450, -355, -325, 7.6],
+    [-2464, -2448, -375, -355, 6],
   ]) {
-    for (const [a, b] of [
-      [
-        [x1, z0],
-        [x0, z0],
-      ],
-      [
-        [x0, z1],
-        [x1, z1],
-      ],
-      [
-        [x0, z0],
-        [x0, z1],
-      ],
-      [
-        [x1, z1],
-        [x1, z0],
-      ],
-    ] as [P2, P2][]) {
-      rubble(a, b, -2.5, h, 1.8)
+    const buff = 0x94815f,
+      white = 0xb0a8b0
+    for (const [a, b, glassy] of [
+      [[x1, z0], [x0, z0], true],
+      [[x0, z1], [x1, z1], true],
+      [[x0, z0], [x0, z1], false],
+      [[x1, z1], [x1, z0], false],
+    ] as [P2, P2, boolean][]) {
       const l = hypot(b[0] - a[0], b[1] - a[1]),
-        n = round(l / 3),
-        ox = (b[1] - a[1]) / l,
-        oz = -(b[0] - a[0]) / l
-      for (let i = 0; i < n; i++) {
-        const p = (t: number): P2 => [
-          a[0] + ((b[0] - a[0]) * t) / n - ox * 0.06,
-          a[1] + ((b[1] - a[1]) * t) / n - oz * 0.06,
+        n = round(l / 3.5),
+        ox = -(b[1] - a[1]) / l,
+        oz = (b[0] - a[0]) / l,
+        p = (t: number, out = 0): P2 => [
+          a[0] + ((b[0] - a[0]) * t) / n + ox * out,
+          a[1] + ((b[1] - a[1]) * t) / n + oz * out,
         ]
-        pane(
-          p(i + 0.12),
-          p(i + 0.88),
-          1,
-          4.4,
-          pick([0xffc98a, 0xffdfa8, 0xffb27a, 0x4a5a84]),
-          LIGHT,
-          0.75,
-        )
+      pane(a, b, -2.5, h, buff, PLAIN, 0.12)
+      for (let j = 0; j < 6; j++)
+        pane(p(0, 0.02), p(n, 0.02), -1 + j * 1.5, -0.94 + j * 1.5, 0x9a866c)
+      pane(p(0, 0.3), p(n, 0.3), h - 0.5, h + 0.2, white, PLAIN, 0.3)
+      if (!glassy) continue
+      for (let i = 0; i < n; i++) {
+        const [x, z] = p(i, 0.5)
+        box(x, -1, z, 0.34, h + 0.8, 1.2, white, white)
+        for (const [y0, y1] of [
+          [0, 2.6],
+          [3.7, h - 0.7],
+        ]) {
+          if (y1 - y0 < 1) continue
+          const lit = rand() < 0.7
+          pane(
+            p(i + 0.1, 0.06),
+            p(i + 0.9, 0.06),
+            y0,
+            y1,
+            lit ? pick([0xffc98a, 0xffdfa8, 0xffb27a]) : 0x35556a,
+            lit ? LIGHT : PLAIN,
+            lit ? 0.75 : 0.35,
+          )
+          pane(p(i + 0.48, 0.1), p(i + 0.52, 0.1), y0, y1, 0x3a3448)
+          pane(
+            p(i + 0.1, 0.1),
+            p(i + 0.9, 0.1),
+            (y0 + y1) / 2,
+            (y0 + y1) / 2 + 0.1,
+            0x3a3448,
+          )
+        }
       }
     }
     quad([x0, h, z1], [x1, h, z1], [x1, h, z0], [x0, h, z0], 0x4a4068)
@@ -466,7 +478,7 @@ export function buildDorm(k: Kit) {
       (x1 - x0) * 0.4,
       1.6,
       5,
-      0x7a7088,
+      0x9a8ea0,
       0x4a4068,
     )
   }
