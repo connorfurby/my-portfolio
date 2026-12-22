@@ -3,18 +3,26 @@
 import { tools, type Kit } from "./avenue"
 const { sin, cos, PI, max, abs, min } = Math
 
-export const TURF = { x0: -2762, x1: -2529, z0: -316, z1: -214 }
+export const TURF = { x0: -2784, x1: -2600, z0: -316, z1: -214 }
 export const GARDEN = { x0: -2441, x1: -2327, z0: -312, z1: -212 }
-export const COURTS: [number, number, number][] = [
-  [-2483, -280, 0x2f6f8a],
-  [-2456, -280, 0x2f6f8a],
-  [-2483, -236, 0x3f7a5a],
-  [-2456, -236, 0x3f7a5a],
+// Tennis by Cole, tennis and basketball across the path. Color, then whether
+// there are hoops.
+export const COURTS: [number, number, number, boolean][] = [
+  ...[0, 1, 2, 3, 4, 5].map((i): [number, number, number, boolean] => [
+    -2557.5 + i * 13.9,
+    -251.6,
+    0x2f6f8a,
+    false,
+  ]),
+  [-2461, -258, 0x8a4a50, true],
+  [-2447.4, -258, 0x8a4a50, true],
+  [-2461, -224, 0x3f7a5a, false],
+  [-2447.4, -224, 0x3f7a5a, false],
 ]
 export function onWest(x: number, z: number) {
   return (
     (x > TURF.x0 - 4 && x < TURF.x1 + 4 && z > TURF.z0 && z < TURF.z1) ||
-    (x > -2500 && x < GARDEN.x1 + 2 && z > GARDEN.z0 && z < GARDEN.z1) ||
+    (x > -2578 && x < GARDEN.x1 + 2 && z > GARDEN.z0 && z < GARDEN.z1) ||
     (x < -2050 && z > -240 && z < -188 && z > -217 - (x > -2215 ? 22 : 0))
   )
 }
@@ -29,8 +37,7 @@ export function buildWest(k: Kit) {
   // Babcock, Elm and Willow Drives.
   for (const [x, z0, z1] of [
     [-2319, -330, -120],
-    [-2514, -340, -120],
-    [-2774, -330, -206],
+    [-2587, -396, -120],
   ]) {
     lay(x - 7, x + 7, z0, z1, side, 0.4)
     lay(x - 4, x + 4, z0, z1, road, 0.6)
@@ -230,35 +237,91 @@ export function buildWest(k: Kit) {
     k.reset()
   }
   // ---------------------------------------------------------- the Cole courts
-  lay(-2497, -2443, -304, -214, 0x4a4660, 0.32, PLAIN, 0.5)
-  for (const [x, z, c] of COURTS) {
+  lay(-2570, -2476, -278, -210, 0x45644e, 0.3, PLAIN, 0.6)
+  lay(-2566, -2481, -268, -236, 0x4a4660, 0.36, PLAIN, 0.5)
+  lay(-2469, -2440, -280, -207, 0x4a4660, 0.32, PLAIN, 0.5)
+  for (const [x, z, c, hoops] of COURTS) {
     const y = up(x, z) + 0.46
     const line = (a: number, b: number, d: number, e: number) =>
       lay(x + a, x + b, z + d, z + e, white, 0.6, PAVE, 0.5)
-    lay(x - 9, x + 9, z - 18, z + 18, c, 0.44, PLAIN, 0.7)
-    lay(x - 5.5, x + 5.5, z - 12, z + 12, 0x3f5f9a, 0.5, PLAIN, 0.7)
+    lay(x - 6.6, x + 6.6, z - 15, z + 15, c, 0.44, PLAIN, 0.7)
+    lay(
+      x - 5.5,
+      x + 5.5,
+      z - 12,
+      z + 12,
+      hoops ? 0xa05c50 : 0x3f5f9a,
+      0.5,
+      PLAIN,
+      0.7,
+    )
     for (const q of [-1, 1]) {
       line(q * 5.5 - 0.07, q * 5.5 + 0.07, -12, 12)
-      line(q * 4.1 - 0.07, q * 4.1 + 0.07, -12, 12)
       line(-5.5, 5.5, q * 12 - 0.07, q * 12 + 0.07)
-      line(-4.1, 4.1, q * 6.4 - 0.07, q * 6.4 + 0.07)
-      box(x + q * 6.2, y, z, 0.16, 1.2, 0.16, iron)
+      if (hoops) {
+        line(-1.9, 1.9, q * 6.6 - 0.07, q * 6.6 + 0.07)
+        for (const a of [-1.9, 1.9])
+          line(a - 0.07, a + 0.07, q > 0 ? 6.6 : -12, q > 0 ? 12 : -6.6)
+        box(x, y, z + q * 12.8, 0.2, 3.4, 0.2, iron)
+        box(
+          x,
+          y + 2.7,
+          z + q * 12.2,
+          1.9,
+          1.2,
+          0.1,
+          0xe4dcea,
+          white,
+          PLAIN,
+          0.4,
+        )
+        box(
+          x,
+          y + 2.8,
+          z + q * 11.7,
+          0.6,
+          0.08,
+          0.6,
+          0xff7a3a,
+          0xff7a3a,
+          LIGHT,
+          0.9,
+        )
+      } else {
+        line(q * 4.1 - 0.07, q * 4.1 + 0.07, -12, 12)
+        line(-4.1, 4.1, q * 6.4 - 0.07, q * 6.4 + 0.07)
+        box(x + q * 6.2, y, z, 0.16, 1.2, 0.16, iron)
+      }
     }
-    line(-0.07, 0.07, -6.4, 6.4)
-    box(x, y + 0.2, z, 12.4, 0.9, 0.06, 0x6a6484)
-    box(x, y + 1.06, z, 12.4, 0.1, 0.1, white, white, PLAIN, 0.4)
-    for (const q of [-1, 1]) {
-      box(x + q * 10, y, z + 18, 0.18, 9, 0.18, iron)
-      box(x + q * 9.4, y + 9, z + 18, 1.6, 0.3, 0.7, 0xfff4dc, 0, LIGHT, 1)
+    if (hoops) line(-5.5, 5.5, -0.07, 0.07)
+    else {
+      line(-0.07, 0.07, -6.4, 6.4)
+      box(x, y + 0.2, z, 12.4, 0.9, 0.06, 0x6a6484)
+      box(x, y + 1.06, z, 12.4, 0.1, 0.1, white, white, PLAIN, 0.4)
     }
   }
-  for (let x = -2497; x <= -2443; x += 2.7)
-    box(x, up(x, -214), -214, 0.12, 3.4, 0.12, iron)
-  for (const h of [0.6, 1.6, 2.6, 3.6])
-    lay(-2497, -2443, -214.05, -213.95, 0x5a5474, h, PLAIN)
-  // Sand volleyball, just past Cole.
-  for (const x of [-2566, -2546]) {
-    if (x > TURF.x1) lay(x - 8, x + 8, -238, -216, 0xb89a78, 0.34, PLAIN)
+  // Light poles down both sides of Cole's courts, and tall fences.
+  for (const x of [-2561, -2519, -2479])
+    for (const z of [-270, -233]) {
+      box(x, up(x, z), z, 0.24, 11, 0.24, iron)
+      for (const q of [-0.8, 0.8])
+        box(x + q, up(x, z) + 10.8, z, 1.1, 0.4, 0.8, 0xfff4dc, 0, LIGHT, 1)
+    }
+  const fence = (x0: number, x1: number, z: number) => {
+    for (let x = x0; x <= x1; x += 2.8) box(x, up(x, z), z, 0.1, 3.4, 0.1, iron)
+    for (const h of [0.6, 1.6, 2.6, 3.6])
+      lay(x0, x1, z - 0.05, z + 0.05, 0x5a5474, h, PLAIN)
+  }
+  fence(-2566, -2481, -236)
+  fence(-2469, -2440, -207.5)
+  for (let z = -279; z <= -208; z += 2.8)
+    box(-2469, up(-2469, z), z, 0.1, 3.4, 0.1, iron)
+  // Sand volleyball.
+  lay(-2552, -2494, -231, -211, 0xb89a78, 0.38, PLAIN, 0.4)
+  for (const x of [-2540, -2523, -2506]) {
+    for (const q of [-4.6, 4.6])
+      box(x + q, up(x, -221), -221, 0.16, 2.9, 0.16, iron)
+    box(x, up(x, -221) + 1.7, -221, 9.2, 0.8, 0.05, 0xd8d0dc, white, PLAIN, 0.3)
   }
   // ------------------------------------------------------ the recreation fields
   {
@@ -276,24 +339,24 @@ export function buildWest(k: Kit) {
       )
     const line = (a: number, b: number, c: number, d: number, rgb = white) =>
       lay(a, b, c, d, rgb, 0.44, PAVE, 0.6)
-    for (const cx of [-2704, -2588]) {
+    for (const cx of [-2738, -2646]) {
       for (const q of [-1, 1]) {
-        line(cx + q * 50 - 0.14, cx + q * 50 + 0.14, z0 + 10, z1 - 8)
+        line(cx + q * 43 - 0.14, cx + q * 43 + 0.14, z0 + 10, z1 - 8)
         line(
-          cx - 50,
-          cx + 50,
+          cx - 43,
+          cx + 43,
           q > 0 ? z1 - 8.2 : z0 + 10,
           q > 0 ? z1 - 7.9 : z0 + 10.3,
         )
-        line(cx + q * 34 - 0.12, cx + q * 34 + 0.12, -282, -246)
+        line(cx + q * 29 - 0.12, cx + q * 29 + 0.12, -282, -246)
         for (const v of [-282, -246])
           line(
-            min(cx + q * 34, cx + q * 50),
-            max(cx + q * 34, cx + q * 50),
+            min(cx + q * 29, cx + q * 43),
+            max(cx + q * 29, cx + q * 43),
             v - 0.12,
             v + 0.12,
           )
-        const gx = cx + q * 50.4,
+        const gx = cx + q * 43.4,
           gy = up(gx, -264) + 0.3
         for (const v of [-267.6, -260.4])
           box(gx, gy, v, 0.16, 2.6, 0.16, white, white, PLAIN, 0.4)
@@ -315,7 +378,7 @@ export function buildWest(k: Kit) {
       }
     }
     // Six floodlight masts.
-    for (const x of [-2754, -2645, -2536])
+    for (const x of [-2778, -2692, -2606])
       for (const z of [z0 + 3, z1 - 2]) {
         const y = up(x, z)
         box(x, y, z, 0.5, 21, 0.5, 0x6a6480)
@@ -343,7 +406,7 @@ export function buildWest(k: Kit) {
   // Bus shelters at Babcock, Elm and the Bakke, benches between.
   for (const [x, z] of [
     [-2378, -207.4],
-    [-2536, -208.2],
+    [-2606, -208.2],
     [-2936, -212.6],
   ]) {
     k.place(x, z, 0, height(x, z) + 0.6)

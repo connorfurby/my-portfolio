@@ -1,0 +1,277 @@
+/* Hidden things: the sparkles on the rides, what they set off, and the list. */
+.eggs {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.eggs button {
+  position: absolute;
+  left: -26px;
+  top: -26px;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.eggs button[hidden] {
+  display: none;
+}
+.eggs i,
+.eggBook li > i {
+  --star: polygon(
+    40% 0,
+    60% 0,
+    60% 20%,
+    70% 20%,
+    70% 30%,
+    80% 30%,
+    80% 40%,
+    100% 40%,
+    100% 60%,
+    80% 60%,
+    80% 70%,
+    70% 70%,
+    70% 80%,
+    60% 80%,
+    60% 100%,
+    40% 100%,
+    40% 80%,
+    30% 80%,
+    30% 70%,
+    20% 70%,
+    20% 60%,
+    0 60%,
+    0 40%,
+    20% 40%,
+    20% 30%,
+    30% 30%,
+    30% 20%,
+    40% 20%
+  );
+}
+.eggs i {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  filter: drop-shadow(0 0 5px #0b0b1c) drop-shadow(0 2px 0 #14102c);
+}
+.eggs i::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#fffbe6, #ffcf4a);
+  clip-path: var(--star);
+}
+.eggs .found i::before {
+  background: #a1f5ec;
+  scale: 0.6;
+}
+.eggs button:hover i {
+  scale: 1.2;
+}
+.eggs button:focus-visible {
+  outline: 3px solid #fff4e0;
+  outline-offset: -4px;
+}
+html[data-motion="on"] .eggs i {
+  animation: eggGlint 1.5s steps(4) infinite;
+}
+@keyframes eggGlint {
+  50% {
+    transform: scale(0.62) rotate(45deg);
+  }
+}
+.eggShow {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+html[data-jumping] :is(.flyover, .streetSigns) {
+  animation: eggJump 0.5s cubic-bezier(0.3, 0, 0.7, 1) 6;
+}
+@keyframes eggJump {
+  50% {
+    transform: translateY(-16px);
+  }
+}
+.eggNews {
+  position: fixed;
+  z-index: 46;
+  top: 84px;
+  left: 50%;
+  width: min(92%, 440px);
+  translate: -50% 0;
+  pointer-events: none;
+}
+.eggNews > div {
+  --cut: 4px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 13px 15px 18px;
+  color: #fff4e0;
+  background: #191834;
+  box-shadow:
+    inset 0 2px #ffffff24,
+    inset 0 -4px #08091c;
+  clip-path: polygon(
+    var(--cut) 0,
+    calc(100% - var(--cut)) 0,
+    calc(100% - var(--cut)) var(--cut),
+    100% var(--cut),
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    var(--cut) 100%,
+    var(--cut) calc(100% - var(--cut)),
+    0 calc(100% - var(--cut)),
+    0 var(--cut),
+    var(--cut) var(--cut)
+  );
+  pointer-events: auto;
+}
+html[data-motion="on"] .eggNews > div {
+  animation: eggNews 0.32s steps(6) both;
+}
+@keyframes eggNews {
+  from {
+    transform: translateY(-130px);
+  }
+}
+.eggNews p {
+  flex: 1;
+  margin: 0;
+}
+.eggNews b,
+.eggBook b {
+  display: block;
+  color: #ffcf8a;
+  font:
+    400 19px/1.25 var(--font-shore),
+    monospace;
+}
+.eggNews span,
+.eggBook li span {
+  display: block;
+  margin-top: 3px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.eggNews button {
+  flex: none;
+  min-width: 58px;
+  min-height: 44px;
+  border: 0;
+  background: #3a2f6b;
+  color: #fff4e0;
+  font:
+    400 16px var(--font-shore),
+    monospace;
+  cursor: pointer;
+}
+.eggNews button:is(:hover, :focus-visible) {
+  background: #ffcf8a;
+  color: #17102d;
+}
+.eggBook {
+  width: min(94vw, 760px);
+  max-height: min(82svh, 760px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  color: #fff4e0;
+  background: #161229;
+  box-shadow:
+    0 -4px #75669a,
+    0 4px #75669a,
+    -4px 0 #75669a,
+    4px 0 #75669a;
+  overflow: auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+.eggBook::backdrop {
+  background: #0b0b1cb8;
+}
+.eggBook header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 14px;
+  padding: 18px 18px 14px 22px;
+  background: #161229;
+}
+.eggBook h2 {
+  margin: 0;
+  font:
+    400 26px/1.2 var(--font-shore),
+    monospace;
+  letter-spacing: 0;
+}
+.eggBook small {
+  display: block;
+  margin-top: 6px;
+  color: #cbbfe4;
+  font:
+    400 16px/1.35 var(--font-pixel),
+    monospace;
+}
+.eggBook header button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: #30264f;
+  color: inherit;
+  cursor: pointer;
+}
+.eggBook header button:is(:hover, :focus-visible) {
+  background: #ffcf8a;
+  color: #17102d;
+}
+.eggBook ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 2px 18px;
+  margin: 0;
+  padding: 0 22px 26px;
+  list-style: none;
+  font-family: var(--font-pixel), monospace;
+}
+.eggBook li {
+  display: flex;
+  gap: 14px;
+  padding: 11px 0;
+}
+.eggBook li p {
+  margin: 0;
+}
+.eggBook li > i {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  background: #4a3f70;
+  clip-path: var(--star);
+}
+.eggBook li.got > i {
+  background: #ffcf4a;
+}
+.eggBook li:not(.got) b {
+  color: #a99cc8;
+}

@@ -1,4 +1,6 @@
 import { HEART, room } from "./morgridge"
+import { ENTRY } from "./dorm"
+
 // What the camera turns to look at on each long take, in order, with the sign
 // that comes up as it does. Spots are metres from the Capitol, x east and z
 // south. `high` is how far above the ground there to aim. The camera watches
@@ -18,6 +20,8 @@ export type View = {
   via?: [x: number, z: number]
   // How steeply it may look down.
   low?: number
+  // The sign comes up, but the camera keeps to its own path.
+  loose?: boolean
 }
 const view = (
   name: string,
@@ -407,13 +411,87 @@ export const views: Record<string, View[]> = {
       1.2,
     ),
     view(
+      "The Cole courts",
+      "Tennis, hoops and sand volleyball",
+      [-2516, -252],
+      2,
+      30,
+      4,
+      1,
+      0,
+      [-2471.6, -238],
+    ),
+    view(
+      "Kronshage",
+      "Sandstone houses around a courtyard",
+      [-2563, -381],
+      5,
+      16,
+      1,
+      1.1,
+      0,
+      [-2519, -376.6],
+    ),
+    view(
+      "Swenson House",
+      "Home. It's the door on the right",
+      ENTRY,
+      2.4,
+      16,
+      -8,
+      1.7,
+      0,
+      [-2542, -376],
+    ),
+    {
+      ...view(
+        "Up the stairs",
+        "Second floor, first door on the left",
+        ENTRY,
+        2,
+        -6,
+        -78,
+        1,
+        0,
+        ENTRY,
+      ),
+      loose: true,
+    },
+    {
+      ...view(
+        "My room",
+        "Lofted beds, too many screens and a lava lamp",
+        [-2541.5, -356.4],
+        2,
+        6,
+        -16,
+        1,
+        0,
+        [-2542.05, -356.4],
+      ),
+      loose: true,
+    },
+    view(
+      "Lakeshore Path",
+      "Along Mendota, out to Willow Beach",
+      [-2720, -520],
+      0,
+      30,
+      -34,
+      1.5,
+      0,
+      [-2639.5, -418.4],
+    ),
+    view(
       "Recreation fields",
       "Under the lights until late",
-      [-2650, -262],
+      [-2694, -246],
       3,
-      116,
-      50,
-      1,
+      64,
+      20,
+      1.1,
+      0,
+      [-2796, -288],
     ),
     view(
       "The Bakke",
@@ -497,11 +575,11 @@ export const views: Record<string, View[]> = {
       1.6,
       6,
       -8,
-      2.4,
+      3,
       0,
       [-2918, -284],
     ),
   ],
 }
 // How many screens of scrolling each take lasts.
-export const screens: Record<string, number> = { work: 27, skills: 55 }
+export const screens: Record<string, number> = { work: 27, skills: 75.5 }

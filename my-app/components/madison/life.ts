@@ -33,6 +33,7 @@ import {
   FLOOR as LOBBY,
 } from "./morgridge"
 import { COURTS, GARDEN, TURF } from "./west"
+import { homeward, lakePath, STAIR, willow } from "./dorm"
 import { across, at237, langdon, LONG, spot } from "./langdon"
 import { corners, FEET, FRONT, patios } from "./street"
 const { sin, cos, min, max, PI, floor, abs, hypot, round } = Math
@@ -968,10 +969,10 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
 
   // --------------------------------------------- Observatory Drive to the Bakke
   // Pickup soccer under the lights, tennis, and a slow lap of the garden.
-  for (const cx of [-2704, -2588])
+  for (const cx of [-2738, -2646])
     for (let i = 0; i < 16; i++) {
       const q = noise(i * 3 + cx),
-        home = [cx - 44 + q * 88, -300 + noise(i + cx) * 72]
+        home = [cx - 40 + q * 80, -300 + noise(i + cx) * 72]
       add(
         i % 2 ? K.fan : K.walk + (i % 3) * 4,
         3.1,
@@ -987,15 +988,16 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
         5,
       )
     }
-  for (const cx of [-2704, -2588])
+  for (const cx of [-2738, -2646])
     add(K.ball, 1.6, (t, o) => {
-      o[0] = cx + sin(t * 0.5) * 34 + sin(t * 1.3) * 7
+      o[0] = cx + sin(t * 0.5) * 30 + sin(t * 1.3) * 7
       o[2] = -264 + cos(t * 0.62) * 24
       o[1] = height(o[0], o[2]) + 0.6 + abs(sin(t * 2.2)) * 1.8
       o[3] = 1
       o[4] = 0
     })
-  COURTS.forEach(([x, z], c) => {
+  COURTS.forEach(([x, z, , hoops], c) => {
+    if (c % 3 === 2 && !hoops) return
     for (const q of [-1, 1])
       add(
         K.walk + ((c + (q > 0 ? 1 : 0)) % 3) * 4,
@@ -1019,6 +1021,39 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
       o[4] = 0
     })
   })
+  // Lakeshore: runners on the path, and people between the halls.
+  const ground = (x: number, z: number) => max(0.6, height(x, z)) + 0.5
+  crowd(lakePath, n(46), 2.2, undefined, ground)
+  crowd(willow, n(26), 6.4, undefined, ground)
+  crowd(
+    [[-2471.6, -200], ...homeward.map(([x, z]): P2 => [x, z])],
+    n(18),
+    3.4,
+    undefined,
+    ground,
+  )
+  crowd(
+    [
+      [-2512, -369.8],
+      [-2536, -370],
+      [-2537, -387],
+      [-2514, -388],
+    ],
+    n(30),
+    1.4,
+    undefined,
+    ground,
+  )
+  for (let i = 0; i < 7; i++)
+    still(
+      K.walk + (i % 3) * 4,
+      2.9,
+      -2523 - i * 5.2,
+      i % 2 ? -372.6 : -386.8,
+      ground(-2523 - i * 5.2, -372.6),
+    )
+  // Somebody always holds the door.
+  still(K.phone, 2.9, STAIR.down + 2.6, -370, ground(-2542, -370))
   const midGarden = (GARDEN.x0 + GARDEN.x1) / 2
   crowd(
     [

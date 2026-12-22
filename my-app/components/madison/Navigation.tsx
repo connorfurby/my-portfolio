@@ -13,6 +13,7 @@ const items = [
   ...links.map(([a, b]) => [a, "/#" + b]),
   ...toolTabs.map(([key, name]) => [name + " · Live tools", "/#tools-" + key]),
   ...stories.map((s) => [s.name, "/work/" + s.slug]),
+  ["Easter eggs", "/#eggs"],
   ["Résumé", resume],
   ["How it’s built", "/#studio"],
   ["GitHub", "https://github.com/connorfurby"],
@@ -111,7 +112,10 @@ export default function Navigation() {
           <a
             className="logo"
             href="/#home"
-            onClick={() => open(false)}
+            onClick={() => {
+              open(false)
+              window.dispatchEvent(new Event("logotap"))
+            }}
             aria-label="Connor Furby home"
           >
             <span />
@@ -229,6 +233,11 @@ export default function Navigation() {
                 if (url.startsWith("#theme-")) {
                   e.preventDefault()
                   setTheme(url.slice(7))
+                  return
+                }
+                if (url === "/#eggs" && location.pathname === "/") {
+                  e.preventDefault()
+                  window.dispatchEvent(new Event("eggs"))
                   return
                 }
                 if (

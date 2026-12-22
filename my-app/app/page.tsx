@@ -1,6 +1,7 @@
 import { Vista } from "@/components/madison/World"
 import LastTrain from "@/components/madison/LastTrain"
 import Flyover, { Leg } from "@/components/madison/Flyover"
+import Eggs from "@/components/madison/Eggs"
 import Coast from "@/components/madison/Coast"
 import Hero from "@/components/madison/Hero"
 import Trail from "@/components/madison/Trail"
@@ -17,6 +18,7 @@ export default function Home() {
   return (
     <main id="main">
       <Flyover />
+      <Eggs />
       <Hero />
       <Leg to="work" skip="Skip to internships" />
       <div className="wide bodyWrap">

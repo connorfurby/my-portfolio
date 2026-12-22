@@ -14,6 +14,15 @@ const ease = (a: number, b: number, v: number) => {
 export const flight = {
   night: false,
   wake: () => {},
+  // Told after every frame what is on screen, for the easter eggs.
+  track: null as
+    | null
+    | ((
+        engine: Engine | null,
+        leg: string,
+        p: number,
+        opening: [number, number],
+      ) => void),
 }
 export const stops = {
   work: {
@@ -375,6 +384,7 @@ export default function Flyover() {
       const aloft = String(visible && opening[0] <= 0 && opening[1] > 0.12)
       if (html.dataset.aloft !== aloft) html.dataset.aloft = aloft
       if (!visible || !engine) {
+        flight.track?.(null, leg, 0, opening)
         if ((settling || (home && themed())) && move) request()
         return
       }
@@ -402,6 +412,7 @@ export default function Flyover() {
         py,
         match,
       })
+      flight.track?.(engine, leg, now, opening)
       if (move) {
         if (settling) {
           slow += dt

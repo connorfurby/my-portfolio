@@ -7,6 +7,7 @@ import { glyphs, spell } from "./glyphs"
 import { buildHill, inAirway } from "./hill"
 import { buildBakke, onBakke } from "./bakke"
 import { buildMorgridge, buildOrchard, inMorgridge } from "./morgridge"
+import { buildDorm, lakeshoreStone, onDorm, rebuilt } from "./dorm"
 import { buildWest, onWest } from "./west"
 import { buildLangdon, onLangdon, replaced } from "./langdon"
 import { buildMall, onRoute } from "./mall"
@@ -689,6 +690,8 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     ...replaced,
     // The Bakke
     608,
+    // Kronshage and its neighbors
+    ...rebuilt,
   ]
   const stoneHalls: Record<number, number> = {
     699: 0x7f5767,
@@ -735,6 +738,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       seed = rand(),
       c =
         stoneHalls[i] ??
+        (lakeshoreStone.includes(i) ? 0x8a7258 : null) ??
         (house ? pick([0x3a2859, 0x412c4c, 0x4a2c52, 0x362450]) : pick(brick))
     let run = 0
     for (let k = 0; k < n; k++) {
@@ -2279,21 +2283,110 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   for (let i = -2; i <= 2; i++)
     box(0, 31.4, i * 14, 3, 2, 5, 0x603c5b, 0x412c4c)
 
-  // McClain Center's pale barrel roof.
-  place(fx0 + 88, fz - 101, 0, ground)
-  box(0, -2, 0, 62, 9, 43, 0xb5654f, slate, WINDOWS, 0.4)
-  for (let i = 0; i < 8; i++) {
-    const a = (PI * i) / 8,
-      b = (PI * (i + 1)) / 8
-    quad(
-      [-32 * cos(a), 7 + 11 * sin(a), 22],
-      [-32 * cos(b), 7 + 11 * sin(b), 22],
-      [-32 * cos(b), 7 + 11 * sin(b), -22],
-      [-32 * cos(a), 7 + 11 * sin(a), -22],
-      i % 2 ? 0xa3676e : 0xb57272,
+  // McClain Center: a low brick hall under a shallow standing-seam vault, with
+  // closed ends, set clear of the stadium wall.
+  place(fx0 + 96, fz - 112, 0, ground)
+  {
+    const w = 25,
+      d = 19,
+      eave = 8,
+      crown = 5,
+      seams = 12
+    box(0, -2, 0, w * 2, eave + 2, d * 2, 0x9a5a48, slate, PLAIN, 0.3)
+    box(
+      0,
+      eave - 0.9,
+      0,
+      w * 2 + 0.8,
+      0.9,
+      d * 2 + 0.8,
+      0x8f8794,
+      0x8f8794,
       PLAIN,
-      0.36,
+      0.34,
     )
+    const over = (t: number): [number, number] => [
+      -cos(PI * t) * (d + 0.4),
+      eave + sin(PI * t) * crown,
+    ]
+    for (let i = 0; i < seams; i++) {
+      const [za, ya] = over(i / seams),
+        [zb, yb] = over((i + 1) / seams)
+      for (let j = 0; j < 10; j++) {
+        const xa = -w - 0.4 + ((w * 2 + 0.8) * j) / 10,
+          xb = -w - 0.4 + ((w * 2 + 0.8) * (j + 1)) / 10
+        quad(
+          [xb, ya, za],
+          [xa, ya, za],
+          [xa, yb, zb],
+          [xb, yb, zb],
+          j % 2 ? 0x857c8e : 0x7a7186,
+          PLAIN,
+          0.26,
+        )
+      }
+      for (const q of [-1, 1])
+        quad(
+          [q * w, eave, za],
+          [q * w, eave, zb],
+          [q * w, yb, zb],
+          [q * w, ya, za],
+          0x9a5a48,
+          PLAIN,
+          0.3,
+        )
+    }
+    // Tall windows between brick piers, and red doors to the plaza.
+    for (const q of [-1, 1]) {
+      for (let i = 0; i < 10; i++) {
+        const x = -22.5 + i * 5
+        const lit = rand() < 0.6
+        box(
+          x,
+          1.6,
+          q * (d + 0.06),
+          2.8,
+          4.6,
+          0.12,
+          lit ? 0xffcf96 : 0x4a5a86,
+          0,
+          lit ? LIGHT : PLAIN,
+          lit ? 0.8 : 0.3,
+        )
+        for (const y of [3, 4.5])
+          box(x, y, q * (d + 0.14), 2.9, 0.14, 0.1, 0x4a3a48)
+        box(x, 1.6, q * (d + 0.14), 0.14, 4.6, 0.1, 0x4a3a48)
+        box(
+          x + 2.5,
+          -1,
+          q * (d + 0.3),
+          0.9,
+          8.2,
+          0.6,
+          0x8a4c3e,
+          0xb9a99a,
+          PLAIN,
+          0.28,
+        )
+      }
+      for (let i = 0; i < 7; i++) {
+        const lit = rand() < 0.6
+        box(
+          q * (w + 0.06),
+          1.6,
+          -15 + i * 5,
+          0.12,
+          4.6,
+          2.8,
+          lit ? 0xffcf96 : 0x4a5a86,
+          0,
+          lit ? LIGHT : PLAIN,
+          lit ? 0.8 : 0.3,
+        )
+        box(q * (w + 0.14), 3.8, -15 + i * 5, 0.1, 0.14, 2.9, 0x4a3a48)
+      }
+    }
+    bold("MCCLAIN CENTER", 0, 7.4, -d - 0.6, 0.2, 0.2, 0xfff0dc)
   }
 
   // Floodlights sit on the rooflines rather than on poles.
@@ -2338,7 +2431,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     [-1588, -70, 26],
     [fx0, fz, 124],
     [fx0, 672, 48],
-    [fx0 + 88, fz - 101, 40],
+    [fx0 + 96, fz - 112, 36],
     [-1849, -100, 32],
   ]
   for (let i = 0; i < treeCount; i++, at += 6) {
@@ -2353,6 +2446,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       continue
     if (onRoute(x, z) || onRandall(x, z) || inAirway(x, z)) continue
     if (onLangdon(x, z) || onWest(x, z) || onBakke(x, z)) continue
+    if (onDorm(x, z)) continue
     if (inMorgridge(x, z) || (x > -1970 && x < -1760 && z > 235 && z < 292))
       continue
     if (clear.some(([a, b, r]) => hypot(x - a, z - b) < r)) continue
@@ -2410,6 +2504,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   buildHill(kit)
   buildLangdon(kit)
   buildWest(kit)
+  buildDorm(kit)
   buildBakke(kit)
   buildMorgridge(kit)
   buildOrchard(kit)

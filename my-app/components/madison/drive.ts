@@ -10,6 +10,7 @@
 import { rise, LIFT } from "./campus"
 import { drive as observatory } from "./hill"
 import { langdon } from "./langdon"
+import { ENTRY, homeEye, homeward, lakePath, STAIR, WINDOW } from "./dorm"
 import { march } from "./randall"
 import { stateLine } from "./mall"
 import { SLOPE } from "./avenue"
@@ -52,24 +53,25 @@ const along = (rows: number[][], s: number) => {
   while (i < rows.length - 2 && s > rows[i + 1][0]) i++
   return mix(rows[i][1], rows[i + 1][1], ease(rows[i][0], rows[i + 1][0], s))
 }
-const floorAt = (x: number, z: number) => (8.2 + rise(x, z)) * LIFT
+export const floorAt = (x: number, z: number) => (8.2 + rise(x, z)) * LIFT
 
 class Line {
   at: P2[]
+  // Points per metre. Indoors needs more of them.
+  fine = 1
   constructor(x: number, z: number) {
     this.at = [[x, z]]
   }
-  // One point a metre.
   to(x: number, z: number) {
     const [a, b] = this.at[this.at.length - 1],
-      n = ceil(hypot(x - a, z - b))
+      n = ceil(hypot(x - a, z - b) * this.fine)
     for (let i = 1; i <= n; i++)
       this.at.push([mix(a, x, i / n), mix(b, z, i / n)])
     return this
   }
   // A round corner: centre, radius, starting angle, and how far to sweep.
   turn(cx: number, cz: number, r: number, from: number, by: number) {
-    const n = ceil(r * abs(by))
+    const n = ceil(r * abs(by) * this.fine)
     for (let i = 1; i <= n; i++) {
       const a = from + (by * i) / n
       this.at.push([cx + cos(a) * r, cz + sin(a) * r])
@@ -193,7 +195,7 @@ function film(p: Plan): Take {
       if (w > 0) yaw = mix(yaw, near(atan2(gx - x, z - gz)), w)
     }
     for (const s of shots) {
-      if (i < s.from || i >= s.until) continue
+      if (s.loose || i < s.from || i >= s.until) continue
       const [gx, gz] = s.at,
         far = hypot(gx - x, gz - z),
         aim = near(atan2(gx - x, z - gz))
@@ -591,8 +593,66 @@ export function hill(): Take {
   l.to(-1900, -158).to(-1948, -190).to(-2000, -207)
   const dome = l.length
   // Down the far side of the hill and out along Observatory Drive.
-  for (const [x, z] of observatory.slice(7)) if (x > -2900) l.to(x, z)
-  l.to(-2939, -204)
+  for (const [x, z] of observatory.slice(7)) if (x > -2440) l.to(x, z)
+  // Right at the courts, up the path between Cole and Leopold, and into the
+  // Kronshage courtyard.
+  l.to(-2445, -196.6)
+  const cut = l.length
+  l.through([-2471.6, -197.4, 15], ...homeward, [STAIR.down, -369])
+  const court = l.find(-2513.5, -376.6, cut),
+    lawn = l.length
+  // In through the right-hand door, around the stair, and along to the room.
+  l.fine = 4
+  l.to(STAIR.down, STAIR.foot)
+  const well = (STAIR.up + STAIR.down) / 2,
+    half = (STAIR.down - STAIR.up) / 2,
+    porch = l.find(...ENTRY, lawn),
+    first = l.length
+  l.turn(well, STAIR.foot, half, 0, PI)
+  l.to(STAIR.up, STAIR.head)
+  const landing = l.length
+  l.turn(well, STAIR.head, half, PI, PI)
+  l.to(STAIR.down, -361.6)
+  const second = l.length
+  l.through(
+    [STAIR.down, -360, 0.7],
+    [-2542.8, -360, 0.7],
+    [-2542.8, -357.6, 0.8],
+    [-2542.05, -356.4],
+  )
+  // A slow look around, then straight out the open window.
+  const cosy = l.length
+  l.turn(-2541.5, -356.4, 0.55, PI, -2 * PI)
+  const seen = l.length
+  l.through(
+    [-2542.05, -355.6, 0.6],
+    [WINDOW.x, -354.9, 0.5],
+    [WINDOW.x, WINDOW.z],
+  )
+  const sill = l.length
+  l.to(WINDOW.x, WINDOW.z + 2)
+  l.fine = 1
+  // Over the roofs to the Lakeshore Path, around the point, down Willow Drive.
+  l.through(
+    [WINDOW.x, -344, 6.5],
+    [-2557, -344, 7.5],
+    [-2560, -390, 13],
+    [-2586, -406.6, 12],
+    ...lakePath
+      .slice(3, -1)
+      .map(([x, z]): [number, number, number] => [x, z, 14]),
+    [-2847, -451, 10],
+    [-2809, -421, 14],
+    [-2819, -364, 24],
+    [-2796, -288, 24],
+    [-2795, -203.5, 15],
+    [-2939, -204],
+  )
+  const roof = l.find(-2558, -365, sill),
+    lakeside = l.find(-2604.6, -407.9, sill),
+    point = l.find(-2805, -492, lakeside),
+    bend = l.find(-2809, -421, point),
+    drive = l.find(-2795, -218, bend)
   const plaza = l.length
   // Right across the plaza and in through the doors of the Bakke.
   l.turn(-2939, -230, 26, PI / 2, PI / 2)
@@ -618,11 +678,33 @@ export function hill(): Take {
     corner = 134
   return film({
     line: l,
-    keys: 640,
+    keys: 900,
     smooth: 0.17,
     turn: 0.24,
     bearing: -2.35,
     views: views.skills,
+    // Hello to whoever is in the hall.
+    gaze: [[second - 1, second + 13, -2540.9, -359.55, 0.95, 4]],
+    spans: [
+      [first - 3, first + 15, 1.35],
+      [landing - 3, landing + 15, 1.35],
+      [second - 3, second + 8, 1.7],
+      [cosy, seen, 4.6],
+    ],
+    // Indoors it only looks a step or two ahead.
+    ahead: [
+      [0, 24],
+      [court, 14],
+      [porch - 14, 10],
+      [porch, 6],
+      [first, 4],
+      [cosy, 2],
+      [seen, 3],
+      [sill, 6],
+      [sill + 8, 6],
+      [sill + 30, 16],
+      [lakeside, 24],
+    ],
     high: [
       [0, 44],
       [70, 21],
@@ -644,12 +726,35 @@ export function hill(): Take {
       [ridge, 17],
       [dome, 19],
       [dome + 150, 14],
-      [dome + 330, 9.5],
-      [plaza - 60, 10],
-      [plaza, 7],
-      [lobby - 18, 1.4],
-      [lobby, 1.4],
-      [climb, 5.6],
+      [cut - 90, 8],
+      [cut, 7],
+      [cut + 60, 14.6],
+      [court - 60, 11.4],
+      [court, 8.6],
+      [lawn, 7.7],
+      [porch, homeEye(2.2)],
+      [porch + 12, homeEye(2.25)],
+      [first, homeEye(2.8)],
+      [first + 14, homeEye(2.9)],
+      [landing, homeEye(4.5)],
+      [landing + 12, homeEye(4.6)],
+      [second, homeEye(6.3)],
+      [cosy, homeEye(6.24)],
+      [seen, homeEye(6.24)],
+      [sill, homeEye(6.1)],
+      [sill + 16, homeEye(6.3)],
+      [roof, 27],
+      [lakeside - 12, 24],
+      [lakeside + 50, 9],
+      [point, 9],
+      [bend, 13],
+      [drive - 40, 17],
+      [drive + 26, 6.4],
+      [plaza - 60, 8.4],
+      [plaza, 6],
+      [lobby - 18, 0.3],
+      [lobby + 6, 0.2],
+      [climb, 5.2],
       [climb + 32, 14.4],
       [climb + 52, 20.4],
       [courts + 60, 20.4],
@@ -664,6 +769,10 @@ export function hill(): Take {
       [shore + 34, 1],
       [union - 20, 1],
       [street, 0],
+      [cut, 0],
+      [cut + 60, 1],
+      [drive - 40, 1],
+      [drive + 26, 0],
       [end, 0],
     ],
     tilt: [
@@ -683,6 +792,19 @@ export function hill(): Take {
       [ridge, 0.03],
       [dome + 60, -0.02],
       [dome + 200, 0],
+      [court, 0],
+      [porch, 0.03],
+      [first, -0.02],
+      [first + 16, 0.16],
+      [landing, 0.1],
+      [landing + 12, 0.14],
+      [second, -0.04],
+      [cosy, -0.12],
+      [seen, -0.1],
+      [sill, -0.02],
+      [roof - 8, -0.24],
+      [lakeside, -0.12],
+      [lakeside + 60, 0],
       [plaza, 0.06],
       [lobby, 0.04],
       [climb, 0.08],
@@ -702,6 +824,12 @@ export function hill(): Take {
       [bells, 50],
       [ridge, 44],
       [dome, 46],
+      [court, 50],
+      [porch, 60],
+      [cosy, 62],
+      [seen, 62],
+      [sill + 10, 54],
+      [lakeside, 48],
       [plaza, 50],
       [lobby, 58],
       [end, 58],
@@ -724,7 +852,25 @@ export function hill(): Take {
       [ridge, 120],
       [dome, 130],
       [dome + 200, 260],
-      [plaza - 90, 170],
+      [cut - 60, 200],
+      [cut + 10, 90],
+      [court - 50, 80],
+      [court, 46],
+      [lawn - 4, 22],
+      [porch, 7],
+      [first, 5.6],
+      [second, 5.6],
+      [cosy, 4],
+      [seen, 4],
+      [sill, 9],
+      [sill + 14, 26],
+      [roof, 60],
+      [lakeside, 90],
+      [lakeside + 90, 130],
+      [point, 90],
+      [bend, 100],
+      [drive - 50, 150],
+      [plaza - 90, 150],
       [plaza, 62],
       [lobby, 26],
       [climb + 30, 24],
@@ -740,7 +886,9 @@ export function hill(): Take {
       [lincoln, 268],
       [bells, 262],
       [ridge, 252],
-      [dome + 300, 262],
+      [cut, 262],
+      [lakeside, 292],
+      [drive, 262],
       [end, 262],
     ],
     low: [
@@ -789,4 +937,18 @@ export function passing(name: string, p: number) {
   for (let i = list.length - 1; i >= 0; i--)
     if (p >= list[i][0]) return p < list[i][1] ? i : -3
   return -3
+}
+
+// Whether a take is at one of its subjects, or just short of one, or some
+// screens past it.
+export function around(
+  name: string,
+  i: number,
+  p: number,
+  slack: number,
+  early: number,
+) {
+  const { marks, screens } = takes[name],
+    more = slack / screens
+  return p > marks[i][0] - more * early && p < marks[i][1] + more
 }

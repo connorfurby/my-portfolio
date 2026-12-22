@@ -51,8 +51,10 @@ import {
   traffic,
 } from "./life"
 import { room } from "./morgridge"
-import { passing, takes, when } from "./drive"
+import { ENTRY, WINDOW } from "./dorm"
+import { around, floorAt, passing, takes, when } from "./drive"
 import { CATCH, game } from "./football"
+import { buildSerpent } from "./serpent"
 import { buildBoard, buildJets } from "./jets"
 import { current, prints, type Theme } from "./themes"
 
@@ -78,6 +80,8 @@ type Key = {
 // Metres from the Capitol. Scroll position chooses the point on the path.
 // Through the doors of the Bakke, and either end of the party at 237.
 const doors = when("skills", -2965, -250),
+  // Swenson House, from the front door to the window.
+  home = [when("skills", ...ENTRY), when("skills", WINDOW.x, WINDOW.z)],
   // Inside Morgridge Hall, from the glass doors to the ones on Orchard.
   within = [when("work", ...room(64, 11)), when("work", ...room(1, 56), 0.6)],
   party = [when("skills", -757, -157), when("skills", -795, -124)]
@@ -1391,7 +1395,8 @@ void main(){ vec2 q=floor(gl_FragCoord.xy); if(uMirror>.5||hash(q+floor(uTime*3.
   }
   // Four fighters from Truax Field, in a diamond.
   const flight = piece(buildJets()),
-    board = piece(buildBoard(world.stadium, LIFT))
+    board = piece(buildBoard(world.stadium, LIFT)),
+    serpent = piece(buildSerpent())
   // Whatever is falling fills a box of air that travels with the camera.
   const FLAKES = 6000,
     air = keep(new BufferGeometry())
@@ -1631,6 +1636,7 @@ void main(){ gl_FragColor=vec4(tap(0.)*.27+(tap(1.)+tap(-1.))*.22+(tap(2.2)+tap(
     }),
   )
   const finishUniforms = {
+    uNear: { value: 4 },
     ...uniforms,
     uColor: { value: scene.texture },
     uDepth: { value: scene.depthTexture },
@@ -1650,7 +1656,7 @@ void main(){ gl_FragColor=vec4(tap(0.)*.27+(tap(1.)+tap(-1.))*.22+(tap(2.2)+tap(
       fragmentShader: /* glsl */ `
 precision highp float; precision highp sampler3D;
 varying vec2 vUv; uniform sampler2D uColor,uDepth,uGlow; uniform sampler3D uCube; uniform vec2 uSize; uniform vec2 uView; uniform float uNight,uGrain,uBloom; uniform vec3 uRim;
-float far(vec2 uv){ float z=texture2D(uDepth,uv).r*2.-1.; return 2.*4.*12000./(12004.-z*11996.); }
+uniform float uNear; float far(vec2 uv){ float z=texture2D(uDepth,uv).r*2.-1.; return 2.*uNear*12000./(12000.+uNear-z*(12000.-uNear)); }
 float dither(vec2 p){ int x=int(mod(p.x,4.)),y=int(mod(p.y,4.)),i=x+y*4;
  float m[16]; m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
  for(int k=0;k<16;k++) if(k==i) return (m[k]+.5)/16.; return .5; }
@@ -1782,6 +1788,8 @@ void main(){
     uniforms.uShift.value.set(sx, flip ? -sy : sy)
     uniforms.uEye.value.copy(cam.position)
   }
+  const woke = { jump: -99, bozho: -99 }
+  const mark = new Vector3()
   function draw({ leg, p, time, view, night, px, py, match }: Shot) {
     blend(time)
     const at = sample(
@@ -1798,7 +1806,25 @@ void main(){
     const play = leg === "work" ? played(p) : -1
     game.q = clamp(play)
     const roar = clamp((play - CATCH) * 14)
-    uniforms.uCheer.value = roar
+    // Tapping the crowd gets it jumping, and one tap wakes the lake.
+    const hopping = leg === "work" && time - woke.jump < 6,
+      swim = (time - woke.bozho) / 11
+    uniforms.uCheer.value = hopping ? 1 : roar
+    serpent.visible = leg === "skills" && swim > 0 && swim < 1
+    if (serpent.visible) {
+      const up = min(1, swim * 6, (1 - swim) * 6)
+      serpent.position.set(
+        -2694 - swim * 34,
+        -13 + 13.4 * up * up * (3 - 2 * up) + sin(time * 2.4) * 0.5,
+        -492 - swim * 6,
+      )
+      serpent.rotation.set(
+        sin(time * 1.7) * 0.03,
+        -0.15,
+        sin(time * 2.1) * 0.05,
+      )
+      serpent.updateMatrixWorld()
+    }
     // The board flashes for a moment, then holds.
     board.visible = roar > 0 && (roar === 1 || sin(time * 16) > 0)
     // They cross over the rim just as the bowl opens up.
@@ -1837,14 +1863,29 @@ void main(){
       uniforms.uDisc.value += max(0, (FIT.disc * h) / 0.075 - theme.disc) * e
     }
     dark = max(dark, night * 0.78)
+    // Rooms need the camera to see things right in front of it.
+    const depth =
+      leg === "skills"
+        ? max(
+            clamp((p - home[0]) * 260 + 1) * clamp((home[1] - p) * 260 + 1),
+            clamp((p - doors) * 260 + 1),
+          )
+        : leg === "work"
+          ? clamp((p - within[0]) * 200 + 1) * clamp((within[1] - p) * 200 + 1)
+          : 0
+    lens.near = mirror.near = 4 - 3.78 * depth
+    finishUniforms.uNear.value = lens.near
     const dx = ax - x,
       dz = az - z,
       len = hypot(dx, dz) || 1,
-      sway = min(60, len * 0.035)
+      sway = min(60, len * 0.035) * (1 - depth * 0.985)
     // The camera breathes a little, by the same amount however far it looks.
     x += (-dz / len) * px * sway + sin(time * 0.3) * 0.14
     z += (dx / len) * px * sway
-    y = max(10, y - py * sway * 0.4 + sin(time * 0.42) * 0.09)
+    y = max(
+      leg === "skills" ? 5.5 : 10,
+      y - py * sway * 0.4 + sin(time * 0.42) * 0.09,
+    )
     const rad = (fov * PI) / 180
     uniforms.uTime.value = time
     uniforms.uNight.value = clamp(dark)
@@ -1880,7 +1921,7 @@ void main(){
     } else uniforms.uBurst.value.set(...world.stadium, 1)
     // Nothing falls indoors.
     const indoors =
-      (leg === "skills" && p > doors) ||
+      (leg === "skills" && (p > doors || (p > home[0] && p < home[1]))) ||
       (leg === "work" && p > within[0] && p < within[1])
     motes.visible = fallen > 0 && fallen !== 2 && !indoors
     drops.visible = fallen === 2 && !indoors
@@ -1971,6 +2012,19 @@ void main(){
       }
     },
     setTheme,
+    around,
+    // Where a spot in the city falls on the screen, 0 to 1, and how far off.
+    spot(x: number, y: number, z: number, flat = false) {
+      mark
+        .set(x, flat ? y : floorAt(x, z) + y * LIFT, z)
+        .applyMatrix4(lens.matrixWorldInverse)
+      const far = -mark.z
+      mark.applyMatrix4(lens.projectionMatrix)
+      return [(mark.x + 1) / 2, (1 - mark.y) / 2, far]
+    },
+    wake(what: string) {
+      if (what in woke) woke[what as keyof typeof woke] = uniforms.uTime.value
+    },
     ease() {
       if (detail < 0.62) return false
       detail *= 0.82
