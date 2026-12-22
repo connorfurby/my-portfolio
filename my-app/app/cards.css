@@ -1378,3 +1378,110 @@ html:has(.leg.over) .isthmus {
     min-height: 0;
   }
 }
+
+/* Animals between the sections. They walk with the scroll. */
+.trail {
+  --x: 0.5;
+  position: relative;
+  height: 84px;
+  max-width: 1180px;
+  margin: 12px auto -8px;
+  overflow-x: clip;
+}
+.trail::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 14px;
+  background:
+    linear-gradient(#3f7a5a, #3f7a5a) 0 8px / 100% 3px no-repeat,
+    linear-gradient(#24503f, #24503f) 0 11px / 100% 3px no-repeat,
+    linear-gradient(90deg, #5fae72 3px, transparent 3px) 0 2px / 38px 6px
+      repeat-x,
+    linear-gradient(90deg, #3f7a5a 3px, transparent 3px) 9px 4px / 23px 4px
+      repeat-x;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 12%,
+    #000 88%,
+    transparent
+  );
+}
+.trail button {
+  position: absolute;
+  bottom: 5px;
+  left: calc(var(--x) * (100% - 120px));
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.trail svg {
+  display: block;
+  height: 66px;
+  width: auto;
+  overflow: visible;
+  filter: drop-shadow(0 0 1px #c9b8ff);
+}
+.trail[data-back="true"] svg {
+  scale: -1 1;
+}
+.trail[data-step="0"] .step1,
+.trail[data-step="1"] .step0 {
+  display: none;
+}
+.trail svg.hop {
+  animation: trail-hop 0.62s steps(8);
+}
+@keyframes trail-hop {
+  30% {
+    translate: 0 -24px;
+  }
+  60% {
+    translate: 0 0;
+  }
+  78% {
+    translate: 0 -8px;
+  }
+}
+.trail button:focus-visible {
+  outline: 3px solid #ffc531;
+  outline-offset: 4px;
+}
+.trail p {
+  position: absolute;
+  left: 50%;
+  top: -16px;
+  margin: 0;
+  translate: -50% 0;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.trail p span {
+  display: inline-block;
+  padding: 5px 10px;
+  font-size: 13px;
+  color: #17122f;
+  background: #ffdaab;
+  box-shadow: 0 3px 0 #a3676e;
+  animation: trail-tag 3.4s forwards;
+}
+@keyframes trail-tag {
+  0% {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  6%,
+  88% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+[data-motion="off"] .trail svg.hop,
+[data-motion="off"] .trail p span {
+  animation: none;
+}

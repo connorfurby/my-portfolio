@@ -35,6 +35,10 @@ import {
   Vector4,
   WebGLRenderer,
   WebGLRenderTarget,
+  CustomBlending,
+  OneFactor,
+  SrcColorFactor,
+  ZeroFactor,
 } from "three"
 import { buildCampus, LIFT, MAP, terrain, type MapData } from "./campus"
 import {
@@ -46,6 +50,7 @@ import {
   ROWS,
   traffic,
 } from "./life"
+import { room } from "./morgridge"
 import { passing, takes, when } from "./drive"
 import { CATCH, game } from "./football"
 import { buildBoard, buildJets } from "./jets"
@@ -73,6 +78,8 @@ type Key = {
 // Metres from the Capitol. Scroll position chooses the point on the path.
 // Through the doors of the Bakke, and either end of the party at 237.
 const doors = when("skills", -2965, -250),
+  // Inside Morgridge Hall, from the glass doors to the ones on Orchard.
+  within = [when("work", ...room(64, 11)), when("work", ...room(1, 56), 0.6)],
   party = [when("skills", -757, -157), when("skills", -795, -124)]
 const dusk = when("skills", -1640, -142)
 const legs: Record<string, Key[]> = {
@@ -590,6 +597,11 @@ void main(){
  c=mix(c,vTint.rgb,vTint.a)*mix(uGain,vec3(1.),vTint.a*.6);
  c*=1.+uFlash*max(.25,lit);
  if(uSnow>0.&&vFx.x<1.5) c=mix(c,uSnowC*(.8+.24*lit),uSnow*smoothstep(.32,.6,n.y)*(1.-vTint.a*.75)*(hash(floor(vWorld.xz*.8))<.06?.72:1.));
+ // Close up, plain walls get courses and pavement gets grit.
+ if(vFx.x<.5||(vFx.x>2.5&&vFx.x<3.5)){ float px=dist*uPx, near_=(1.-smoothstep(.05,.13,px))*(1.-smoothstep(.35,.7,vTint.a));
+  if(near_>0.){ if(abs(n.y)<.4){ float along=dot(vWorld.xz,vec2(-n.z,n.x)), row=floor(vWorld.y*1.9), u=along*.8+.5*mod(row,2.);
+    c*=1.+near_*(.16*hash(vec2(floor(u),row))-.08); c*=1.-near_*.14*max(step(fract(vWorld.y*1.9),.09),step(fract(u),.05)); }
+   else { float g=hash(floor(vWorld.xz*6.)); c*=1.+near_*(.07*step(.9,g)-.06*step(g,.07)); } } }
  c+=vTint.rgb*max(0.,exp(-dot(vWorld-uStadium,vWorld-uStadium)/52000.))*uNight*.8;
  c=mix(grade(c),c*mix(1.,.94,uNight),clamp(vTint.a*1.25,0.,1.));
  float f=pool(dist,vWorld.y);
@@ -624,7 +636,33 @@ void main(){
  if(vFx.x>1.5&&vFx.x<2.5) c=vTint.rgb;
  c=mix(c,haze(ray),f*(vFx.x>1.5&&vFx.x<2.5?.6:1.));
  // Rooms are lit from inside, whatever the hour or the weather.
- if(vFx.x>3.5) c=vTint.rgb*(n.y>.6?.92:n.y<-.6?.84:abs(n.x)>.7?.8:.96)*mix(vec3(1.),uGain,.12);
+ if(vFx.x>3.5){
+  vec3 base=vTint.rgb; float px=dist*uPx, k=vFx.x, near_=1.-smoothstep(.05,.1,px);
+  if(k>4.5&&k<5.5){
+   // Maple with holes punched through it, thick in some places and thin in others.
+   vec2 q=vUvW, cell=q/.19; cell.x+=.5*mod(floor(cell.y),2.); vec2 at=vWorld.xz*.7+vWorld.y*.45;
+   float open_=.1+.34*noise(at)+.1*noise(at*2.7), d=length(fract(cell)-.5);
+   base*=.93+.12*hash(vec2(floor(vFx.y*.37),3.))+.05*noise(vec2(q.x*3.,q.y*26.));
+   if(d<open_&&q.y>.13){ if(px<.035) discard; base*=mix(1.,.6,near_); }
+   base*=1.-.22*step(q.x,.045)*near_;
+  } else if(k>5.5&&k<6.5){
+   vec2 g=vWorld.xz*vec2(5.,8.); base*=mix(1.,.78+.42*hash(floor(g)),1.-smoothstep(.1,.22,px));
+  } else if(k>6.5){
+   // Ferns and moss in patches, with the odd flower.
+   vec2 g=floor(vec2(vWorld.x+vWorld.z,vWorld.y)*4.5); float r=hash(g), m=noise(g*.13);
+   base=mix(hex(38.,84.,58.),hex(112.,158.,72.),clamp(m*.7+r*.45,0.,1.)); if(r>.972) base=hex(232.,170.,190.);
+   base*=.82+.36*hash(g+7.);
+  } else if(n.y<-.6) {
+   // Ceiling boards.
+   vec2 b=fract(vWorld.xz/vec2(1.4,5.6)); base*=1.-.12*step(b.x,max(.03,px/1.4))*(1.-smoothstep(.08,.2,px)); base*=.96+.07*hash(floor(vWorld.xz/vec2(1.4,5.6)));
+  } else if(n.y>.6) {
+   // Polished floors: chips, long joints, and the windows' light lying across.
+   base*=mix(1.,.95+.1*hash(floor(vWorld.xz*7.)),1.-smoothstep(.04,.09,px));
+   vec2 tile=fract(vWorld.xz/3.2); base*=1.-.13*step(min(tile.x,tile.y),max(.012,px/3.2))*(1.-smoothstep(.1,.25,px));
+   base*=1.+.16*smoothstep(.55,.8,noise(vWorld.xz*vec2(.16,.5)+ray.xz/dist*1.6));
+  }
+  c=base*(n.y>.6?.92:n.y<-.6?.84:abs(n.x)>.7?.8:.96)*mix(vec3(1.),uGain,.12);
+ }
  gl_FragColor=vec4(c,1.);
 }`
 const groundVertex = /* glsl */ `varying vec3 vWorld; void main(){ vWorld=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`
@@ -1005,8 +1043,42 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
       solid,
       new Mesh(g, spriteInk),
     ) as Mesh<InstancedBufferGeometry>
-    return { spot, kind, mesh }
+    // The same instances again, lying on the ground as shadows.
+    const low = new InstancedBufferGeometry()
+    low.index = g.index
+    for (const name of ["position", "aSpot", "aKind"])
+      low.setAttribute(name, g.getAttribute(name))
+    low.instanceCount = count
+    const shade = add(solid, new Mesh(keep(low), shadeInk)) as typeof mesh
+    shade.renderOrder = 5
+    return { spot, kind, mesh, shade }
   }
+  // Long and soft, away from the sun, and never under anything that flies.
+  const shadeInk = material(
+    /* glsl */ `
+attribute vec4 aSpot; attribute vec2 aKind; varying vec2 vQ; varying float vFar,vLean; uniform vec3 uEye,uSun;
+void main(){ float k=floor(aKind.x+.001), s=aSpot.w, tree=step(2.5,k)*step(k,7.5);
+ float off=step(k,2.5)+step(15.5,k)*step(k,17.5)+step(39.5,k)*step(k,42.5)+step(48.5,k)*step(k,56.5)+step(60.5,k)*step(k,61.5)+step(62.5,k)*step(k,63.5);
+ vec2 q=vec2(position.x/.4,position.y*2.-1.), d=-vec2(sin(uSun.x),-cos(uSun.x)), e=vec2(-d.y,d.x);
+ vec2 size=mix(vec2(.17,.34),vec2(.36,.5),tree)*s; vQ=q;
+ vec3 p=aSpot.xyz+vec3(0.,mix(.07,.75,tree),0.); p.xz+=e*q.x*size.x+d*(q.y+.72)*size.y;
+ vFar=length(p-uEye); vLean=smoothstep(.02,.07,(uEye.y-p.y)/vFar); if(off>.5||vFar>mix(170.,420.,tree)) p=vec3(0.,-90.,0.);
+ gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+    /* glsl */ `
+precision highp float; varying vec2 vQ; varying float vFar,vLean; uniform float uNight,uMirror,uOver;
+void main(){ float r=dot(vQ,vQ); if(r>1.||uMirror>.5) discard;
+ float k=vLean*(1.-smoothstep(.35,1.,r))*mix(.5,.3,max(uNight,uOver))*(1.-smoothstep(120.,170.,vFar)*step(vFar,170.)); gl_FragColor=vec4(mix(vec3(1.),vec3(.3,.24,.46),k),1.); }`,
+    {
+      side: DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      blending: CustomBlending,
+      blendSrc: ZeroFactor,
+      blendDst: SrcColorFactor,
+      blendSrcAlpha: ZeroFactor,
+      blendDstAlpha: OneFactor,
+    },
+  )
   const spriteInk = material(
     /* glsl */ `
 attribute vec4 aSpot; attribute vec2 aKind; varying vec2 vT; varying vec3 vWorld; varying float vGlow,vKind,vHigh,vWho; uniform vec3 uEye; uniform float uTime;
@@ -1023,9 +1095,12 @@ vec3 coat(float i,float fan){ if(fan>.5) return i<.66?hex(197.,32.,58.):i<.9?hex
 vec3 hair(float i){ return i<.36?hex(46.,32.,52.):i<.64?hex(108.,66.,58.):i<.82?hex(218.,170.,110.):hex(166.,80.,52.); }
 vec3 legs(float i){ return i<.45?hex(54.,66.,116.):i<.75?hex(40.,34.,66.):hex(134.,112.,112.); }
 vec3 flesh(float i){ return i<.45?hex(255.,190.,150.):i<.68?hex(226.,158.,116.):i<.86?hex(160.,102.,76.):hex(110.,68.,58.); }
+// Stripes, blocks of color, checks and plain cloth.
+float weave(float who,vec2 at,float hi){ float k=fract(who*41.3); if(hi<.9) return 1.; float y=mod(floor(at.y),40.);
+ if(k<.18) return mod(y,4.)<2.?1.:.66; if(k<.3) return y>16.?1.3:.8; if(k<.42) return mod(y,5.)<1.||mod(floor(at.x),5.)<1.?.7:1.08; return 1.; }
 void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec4 t=texture2D(uSprites,vT); if(t.a<.5) discard;
  vec3 ray=vWorld-uEye, c=t.rgb; float hi=max(c.r,max(c.g,c.b));
- if(vKind>7.5&&hi>.4){ if(c.g<.02&&abs(c.r-c.b)<.02) c=coat(vWho,step(99.5,vKind)+step(73.5,vKind)*step(vKind,75.5))*hi; else if(c.r<.02){ if(abs(c.g-c.b)<.02) c=hair(fract(vWho*7.3))*hi; else if(c.g<.02) c=legs(fract(vWho*13.7))*hi; else if(c.b<.02) c=flesh(fract(vWho*29.1))*hi; } }
+ if(vKind>7.5&&hi>.4){ if(c.g<.02&&abs(c.r-c.b)<.02) c=coat(vWho,step(99.5,vKind)*step(vKind,103.5)+step(73.5,vKind)*step(vKind,75.5))*weave(vWho,vT*vec2(256.,40.*${ROWS}.),hi)*hi; else if(c.r<.02){ if(abs(c.g-c.b)<.02) c=hair(fract(vWho*7.3))*hi; else if(c.g<.02) c=legs(fract(vWho*13.7))*hi; else if(c.b<.02) c=flesh(fract(vWho*29.1))*hi; } }
  float lum=dot(c,vec3(.3,.55,.15)), bit=hash(floor(vT*vec2(256.,320.)));
  if(vKind<2.5){ c=mix(c*uGain,uSnowC,uSnow*step(.5,bit)*step(.15,vHigh)*.9); }
  else if(vKind<7.5){ if(vHigh>.38) c=mix(c,mix(uLeafA,uLeafB,smoothstep(.1,.52,lum+(bit-.5)*.12)),uLeaf); }
@@ -1096,14 +1171,14 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec4 t=texture2D(uSprites,vT);
     new Mesh(
       body,
       material(
-        /* glsl */ `attribute float aTop; attribute vec3 aPlace; attribute vec2 aTurn; attribute vec4 aPaint; varying vec3 vWorld,vN,vP; varying vec4 vPaint; varying float vTop,vH;
+        /* glsl */ `attribute float aTop; attribute vec3 aPlace; attribute vec2 aTurn; attribute vec4 aPaint; varying vec3 vWorld,vN,vP,vL,vF; varying vec4 vPaint; varying float vTop,vH;
 void main(){ float bus=aPaint.a; vec3 size=mix(aTop<.5?vec3(5.6,1.5,2.5):vec3(3.2,1.3,2.2),aTop<.5?vec3(18.6,1.3,3.):vec3(18.6,2.2,3.),bus);
  vec3 p=position*size; p.y+=size.y*.5+(aTop>.5?mix(1.5,1.3,bus):0.)+.35; p.x-=aTop*(1.-bus)*.4;
- vec3 f=vec3(aTurn.x,0.,aTurn.y), s=vec3(-f.z,0.,f.x); vWorld=aPlace+f*p.x+s*p.z+vec3(0.,p.y,0.); vN=f*normal.x+s*normal.z+vec3(0.,normal.y,0.); vP=vec3(position.x*size.x,position.y,normal.y); vH=p.y; vPaint=aPaint; vTop=aTop;
+ vec3 f=vec3(aTurn.x,0.,aTurn.y), s=vec3(-f.z,0.,f.x); vWorld=aPlace+f*p.x+s*p.z+vec3(0.,p.y,0.); vN=f*normal.x+s*normal.z+vec3(0.,normal.y,0.); vP=vec3(position.x*size.x,position.y,normal.y); vL=position; vF=normal; vH=p.y; vPaint=aPaint; vTop=aTop;
  gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.); }`,
         /* glsl */ `
 ${common}
-varying vec3 vWorld,vN,vP; varying vec4 vPaint; varying float vTop,vH; uniform float uMirror;
+varying vec3 vWorld,vN,vP,vL,vF; varying vec4 vPaint; varying float vTop,vH; uniform float uMirror;
 void main(){ if(uMirror>.5) discard; vec3 ray=vWorld-uEye; float lit=.62+.38*step(.5,vN.y)+.2*vN.x; vec3 c=vPaint.rgb*lit*mix(vec3(.62),uGain*.72,.6);
  // Madison Metro: navy at both ends, white between, cut on a slant.
  if(vPaint.a>.5){ float cut=vP.x+(vH-2.)*.9; if(cut>4.2||cut<-5.6) c=hex(38.,62.,124.)*lit*1.15; if(abs(vP.x+1.2)<.55) c=hex(74.,70.,96.)*lit; else if(!(cut>4.2||cut<-5.6)) c=hex(236.,230.,242.)*lit*1.08; }
@@ -1115,6 +1190,16 @@ void main(){ if(uMirror>.5) discard; vec3 ray=vWorld-uEye; float lit=.62+.38*ste
   if(vTop<.5&&vP.z<.5&&length(vec2(w,vH-.85))<.24) c=hex(120.,112.,150.);
  }
  if(vTop>.5&&vP.z<.5&&vP.y>-.28&&vP.y<.34){ float pane=step(.24,fract(vP.x*mix(.6,.48,vPaint.a)+.1)); c=mix(c,vPaint.a>.5&&uLamp>.3?hex(255.,219.,150.):hex(24.,22.,60.),pane); }
+ // Lamps, plates and bumpers at the ends, seams and handles down the sides.
+ float bus=step(.5,vPaint.a), z=abs(vL.z);
+ if(vTop<.5&&abs(vF.x)>.5){ bool back=vF.x<0.;
+  if(vL.y<-.26) c*=.5;
+  if(vL.y>.0&&vL.y<.3&&z>.3&&z<.47) c=back?mix(hex(170.,28.,44.),hex(255.,84.,84.),max(uLamp,uNight)):mix(hex(222.,220.,236.),hex(255.,240.,190.),max(uLamp,uNight));
+  else if(vL.y>-.16&&vL.y<.08&&z<.13) c=hex(232.,226.,240.);
+  else if(!back&&vL.y>-.1&&vL.y<.24&&z<.26) c*=.45;
+  else if(back&&abs(vL.y-.33)<.03) c*=.62; }
+ if(vTop>.5&&abs(vF.x)>.5&&vL.y<.34&&vL.y>-.3&&z<.42) c=bus>.5&&vL.y>.12&&vF.x<0.?(fract(vL.z*22.)<.6&&z<.2?hex(255.,176.,60.):hex(20.,16.,34.)):mix(grade(hex(40.,46.,92.)),hex(120.,140.,190.),step(.62,fract(vL.z*1.3+vL.y*.9))*.5);
+ if(vTop<.5&&bus<.5&&abs(vF.z)>.5){ if(abs(vP.x)<.04||abs(vP.x-1.)<.04||abs(vP.x+1.05)<.04) c*=.68; if(abs(vL.y-.2)<.05&&(abs(vP.x-.2)<.14||abs(vP.x+.85)<.14)) c*=1.35; if(vL.y<-.36) c*=.6; }
  // Hatches and vents along a bus roof, which would otherwise be a white slab.
  if(vPaint.a>.5&&vP.z>.5&&vTop>.5){ c*=.74; float bay=abs(fract(vP.x*.19+.2)-.5); c*=bay<.17?.8:1.; }
  if(vP.z>.5&&vTop>.5) c=mix(c,uSnowC,uSnow*.75);
@@ -1393,6 +1478,7 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
       kind[i * 2 + 1] = seat[3] * -fz + seat[4] * fx >= 0 ? 1 : -1
     })
     troupe.mesh.geometry.instanceCount = actors.length
+    troupe.shade.geometry.instanceCount = actors.length
     troupe.spot.needsUpdate = troupe.kind.needsUpdate = true
   }
   // Lightning: a flicker, a strike, and now and then the Capitol takes one.
@@ -1825,7 +1911,9 @@ void main(){
       uniforms.uBurst.value.set(sx + 10, sy, sz + 200, 0.62)
     } else uniforms.uBurst.value.set(...world.stadium, 1)
     // Nothing falls indoors.
-    const indoors = leg === "skills" && p > doors
+    const indoors =
+      (leg === "skills" && p > doors) ||
+      (leg === "work" && p > within[0] && p < within[1])
     motes.visible = fallen > 0 && fallen !== 2 && !indoors
     drops.visible = fallen === 2 && !indoors
     // The party on Langdon has its own fireworks.

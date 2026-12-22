@@ -15,11 +15,22 @@ import {
   streetLevel,
   WEST_END,
 } from "./avenue"
+import { critters } from "./critters"
 import { ball, game, man, men } from "./football"
 import { climbs, drive as observatoryDrive, park } from "./hill"
 import { carts, fountain, stateLine } from "./mall"
-import { march, plaza, RANDALL_X } from "./randall"
+import { johnson, march, plaza, RANDALL_X } from "./randall"
 import { FLOOR, inside, POOL, RINK, WELL } from "./bakke"
+import {
+  balcony,
+  flights,
+  HEART,
+  levels,
+  room,
+  storey,
+  tables,
+  FLOOR as LOBBY,
+} from "./morgridge"
 import { COURTS, GARDEN, TURF } from "./west"
 import { across, at237, langdon, LONG, spot } from "./langdon"
 import { corners, FEET, FRONT, patios } from "./street"
@@ -32,7 +43,7 @@ type Box = (x: number, y: number, w: number, h: number, color: string) => void
 const traced = [
   -785, 290, 1370, -1790, -805, 175, 1045, -1610, -2835, 765, -1355, 775, -1165,
   1095, -160, 160, 80, -80, 1020, -970, -2030, 400, -765, 420, -570, 1015, 320,
-  140, -1385, 995, -1335, -235, -775, -325, 70, 550, -1960, 270, -805, 300,
+  140, -1385, 995, -1335, -235, -775, -325, 70, 550, -1788, 281, -805, 300,
   -840, 990, -60, 235, -2700, 1095, -1970, 460, -2020, 1095, -2020, 140, -1630,
   155, -1615, 1095, 50, 565, 635, -20, 810, -185, 1400, -755, -845, 625, -255,
   55, 175, 5, 725, -525, -3315, -200, -2570, -205, -960, 180, -440, -330, -805,
@@ -197,12 +208,13 @@ export function traffic(height: Height) {
         [traced[i + 2], traced[i + 3]],
       ]),
     )
+  // Johnson Street bends north to meet University.
+  paths.push(new Path(johnson))
+  const bend = paths.length - 1
   paths.push(new Path(langdon))
   const quiet = paths.length - 1
   // Johnson Street is the other half of the pair, so it only runs east.
-  const eastbound = paths.findIndex(
-    (p) => p.pts[0][0] === -1960 && p.pts[0][1] === 270,
-  )
+  const eastbound = paths.findIndex((p) => p.pts[0][0] === -1788)
   paths.forEach((path, p) => {
     const steps = max(2, floor(path.length / 14)),
       high = new Float32Array(steps + 1),
@@ -221,7 +233,7 @@ export function traffic(height: Height) {
         high,
         start: ((i + noise(s) * 0.7) / n) * path.length,
         speed: bus ? 6 : p === 0 ? 14 + noise(s + 5) * 4 : 8 + noise(s + 5) * 4,
-        way: p === eastbound || i % 2 ? 1 : -1,
+        way: p === eastbound || p === bend || i % 2 ? 1 : -1,
         near: p === quiet ? 1.9 : undefined,
         bus,
         tint: bus ? [0.94, 0.9, 0.93] : paints[floor(noise(s + 9) * 7)],
@@ -349,7 +361,7 @@ export function traffic(height: Height) {
 }
 
 // -------------------------------------------------------------------- actors
-export const ROWS = 13
+export const ROWS = 16
 const K = {
   // Three people and a fan, four steps each.
   walk: 88,
@@ -387,6 +399,16 @@ const K = {
   cheer: 74,
   referee: 76,
   sitting: 77,
+  // Wild things, two steps each, and the rovers that bring lunch.
+  badger: 104,
+  squirrel: 106,
+  goose: 108,
+  robot: 110,
+  turkey: 112,
+  rabbit: 114,
+  // Two more people, four steps each.
+  phone: 116,
+  dress: 120,
 }
 type Actor = {
   kind: number
@@ -463,7 +485,9 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
             ? K.brolly
             : life.fans && r > 0.2
               ? K.fan
-              : K.walk + floor(noise(s + 17) * 3) * 4)
+              : [K.walk, K.walk + 4, K.walk + 8, K.phone, K.dress][
+                  floor(noise(s + 17) * 5)
+                ])
       const v = bike ? 5 : pace
       const go: Actor["go"] = (t, o) => {
         const d = (from + t * v) % (L * 2),
@@ -765,7 +789,6 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
   crowd(avenuePath(lanes.southWalk), round(96 * busy), 1.9, undefined, curb)
   // Doors along the avenue. People come and go from the sidewalk.
   const doors: [number, number, number][] = [
-    [-1813, 27, 14],
     [-1850, 20, 10],
     [-1730, -24, 9],
     [-1637, 19, 9],
@@ -1220,6 +1243,303 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
   for (let i = 0; i < 6; i++)
     still(K.walk + (i % 3) * 4, 2.9, POOL.x0 - 3.4, -304 - i * 3.4, FLOOR)
 
+  // -------------------------------------------------------------- Morgridge Hall
+  const who = (i: number) =>
+      [K.walk, K.phone, K.walk + 4, K.dress, K.walk + 8][i % 5],
+    // Someone going back and forth between two rooms.
+    stroll = (pts: P2[], y: number, count: number, spread = 0.6) => {
+      const line = pts.map(([u, v]) => room(u, v))
+      for (let i = 0; i < 5; i++)
+        crowd(line, round(count / 5), spread, who(i), () => y)
+    }
+  tables.forEach(([u, v, level], i) => {
+    for (const s of level === 7 ? [0] : [-1, 1]) {
+      if (noise(i * 3.7 + s) < 0.12) continue
+      const [x, z] = room(u + s * 1.15, v + 0.5)
+      if (level === 7) still(who(i), 2.9, x, z + 0.4, storey(7))
+      else still(K.sitting + ((i + s + 1) % 3), 2.9, x, z, storey(level))
+    }
+  })
+  for (let level = 2; level <= 7; level++) {
+    // Leaning on the rail, and walking the loop.
+    for (let i = 0; i < 9; i++) {
+      const a = noise(level * 31 + i * 7.7) * PI * 2,
+        [x, z] = room(...balcony(level, a, 0.8 + (i % 3) * 0.3))
+      if (i % 4 === 3) dance(x, z, storey(level))
+      else still(who(i + level), 2.9, x, z, storey(level))
+    }
+    for (let i = 0; i < 9; i++) {
+      const v = (0.03 + noise(i + level * 9) * 0.03) * (i % 2 ? 1 : -1),
+        from = noise(i * 5 + level) * PI * 2,
+        back = 1.2 + noise(i + level * 3) * 1
+      add(
+        who(i * 3 + level),
+        2.9,
+        (t, o) => {
+          const a = from + t * v,
+            [x, z] = room(...balcony(level, a, back))
+          o[0] = x
+          o[1] = storey(level)
+          o[2] = z
+          o[3] = -sin(a) * v * 20
+          o[4] = cos(a) * v * 20
+        },
+        2,
+        3.2,
+      )
+    }
+  }
+  // Up and down the ribbon stair.
+  flights.forEach(([[a, b], [c, d], from], f) => {
+    for (let i = 0; i < 5; i++) {
+      const start = noise(f * 11 + i) * 2,
+        side = i % 2 ? 0.5 : -0.5,
+        l = hypot(c - a, d - b)
+      add(
+        who(f + i),
+        2.8,
+        (t, o) => {
+          const u = (start + t * 0.075) % 2,
+            q = u > 1 ? 2 - u : u,
+            h = q < 0.44 ? q / 0.88 : q < 0.56 ? 0.5 : 0.5 + (q - 0.56) / 0.88,
+            way = u > 1 ? -1 : 1,
+            [x, z] = room(
+              a + (c - a) * q - ((d - b) / l) * side,
+              b + (d - b) * q + ((c - a) / l) * side,
+            )
+          o[0] = x
+          o[2] = z
+          o[1] =
+            LOBBY +
+            (levels[from - 1] + (levels[from] - levels[from - 1]) * h) * 1.3 +
+            0.1
+          o[3] = (c - a) * way
+          o[4] = (d - b) * way
+        },
+        2,
+        3.2,
+      )
+    }
+  })
+  // The lobby: in one door and out the other, with a line for coffee.
+  stroll(
+    [
+      [64, 5],
+      [50, 16],
+      [40, 21],
+      [22, 36],
+      [3, 53],
+    ],
+    LOBBY,
+    13,
+    1,
+  )
+  stroll(
+    [
+      [52, 42],
+      [38, 37],
+      [16, 48],
+      [3, 61],
+    ],
+    LOBBY,
+    12,
+    1,
+  )
+  stroll(
+    [
+      [88, 12],
+      [74, 17],
+      [62, 28],
+      [52, 40],
+    ],
+    LOBBY,
+    14,
+    1.2,
+  )
+  for (let i = 0; i < 6; i++)
+    still(who(i * 2 + 1), 2.9, ...room(44.4 - i * 0.5, 30 + i * 1.3), LOBBY)
+  still(who(3), 2.9, ...room(47.6, 32), LOBBY)
+  for (const [u, v] of [
+    [72, 15],
+    [79, 5],
+    [84, 12],
+    [70, 27],
+    [62, 31],
+  ] as P2[]) {
+    still(who(round(u)), 2.9, ...room(u, v), LOBBY)
+    still(who(round(v)), 2.9, ...room(u + 1.4, v + 0.5), LOBBY)
+  }
+  // Out back: both sides of Orchard, along Johnson, and on Union South's porch.
+  const block = (x: number, z: number) => max(0.3, height(x, z)) + 0.55
+  for (const q of [-7.4, 7.4])
+    crowd(
+      [
+        [-1890 + q, 172],
+        [-1890 + q, 250],
+      ],
+      n(14),
+      1.2,
+      undefined,
+      block,
+    )
+  crowd(
+    [
+      [-1882, 226],
+      [-1886, 250],
+      [-1896, 279],
+      [-1930, 284],
+    ],
+    n(16),
+    1.4,
+    undefined,
+    block,
+  )
+  for (const q of [-10, 10])
+    crowd(
+      johnson.slice(0, 4).map(([x, z]): P2 => [x - q * 0.35, z + q]),
+      n(26),
+      1,
+      undefined,
+      block,
+    )
+  crowd(
+    [
+      [-1935, 283],
+      [-1962, 271.5],
+      [-1986, 261],
+    ],
+    n(26),
+    1.6,
+    undefined,
+    block,
+  )
+  for (let i = 0; i < 12; i++) {
+    const x = -1948 - i * 2.6
+    still(
+      i % 4 === 1 ? K.sitting + (i % 3) : who(i),
+      3,
+      x,
+      273.6 - (-1948 - x) * 0.4 + (i % 3) * 0.8,
+      block(x, 272),
+    )
+  }
+  // A rover learning its way around the first floor.
+  add(
+    K.robot,
+    2.6,
+    (t, o) => {
+      const a = t * 0.14,
+        [x, z] = room(HEART[0] + 3 + cos(a) * 7, HEART[1] + sin(a * 2) * 3)
+      o[0] = x
+      o[1] = LOBBY
+      o[2] = z
+      o[3] = -sin(a)
+      o[4] = 0
+    },
+    2,
+    1,
+  )
+
+  // ------------------------------------------------------------------ wildlife
+  // Everything here really lives on or near campus. They dash, stop, look
+  // around, and dash again.
+  const roam = (
+    kind: number,
+    size: number,
+    x: number,
+    z: number,
+    r: number,
+    i: number,
+    hop = 0,
+    y?: number,
+  ) =>
+    add(kind, size, (t, o) => {
+      const beat = 5 + noise(i + 4) * 6,
+        n = floor(t / beat + noise(i) * 9),
+        f = t / beat + noise(i) * 9 - n,
+        spotAt = (k: number): P2 => [
+          x + (noise(k * 3.1 + i) - 0.5) * 2 * r,
+          z + (noise(k * 5.3 + i * 2) - 0.5) * 2 * r,
+        ],
+        [a, b] = spotAt(n),
+        [c, d] = spotAt(n + 1),
+        go = min(1, f / 0.55),
+        q = go * go * (3 - 2 * go)
+      o[0] = a + (c - a) * q
+      o[2] = b + (d - b) * q
+      o[1] =
+        (y ?? max(0.3, height(o[0], o[2]))) +
+        (go < 1 ? abs(sin(t * 9)) * hop : 0)
+      o[3] = c - a
+      o[4] = d - b
+      o[5] = kind + (go < 1 ? floor(t * 8 + i) % 2 : 0)
+    })
+  const cold = !!theme.snow
+  ;(
+    [
+      // kind, size, x, z, spread, how many
+      [K.badger, 2.7, -1480, -70, 26, 5],
+      [K.badger, 2.7, -1395, -62, 18, 3],
+      [K.badger, 2.7, -1262, -60, 16, 2],
+      [K.badger, 2.7, -2090, 396, 14, 4],
+      [K.badger, 2.7, -1700, -128, 14, 2],
+      [K.badger, 2.7, -2420, -216, 24, 3],
+      [K.squirrel, 1.8, -1440, -84, 40, 16],
+      [K.squirrel, 1.8, -1212, -70, 30, 9],
+      [K.squirrel, 1.8, -1690, -130, 30, 8],
+      [K.squirrel, 1.8, -2080, 400, 26, 9],
+      [K.squirrel, 1.8, -720, -150, 40, 10],
+      [K.turkey, 2.8, -2300, -206, 26, 6],
+      [K.turkey, 2.8, -1610, -104, 12, 3],
+      [K.goose, 2.6, -1250, -240, 24, cold ? 0 : 12],
+      [K.goose, 2.6, -1186, -226, 9, cold ? 0 : 7],
+      [K.goose, 2.6, -2560, -250, 40, cold ? 0 : 16],
+      [K.rabbit, 1.9, -1460, -58, 34, 7],
+      [K.rabbit, 1.9, -2700, -222, 40, 8],
+    ] as number[][]
+  ).forEach(([kind, size, x, z, r, count], g) => {
+    for (let i = 0; i < count; i++)
+      roam(
+        kind,
+        size,
+        x,
+        z,
+        r,
+        g * 40 + i,
+        kind === K.rabbit || kind === K.squirrel ? 0.5 : 0.06,
+      )
+  })
+  // Lunch on six wheels, keeping to the sidewalks.
+  const errands: [P2[], number][] = [
+    [avenuePath(lanes.southWalk), 7],
+    [avenuePath(lanes.northWalk), 5],
+    [mall, 2],
+    [eastMall, 2],
+    [march.slice(0, 3), 2],
+  ]
+  errands.forEach(([pts, count], g) => {
+    const path = new Path(pts)
+    for (let i = 0; i < count; i++) {
+      const from = noise(g * 9 + i) * path.length * 2
+      add(
+        K.robot,
+        2.5,
+        (t, o) => {
+          const d = (from + t * 1.5) % (path.length * 2),
+            back = d > path.length
+          path.at(back ? path.length * 2 - d : d, back ? -0.8 : 0.8, o)
+          const z = o[1]
+          o[1] = g < 2 ? curb(o[0]) : max(0.3, height(o[0], z)) + 0.4
+          o[4] = back ? -o[3] : o[3]
+          o[3] = back ? -o[2] : o[2]
+          o[2] = z
+        },
+        2,
+        1,
+      )
+    }
+  })
+
   // ------------------------------------------------------------------ water
   const loop = (
     kind: number,
@@ -1559,7 +1879,7 @@ export function paintLife(prop: Prop, box: Box, fine: Box) {
     x: number,
     y: number,
     f: number,
-    look: "pack" | "long" | "beanie" | "fan" | "cheer",
+    look: "pack" | "long" | "beanie" | "fan" | "cheer" | "phone" | "dress",
   ) {
     // Half units, measured from the feet up.
     const u = (dx: number, dy: number, w: number, h: number, c: string) =>
@@ -1583,11 +1903,19 @@ export function paintLife(prop: Prop, box: Box, fine: Box) {
     u(-9, 26 + b, 5, 24, coat[1])
     u(-8, 50 + b, 16, 1, coat[0])
     u(-9, 26 + b, 18, 3, coat[2])
+    // A pocket, a hem and a zip.
+    u(0, 30 + b, 6, 1, coat[1])
+    u(5, 31 + b, 1, 18, coat[1])
+    u(-6, 24, 13, 3, denim[0])
     u(-3, 50 + b, 7, 4, flesh[1])
     u(-6, 53 + b, 14, 13, flesh[0])
     u(-6, 53 + b, 3, 13, flesh[1])
     u(8, 57 + b, 1, 3, flesh[0])
+    u(3, 58 + b, 3, 3, "#ffffff")
     u(4, 58 + b, 2, 3, "#18163c")
+    u(3, 62 + b, 4, 1, hair[1])
+    u(4, 55 + b, 3, 1, "#a3563a")
+    u(-2, 57 + b, 2, 4, flesh[1])
     u(-7, 63 + b, 15, 6, hair[0])
     u(-8, 56 + b, 5, 11, hair[0])
     u(-7, 68 + b, 12, 1, hair[1])
@@ -1605,6 +1933,26 @@ export function paintLife(prop: Prop, box: Box, fine: Box) {
       u(-14, 19, 10, 12, "#fee9bd")
       u(-14, 19, 10, 2, "#cfb0a1")
       u(-10, 31, 1, 12, "#cfb0a1")
+    }
+    if (look === "phone") {
+      // Headphones, and a tote on the shoulder.
+      u(-3, 67 + b, 6, 2, "#231a37")
+      u(-4, 56 + b, 4, 6, "#e0384a")
+      u(-3, 57 + b, 2, 4, "#ff6d62")
+      u(-14, 22 + b, 9, 13, "#fee9bd")
+      u(-13, 27 + b, 7, 3, "#e0384a")
+      u(-10, 35 + b, 1, 13, "#cfb0a1")
+    }
+    if (look === "dress") {
+      // A long coat with a scarf, and hair tied up.
+      u(-10, 13, 20, 14, coat[0])
+      u(-10, 13, 5, 14, coat[1])
+      u(-10, 13, 20, 2, coat[2])
+      u(-8, 47 + b, 16, 5, "#ffc531")
+      u(-7, 38 + b, 4, 10, "#ffc531")
+      u(-7, 38 + b, 4, 2, "#cc9175")
+      u(-12, 64 + b, 6, 6, hair[0])
+      u(-12, 64 + b, 2, 6, hair[1])
     }
     if (look === "beanie") {
       u(-8, 62 + b, 16, 8, "#2f5a78")
@@ -1637,6 +1985,11 @@ export function paintLife(prop: Prop, box: Box, fine: Box) {
       u(10, 37 + b, 4, 5, flesh[0])
       u(10, 40 + b, 5, 8, "#ffffff")
       u(10, 42 + b, 5, 3, "#a3676e")
+    } else if (look === "phone") {
+      u(-1, 38 + b, 11, 5, coat[1])
+      u(9, 40 + b, 4, 5, flesh[0])
+      u(11, 43 + b, 3, 7, "#18163c")
+      u(10, 44 + b, 1, 5, "#bed7ff")
     } else {
       u(-4, 37 + b, 6, 12, coat[1])
       u(-4 + swing * 0.7, 30 + b, 6, 9, coat[1])
@@ -1648,7 +2001,24 @@ export function paintLife(prop: Prop, box: Box, fine: Box) {
       prop(K.walk + i * 4 + f, (x, y) => person(x, y, f, look)),
     )
     prop(K.fan + f, (x, y) => person(x, y, f, "fan"))
+    prop(K.phone + f, (x, y) => person(x, y, f, "phone"))
+    prop(K.dress + f, (x, y) => person(x, y, f, "dress"))
   }
+  for (const name of [
+    "badger",
+    "squirrel",
+    "goose",
+    "robot",
+    "turkey",
+    "rabbit",
+  ] as const)
+    for (const f of [0, 1])
+      prop(K[name] + f, (x, y) =>
+        critters[name](
+          (a, b, w, h, c) => fine(x + a / 2, y - (b + h) / 2, w / 2, h / 2, c),
+          f,
+        ),
+      )
   for (let f = 0; f < 2; f++) {
     prop(K.bike + f, (x, ground) => {
       const y = ground - 1
@@ -1969,15 +2339,42 @@ export function paintLife(prop: Prop, box: Box, fine: Box) {
       })
   })
   for (let f = 0; f < 2; f++) {
+    // The band: tall white hats with a red plume, crossed belts and brass.
     prop(K.band + f, (x, y) => {
-      legs(x, y - f, f)
-      box(x - 5, y - 23, 10, 14, "#c5203a")
-      box(x - 1, y - 23, 3, 14, "#ffffff")
-      box(x - 3, y - 31, 7, 8, skin)
-      box(x - 4, y - 36, 9, 6, "#ffffff")
-      box(x - 1, y - 40, 3, 5, "#c5203a")
-      box(x + 2, y - 27 - f, 11, 3, "#ffc531")
-      box(x + 11, y - 30 - f, 3, 9, "#ffd98a")
+      const u = (a: number, b: number, w: number, h: number, c: string) =>
+          fine(x + a / 2, y - (b + h) / 2, w / 2, h / 2, c),
+        s = f ? 5 : -3
+      for (const [d, tone] of [
+        [-s, "#0b0a20"],
+        [s, "#18163c"],
+      ] as [number, string][]) {
+        u(-4 + d, 3, 7, 24, tone)
+        u(-2 + d, 4, 1, 22, "#c5203a")
+        u(-5 + d, 0, 10, 4, "#ffffff")
+      }
+      u(-9, 26, 18, 24, "#c5203a")
+      u(-9, 26, 5, 24, "#8c1f30")
+      u(-9, 26, 18, 2, "#ffc531")
+      for (let i = 0; i < 9; i++) {
+        u(-7 + i * 1.6, 30 + i * 2, 3, 3, "#ffffff")
+        u(6 - i * 1.6, 30 + i * 2, 3, 3, "#ffffff")
+      }
+      u(-10, 47, 8, 3, "#ffc531")
+      u(4, 47, 6, 3, "#ffc531")
+      u(-6, 52, 14, 12, "#ffb284")
+      u(-6, 52, 3, 12, "#cc9175")
+      u(4, 57, 2, 3, "#18163c")
+      u(-7, 62, 16, 3, "#18163c")
+      u(-6, 65, 14, 10, "#ffffff")
+      u(-6, 65, 4, 10, "#d7cfe6")
+      u(-1, 67, 5, 4, "#c5203a")
+      u(-2, 75, 5, 5, "#e0384a")
+      u(0, 54 + f, 26, 3, "#ffc531")
+      u(6, 50 + f, 14, 2, "#cc9175")
+      u(24, 50 + f, 4, 11, "#ffd98a")
+      u(28, 48 + f, 2, 15, "#ffc531")
+      u(5, 45, 8, 5, "#c5203a")
+      u(12, 48 + f, 4, 5, "#ffffff")
     })
     prop(K.cheer + f, (x, y) => person(x, y - f * 1.5, 1 + f * 2, "cheer"))
   }

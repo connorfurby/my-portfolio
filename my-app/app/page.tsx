@@ -3,6 +3,7 @@ import LastTrain from "@/components/madison/LastTrain"
 import Flyover, { Leg } from "@/components/madison/Flyover"
 import Coast from "@/components/madison/Coast"
 import Hero from "@/components/madison/Hero"
+import Trail from "@/components/madison/Trail"
 import Work from "@/components/madison/Work"
 import { Career, Skills, School } from "@/components/madison/Career"
 import Projects, { Photos, Tools } from "@/components/madison/Playground"
@@ -20,19 +21,24 @@ export default function Home() {
       <Leg to="work" skip="Skip to internships" />
       <div className="wide bodyWrap">
         <Work />
+        <Trail who="badger" />
       </div>
       <div className="wide bodyWrap">
         <Career />
+        <Trail who="squirrel" />
       </div>
       <div className="wide bodyWrap">
         <School />
+        <Trail who="goose" />
       </div>
       <div className="wide bodyWrap">
         <Projects />
+        <Trail who="robot" />
       </div>
       <Leg to="skills" skip="Skip to skills" />
       <div className="wide bodyWrap">
         <Skills />
+        <Trail who="turkey" />
       </div>
       <Coast />
       <div className="wide bodyWrap">
@@ -71,6 +77,7 @@ export default function Home() {
       </div>
       <div className="wide bodyWrap">
         <Tools />
+        <Trail who="rabbit" />
       </div>
       <Leg to="contact" />
       <div className="wide bodyWrap">

@@ -1,3 +1,4 @@
+import { HEART, room } from "./morgridge"
 // What the camera turns to look at on each long take, in order, with the sign
 // that comes up as it does. Spots are metres from the Capitol, x east and z
 // south. `high` is how far above the ground there to aim. The camera watches
@@ -15,6 +16,8 @@ export type View = {
   aside?: number
   // The spot on the line to measure from, where it passes a subject twice.
   via?: [x: number, z: number]
+  // How steeply it may look down.
+  low?: number
 }
 const view = (
   name: string,
@@ -26,7 +29,8 @@ const view = (
   hold: number,
   aside = 0,
   via?: [number, number],
-): View => ({ name, note, at, high, from, until, hold, aside, via })
+  low?: number,
+): View => ({ name, note, at, high, from, until, hold, aside, via, low })
 export const views: Record<string, View[]> = {
   work: [
     view(
@@ -136,13 +140,45 @@ export const views: Record<string, View[]> = {
     view(
       "Morgridge Hall",
       "Home of computer science",
-      [-1834, 172],
-      13,
-      132,
-      50,
+      room(70, 12),
+      8,
+      110,
+      14,
       1.9,
     ),
-    view("Union South", "Under the sunburst", [-1999, 300], 7, 100, 24, 1.5),
+    view(
+      "The heart",
+      "Seven floors around one stair",
+      room(35, 45),
+      13,
+      17,
+      -1,
+      1.3,
+      0,
+      room(33, 29.8),
+    ),
+    view(
+      "Seventh floor",
+      "And all the way back down",
+      room(...HEART),
+      0,
+      2,
+      -2,
+      1.1,
+      0,
+      room(33.4, 39.7),
+      -2.1,
+    ),
+    view(
+      "Out the back",
+      "Orchard Street, then Johnson",
+      room(-1, 58),
+      3,
+      24,
+      5,
+      1,
+    ),
+    view("Union South", "Across Johnson Street", [-1962, 278], 7, 46, 8, 1.5),
     view(
       "Memorial Arch",
       "The band plays everyone in",

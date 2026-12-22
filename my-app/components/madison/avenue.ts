@@ -290,8 +290,7 @@ export function buildAvenue(k: Kit) {
     gable,
     hip,
   } = k
-  const ground = level(k.height),
-    pick = (a: number[]) => a[floor(rand() * a.length)]
+  const ground = level(k.height)
 
   // ------------------------------------------------------------------ street
   k.reset()
@@ -509,93 +508,6 @@ export function buildAvenue(k: Kit) {
   const set = (x: number, z: number, turn = SLOPE) =>
     k.place(x, z, turn, ground(x) + 0.1)
 
-  // Morgridge Hall, 1205 University Avenue. Seven floors of tan precast fins,
-  // charcoal panels and blue glass. The upper floors reach out over tall
-  // columns toward Charter Street, and a two-storey wing runs along the avenue.
-  {
-    set(-1877, middle(-1877) + 19.5)
-    const tan = 0xc49468,
-      soffit = 0xb58a5e,
-      char = 0x39345a,
-      blue = 0x4f86b8,
-      navy = 0x2f4f86
-    const plan: P2[] = [
-      [0, 2],
-      [73, 2],
-      [89, 15],
-      [51, 52],
-      [51, 92],
-      [0, 92],
-    ]
-    // Fins alternate, and shift by half a bay at each course.
-    const skin = (i: number, j: number): Cell => {
-      const course = j >> 1,
-        k = (i + course) % 2
-      if (k === 0) return [tan, PLAIN, 0.02]
-      if ((i * 7 + j * 3 + course) % 5 === 0) return [char, PLAIN, 0.1]
-      return rand() < 0.15
-        ? [pick(LAMPS), LIGHT, 0.8]
-        : [j % 2 ? blue : navy, PLAIN, 0.3]
-    }
-    const under = 11.4,
-      top = 32
-    plan.forEach((a, i) => {
-      const b = plan[(i + 1) % plan.length],
-        long = hypot(b[0] - a[0], b[1] - a[1]),
-        bays = max(4, round(long / 1.55))
-      // Corner bays toward Charter Street are nearly all glass.
-      wall(b, a, under, top, bays, 5, (n, j) =>
-        i === 1
-          ? n % 3 === 0
-            ? [tan, PLAIN, 0.02]
-            : lamp(0.24, j % 2 ? blue : 0x3b6aa4, 0.32)
-          : skin(n, j),
-      )
-      // Tan string courses.
-      for (const y of [under - 0.3, 19.6, 27.8, top - 0.2])
-        wall(
-          [b[0] * 1.004, b[1] - 0.25],
-          [a[0] * 1.004, a[1] - 0.25],
-          y,
-          y + 0.55,
-          1,
-          1,
-          () => [0xdcb27e, PLAIN, 0.1],
-        )
-    })
-    slab(plan, under, soffit)
-    slab(plan, top, 0x4a4468)
-    // The big square window halfway along.
-    wall([45, 1.7], [40, 1.7], 18, 27.6, 3, 4, () => lamp(0.25, blue, 0.4))
-    // The wing.
-    wall([57, -1.2], [-5, -1.2], 5.6, 15, 40, 2, skin)
-    wall([57, 2], [57, -1.2], 5.6, 15, 2, 2, () => [tan, PLAIN, 0.02])
-    box(26, 15, 0.4, 62.4, 0.5, 3.6, 0xdcb27e)
-    box(26, 5.2, 0.4, 62.4, 0.5, 3.6, 0xdcb27e)
-    // Ground floor: a long glass front, then the porch under the overhang.
-    wall([56, 0.6], [2, 0.6], 0.2, 5.2, 22, 2, (n) =>
-      n % 6 === 5 ? [0x8c88a8, PLAIN, 0.2] : lamp(0.72, 0x35527c, 0.3),
-    )
-    wall([51, 30], [58, 8], 0.2, under, 6, 3, () => lamp(0.7, 0x35527c, 0.3))
-    wall([72, 10], [57, 8], 0.2, under, 6, 3, () => lamp(0.7, 0x35527c, 0.3))
-    for (const [u, v] of [
-      [61, 3],
-      [67, 3],
-      [72.6, 3.2],
-      [80, 9],
-      [87.4, 14.8],
-      [80, 22.4],
-      [72, 30],
-    ] as P2[])
-      box(u, 0, v, 1.3, under, 1.3, 0xc99a6a, 0xc99a6a, PLAIN, 0.05)
-    // Entrance canopy and the name over it.
-    box(67, 6, 1.7, 19.4, 4.2, 1.2, 0x1a1433)
-    k.letters("MORGRIDGE", 67, 7.9, 0.9, 0.5, 0xe0bfa4, 0, PLAIN)
-    box(63.5, 0.2, 7.6, 7, 4.2, 0.3, 0xffe5aa, 0xffe5aa, LIGHT, 0.95)
-    // Plant room set back on the roof.
-    box(30, top, 34, 44, 5, 34, 0x6f87ac, 0x4a4468)
-    box(14, top, 60, 20, 3.4, 40, 0x5a6c94, 0x4a4468)
-  }
   // Brogden Psychology: windowless brick, warm orange, with a deep cap.
   set(-1799, 232)
   box(0, 0, 0, 50, 19, 72, 0xb5714c, 0x4a3346)

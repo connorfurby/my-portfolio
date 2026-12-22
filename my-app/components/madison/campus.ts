@@ -6,6 +6,7 @@ import { buildAvenue, EAST_END, middle, WEST_END, type Kit } from "./avenue"
 import { glyphs } from "./glyphs"
 import { buildHill, inAirway } from "./hill"
 import { buildBakke, onBakke } from "./bakke"
+import { buildMorgridge, buildOrchard, inMorgridge } from "./morgridge"
 import { buildWest, onWest } from "./west"
 import { buildLangdon, onLangdon, replaced } from "./langdon"
 import { buildMall, onRoute } from "./mall"
@@ -1964,6 +1965,8 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       continue
     if (onRoute(x, z) || onRandall(x, z) || inAirway(x, z)) continue
     if (onLangdon(x, z) || onWest(x, z) || onBakke(x, z)) continue
+    if (inMorgridge(x, z) || (x > -1970 && x < -1760 && z > 235 && z < 292))
+      continue
     if (clear.some(([a, b, r]) => hypot(x - a, z - b) < r)) continue
     const pine = view.getUint8(at + 5)
     kept.push(
@@ -1983,7 +1986,13 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       hill = i < 40
     const x = hill ? -1580 + t * 180 : -1314 + t * 122,
       z = hill ? -70 + (rand() - 0.5) * 46 : -216 - rand() * 32
-    kept.push(x, hill ? height(x, z) : deck + 1, z, 2.5, 12 + floor(rand() * 3))
+    kept.push(
+      x,
+      hill ? height(x, z) : deck + 1,
+      z,
+      2.9,
+      [88, 92, 96, 116, 120][i % 5] + 0.04 + rand() * 0.9,
+    )
   }
   const kit: Kit = {
     PLAIN,
@@ -2014,6 +2023,8 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   buildLangdon(kit)
   buildWest(kit)
   buildBakke(kit)
+  buildMorgridge(kit)
+  buildOrchard(kit)
   return {
     position: new Float32Array(pos),
     normal: new Int8Array(nor),

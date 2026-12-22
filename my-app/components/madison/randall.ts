@@ -16,6 +16,15 @@ export const march: P2[] = [
   [-2146, 384],
   [-2290, 385],
 ]
+// Johnson Street, from University past Union South and behind Morgridge Hall.
+export const johnson: P2[] = [
+  [-2140, 176],
+  [RANDALL_X, 216],
+  [-1905, 262],
+  [-1884, 269],
+  [-1840, 277],
+  [-1788, 281],
+]
 export const plaza: P2 = [-1950, 366]
 export function onRandall(x: number, z: number) {
   if (abs(x - RANDALL_X) < 17 && z > 140 && z < 560) return true
@@ -78,8 +87,49 @@ export function buildRandall(k: Kit, fx: number, turf: number, fz: number) {
     lay(X + q * 9.4 - 1.3, X + q * 9.4 + 1.3, 186, 392, grass, 0.4, PLAIN, 0.05)
   }
   // Johnson Street cuts across on a slant, with the tracks just behind it.
-  walk([-2140, 176], [X, 216], 6.4, road, 0.44)
-  walk([X, 216], [-1905, 262], 6.4, road, 0.44)
+  for (let i = 1; i < johnson.length; i++) {
+    const [a, b] = [johnson[i - 1], johnson[i]],
+      l = hypot(b[0] - a[0], b[1] - a[1]),
+      dx = (b[0] - a[0]) / l,
+      dz = (b[1] - a[1]) / l,
+      off = (p: P2, q: number): P2 => [p[0] - dz * q, p[1] + dx * q]
+    for (const q of [-9.6, 9.6]) walk(off(a, q), off(b, q), 2, side, 0.38)
+    walk(a, b, 6.4, road, 0.44)
+    // Lane lines, and a green bike lane against the south curb.
+    walk(off(a, 5.3), off(b, 5.3), 0.8, 0x3f8a5e, 0.48, PAVE, 0.35)
+    walk(off(a, 4.3), off(b, 4.3), 0.1, white, 0.52, PAVE, 0.7)
+    for (let u = 2; u < l - 3; u += 7)
+      for (const q of [-2.2, 1.2]) {
+        const p: P2 = [a[0] + dx * u, a[1] + dz * u]
+        walk(
+          off(p, q),
+          off([p[0] + dx * 2.8, p[1] + dz * 2.8], q),
+          0.09,
+          white,
+          0.52,
+          PAVE,
+          0.7,
+        )
+      }
+    for (let u = 8; u < l; u += 19) {
+      const [x, z] = off([a[0] + dx * u, a[1] + dz * u], u % 2 ? 9 : -9)
+      if (abs(x - X) < 18) continue
+      box(x, up(x, z), z, 0.2, 6.6, 0.2, 0x2b2440)
+      box(x, up(x, z) + 6.4, z, 0.7, 0.26, 0.7, 0xffe5aa, 0, LIGHT, 1)
+      box(
+        x + 0.6,
+        up(x, z) + 3.4,
+        z,
+        0.1,
+        2.2,
+        1,
+        0xb8283a,
+        0xb8283a,
+        PLAIN,
+        0.6,
+      )
+    }
+  }
   walk([-2070, 220], [-1905, 292], 2.4, 0x4a3f4c, 0.47)
   for (const q of [-0.8, 0.8])
     walk([-2070, 220 + q], [-1905, 292 + q], 0.12, 0xb0a8c0, 0.56, PAVE, 0.4)

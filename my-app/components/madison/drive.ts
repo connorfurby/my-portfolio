@@ -12,6 +12,8 @@ import { drive as observatory } from "./hill"
 import { langdon } from "./langdon"
 import { march } from "./randall"
 import { stateLine } from "./mall"
+import { SLOPE } from "./avenue"
+import { HEART, levels, room } from "./morgridge"
 import { views, type View } from "./places"
 const { sin, cos, atan2, exp, max, min, PI, hypot, ceil, round, abs } = Math
 
@@ -74,6 +76,37 @@ class Line {
     }
     return this
   }
+  // Straight runs through a list of corners, each rounded by its own radius.
+  through(...pts: [number, number, number?][]) {
+    pts.forEach(([x, z, r = 0], i) => {
+      const next = pts[i + 1]
+      if (!r || !next) return void this.to(x, z)
+      const [a, b] = this.at[this.at.length - 1],
+        l = hypot(x - a, z - b),
+        m = hypot(next[0] - x, next[1] - z),
+        u: P2 = [(x - a) / l, (z - b) / l],
+        v: P2 = [(next[0] - x) / m, (next[1] - z) / m],
+        half = Math.acos(max(-1, min(1, u[0] * v[0] + u[1] * v[1]))) / 2,
+        // Which way it bends.
+        side = u[0] * v[1] - u[1] * v[0] > 0 ? 1 : -1,
+        cut = r * Math.tan(half),
+        sx = x - u[0] * cut,
+        sz = z - u[1] * cut,
+        cx = sx - u[1] * r * side,
+        cz = sz + u[0] * r * side
+      this.to(sx, sz)
+      this.turn(cx, cz, r, atan2(sz - cz, sx - cx), half * 2 * side)
+    })
+    return this
+  }
+  // The point nearest a spot, looking only past a given one.
+  find(x: number, z: number, after = 0) {
+    let best = after
+    const far = (i: number) => hypot(this.at[i][0] - x, this.at[i][1] - z)
+    for (let i = after; i < this.at.length; i++)
+      if (far(i) < far(best)) best = i
+    return best
+  }
   get length() {
     return this.at.length - 1
   }
@@ -91,9 +124,13 @@ type Plan = {
   low: Table
   night: Table
   // Places to look at: from, to, x, z, and how firmly.
-  gaze?: [number, number, number, number, number][]
+  // A sixth value sets how long the turn toward it takes.
+  gaze?: [number, number, number, number, number, number?][]
   views: View[]
-  ahead?: number
+  // How far down the line it looks when there is nothing to look at.
+  ahead?: Table
+  // Stretches that take a set number of screens, whatever the distance.
+  spans?: [from: number, to: number, screens: number][]
   keys: number
   smooth: number
   turn: number
@@ -104,7 +141,7 @@ type Plan = {
 function film(p: Plan): Take {
   const line = p.line.at.map(([x, z]) => [x, z]),
     end = line.length - 1,
-    lead = p.ahead ?? 24
+    lead = (i: number) => round(p.ahead ? along(p.ahead, i) : 24)
   // Where on the line each subject is watched, worked out from the subject.
   let after = 0
   const shots = p.views.map((v) => {
@@ -143,15 +180,15 @@ function film(p: Plan): Take {
     return yaw
   }
   const stops = line.map(([x, z], i): Stop => {
-    const [u, v] = line[min(end, i + lead)]
+    const [u, v] = line[min(end, i + lead(i))]
     if (i < end - 4) was = near(atan2(u - x, z - v))
     let yaw = was,
       tilt = along(p.tilt, i),
       pace = along(p.pace, i)
     const sea = p.sea ? along(p.sea, i) : 0,
       y = along(p.high, i) + (1 - sea) * floorAt(x, z)
-    for (const [a, b, gx, gz, k] of p.gaze ?? []) {
-      const span = min(60, (b - a) / 2),
+    for (const [a, b, gx, gz, k, over = 60] of p.gaze ?? []) {
+      const span = min(over, (b - a) / 2),
         w = ease(a, a + span, i) * (b >= end ? 1 : 1 - ease(b - span, b, i)) * k
       if (w > 0) yaw = mix(yaw, near(atan2(gx - x, z - gz)), w)
     }
@@ -162,8 +199,8 @@ function film(p: Plan): Take {
         aim = near(atan2(gx - x, z - gz))
       yaw = aim
       tilt = max(
-        -0.8,
-        min(0.42, (floorAt(gx, gz) + s.high * LIFT - y) / max(8, far)),
+        s.low ?? -0.8,
+        min(0.5, (floorAt(gx, gz) + s.high * LIFT - y) / max(8, far)),
       )
       pace = (s.until - s.from) / (s.hold * 0.86)
     }
@@ -184,7 +221,13 @@ function film(p: Plan): Take {
   for (let i = 1; i < stops.length; i++) {
     const a = stops[i - 1],
       b = stops[i]
-    clock.push(clock[i - 1] + hypot(b.x - a.x, b.y - a.y, b.z - a.z) / a.pace)
+    const set = p.spans?.find(([from, to]) => i > from && i <= to)
+    clock.push(
+      clock[i - 1] +
+        (set
+          ? set[2] / (set[1] - set[0])
+          : hypot(b.x - a.x, b.y - a.y, b.z - a.z) / a.pace),
+    )
   }
   const total = clock[clock.length - 1],
     n = p.keys * 6,
@@ -279,11 +322,37 @@ export function town(): Take {
   l.turn(MALL - 32, AVENUE - 32, 32, 0, PI / 2)
   l.to(-1492, 156).to(-1640, 153)
   const hall = l.length
-  l.to(RANDALL + 30, 146)
-  const south = l.length
-  // Left on Randall.
-  l.turn(RANDALL + 30, 176, 30, -PI / 2, -PI / 2)
-  l.to(RANDALL, DAYTON - 24)
+  // Left off the avenue, under the overhang and in through the glass doors of
+  // Morgridge Hall. Once around the heart, up seven floors and back down, then
+  // out the far side onto Orchard Street.
+  const [ax, az] = room(112, -19.2),
+    [dx, dz] = room(66.8, 10),
+    [bx, bz] = room(42, 27),
+    [cx, cz] = room(...HEART),
+    spin = 5,
+    first = -107.5 * (PI / 180) + SLOPE,
+    sweep = -385.5 * (PI / 180)
+  l.through(
+    [ax, az, 40],
+    [bx, bz, 16],
+    [cx + cos(first) * spin, cz + sin(first) * spin],
+  )
+  const inside = l.length
+  l.turn(cx, cz, spin, first, sweep)
+  const down = l.length
+  // Along Johnson Street, past the front of Union South, and left on Randall.
+  l.through(
+    [...room(-1, 58), 18],
+    [-1899, 264, 18],
+    [RANDALL, 216, 22],
+    [RANDALL, DAYTON - 24],
+  )
+  const doors = l.find(dx, dz, hall),
+    out = l.find(...room(-1, 58), down),
+    south = l.find(RANDALL, 244, down),
+    // Eye height above the street for a height above the first floor.
+    eye = (y: number) => 0.44 + y * 1.3,
+    crown = eye(levels[6] + 2.7)
   const west = l.length
   // Right on Dayton and straight through the arch.
   l.turn(RANDALL - 24, DAYTON - 24, 24, 0, PI / 2)
@@ -302,11 +371,24 @@ export function town(): Take {
   const end = l.length
   return film({
     line: l,
-    keys: 300,
+    keys: 400,
     smooth: 0.17,
     turn: 0.24,
     rolling: true,
     views: views.work,
+    spans: [
+      [inside, inside + 15, 2.3],
+      [inside + 15, inside + 20, 1.5],
+      [inside + 20, down, 2.1],
+    ],
+    ahead: [
+      [0, 24],
+      [doors - 30, 24],
+      [inside - 6, 5],
+      [down, 5],
+      [out + 14, 22],
+      [end, 24],
+    ],
     bearing: -PI / 2,
     high: [
       [0, 176],
@@ -322,8 +404,16 @@ export function town(): Take {
       [right - 6, 6.6],
       [right + 70, 16],
       [hall, 14.4],
-      [south - 20, 15],
-      [south + 90, 13],
+      [hall + 90, 12],
+      [doors - 6, eye(2.5)],
+      [inside - 2, eye(2.3)],
+      [inside + 16, crown],
+      [inside + 20, crown],
+      [down - 1, eye(2.4)],
+      [out + 4, eye(2.3)],
+      [out + 40, 9],
+      [south, 12],
+      [south + 60, 13],
       [west - 60, 13],
       [west, 9],
       [door + 4, 5.9],
@@ -353,8 +443,19 @@ export function town(): Take {
       [right, 0.03],
       [right + 80, -0.012],
       [hall + 60, 0.03],
+      [doors, 0.06],
+      [inside, 0.42],
+      [inside + 5, 0.5],
+      [inside + 10, 0.72],
+      [inside + 13, 0],
+      [inside + 16, -2.1],
+      [inside + 20, -2.1],
+      [inside + 23, -0.9],
+      [inside + 28, -0.3],
+      [down, 0.05],
+      [out, 0.02],
       [south, 0.03],
-      [south + 120, 0.02],
+      [south + 90, 0.02],
       [door, 0.08],
       [walk, 0.03],
       [rim - 30, -0.14],
@@ -371,6 +472,10 @@ export function town(): Take {
       [right + 50, 50],
       [right + 160, 43],
       [hall, 43],
+      [doors - 20, 50],
+      [inside, 60],
+      [down, 60],
+      [out + 20, 50],
       [south, 48],
       [door, 52],
       [walk, 48],
@@ -390,9 +495,19 @@ export function town(): Take {
       [right - 5, 104],
       [right + 60, 160],
       [right + 170, 300],
-      [south - 40, 280],
-      [south, 124],
-      [south + 60, 150],
+      [hall, 240],
+      [doors - 30, 70],
+      [doors, 36],
+      [inside, 24],
+      [inside + 14, 20],
+      [inside + 18, 7],
+      [inside + 22, 20],
+      [down, 24],
+      [out, 34],
+      [out + 30, 80],
+      [south - 30, 80],
+      [south + 20, 110],
+      [south + 50, 150],
       [west, 96],
       [door + 10, 100],
       [walk, 170],
@@ -407,6 +522,8 @@ export function town(): Take {
     gaze: [
       // Straight down the street from the very first frame.
       [-200, top + 20, -560, -12, 1],
+      // In toward the middle of the atrium, all the way up and down.
+      [inside - 8, down + 4, cx, cz, 1, 9],
       // The end zone.
       [rim - 30, end, -2317, 590, 1],
     ],
@@ -431,7 +548,8 @@ export function town(): Take {
       [0, 0.1],
       [lake, 0.18],
       [hall, 0.28],
-      [south, 0.44],
+      [south - 40, 0.44],
+      [south, 0.46],
       [door, 0.6],
       [rim, 0.92],
       [end, 1],
