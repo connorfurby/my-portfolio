@@ -71,6 +71,7 @@ type Key = {
 }
 // One flight per chapter. Each picks up roughly where the last one landed.
 // Metres from the Capitol. Scroll position chooses the point on the path.
+const dusk = when("skills", -1640, -142)
 const legs: Record<string, Key[]> = {
   work: takes.work.keys,
   skills: takes.skills.keys,
@@ -1780,7 +1781,10 @@ void main(){
     uniforms.uSun.value.set((sun * PI) / 180, (low + mood.rise) * 540, 0)
     uniforms.uPx.value = (2 * Math.tan(rad / 2)) / tall
     const starry =
-      leg === "skills" ? clamp((p - 0.68) * 4) * (theme.over ? 0 : 1) : 0
+      leg === "skills"
+        ? clamp((p - dusk) * (takes.skills.screens / 3.2)) *
+          (theme.over ? 0 : 1)
+        : 0
     uniforms.uAurora.value = max(starry, mood.aurora * 2)
     // Shells go up over the stadium, or out over whichever lake is in view.
     const festival = theme.id === "fireworks",

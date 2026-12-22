@@ -69,8 +69,8 @@ export type StopName = keyof typeof stops
 const openings: Partial<Record<StopName, [string, string]>> = {
   work: ["State Street", "From the Capitol to a night game, in one take."],
   skills: [
-    "The Terrace",
-    "Up the hill and out to the Observatory, in one take.",
+    "Langdon Street",
+    "Past the houses to the Terrace, then up the hill, in one take.",
   ],
 }
 // The long takes can be skipped. A smooth scroll that far would be a blur, so

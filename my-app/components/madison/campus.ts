@@ -5,6 +5,7 @@ import { ShapeUtils, Vector2 } from "three"
 import { buildAvenue, EAST_END, middle, WEST_END, type Kit } from "./avenue"
 import { glyphs } from "./glyphs"
 import { buildHill, inAirway } from "./hill"
+import { buildLangdon, onLangdon, replaced } from "./langdon"
 import { buildMall, onRoute } from "./mall"
 import { buildRandall, onRandall } from "./randall"
 import { buildStreet } from "./street"
@@ -539,18 +540,84 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   const brick = [0x211b40, 0x2a2153, 0x3a2859, 0x211b40, 0x412c4c, 0x282046]
   // These are modelled by hand below, so their outlines are left out.
   const modelled = [
-    722, 737, 813, 814, 861, 868, 875, 903, 964, 987, 989, 990,
+    722,
+    737,
+    813,
+    814,
+    861,
+    868,
+    875,
+    903,
+    964,
+    987,
+    989,
+    990,
     // University Avenue
-    1032, 1039, 1043, 1046, 1054, 1056, 1057, 1070, 1073, 1074, 1083, 1085,
-    1130, 1136, 1140, 1141, 1142, 1143, 1147, 1148, 1149, 1152, 1177, 1184,
+    1032,
+    1039,
+    1043,
+    1046,
+    1054,
+    1056,
+    1057,
+    1070,
+    1073,
+    1074,
+    1083,
+    1085,
+    1130,
+    1136,
+    1140,
+    1141,
+    1142,
+    1143,
+    1147,
+    1148,
+    1149,
+    1152,
+    1177,
+    1184,
     1208,
     // Library Mall and East Campus Mall
-    888, 892, 945, 973, 978, 979, 991, 1009, 1021, 1037,
+    888,
+    892,
+    945,
+    973,
+    978,
+    979,
+    991,
+    1009,
+    1021,
+    1037,
     // State Street
-    897, 925, 930, 931, 933, 935, 937, 938, 939, 940, 941, 943, 946, 949, 965,
-    975, 981, 982, 983, 984, 999, 1001,
+    897,
+    925,
+    930,
+    931,
+    933,
+    935,
+    937,
+    938,
+    939,
+    940,
+    941,
+    943,
+    946,
+    949,
+    965,
+    975,
+    981,
+    982,
+    983,
+    984,
+    999,
+    1001,
     // Randall Avenue
-    1135, 1247, 1352,
+    1135,
+    1247,
+    1352,
+    // Langdon Street
+    ...replaced,
   ]
   const stoneHalls: Record<number, number> = {
     699: 0x7f5767,
@@ -1349,7 +1416,8 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   }
 
   // The Red Gym, a brick armory with round towers at its corners.
-  place(-1158, -177)
+  // It stands a little east of its real spot to leave Alumni Park open.
+  place(-1148, -177)
   box(0, -2, 0, 30, 15, 54, red, slate, WINDOWS, 0.4)
   gable(0, 13, 0, 31, 8, 54, 0x362450, false, red, 0.5)
   box(0, -2, 22, 32, 19, 12, red, slate, WINDOWS, 0.42)
@@ -1890,6 +1958,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     )
       continue
     if (onRoute(x, z) || onRandall(x, z) || inAirway(x, z)) continue
+    if (onLangdon(x, z)) continue
     if (clear.some(([a, b, r]) => hypot(x - a, z - b) < r)) continue
     const pine = view.getUint8(at + 5)
     kept.push(
@@ -1937,6 +2006,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   buildMall(kit)
   buildRandall(kit, fx0, ground, fz)
   buildHill(kit)
+  buildLangdon(kit)
   return {
     position: new Float32Array(pos),
     normal: new Int8Array(nor),

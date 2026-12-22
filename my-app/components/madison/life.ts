@@ -19,6 +19,7 @@ import { ball, game, man, men } from "./football"
 import { climbs, drive as observatoryDrive, park } from "./hill"
 import { carts, fountain, stateLine } from "./mall"
 import { march, plaza, RANDALL_X } from "./randall"
+import { across, langdon, LONG, spot } from "./langdon"
 import { corners, FEET, FRONT, patios } from "./street"
 const { sin, cos, min, max, PI, floor, abs, hypot, round } = Math
 type P2 = [number, number]
@@ -167,6 +168,8 @@ type Ride = {
   speed: number
   way: number
   bus: boolean
+  // Metres from the middle of the street, where it is narrow.
+  near?: number
   tint: number[]
   high: Float32Array
   // University Avenue keeps its own time: lane offset, and where it is.
@@ -192,6 +195,8 @@ export function traffic(height: Height) {
         [traced[i + 2], traced[i + 3]],
       ]),
     )
+  paths.push(new Path(langdon))
+  const quiet = paths.length - 1
   // Johnson Street is the other half of the pair, so it only runs east.
   const eastbound = paths.findIndex(
     (p) => p.pts[0][0] === -1960 && p.pts[0][1] === 270,
@@ -215,6 +220,7 @@ export function traffic(height: Height) {
         start: ((i + noise(s) * 0.7) / n) * path.length,
         speed: bus ? 6 : p === 0 ? 14 + noise(s + 5) * 4 : 8 + noise(s + 5) * 4,
         way: p === eastbound || i % 2 ? 1 : -1,
+        near: p === quiet ? 1.9 : undefined,
         bus,
         tint: bus ? [0.94, 0.9, 0.93] : paints[floor(noise(s + 9) * 7)],
       })
@@ -315,7 +321,7 @@ export function traffic(height: Height) {
       if (d < 0) d += L
       // Traffic bunches a little, as if there were lights ahead.
       d = min(L, max(0, d + sin(d * 0.021 + i) * 9))
-      r.path.at(d, r.way * (r.bus ? 3.2 : 3.4), o)
+      r.path.at(d, r.way * (r.near ?? (r.bus ? 3.2 : 3.4)), o)
       const f = (d / L) * (r.high.length - 1),
         k = min(r.high.length - 2, floor(f)),
         y = r.high[k] + (r.high[k + 1] - r.high[k]) * (f - k) + 0.3
@@ -390,7 +396,7 @@ type Actor = {
   // value, when set, picks the picture.
   go: (t: number, o: number[]) => void
 }
-export const ACTORS = 6400
+export const ACTORS = 7000
 export function cast(theme: Theme, height: Height, moored: P2[] = []) {
   const { life } = theme,
     list: Actor[] = []
@@ -498,6 +504,71 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
     3.8,
     undefined,
     pavement,
+  )
+  // Langdon Street: both sidewalks, the corners, and everyone out on the lawns.
+  const lawn = (x: number, z: number) => height(x, z) + 0.4
+  crowd(langdon, round(210 * packed), 9.4, undefined, lawn)
+  for (const [, c, w] of across)
+    for (const q of [-1, 1])
+      crowd(
+        [-9, 9].map((d): P2 => {
+          const [x, z] = spot(c + q * (w + 2), d)
+          return [x, z]
+        }),
+        round(4 * packed),
+        1,
+        undefined,
+        lawn,
+      )
+  // Knots of people: how far down, how far over, how many, and what they do.
+  for (const [s, q, n, kind] of [
+    [62, -14, 6, K.cheer],
+    [74, -22, 5, K.cheer],
+    [112, -13, 5, K.walk],
+    [160, 11.6, 6, K.walk],
+    [186, 13, 5, K.walk],
+    [206, -14, 6, K.walk],
+    [276, -13, 7, K.walk],
+    [306, -13, 5, K.walk],
+    [352, -17, 6, K.fan],
+    [391, -15, 8, K.fan],
+    [398, -21, 6, K.cheer],
+    [404, 12, 9, K.fan],
+    [416, 12, 6, K.walk],
+    [452, 14, 7, K.fan],
+    [474, 12.4, 8, K.fan],
+    [480, 11.4, 6, K.cheer],
+    [513, -12.6, 5, K.fan],
+    [557, -12, 6, K.walk],
+    [588, -13, 6, K.walk],
+    [742, -11.6, 4, K.walk],
+  ])
+    for (let i = 0; i < round(n * packed); i++) {
+      const j = s * 7 + i * 13,
+        [x, z] = spot(
+          s + (noise(j) - 0.5) * 9,
+          q + (noise(j + 5) - 0.5) * (theme.snow ? 2 : 3.4),
+        ),
+        pose =
+          kind === K.walk
+            ? K.walk + floor(noise(j + 9) * 3) * 4
+            : kind === K.cheer
+              ? K.cheer + (i % 2)
+              : life.fans || noise(j + 3) > 0.4
+                ? K.fan
+                : K.walk
+      still(pose, 3, x, z, lawn(x, z))
+    }
+  // Move-in day never quite ends: a few more strolling the middle blocks.
+  crowd(
+    [0.4, 0.5, 0.6].map((t): P2 => {
+      const [x, z] = spot(LONG * t, 12)
+      return [x, z]
+    }),
+    round(12 * packed),
+    1,
+    undefined,
+    lawn,
   )
   // Dinner on the patios, two to a table.
   if (!theme.snow)

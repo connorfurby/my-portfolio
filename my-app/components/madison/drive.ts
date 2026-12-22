@@ -1,12 +1,14 @@
 // The two long takes. The first leaves the Capitol, runs the length of State
 // Street, crosses Library Mall, turns left on East Campus Mall, right on
 // University, left on Randall and right through the arch into Camp Randall.
-// The second comes in off the lake over the Terrace, climbs Bascom Hill, and
-// passes the Carillon on the way to the Observatory.
+// The second walks Langdon Street past the fraternity and sorority houses, cuts
+// through Alumni Park to the Terrace, climbs Bascom Hill, and passes the
+// Carillon on the way to the Observatory.
 // Each line is laid out like a road, with straights and round corners. Distance
 // becomes time through a table of paces, in metres of travel per screen of
 // scrolling, and everything is then smoothed together.
 import { rise, LIFT } from "./campus"
+import { langdon } from "./langdon"
 import { march } from "./randall"
 import { stateLine } from "./mall"
 import { views, type View } from "./places"
@@ -435,12 +437,20 @@ export function town(): Take {
   })
 }
 
-// ------------------------------------------------- the Terrace to the Observatory
+// ---------------------------------------- Langdon Street to the Observatory
 export function hill(): Take {
-  const l = new Line(-900, -560)
-  l.to(-1040, -400).to(-1130, -312)
+  // In over the Edgewater, then down the middle of Langdon.
+  const l = new Line(-350, -550)
+  for (const [x, z] of langdon.slice(0, -1)) l.to(x, z)
+  const lake = l.length
+  // Right into Alumni Park between the Red Gym and the Union, down to the
+  // water, then left along the Terrace.
+  l.to(-1157, -125.5)
+  const gym = l.length
+  l.turn(-1157, -147, 21.5, PI / 2, PI / 2)
+  l.to(-1179.5, -232)
   const shore = l.length
-  l.to(-1196, -262)
+  l.turn(-1201.5, -232, 22, 0, -PI / 2)
   l.to(-1306, -254)
   const union = l.length
   // Left up Park Street beside the theater.
@@ -459,18 +469,25 @@ export function hill(): Take {
   l.to(-1760, -143).to(-1840, -146)
   const ridge = l.length
   l.to(-1900, -160).to(-1932, -196).to(-1944, -226)
-  const end = l.length
+  const end = l.length,
+    corner = 134
   return film({
     line: l,
-    keys: 220,
+    keys: 420,
     smooth: 0.17,
     turn: 0.24,
-    bearing: -2.2,
+    bearing: -2.35,
     views: views.skills,
     high: [
-      [0, 88],
-      [shore - 40, 36],
-      [shore + 60, 19],
+      [0, 44],
+      [70, 21],
+      [corner + 20, 8],
+      [corner + 440, 7.4],
+      [corner + 500, 7],
+      [lake, 7.6],
+      [gym, 8],
+      [gym + 60, 11],
+      [shore + 34, 19],
       [union, 19],
       [street, 17],
       [street + 80, 13],
@@ -483,14 +500,20 @@ export function hill(): Take {
       [end, 20],
     ],
     sea: [
-      [0, 1],
+      [0, 0],
+      [gym + 60, 0],
+      [shore + 34, 1],
       [union - 20, 1],
       [street, 0],
       [end, 0],
     ],
     tilt: [
-      [0, -0.14],
-      [shore, -0.05],
+      [0, -0.2],
+      [80, -0.12],
+      [corner + 20, 0],
+      [lake, 0.02],
+      [gym + 40, 0.01],
+      [shore, -0.03],
       [union, 0.02],
       [foot, 0.05],
       [foot + 90, 0.1],
@@ -502,8 +525,9 @@ export function hill(): Take {
       [end, 0.05],
     ],
     lens: [
-      [0, 32],
-      [shore, 40],
+      [0, 40],
+      [corner, 50],
+      [gym, 52],
       [union, 48],
       [street, 52],
       [foot, 48],
@@ -513,8 +537,14 @@ export function hill(): Take {
       [end, 36],
     ],
     pace: [
-      [0, 260],
-      [shore - 20, 150],
+      [0, 130],
+      [corner, 70],
+      [corner + 455, 70],
+      [corner + 474, 34],
+      [corner + 498, 60],
+      [lake, 80],
+      [gym, 74],
+      [shore, 78],
       [union, 100],
       [foot, 90],
       [lincoln - 40, 120],
@@ -523,16 +553,17 @@ export function hill(): Take {
       [ridge, 120],
       [end, 40],
     ],
-    gaze: [[0, shore + 40, -1286, -226, 0.75]],
     sun: [
-      [0, 262],
+      [0, 246],
+      [lake, 262],
       [union, 268],
       [lincoln, 268],
       [bells, 262],
       [end, 250],
     ],
     low: [
-      [0, 0.2],
+      [0, 0.24],
+      [lake, 0.19],
       [union, 0.17],
       [foot, 0.12],
       [lincoln, 0.04],
@@ -540,7 +571,7 @@ export function hill(): Take {
       [end, -0.3],
     ],
     night: [
-      [0, 0.14],
+      [0, 0.02],
       [union, 0.1],
       [foot, 0.22],
       [lincoln, 0.4],
