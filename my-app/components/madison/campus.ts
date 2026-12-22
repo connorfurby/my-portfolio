@@ -2,7 +2,8 @@
 // from OpenStreetMap (public/map) and landmarks are modelled on top in metres.
 // The Capitol is the origin. x runs east, z runs south.
 import { ShapeUtils, Vector2 } from "three"
-import { buildAvenue, EAST_END, middle, WEST_END } from "./avenue"
+import { buildAvenue, EAST_END, middle, WEST_END, type Kit } from "./avenue"
+import { buildMall, onRoute } from "./mall"
 type V = [number, number, number]
 const { sin, cos, PI, floor, min, max, abs, hypot, exp, round } = Math
 const tau = PI * 2
@@ -67,6 +68,8 @@ const glyphs: Record<string, string> = {
   T: "722222",
   U: "555557",
   I: "722227",
+  K: "556655",
+  Y: "555222",
   N: "577775",
   O: "755557",
   S: "744717",
@@ -560,6 +563,8 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     1032, 1039, 1043, 1046, 1054, 1056, 1057, 1070, 1073, 1074, 1083, 1085,
     1130, 1136, 1140, 1141, 1142, 1143, 1147, 1148, 1149, 1152, 1177, 1184,
     1208,
+    // Library Mall and East Campus Mall
+    888, 892, 945, 973, 978, 979, 991, 1009, 1021, 1037,
   ]
   const stoneHalls: Record<number, number> = {
     699: 0x7f5767,
@@ -1889,8 +1894,8 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
           y + 4,
           z - q * 0.8,
           0.6,
-          2.4,
-          2,
+          x < -560 ? 1.8 : 2.4,
+          x < -560 ? 1.2 : 2,
           pick([0xff5f73, 0x8fe3d6, 0xffd166]),
           0,
           LIGHT,
@@ -1935,6 +1940,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       z < middle(x) + 24
     )
       continue
+    if (onRoute(x, z)) continue
     if (clear.some(([a, b, r]) => hypot(x - a, z - b) < r)) continue
     const pine = view.getUint8(at + 5)
     kept.push(
@@ -1956,7 +1962,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       z = hill ? -70 + (rand() - 0.5) * 46 : -216 - rand() * 32
     kept.push(x, hill ? height(x, z) : deck + 1, z, 2.5, 12 + floor(rand() * 3))
   }
-  buildAvenue({
+  const kit: Kit = {
     PLAIN,
     WINDOWS,
     LIGHT,
@@ -1974,7 +1980,9 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     arch,
     letters,
     tree: (x, y, z, size, tile) => kept.push(x, y - 0.4, z, size * 1.3, tile),
-  })
+  }
+  buildAvenue(kit)
+  buildMall(kit)
   return {
     position: new Float32Array(pos),
     normal: new Int8Array(nor),

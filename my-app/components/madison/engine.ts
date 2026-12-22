@@ -46,6 +46,7 @@ import {
   ROWS,
   traffic,
 } from "./life"
+import { drive } from "./drive"
 import { current, prints, type Theme } from "./themes"
 
 const { sin, cos, min, max, PI, round, floor, abs, hypot } = Math
@@ -299,72 +300,8 @@ const legs: Record<string, Key[]> = {
       fov: 30,
     },
   ],
-  // Down University Avenue with traffic, from Lake Street to Morgridge Hall.
-  education: [
-    {
-      at: 0,
-      pos: [-1030, 118, 120],
-      aim: [-1500, 24, 150],
-      sun: 268,
-      low: 0.14,
-      night: 0.18,
-      fov: 36,
-    },
-    {
-      at: 0.2,
-      pos: [-1130, 62, 152],
-      aim: [-1500, 22, 154],
-      sun: 268,
-      low: 0.13,
-      night: 0.18,
-      fov: 38,
-    },
-    {
-      at: 0.36,
-      pos: [-1318, 31, 158],
-      aim: [-1640, 24, 153],
-      sun: 268,
-      low: 0.12,
-      night: 0.18,
-      fov: 40,
-    },
-    {
-      at: 0.5,
-      pos: [-1492, 25, 156],
-      aim: [-1800, 24, 157],
-      sun: 268,
-      low: 0.11,
-      night: 0.2,
-      fov: 40,
-    },
-    {
-      at: 0.65,
-      pos: [-1640, 24, 153],
-      aim: [-1850, 27, 168],
-      sun: 268,
-      low: 0.1,
-      night: 0.22,
-      fov: 42,
-    },
-    {
-      at: 0.8,
-      pos: [-1738, 28, 138],
-      aim: [-1846, 29, 186],
-      sun: 268,
-      low: 0.09,
-      night: 0.25,
-      fov: 43,
-    },
-    {
-      at: 1,
-      pos: [-1752, 50, 114],
-      aim: [-1850, 25, 186],
-      sun: 266,
-      low: 0.08,
-      night: 0.28,
-      fov: 44,
-    },
-  ],
+  // State Street to Morgridge Hall by way of Library Mall, in one take.
+  education: drive(),
   // On the ice the last flight goes out to meet Lady Liberty.
   liberty: [
     {
@@ -442,7 +379,7 @@ const tables = Object.fromEntries(
           ? 0
           : ((rows[i + 1][j] - rows[i - 1][j]) /
               (route[i + 1].at - route[i - 1].at)) *
-            0.95,
+            (route.length > 20 ? 1 : 0.95),
       ),
     )
     return [name, { route, rows, slope }]
@@ -1909,8 +1846,7 @@ void main(){
       ay += (y + Math.tan((pitch * PI) / 180) * reach - ay) * e
       fov += (1 / scale - fov) * e
       low += (rise - mood.rise - low) * e
-      uniforms.uDisc.value +=
-        max(0, (FIT.disc * h) / 0.075 - theme.disc) * e
+      uniforms.uDisc.value += max(0, (FIT.disc * h) / 0.075 - theme.disc) * e
     }
     dark = max(dark, night * 0.78)
     const dx = ax - x,

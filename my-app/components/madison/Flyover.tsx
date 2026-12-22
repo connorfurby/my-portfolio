@@ -34,8 +34,8 @@ export const stops = {
     at: [-1600, -70],
   },
   education: {
-    place: "University Avenue",
-    note: "One way west, all the way to Morgridge Hall.",
+    place: "Lower State",
+    note: "Through Library Mall to Morgridge Hall, in one take.",
     at: [-1600, 152],
   },
   projects: {
@@ -66,13 +66,18 @@ export const stops = {
 } as const
 export type StopName = keyof typeof stops
 
-// What the camera is passing on the way down the avenue, by progress.
+// What the camera is passing on the way to Morgridge, by progress.
 const signs: [number, number, string, string][] = [
-  [0.25, 0.32, "Vilas Hall", "South side, at Park Street"],
-  [0.32, 0.42, "Grainger Hall", "Wisconsin School of Business"],
-  [0.42, 0.52, "Luther Memorial", "Across from Lathrop Hall"],
-  [0.52, 0.66, "Chemistry", "Across from Chamberlin Hall"],
-  [0.66, 1.1, "Morgridge Hall", "Home of computer science"],
+  [0.17, 0.24, "Memorial Library", "Food carts out front"],
+  [0.24, 0.32, "Library Mall", "Where State Street meets campus"],
+  [0.32, 0.41, "East Campus Mall", "Past Pres House and the University Club"],
+  [0.41, 0.485, "Chazen Museum", "Under the gallery bridge"],
+  [0.485, 0.55, "University Avenue", "One way west"],
+  [0.55, 0.605, "Vilas Hall", "South side, at Park Street"],
+  [0.605, 0.67, "Grainger Hall", "Wisconsin School of Business"],
+  [0.67, 0.745, "Luther Memorial", "Across from Lathrop Hall"],
+  [0.745, 0.83, "Chemistry", "Across from Chamberlin Hall"],
+  [0.83, 1.1, "Morgridge Hall", "Home of computer science"],
 ]
 export function Leg({ to }: { to: StopName }) {
   const { place, note } = stops[to]

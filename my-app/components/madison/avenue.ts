@@ -22,6 +22,7 @@ export const lanes = {
 // Cross streets: name, x, and half the width of the opening.
 export const crossings: [string, number, number][] = [
   ["Lake", -1086, 6],
+  ["Mall", -1208.5, 5],
   ["Park", -1345, 11],
   ["Brooks", -1489, 6],
   ["Mills", -1627, 7],
@@ -47,7 +48,7 @@ export const phaseAt = (x: number, t: number) => {
   return [p - floor(p), floor(p)] as const
 }
 
-type Kit = {
+export type Kit = {
   PLAIN: number
   WINDOWS: number
   LIGHT: number
@@ -141,6 +142,39 @@ type Kit = {
   tree: (x: number, y: number, z: number, size: number, tile: number) => void
 }
 const LAMPS = [0xffdaab, 0xffc49d, 0xffe5aa, 0xfee9bd]
+export type Cell = [color: number, kind?: number, glow?: number]
+// Shared by every hand-built block.
+export function tools({ quad, rand, PLAIN, LIGHT }: Kit) {
+  const pick = (a: number[]) => a[floor(rand() * a.length)]
+  // A wall split into bays and floors. Runs from a to b, outside on the right
+  // of travel reversed, as in box().
+  function wall(
+    [ax, az]: P2,
+    [bx, bz]: P2,
+    y0: number,
+    y1: number,
+    bays: number,
+    floors: number,
+    cell: (bay: number, floor: number) => Cell,
+  ) {
+    for (let i = 0; i < bays; i++)
+      for (let j = 0; j < floors; j++) {
+        const [c, kind = PLAIN, glow = 0.1] = cell(i, j),
+          u = i / bays,
+          v = (i + 1) / bays,
+          b = y0 + ((y1 - y0) * j) / floors,
+          t = y0 + ((y1 - y0) * (j + 1)) / floors
+        const x0 = ax + (bx - ax) * u,
+          z0 = az + (bz - az) * u,
+          x1 = ax + (bx - ax) * v,
+          z1 = az + (bz - az) * v
+        quad([x0, b, z0], [x1, b, z1], [x1, t, z1], [x0, t, z0], c, kind, glow)
+      }
+  }
+  const lamp = (share: number, dark: number, glow = 0.12): Cell =>
+    rand() < share ? [pick(LAMPS), LIGHT, 0.85] : [dark, PLAIN, glow]
+  return { wall, lamp, pick }
+}
 export function buildAvenue(k: Kit) {
   const {
     PLAIN,
@@ -259,14 +293,16 @@ export function buildAvenue(k: Kit) {
           strip(off, off + 0.8, at + 1.5, at - 1.5, white, 0.1, PAVE, 0.7)
       }
     // Side streets meet the avenue level with it.
-    const y = ground(x)
+    const y = ground(x),
+      rear = name === "Mall" ? -15.8 : -30,
+      side = name === "Mall" ? 0x85799c : road
     k.place(x, middle(x), SLOPE, y)
     quad(
       [-half, 0, -8],
       [half, 0, -8],
-      [half, 0, -30],
-      [-half, 0, -30],
-      road,
+      [half, 0, rear],
+      [-half, 0, rear],
+      side,
       PAVE,
       0.1,
     )
@@ -275,7 +311,7 @@ export function buildAvenue(k: Kit) {
       [half, 0, 34],
       [half, 0, 12.4],
       [-half, 0, 12.4],
-      road,
+      side,
       PAVE,
       0.1,
     )
@@ -311,7 +347,14 @@ export function buildAvenue(k: Kit) {
           box(x, y, z, 0.16, 0.95, 0.16, 0x2b2440)
           box(x - 2.1, y + 0.85, z, 4.2, 0.12, 0.12, 0x2b2440)
         }
-        if (n % 5 === 2 && !near && !(side > 0 && x < -1800 && x > -1838))
+        // The corner stays open where the flight turns in from the mall.
+        const corner = side < 0 && x < -1196 && x > -1280
+        if (
+          n % 5 === 2 &&
+          !near &&
+          !corner &&
+          !(side > 0 && x < -1800 && x > -1838)
+        )
           k.tree(
             x,
             ground(x),
@@ -351,34 +394,7 @@ export function buildAvenue(k: Kit) {
   }
 
   // ------------------------------------------------------------- buildings
-  // A wall split into bays and floors. Runs from a to b, outside on the right
-  // of travel reversed, as in box().
-  type Cell = [color: number, kind?: number, glow?: number]
-  function wall(
-    [ax, az]: P2,
-    [bx, bz]: P2,
-    y0: number,
-    y1: number,
-    bays: number,
-    floors: number,
-    cell: (bay: number, floor: number) => Cell,
-  ) {
-    for (let i = 0; i < bays; i++)
-      for (let j = 0; j < floors; j++) {
-        const [c, kind = PLAIN, glow = 0.1] = cell(i, j),
-          u = i / bays,
-          v = (i + 1) / bays,
-          b = y0 + ((y1 - y0) * j) / floors,
-          t = y0 + ((y1 - y0) * (j + 1)) / floors
-        const x0 = ax + (bx - ax) * u,
-          z0 = az + (bz - az) * u,
-          x1 = ax + (bx - ax) * v,
-          z1 = az + (bz - az) * v
-        quad([x0, b, z0], [x1, b, z1], [x1, t, z1], [x0, t, z0], c, kind, glow)
-      }
-  }
-  const lamp = (share: number, dark: number, glow = 0.12): Cell =>
-    rand() < share ? [pick(LAMPS), LIGHT, 0.85] : [dark, PLAIN, glow]
+  const { wall, lamp } = tools(k)
   const slab = (pts: P2[], y: number, rgb: number) => {
     for (let i = 1; i < pts.length - 1; i++)
       quad(
@@ -722,34 +738,6 @@ export function buildAvenue(k: Kit) {
     ring(1, 26, -4, 0.3, 2, 0.9, 0xd7cfe6, 0xd7cfe6, 12)
   }
 
-  // The Chazen: a limestone box floating over copper, twice.
-  {
-    set(-1184, middle(-1184) - 52)
-    const lime = 0xb79f8c,
-      copper = 0x7a4c44
-    box(0, 0, 0, 34, 5.8, 38, copper, copper)
-    wall([-17.2, 19.2], [17.2, 19.2], 0.2, 5.6, 12, 1, (n) =>
-      n < 5 ? lamp(0.8, 0x4c7f8e) : [copper, PLAIN, 0.2],
-    )
-    box(-3, 5.8, 0, 44, 9.4, 44, lime, 0x6b5a6e)
-    for (let i = 0; i < 60; i++)
-      box(
-        -24 + rand() * 42,
-        6.2 + rand() * 8,
-        22.1,
-        1.6,
-        0.6,
-        0.2,
-        rand() < 0.5 ? 0xb9a184 : 0xeedcc0,
-      )
-    box(0, 15.2, -3, 30, 3, 26, copper, 0x4a3346)
-    box(12, 8, 22.2, 4.4, 5, 0.3, 0xffe5aa, 0xffe5aa, LIGHT, 0.8)
-    set(-1240, middle(-1240) - 50)
-    box(0, 0, 0, 38, 4.6, 44, 0xb9a392, 0xb9a392, WINDOWS)
-    box(0, 4.6, 0, 42, 10, 48, 0xa58d80, 0x6b5a6e)
-    for (let i = 0; i < 9; i++)
-      box(-18 + i * 4.5, 4.6, 24.2, 0.7, 10, 0.5, 0xb29a80)
-  }
   // Hamel Music Center on the Lake Street corner.
   set(-1124, middle(-1124) - 44)
   box(-6, 0, 0, 40, 15, 44, 0xa3939a, 0x6b5a6e)

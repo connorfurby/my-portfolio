@@ -627,7 +627,7 @@ html[data-motion="on"]:not([data-flight="off"]) #education {
 
 /* ------------------------------------------------------- University Avenue */
 html[data-motion="on"]:not([data-flight="off"]) .leg.leg-education {
-  height: 460svh;
+  height: 880svh;
 }
 .leg.leg-education::before {
   display: none;
@@ -888,7 +888,7 @@ dialog.palette :is(a, input) {
     inset-block-end: calc(100lvh - 100svh + 12svh);
   }
   html[data-motion="on"]:not([data-flight="off"]) .leg.leg-education {
-    height: 400svh;
+    height: 780svh;
   }
   .streetSigns b {
     font-size: min(8.4vw, 44px);

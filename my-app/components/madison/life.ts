@@ -15,6 +15,7 @@ import {
   streetLevel,
   WEST_END,
 } from "./avenue"
+import { carts, fountain } from "./mall"
 const { sin, cos, min, max, PI, floor, abs, hypot, round } = Math
 type P2 = [number, number]
 type Height = (x: number, z: number) => number
@@ -49,7 +50,10 @@ export const stateStreet: P2[] = [
   [-150, -7],
   [-520, -12],
   [-905, -17],
+  [-1076, -19.6],
 ]
+// Buses leave State Street at Lake. Past there it belongs to people on foot.
+const busRoute: P2[] = [...stateStreet, [-1084, -14], [-1086, -4], [-1086, 132]]
 const square: P2[] = [
   [0, -126],
   [126, 0],
@@ -63,11 +67,36 @@ const hill: P2[] = [
   [-1540, -84],
 ]
 const mall: P2[] = [
-  [-905, -17],
-  [-1010, -40],
-  [-1080, -30],
-  [-1160, -70],
-  [-1250, -80],
+  [-1078, -21],
+  [-1190, -21.5],
+  [-1258, -23],
+]
+const eastMall: P2[] = [
+  [-1206, -20],
+  [-1208.5, 6],
+  [-1208.5, 136],
+]
+const lawns: P2[][] = [
+  [
+    [-1168, -36],
+    [-1202, -67],
+  ],
+  [
+    [-1253, -36],
+    [-1222, -67],
+  ],
+  [
+    [-1168, -104],
+    [-1202, -85],
+  ],
+  [
+    [-1253, -104],
+    [-1222, -85],
+  ],
+  [
+    [-1168, -106],
+    [-1168, -36],
+  ],
 ]
 const terrace: P2[] = [
   [-1180, -226],
@@ -146,7 +175,7 @@ const paints = [
 ]
 export function traffic(height: Height) {
   const rides: Ride[] = [],
-    paths = [new Path(nolen), new Path(stateStreet)]
+    paths = [new Path(nolen), new Path(busRoute)]
   for (let i = 0; i < traced.length; i += 4)
     paths.push(
       new Path([
@@ -426,9 +455,41 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
   }
   const many = life.people ?? 1,
     n = (v: number) => round(v * many)
-  crowd(stateStreet, n(74), 8.5)
+  crowd(stateStreet, n(104), 8.2)
   crowd(square, n(24), 9)
-  crowd(mall, n(26), 11)
+  // Class change on the malls: walkers, bikes, dogs, and lines at the carts.
+  const paved = (x: number, z: number) => height(x, z) + 0.45
+  const full = max(0.7, many)
+  crowd(mall, round(92 * full), 8.6, undefined, paved)
+  crowd(eastMall, round(104 * full), 6.6, undefined, paved)
+  for (const path of lawns) crowd(path, round(9 * full), 2, undefined, paved)
+  carts.forEach(([x, z, q], i) => {
+    const line = 3 + ((i * 5) % 5)
+    for (let j = 0; j < round(line * full); j++)
+      still(
+        life.umbrellas ? K.brolly : K.walk + ((i + j) % 3) * 2,
+        3.1,
+        x - 0.6 + (j % 2) * 0.5 - j * 0.35,
+        z + q * (2.7 + j * 1.15),
+        paved(x, z),
+      )
+  })
+  // Around the fountain rim, on benches, and at the sculpture.
+  for (let i = 0; i < round(16 * full); i++) {
+    const a = noise(i + 300) * PI * 2,
+      r = 9 + noise(i + 320) * 3
+    const x = fountain[0] + cos(a) * r,
+      z = fountain[1] + sin(a) * r
+    still(K.walk + (i % 3) * 2, 3, x, z, paved(x, z))
+  }
+  for (let i = 0; i < 7; i++)
+    still(
+      K.walk + (i % 3) * 2,
+      3,
+      -1219 + (i % 3) * 1.6,
+      -27 + i * 2.4,
+      paved(-1219, -20),
+    )
   crowd(hill, n(20), 5)
   crowd(terrace, n(20), 5)
   crowd(lakeshore, n(10), 3)
