@@ -8,7 +8,7 @@ import { Career, Skills, School } from "@/components/madison/Career"
 import Projects, { Photos, Tools } from "@/components/madison/Playground"
 import Contact from "@/components/madison/Contact"
 import { resume } from "@/components/madison/stories"
-import { ArrowUpRight } from "lucide-react"
+import { ArrowUpRight } from "@/components/madison/icons"
 import Image from "next/image"
 
 export const metadata = { alternates: { canonical: "/" } }
@@ -24,6 +24,10 @@ export default function Home() {
       <Leg to="experience" />
       <div className="wide bodyWrap">
         <Career />
+      </div>
+      <Leg to="education" />
+      <div className="wide bodyWrap">
+        <School />
       </div>
       <Leg to="projects" />
       <div className="wide bodyWrap">
@@ -61,13 +65,12 @@ export default function Home() {
                 programming at CodeBytes Camp.
               </p>
               <a className="caseLink" href={resume}>
-                Read my résumé <ArrowUpRight />
+                Read my resume <ArrowUpRight />
               </a>
             </div>
             <Photos />
           </div>
           <Vista scene="terrace" />
-          <School />
         </section>
       </div>
       <Leg to="tools" />

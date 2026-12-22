@@ -33,6 +33,11 @@ export const stops = {
     note: "Lincoln keeps watch from the top.",
     at: [-1600, -70],
   },
+  education: {
+    place: "University Avenue",
+    note: "One way west, all the way to Morgridge Hall.",
+    at: [-1600, 152],
+  },
   projects: {
     place: "Camp Randall",
     note: "Loud since 1917.",
@@ -61,6 +66,14 @@ export const stops = {
 } as const
 export type StopName = keyof typeof stops
 
+// What the camera is passing on the way down the avenue, by progress.
+const signs: [number, number, string, string][] = [
+  [0.25, 0.32, "Vilas Hall", "South side, at Park Street"],
+  [0.32, 0.42, "Grainger Hall", "Wisconsin School of Business"],
+  [0.42, 0.52, "Luther Memorial", "Across from Lathrop Hall"],
+  [0.52, 0.66, "Chemistry", "Across from Chamberlin Hall"],
+  [0.66, 1.1, "Morgridge Hall", "Home of computer science"],
+]
 export function Leg({ to }: { to: StopName }) {
   const { place, note } = stops[to]
   return (
@@ -83,6 +96,16 @@ export function Leg({ to }: { to: StopName }) {
           </p>
           <p className="legNote">{note}</p>
         </div>
+        {to === "education" && (
+          <div className="streetSigns">
+            {signs.map(([from, until, name, about]) => (
+              <p key={name} data-from={from} data-until={until}>
+                <b>{name}</b>
+                <span>{about}</span>
+              </p>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )
@@ -106,6 +129,20 @@ export default function Flyover() {
     if (!hero) return
     const track = hero.parentElement!
     const sections = Array.from(document.querySelectorAll<HTMLElement>(".leg"))
+    const posts = Array.from(
+      document.querySelectorAll<HTMLElement>(".streetSigns p"),
+      (el) => ({
+        el,
+        from: Number(el.dataset.from),
+        until: Number(el.dataset.until),
+      }),
+    )
+    // The browser bar slides away mid-scroll on phones. These two heights don't
+    // change with it, so nothing below shifts when it does.
+    const ruler = document.createElement("div")
+    ruler.style.cssText =
+      "position:absolute;top:0;height:100svh;width:0;visibility:hidden"
+    document.body.append(ruler)
     let engine: Engine | null = null,
       sample: typeof Sample | null = null
     let alive = true,
@@ -125,10 +162,13 @@ export default function Flyover() {
       ty = 0,
       sized = "",
       level = -1,
+      ready = 0,
+      heavy = false,
       shown: string | null = "-",
       slow = 0,
       count = 0,
-      veil = 0
+      veil = 0,
+      match: number[] | null = null
     const running = () => html.dataset.motion === "on"
     // Anything but the original skyline is drawn live, from the hero down.
     const themed = () =>
@@ -147,7 +187,7 @@ export default function Flyover() {
       engine = null
       html.dataset.flight = "off"
       canvas.style.visibility = "hidden"
-      if (poster) poster.style.maskImage = poster.style.webkitMaskImage = ""
+      if (poster) poster.style.opacity = poster.style.visibility = ""
       hero!.style.removeProperty("--fly")
       hero!.classList.remove("aloft")
       window.dispatchEvent(new window.Event("flightless"))
@@ -159,8 +199,23 @@ export default function Flyover() {
         .then(async (m) => {
           const built = await m.createEngine(canvas)
           if (!alive) return built.dispose()
+          built.setTheme(current.theme, true)
+          sized = canvas.clientWidth + ":" + canvas.clientHeight
+          built.resize(canvas.clientWidth, canvas.clientHeight)
+          await built.warm({
+            leg,
+            p: now,
+            time: clock + 20,
+            view: [-1, 3],
+            night: 0,
+            px: 0,
+            py: 0,
+            free: flight,
+            freeMix: 0,
+            match,
+          })
+          if (!alive) return built.dispose()
           engine = built
-          engine.setTheme(current.theme, true)
           sample = m.sample
           html.dataset.flight = "on"
           update()
@@ -168,38 +223,29 @@ export default function Flyover() {
         .catch(() => alive && fail())
         .finally(() => (loading = false))
     }
-    // The painted skyline breaks up in the same ordered pattern the flight uses.
-    const tiles: string[] = []
+    // The painted skyline fades over the model, which starts in the same place.
     function dissolve(v: number) {
-      const n = Math.round(clamp(v) * 16)
+      const n = Math.round(clamp(v) * 100) / 100
       if (n === level || !poster) return
       level = n
-      if (n === 16) {
-        poster.style.maskImage = poster.style.webkitMaskImage = ""
-        poster.style.visibility = ""
-        return
-      }
+      poster.style.transition = "none"
       poster.style.visibility = n ? "" : "hidden"
-      if (!n) return
-      if (!tiles[n]) {
-        const c = document.createElement("canvas")
-        c.width = c.height = 8
-        const g = c.getContext("2d")!
-        const m = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
-        for (let i = 0; i < 16; i++)
-          if (m[i] < n) g.fillRect((i % 4) * 2, Math.floor(i / 4) * 2, 2, 2)
-        tiles[n] = "url(" + c.toDataURL() + ")"
-      }
-      poster.style.maskImage = poster.style.webkitMaskImage = tiles[n]
+      poster.style.opacity = n === 1 ? "" : String(n)
     }
     function measure() {
       dirty = false
-      const H = innerHeight,
+      const H = canvas.clientHeight || innerHeight,
         h = hero!.offsetHeight,
-        top = Math.min(0, H - h)
-      hero!.style.top = running() ? top + "px" : ""
+        top = Math.min(0, (ruler.offsetHeight || innerHeight) - h),
+        pin = running() ? top + "px" : ""
+      if (hero!.style.top !== pin) hero!.style.top = pin
       const length = track.offsetHeight - h,
         bounds = track.getBoundingClientRect()
+      if (poster && bounds.bottom > 0) {
+        const r = poster.getBoundingClientRect(),
+          w = canvas.clientWidth || 1
+        match = [r.left / w, r.top / H, r.width / w, r.height / H]
+      }
       let next = "",
         progress = 0,
         from = 0,
@@ -225,8 +271,14 @@ export default function Flyover() {
         }
       if (!next) next = leg
       if (next !== leg) {
+        // The hero and State Street are one move, so its progress carries over.
+        if (leg === "home" && next === "work") now -= 1
+        else if (leg === "work" && next === "home") now += 1
+        else now = progress
         leg = next
-        now = progress
+        if (heavy && engine?.ease())
+          engine.resize(canvas.clientWidth, canvas.clientHeight)
+        heavy = false
       }
       goal = progress
       opening = [from, to]
@@ -247,7 +299,10 @@ export default function Flyover() {
         { free } = flight
       if (dirty) measure()
       const gap = goal - now,
-        settling = Math.abs(gap) > 0.0004 || (free ? mix < 1 : mix > 0)
+        settling =
+          Math.abs(gap) > 0.0004 ||
+          (!!engine && ready < 1) ||
+          (free ? mix < 1 : mix > 0)
       if (move && !settling && !flight.held && stamp - last < 31)
         return request()
       last = stamp
@@ -262,14 +317,20 @@ export default function Flyover() {
       )
         load()
       const home = leg === "home",
-        fly = home && engine ? ease(0.02, 0.15, now) : 0
+        fly = home && engine ? ease(0.01, 0.14, now) * ready : 0
+      // A city that arrives late fades in instead of popping.
+      ready = !engine ? 0 : move ? Math.min(1, ready + dt / 0.7) : 1
+      const fade = home ? "" : ready.toFixed(2)
+      if (canvas.style.opacity !== fade) canvas.style.opacity = fade
       const cover = engine && themed() ? 1 : 0
       veil = move ? veil + clamp(cover - veil, -dt * 3, dt * 3) : cover
       const real = String(!!cover)
       if (html.dataset.themed !== real) html.dataset.themed = real
-      const uncover = engine ? Math.max(fly, home ? Math.max(mix, veil) : 0) : 0
+      const uncover = engine
+        ? Math.max(fly, home ? Math.max(mix, veil) * ready : 0)
+        : 0
       dissolve(home ? 1 - uncover : engine ? 0 : 1)
-      const f = (home ? fly : engine ? 1 : 0).toFixed(2)
+      const f = (home ? fly : engine ? 1 : 0).toFixed(3)
       if (hero!.style.getPropertyValue("--fly") !== f) {
         hero!.style.setProperty("--fly", f)
         hero!.classList.toggle("aloft", Number(f) > 0.6)
@@ -304,6 +365,9 @@ export default function Flyover() {
           flight.speed *= Math.exp(-dt * 3.4)
         }
       }
+      if (leg === "education")
+        for (const { el, from, until } of posts)
+          el.classList.toggle("on", now >= from && now < until)
       engine.draw({
         leg,
         p: now,
@@ -314,6 +378,7 @@ export default function Flyover() {
         py,
         free: flight,
         freeMix: home ? mix : 0,
+        match,
       })
       if (dot.current && sample && label) {
         const at = sample(leg, now),
@@ -327,8 +392,8 @@ export default function Flyover() {
         if (settling || flight.held) {
           slow += dt
           if (++count === 45) {
-            if (slow / count > 0.027 && engine.ease())
-              engine.resize(canvas.clientWidth, canvas.clientHeight)
+            // Wait for a cut between flights before changing resolution.
+            if (slow / count > 0.027) heavy = true
             slow = count = 0
           }
         }
@@ -352,7 +417,7 @@ export default function Flyover() {
       .connection?.saveData
     const idle = window.setTimeout(() => {
       if ((running() && !saver) || themed()) load()
-    }, 1200)
+    }, 350)
     // Flights add height after the page opens, so keep a deep link in place
     // until the layout settles or the visitor takes over.
     const hash = location.hash.slice(1)
@@ -394,6 +459,7 @@ export default function Flyover() {
       clearTimeout(landed)
       takeover.forEach((e) => window.removeEventListener(e, release))
       cancelAnimationFrame(frame)
+      ruler.remove()
       resize.disconnect()
       window.removeEventListener("scroll", update)
       window.removeEventListener("resize", update)

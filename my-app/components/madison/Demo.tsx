@@ -1,6 +1,6 @@
 "use client"
 import { useState } from "react"
-import { ArrowRight, RotateCcw } from "lucide-react"
+import { ArrowRight, RotateCcw } from "./icons"
 const routes = [
   [
     "Check-in",

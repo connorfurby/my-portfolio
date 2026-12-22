@@ -1,6 +1,6 @@
 # Connor Furby • Madison after dark
 
-Run from `my-app` with Node 24. The Next.js app uses React, three.js for the flight over Madison, WebGL for the opening lake, GSAP for the project stack, and SVG for the wireframe. Space Grotesk, Libre Baskerville, Geist and Geist Mono are served locally.
+Run from `my-app` with Node 24. The Next.js app uses React, three.js for the flight over Madison, WebGL for the opening lake, GSAP for the project stack, and SVG for the wireframe. Body text is Geist Pixel. It and the other faces are served locally.
 
 ## Development
 
@@ -12,7 +12,7 @@ Run from `my-app` with Node 24. The Next.js app uses React, three.js for the fli
 
 ## The flight over Madison
 
-One canvas sits behind the page. Between chapters the page opens up and the camera flies to the next stop: State Street, Bascom Hill, Camp Randall, Washburn Observatory, the Terrace, the Carillon and Lake Mendota. Native scroll stays in control and only the camera is smoothed.
+One canvas sits behind the page. Between chapters the page opens up and the camera flies to the next stop: State Street, Bascom Hill, University Avenue, Camp Randall, Washburn Observatory, the Terrace, the Carillon and Lake Mendota. Native scroll stays in control and only the camera is smoothed.
 
 - `public/map` holds the shoreline, roads, 2,588 building footprints and 4,310 trees around the isthmus. Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Keep the credit in the footer. Building heights are estimates.
 - `components/madison/campus.ts` extrudes that map and models the landmarks on top, in metres from the Capitol. Bascom Hill, Memorial Union and Camp Randall follow aerial photos on Wikimedia Commons and the Union’s National Register nomination. No photos ship with the site.
@@ -21,6 +21,16 @@ One canvas sits behind the page. Between chapters the page opens up and the came
 - three.js loads after the page is idle and never blocks the first paint. Resolution drops automatically on a slow GPU.
 - **Spin Madison** opens a free camera. Drag or use the arrow keys.
 - Without WebGL the hero falls back to the smaller software renderer in `isthmus.ts` and the flights are skipped. Reduced motion or the pause button does the same with the painted skyline.
+
+### University Avenue
+
+`components/madison/avenue.ts` holds the street and its buildings, from Lake Street to Randall Avenue. The street follows the real cross-section, south to north: sidewalk, eastbound contraflow bike lane, raised median, three westbound lanes, westbound bike lane, bus lane, sidewalk. `life.ts` runs the traffic on it. Cars move west in platoons on a green wave, people cross in the gap behind each one, and Metro buses dwell at both stations for one signal cycle.
+
+Morgridge, Grainger, Chemistry, Luther Memorial, Vilas, Brogden, Lathrop, Chamberlin and the Chazen were modelled from photos. Hamel, Discovery, St. Francis House and The Crossing are simpler, and Humanities, Medical Sciences and the rest use their map outlines.
+
+### Look
+
+`app/cards.css` sets the type, frames, demo windows and theme panel. Icons live on an 11-pixel grid in `icons.tsx`.
 
 ## Themes and city life
 

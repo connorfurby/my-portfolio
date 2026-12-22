@@ -1,6 +1,6 @@
 import { Vista } from "@/components/madison/World"
 import { notFound } from "next/navigation"
-import { ArrowLeft, ArrowRight } from "lucide-react"
+import { ArrowLeft, ArrowRight } from "@/components/madison/icons"
 import { stories } from "@/components/madison/stories"
 import Demo from "@/components/madison/Demo"
 export const generateStaticParams = () => stories.map(({ slug }) => ({ slug }))

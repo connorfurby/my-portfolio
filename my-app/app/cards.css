@@ -1,0 +1,958 @@
+/* Everything you read, set in the same bitmap world as the city: pixel type,
+   stepped frames like the street signs, and flat ink with dithered shade. */
+#main,
+.mast,
+dialog.palette {
+  --font-sans: var(--font-pixel);
+  --font-mono: var(--font-pixel);
+  --frame: #75669a;
+  --panel: #17122f;
+  --panelShade: #221a44;
+  --cream: #fff0d9;
+  font-family: var(--font-pixel), monospace;
+  letter-spacing: 0;
+}
+#main
+  :is(p, li, h2, h3, h4, a, button, span, b, strong, label, small, summary) {
+  letter-spacing: 0;
+}
+#main :is(p, li, label, summary, small, span) {
+  font-weight: 400;
+}
+.bitIcon {
+  flex: none;
+}
+#work {
+  --frame: #e08a72;
+}
+#experience {
+  --frame: #a184d8;
+}
+#education {
+  --frame: #d9606c;
+  --glint: #ff9a94;
+  --night: #7a2440;
+}
+#projects {
+  --frame: #d97a9f;
+}
+#skills {
+  --frame: #4fae9c;
+}
+#about {
+  --frame: #8583cf;
+}
+#tools {
+  --frame: #5b98c4;
+}
+#contact {
+  --frame: #d9926a;
+}
+
+/* The frame. Four offset shadows leave the corners out, as on a sign. */
+.deckCard,
+.rolePanel,
+.school,
+.skillBody > div:first-child,
+.archiveCopy,
+.case .demo,
+.case article,
+.productWindow,
+#contact form {
+  --edge: var(--frame);
+  --step: 4px;
+  border: 0;
+  border-radius: 0;
+  background-color: var(--panel);
+  box-shadow:
+    0 calc(var(--step) * -1) var(--edge),
+    0 var(--step) var(--edge),
+    calc(var(--step) * -1) 0 var(--edge),
+    var(--step) 0 var(--edge),
+    0 calc(var(--step) * -2) #0b0b1c,
+    0 calc(var(--step) * 2.5) color-mix(in srgb, var(--edge) 38%, #0b0b1c),
+    calc(var(--step) * -2) 0 #0b0b1c,
+    calc(var(--step) * 2) 0 #0b0b1c;
+}
+.deckCard,
+.rolePanel,
+.school,
+.skillBody > div:first-child,
+.archiveCopy,
+.case .demo,
+.case article {
+  --dot: var(--panelShade);
+  background-image:
+    linear-gradient(var(--dot), var(--dot)),
+    repeating-conic-gradient(var(--dot) 0 25%, transparent 0 50%),
+    radial-gradient(var(--dot) 2px, transparent 2.5px),
+    linear-gradient(#ffffff14, #ffffff14);
+  background-size:
+    100% 44px,
+    8px 8px,
+    16px 8px,
+    100% 4px;
+  background-repeat: no-repeat, repeat-x, repeat-x, no-repeat;
+  background-position:
+    0 100%,
+    0 calc(100% - 44px),
+    0 calc(100% - 56px),
+    0 0;
+}
+.project {
+  padding-inline: 8px !important;
+}
+.deckCard {
+  --edge: var(--tint);
+  --panelShade: color-mix(in srgb, var(--surface) 72%, #17122f);
+  padding: clamp(22px, 2.6vw, 42px);
+}
+
+/* Type */
+#main
+  :is(.projectCopy, .org, .archiveCopy, .skillBody, .school, .aboutGrid)
+  :is(h2, h3),
+#main .plainTitle,
+#main .roleInfo h4 {
+  font-family: var(--font-shore), var(--font-pixel), monospace;
+  font-weight: 400;
+  line-height: 1.16;
+  color: var(--cream);
+}
+#main .projectCopy h3 {
+  font-size: clamp(27px, 3.1vw, 48px);
+  color: var(--tint);
+  text-shadow: 0 0.09em #0b0b1c;
+  margin-bottom: 14px;
+}
+#main .plainTitle {
+  font-size: clamp(36px, 6vw, 92px);
+  text-shadow:
+    0 0.06em var(--night),
+    0.055em 0.12em #100d27;
+  padding-top: clamp(40px, 6vw, 90px);
+  margin-bottom: 34px;
+}
+#main .plainTitle span,
+#main .aboutGrid h2 span {
+  color: var(--glint);
+}
+#main .aboutGrid h2 {
+  font-style: normal;
+  font-size: clamp(30px, 4vw, 58px);
+  text-shadow: 0 0.07em var(--night);
+}
+#main .roleInfo h4 {
+  font-size: clamp(17px, 1.5vw, 22px);
+  line-height: 1.3;
+  color: var(--glint);
+}
+#main
+  :is(
+    .projectCopy > p,
+    .roleIntro,
+    .roleBullets li,
+    .archiveCopy p,
+    .archiveCopy li,
+    .aboutGrid > div > p,
+    .skillBody p,
+    .school p,
+    .school li,
+    .case p,
+    .photoCaption p,
+    .evidence p
+  ),
+.case > p,
+.case article p {
+  font-size: clamp(17px, 1.3vw, 20px);
+  line-height: 1.5;
+  color: #dcd5ee;
+}
+.signalLine {
+  color: var(--tint);
+}
+.signalLine svg {
+  shape-rendering: crispEdges;
+}
+
+/* Chips and lists */
+#main .result,
+#main .ingredients {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0;
+  margin: 18px 0 0;
+}
+#main .result {
+  flex-direction: column;
+  gap: 6px;
+}
+html[data-motion] #main .projectCopy .result {
+  background: none;
+}
+#main .result li {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font: 400 clamp(18px, 1.4vw, 22px) / 1.3 var(--font-pixel);
+  color: var(--cream);
+}
+#main .result li::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: var(--tint);
+  clip-path: polygon(
+    28% 0,
+    72% 0,
+    72% 28%,
+    100% 28%,
+    100% 72%,
+    72% 72%,
+    72% 100%,
+    28% 100%,
+    28% 72%,
+    0 72%,
+    0 28%,
+    28% 28%
+  );
+}
+#main .ingredients {
+  gap: 8px;
+}
+#main :is(.ingredients li, .roleStats span, .case .stack span) {
+  font: 400 15px/1.2 var(--font-pixel);
+  color: var(--cream);
+  padding: 6px 10px 7px;
+  background: #0d0a20;
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset 0 -3px
+    color-mix(in srgb, var(--tint, var(--frame)) 55%, #0d0a20);
+}
+#main :is(.roleBullets, .archiveCopy, .school) ul:not(.ingredients) {
+  list-style: none;
+  padding-left: 0;
+}
+#main :is(.roleBullets, .archiveCopy, .school) ul:not(.ingredients) li {
+  position: relative;
+  padding: 0 0 13px 24px;
+}
+#main :is(.roleBullets, .archiveCopy, .school) ul:not(.ingredients) li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.48em;
+  width: 8px;
+  height: 8px;
+  background: var(--glint);
+  box-shadow: 3px 3px var(--night);
+}
+
+/* Buttons and links read as signs too. */
+#main .caseLink,
+#main .textControl {
+  --face: var(--tint, var(--frame));
+  background: var(--face);
+  color: #17102d;
+  border: 0;
+  min-height: 46px;
+  margin-top: 24px;
+  padding: 0 15px 3px;
+  font:
+    400 15px/1.2 var(--font-shore),
+    var(--font-pixel),
+    monospace;
+  box-shadow:
+    inset 0 -5px #0904224d,
+    inset 0 3px #ffffff59;
+  clip-path: polygon(
+    0 5px,
+    5px 5px,
+    5px 0,
+    calc(100% - 5px) 0,
+    calc(100% - 5px) 5px,
+    100% 5px,
+    100% calc(100% - 5px),
+    calc(100% - 5px) calc(100% - 5px),
+    calc(100% - 5px) 100%,
+    5px 100%,
+    5px calc(100% - 5px),
+    0 calc(100% - 5px)
+  );
+}
+#main .textControl {
+  --face: var(--glint);
+}
+#main :is(.caseLink, .textControl)::after {
+  display: none;
+}
+#main :is(.caseLink, .textControl):hover {
+  filter: brightness(1.14);
+}
+#main :is(.caseLink, .textControl):active {
+  translate: 0 3px;
+}
+#main :is(.caseLink, .textControl):focus-visible {
+  clip-path: none;
+}
+#main :is(.caseLink, .textControl) svg {
+  width: 15px;
+  height: 15px;
+}
+#main :is(.primary, .simulate, .steps button, .choice button) {
+  font-family: var(--font-shore), var(--font-pixel), monospace;
+  font-weight: 400;
+}
+
+/* The demos run in a small desktop from the same machine. */
+#main .productWindow {
+  --edge: var(--tint);
+  --step: 3px;
+  overflow: visible;
+  background: #120e28;
+}
+#main .windowBar {
+  background: var(--tint);
+  color: #17102d;
+  border: 0;
+  border-bottom: 3px solid #0b0b1c;
+  padding: 7px 10px 8px;
+  gap: 6px;
+}
+#main .windowBar span {
+  margin: 0 auto 0 0;
+  font:
+    400 15px/1.3 var(--font-shore),
+    var(--font-pixel),
+    monospace;
+}
+#main .windowBar i {
+  width: 14px;
+  height: 14px;
+  border-radius: 0;
+  opacity: 1;
+  background: linear-gradient(#17102d, #17102d) 50% 75%/8px 2px no-repeat
+    #fff0d9;
+  box-shadow: inset 0 0 0 2px #17102d;
+}
+#main .rail::before,
+#main .rail > div {
+  height: 4px;
+  margin-top: -2px;
+  background: repeating-linear-gradient(
+    90deg,
+    #5b4d80 0 8px,
+    transparent 8px 12px
+  );
+}
+#main .rail > div {
+  background: var(--tint);
+}
+#main .rail button {
+  border-radius: 0;
+  border: 0;
+  background: #30264f;
+  color: #cbbfe4;
+  box-shadow:
+    0 -3px #0b0b1c,
+    0 3px #0b0b1c,
+    -3px 0 #0b0b1c,
+    3px 0 #0b0b1c,
+    inset 0 -4px #0904224d,
+    inset 0 3px #ffffff26;
+}
+#main .rail button.lit {
+  background: var(--tint);
+  color: #17102d;
+}
+#main .rail button[aria-pressed="true"] {
+  background: var(--cream);
+}
+#main .readout {
+  margin: 24px 3px 18px;
+  min-height: 104px;
+  padding: 14px 15px;
+  background: #0b0b1c;
+  box-shadow:
+    0 -3px var(--cream),
+    0 3px var(--cream),
+    -3px 0 var(--cream),
+    3px 0 var(--cream);
+}
+#main .readout strong {
+  font: 400 19px/1.25 var(--font-pixel);
+  color: var(--tint);
+}
+#main .readout p,
+#main .research p {
+  font-size: 17px;
+  line-height: 1.4;
+}
+#main .paper {
+  border-radius: 0;
+  font: 400 18px/1.45 var(--font-pixel);
+  color: #3a2436;
+  background: #ffe9cd;
+  box-shadow:
+    inset 0 0 0 3px #ffe9cd,
+    inset 0 0 0 5px #d9a98c;
+}
+#main .paper b {
+  font-weight: 400;
+}
+#main .choice button {
+  border-radius: 0;
+  font-size: 14px;
+}
+#main .sign {
+  border-radius: 0;
+  box-shadow:
+    inset 0 -6px #11253b40,
+    inset 0 4px #ffffff66;
+}
+#main .sign::after {
+  border-radius: 0;
+  background: repeating-conic-gradient(#11253b 0 25%, transparent 0 50%) 0
+    0/16px 16px;
+  opacity: 0.18;
+}
+#main .sign b {
+  font:
+    400 clamp(21px, 2.3vw, 34px) / 1.15 var(--font-shore),
+    var(--font-pixel),
+    monospace;
+}
+#main .sign span {
+  font-size: 17px;
+}
+#main .sampleLabel {
+  font: 400 14px/1.4 var(--font-pixel);
+  background: #0b0b1c;
+}
+
+/* Experience, education, skills, gallery */
+#main .rolePanel {
+  margin: 24px 8px 0;
+  padding: clamp(20px, 2.4vw, 38px);
+}
+#main .school,
+#main .skillBody > div:first-child,
+#main .archiveCopy {
+  padding: clamp(20px, 2.2vw, 34px);
+}
+#main .school {
+  margin: 0 8px;
+}
+#main .skillBody > div:first-child {
+  margin: 8px;
+}
+#main .org :is(img, b) {
+  border-radius: 0;
+  box-shadow:
+    0 -3px var(--cream),
+    0 3px var(--cream),
+    -3px 0 var(--cream),
+    3px 0 var(--cream);
+}
+#main .org > b {
+  font-family: var(--font-shore), monospace;
+  font-weight: 400;
+}
+#main .org {
+  gap: 18px;
+  padding: 3px;
+}
+#main .org p {
+  font-size: 16px;
+  color: var(--glint);
+}
+#main .switcher b,
+#main .climb button span {
+  font:
+    400 15px/1.2 var(--font-shore),
+    var(--font-pixel),
+    monospace;
+}
+#main .arrows {
+  font-size: 16px;
+}
+#main .academic {
+  border-left: 6px solid var(--glint);
+}
+#main .academic strong {
+  font:
+    400 clamp(24px, 2.2vw, 34px) / 1.2 var(--font-shore),
+    var(--font-pixel);
+  color: #ffca90;
+}
+#main .evidence summary {
+  font: 400 17px/1.5 var(--font-pixel);
+  list-style: none;
+}
+#main .evidence summary::before {
+  content: "+";
+  display: inline-block;
+  width: 1.1em;
+  color: var(--glint);
+}
+#main .evidence[open] summary::before {
+  content: "−";
+}
+#main .evidence small {
+  font-size: 16px;
+}
+#main .skillBody .examples {
+  gap: 8px;
+  margin-top: 12px;
+}
+#main .skillBody .examples a {
+  font-size: 16px;
+  color: var(--cream);
+  background: #0d0a20;
+  padding: 7px 11px 9px;
+  box-shadow: inset 0 -3px var(--night);
+}
+#main .skillBody .examples a:hover {
+  text-decoration: none;
+  background: var(--night);
+}
+#main .skillBody .examples svg {
+  width: 11px;
+}
+#main .skillBody .constellation li:nth-child(n) {
+  font: 400 17px/1.2 var(--font-pixel);
+}
+#main .jumbotron .caption {
+  font-size: 16px;
+}
+#main .enlarge,
+#main .photoCaption button {
+  border-radius: 0;
+}
+#about .portrait {
+  image-rendering: pixelated;
+}
+#main #tools [role="tabpanel"] {
+  font-family: var(--font-pixel);
+}
+#main #tools [role="tabpanel"] .font-mono {
+  font-family: var(--font-pixel);
+}
+#contact .address {
+  font:
+    400 clamp(22px, 3.4vw, 50px) / 1.2 var(--font-shore),
+    var(--font-pixel);
+  letter-spacing: 0;
+}
+#contact .address,
+#contact .address svg {
+  color: var(--cream);
+}
+#main #contact form {
+  overflow: visible;
+  margin: 24px 8px 14px;
+  padding: 20px;
+}
+#main :is(#contact form, .demo) :is(input, textarea, select) {
+  border-radius: 0;
+  border: 0;
+  background: #0b0b1c;
+  font: 400 18px/1.4 var(--font-pixel);
+  box-shadow: inset 0 0 0 3px var(--frame);
+}
+#main .end {
+  font-size: 16px;
+  border-top: 4px dotted #75669a80;
+}
+
+#main .photoCaption p {
+  font-family: var(--font-pixel);
+  font-style: normal;
+}
+/* A new-livery Metro bus drives the scroll bar. */
+.mast.solid .pilot i {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 17' shape-rendering='crispEdges'%3E%3Cpath fill='%2314112c' d='M0 2h34v12H0z'/%3E%3Cpath fill='%23f3edf7' d='M1 3h32v10H1z'/%3E%3Cpath fill='%23345aa8' d='M1 3h9v2H9v2H8v2H7v2H6v2H1zM27 3h6v10H23v-2h1V9h1V7h1V5h1z'/%3E%3Cpath fill='%23605a80' d='M16 3h2v10h-2z'/%3E%3Cpath fill='%23ffd193' d='M3 5h3v3H3zM7 5h3v3H7zM11 5h4v3h-4zM19 5h4v3h-4zM24 5h3v3h-3zM29 5h4v4h-4z'/%3E%3Cpath fill='%23080817' d='M4 12h5v4H4zM25 12h5v4h-5z'/%3E%3Cpath fill='%23fff6c7' d='M33 10h1v2h-1z'/%3E%3C/svg%3E");
+}
+
+/* Case studies */
+#main.case {
+  --frame: var(--tint);
+}
+.case h1 {
+  font:
+    400 clamp(32px, 4.6vw, 66px) / 1.14 var(--font-shore),
+    var(--font-pixel) !important;
+  color: var(--cream);
+  text-shadow: 0 0.07em var(--night);
+}
+.case .micro {
+  font: 400 17px var(--font-pixel);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.case .demo,
+.case article {
+  padding: clamp(20px, 3vw, 42px) !important;
+}
+.case .steps button {
+  font-size: 14px;
+}
+#main .demo :is(blockquote, .slide) {
+  border-left: 6px solid var(--tint);
+  font-size: 18px;
+}
+
+/* The opening screen and the menu share the face. */
+.hero :is(.intro p, .role, .hud) {
+  font-family: var(--font-pixel);
+  letter-spacing: 0;
+}
+.hero .role {
+  font-weight: 400;
+}
+.hero .hud {
+  font-size: 15px;
+}
+
+/* Taller than the window, so one flight is gone before the next one shows. */
+html[data-motion="on"]:not([data-flight="off"]) #education {
+  min-height: 108lvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* ------------------------------------------------------- University Avenue */
+html[data-motion="on"]:not([data-flight="off"]) .leg.leg-education {
+  height: 460svh;
+}
+.leg.leg-education::before {
+  display: none;
+}
+.streetSigns {
+  position: absolute;
+  inset: auto 0 13svh;
+  width: min(86%, 1380px);
+  margin-inline: auto;
+  pointer-events: none;
+}
+.streetSigns p {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  margin: 0;
+  opacity: 0;
+  translate: 0 14px;
+  transition:
+    opacity 0.25s,
+    translate 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.streetSigns p.on {
+  opacity: 1;
+  translate: 0 0;
+}
+.streetSigns b {
+  display: block;
+  width: fit-content;
+  padding: 11px 17px 14px;
+  background: #1f6a4c;
+  color: #fff;
+  font:
+    400 clamp(24px, 3.3vw, 52px) / 1.1 var(--font-shore),
+    monospace;
+  box-shadow:
+    0 -4px #e9fff0,
+    0 4px #e9fff0,
+    -4px 0 #e9fff0,
+    4px 0 #e9fff0,
+    0 10px #0b0b1c80;
+}
+.streetSigns span {
+  display: block;
+  width: fit-content;
+  margin-top: 14px;
+  padding: 6px 12px 8px;
+  background: #0b0b1ce0;
+  color: #ffe3c4;
+  font-size: clamp(17px, 1.35vw, 20px);
+}
+/* The street name leads, then makes room for the buildings. */
+.leg-education .wide {
+  transition: opacity 0.3s;
+}
+.leg-education:has(.streetSigns .on) .wide {
+  opacity: 0;
+}
+
+/* ------------------------------------------------------------ Theme panel */
+html:has(dialog.appearance[open]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+dialog.appearance {
+  width: min(94vw, 780px);
+  height: min(620px, 80svh);
+  max-height: none;
+  margin: auto auto 4svh;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  outline: none;
+  background: #161229;
+  color: #fff;
+  touch-action: none;
+  box-shadow:
+    0 -4px #75669a,
+    0 4px #75669a,
+    -4px 0 #75669a,
+    4px 0 #75669a,
+    0 14px #0b0b1ca0;
+  transition: translate 0.2s;
+}
+dialog.appearance::backdrop {
+  background: linear-gradient(#06051a00 20%, #06051a99 75%);
+  backdrop-filter: none;
+  touch-action: none;
+}
+dialog.appearance .scenes {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+}
+.scenes button {
+  position: static;
+  color: #ece8f7;
+  text-align: left;
+}
+.sheetTop {
+  flex: none;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 18px 18px 0;
+  background: #221b40;
+  box-shadow: 0 4px #0b0b1c;
+  z-index: 1;
+}
+.sheetTop h2 {
+  margin: 0;
+  font:
+    400 24px/1.2 var(--font-shore),
+    var(--font-pixel),
+    monospace;
+  color: var(--cream);
+}
+.sheetTop h2 small {
+  margin-top: 5px;
+  font: 400 16px/1.3 var(--font-pixel);
+}
+.grab {
+  display: none;
+}
+dialog.appearance .shut {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  background: #3a2f63;
+  color: var(--cream);
+  box-shadow:
+    inset 0 -4px #0904224d,
+    inset 0 3px #ffffff26;
+}
+dialog.appearance .shut:hover {
+  background: #ffc18c;
+  color: #21142f;
+}
+.sheetTabs {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 4px;
+}
+.scenes .sheetTabs button {
+  flex: 1;
+  min-height: 46px;
+  text-align: center;
+  font:
+    400 16px var(--font-shore),
+    var(--font-pixel),
+    monospace;
+  color: #c9bfe2;
+  background: #2c2350;
+}
+.scenes .sheetTabs button[aria-selected="true"] {
+  background: #161229;
+  color: var(--cream);
+  box-shadow: inset 0 4px var(--iris);
+}
+.sheetBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 18px 14px 26px;
+  scrollbar-width: thin;
+  scrollbar-color: #75669a #161229;
+}
+.scenes :is(.sceneTop, .sceneGrid, .inkRow, .accentRow) button {
+  border: 0;
+  background: #251d47;
+  font-size: 17px;
+  box-shadow: inset 0 -4px #0b0b1c66;
+}
+.scenes :is(.sceneTop, .sceneGrid, .inkRow, .accentRow) button:hover {
+  background: #33295f;
+}
+.scenes
+  :is(.sceneTop, .sceneGrid, .inkRow, .accentRow)
+  button[aria-pressed="true"] {
+  background: #3a2f63;
+  box-shadow: inset 0 0 0 4px var(--iris);
+}
+.sceneTop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0 4px 14px;
+}
+.sceneTop button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px 14px 10px;
+}
+.sceneGrid {
+  padding: 0 4px;
+}
+.sceneGrid button {
+  position: relative;
+  inset: auto;
+  padding: 8px 8px 13px;
+}
+.sceneGrid button[aria-pressed="true"]::after {
+  content: "On";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 8px 5px;
+  font:
+    400 14px var(--font-shore),
+    monospace;
+  background: var(--iris);
+  color: #17102d;
+}
+.sceneGrid b {
+  font-size: 17px;
+}
+.scenes small {
+  font-size: 15px;
+}
+.inkRow,
+.accentRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  padding: 0 4px;
+}
+.scenes :is(.inkRow, .accentRow) button {
+  min-height: 62px;
+  padding: 8px 14px;
+}
+.inkRow i {
+  width: 10px;
+  height: 28px;
+}
+.accentRow i {
+  width: 26px;
+  height: 26px;
+}
+dialog.palette :is(a, input) {
+  letter-spacing: 0;
+}
+@media (max-width: 800px), (max-aspect-ratio: 1/1) {
+  #main .chairs b {
+    font-size: 12px;
+  }
+  #main .chairs button {
+    min-width: 0;
+  }
+  .streetSigns {
+    inset-block-end: calc(100lvh - 100svh + 12svh);
+  }
+  html[data-motion="on"]:not([data-flight="off"]) .leg.leg-education {
+    height: 400svh;
+  }
+  .streetSigns b {
+    font-size: min(8.4vw, 44px);
+  }
+  dialog.appearance {
+    width: 100%;
+    max-width: none;
+    height: 62svh;
+    margin: auto 0 0;
+    /* Runs on under a see-through browser bar. */
+    box-shadow:
+      0 -4px #75669a,
+      0 120px 0 0 #161229;
+  }
+  .sheetTop {
+    padding: 20px 14px 0;
+    cursor: grab;
+  }
+  .grab {
+    display: block;
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 56px;
+    height: 4px;
+    margin-left: -28px;
+    background: #75669a;
+  }
+  .sheetBody {
+    padding: 14px 10px calc(28px + env(safe-area-inset-bottom));
+  }
+  .inkRow,
+  .accentRow {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sceneTop button {
+    flex: 1 1 100%;
+  }
+  .deckCard,
+  .project.f1 .deckCard {
+    padding: 20px 17px 24px;
+  }
+  #main .skillBody > div:first-child {
+    margin-bottom: 26px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.appearance[open] {
+    animation: rise 0.28s steps(7);
+  }
+  @keyframes rise {
+    from {
+      translate: 0 60px;
+      opacity: 0;
+    }
+  }
+}
+/* While the painting fades into the live city, nothing around it has an edge. */
+@media (max-width: 800px), (max-aspect-ratio: 1/1) {
+  html[data-flight="on"] .hero:not(.inspecting) .heroBody {
+    background: none;
+    box-shadow: none;
+  }
+  html[data-flight="on"] .hero:not(.inspecting) .landscape {
+    mask-image: linear-gradient(#000 72%, transparent 98%);
+  }
+}

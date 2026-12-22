@@ -4,7 +4,7 @@ import Scenes, { PrintFilter } from "./Scenes"
 import { setTheme, themes } from "./themes"
 import Journey from "./Journey"
 import { useState, useEffect, useRef } from "react"
-import { ArrowUpRight, X } from "lucide-react"
+import { ArrowUpRight, X } from "./icons"
 import { usePathname } from "next/navigation"
 import {
   useTransform,
@@ -158,7 +158,8 @@ export default function Navigation() {
               aria-label="Open command palette"
               onClick={launch}
             >
-              <Pixel name="search" /><span>⌘K</span>
+              <Pixel name="search" />
+              <span>⌘K</span>
             </button>
             <button
               className="tone"
@@ -167,6 +168,9 @@ export default function Navigation() {
               onClick={() => {
                 open(false)
                 appearance.current?.showModal()
+                // Focus the panel, not its first button, so no ring appears
+                // until someone uses the keyboard.
+                appearance.current?.focus()
               }}
             >
               <Pixel name="color" />
@@ -207,20 +211,12 @@ export default function Navigation() {
         className="palette appearance"
         ref={appearance}
         aria-label="City theme"
+        tabIndex={-1}
         onClick={(e) => {
           if (e.currentTarget === e.target) appearance.current?.close()
         }}
       >
-        <div>
-          <h2>Pick a Madison</h2>
-          <button
-            aria-label="Close themes"
-            onClick={() => appearance.current?.close()}
-          >
-            <X />
-          </button>
-          <Scenes />
-        </div>
+        <Scenes close={() => appearance.current?.close()} />
       </dialog>
       <dialog
         className="palette"
@@ -244,17 +240,25 @@ export default function Navigation() {
             <X />
           </button>
           {choices.map(([n, url]) => (
-            <a key={n} onClick={(e) => {
-              box.current?.close()
-              if (url.startsWith("#theme-")) {
-                e.preventDefault()
-                setTheme(url.slice(7))
-                return
-              }
-              if (url.startsWith("/#tools-") && location.pathname === "/" && url === "/" + location.hash) {
-                document.getElementById("tools")?.scrollIntoView()
-              }
-            }} href={url}>
+            <a
+              key={n}
+              onClick={(e) => {
+                box.current?.close()
+                if (url.startsWith("#theme-")) {
+                  e.preventDefault()
+                  setTheme(url.slice(7))
+                  return
+                }
+                if (
+                  url.startsWith("/#tools-") &&
+                  location.pathname === "/" &&
+                  url === "/" + location.hash
+                ) {
+                  document.getElementById("tools")?.scrollIntoView()
+                }
+              }}
+              href={url}
+            >
               {n}
               <ArrowUpRight size={18} />
             </a>

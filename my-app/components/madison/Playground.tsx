@@ -14,7 +14,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Play,
-} from "lucide-react"
+} from "./icons"
 import { projects, passions } from "../portfolio/data"
 import { Arrows, Switcher } from "./Career"
 const Hub = dynamic(() => import("../portfolio/GitHubDashboard"), {
@@ -188,7 +188,11 @@ export default function Projects() {
         <div className="archiveCopy" key={index}>
           <h3>{item.title}</h3>
           <p>{blurbs[index]}</p>
-          <div className="ingredients">{item.stack?.join(" / ")}</div>
+          <ul className="ingredients">
+            {item.stack?.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
           <button
             className="textControl"
             aria-expanded={details}

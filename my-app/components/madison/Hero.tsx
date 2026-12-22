@@ -14,7 +14,7 @@ import {
   Github,
   Linkedin,
   Mail,
-} from "lucide-react"
+} from "./icons"
 import dynamic from "next/dynamic"
 import Orbit from "./Orbit"
 import { flight } from "./Flyover"

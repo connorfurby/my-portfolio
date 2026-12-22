@@ -70,10 +70,10 @@ export const resume = "/ConnorFurbySoftwareResume.pdf"
 export const links = [
   ["Internships", "work"],
   ["Experience", "experience"],
+  ["Education", "education"],
   ["Projects", "projects"],
   ["Skills", "skills"],
   ["About", "about"],
-  ["Education", "education"],
   ["Tools", "tools"],
   ["Contact", "contact"],
 ]

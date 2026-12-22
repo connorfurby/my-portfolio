@@ -1,0 +1,835 @@
+// University Avenue from Lake Street to Randall, looking west with traffic.
+// Cars run one way, westbound. From south to north: sidewalk, terrace with
+// railings, the eastbound contraflow bike lane, a raised median with a yellow
+// curb, three westbound lanes, the westbound bike lane, the red-striped bus
+// lane, terrace, sidewalk. Offsets are metres from the centre, south positive.
+const { sin, cos, max, PI, floor, abs, hypot, round } = Math
+type V = [number, number, number]
+type P2 = [number, number]
+type Height = (x: number, z: number) => number
+export const EAST_END = -1080,
+  WEST_END = -2070
+export const middle = (x: number) => 148.2 + (x + 1855) * 0.0168
+export const SLOPE = 0.0168
+export const lanes = {
+  bus: -6.4,
+  bikeWest: -3.2,
+  cars: [-0.3, 3.1, 6.6],
+  bikeEast: 11.1,
+  northWalk: -13.4,
+  southWalk: 17,
+}
+// Cross streets: name, x, and half the width of the opening.
+export const crossings: [string, number, number][] = [
+  ["Lake", -1086, 6],
+  ["Park", -1345, 11],
+  ["Brooks", -1489, 6],
+  ["Mills", -1627, 7],
+  ["Charter", -1789, 9],
+  ["Orchard", -1890, 6],
+  ["Randall", -2024, 8],
+]
+export const stopsAt = [-1187, -1846]
+const level = (height: Height) => (x: number) =>
+  max(
+    height(x, middle(x)),
+    height(x, middle(x) + 14),
+    height(x, middle(x) - 12),
+  ) + 0.45
+export const streetLevel = level
+// Signals run on one clock. Westbound cars arrive in platoons on a green wave,
+// so each crosswalk is clear for the rest of every cycle.
+export const CYCLE = 22,
+  PACE = 9,
+  GREEN = 0.45
+export const phaseAt = (x: number, t: number) => {
+  const p = (t - (EAST_END - x) / PACE) / CYCLE
+  return [p - floor(p), floor(p)] as const
+}
+
+type Kit = {
+  PLAIN: number
+  WINDOWS: number
+  LIGHT: number
+  PAVE: number
+  LIFT: number
+  rand: () => number
+  height: Height
+  place: (x: number, z: number, turn?: number, y?: number) => void
+  reset: () => void
+  quad: (
+    a: V,
+    b: V,
+    c: V,
+    d: V,
+    rgb: number,
+    kind?: number,
+    glow?: number,
+    w?: number,
+    h?: number,
+    seed?: number,
+  ) => void
+  box: (
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    rgb: number,
+    roof?: number,
+    kind?: number,
+    glow?: number,
+  ) => void
+  ring: (
+    x: number,
+    y: number,
+    z: number,
+    r: number,
+    R: number,
+    h: number,
+    rgb: number,
+    cap?: number,
+    n?: number,
+    kind?: number,
+    glow?: number,
+  ) => void
+  gable: (
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    rgb: number,
+    alongX: boolean,
+    end?: number,
+    glow?: number,
+    shine?: number,
+  ) => void
+  hip: (
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    rgb: number,
+    glow?: number,
+  ) => void
+  arch: (
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    dir: number[],
+    rgb?: number,
+    kind?: number,
+    glow?: number,
+  ) => void
+  letters: (
+    text: string,
+    x: number,
+    y: number,
+    z: number,
+    px: number,
+    rgb: number,
+    flat?: number,
+    kind?: number,
+  ) => void
+  tree: (x: number, y: number, z: number, size: number, tile: number) => void
+}
+const LAMPS = [0xffdaab, 0xffc49d, 0xffe5aa, 0xfee9bd]
+export function buildAvenue(k: Kit) {
+  const {
+    PLAIN,
+    WINDOWS,
+    LIGHT,
+    PAVE,
+    LIFT,
+    rand,
+    quad,
+    box,
+    ring,
+    gable,
+    hip,
+  } = k
+  const ground = level(k.height),
+    pick = (a: number[]) => a[floor(rand() * a.length)]
+
+  // ------------------------------------------------------------------ street
+  k.reset()
+  const strip = (
+    a: number,
+    b: number,
+    from: number,
+    to: number,
+    rgb: number,
+    up = 0,
+    kind = PAVE,
+    glow = 0.1,
+  ) => {
+    // World metres. The kit lifts heights, so undo that here.
+    for (let x = from; x > to; x -= 15) {
+      const u = max(to, x - 15),
+        y = (ground(x) + up) / LIFT,
+        v = (ground(u) + up) / LIFT
+      quad(
+        [u, v, middle(u) + b],
+        [x, y, middle(x) + b],
+        [x, y, middle(x) + a],
+        [u, v, middle(u) + a],
+        rgb,
+        kind,
+        glow,
+      )
+    }
+  }
+  const road = 0x54476e,
+    walk = 0x8d7f9e,
+    white = 0xe6def2,
+    yellow = 0xffc531,
+    red = 0xb8283a
+  strip(-8.4, 12.6, EAST_END + 14, WEST_END, road)
+  // The bus lane is a shade darker with a red line along its edge.
+  strip(-8.4, -4.6, EAST_END, WEST_END, 0x4b3d62, 0.03)
+  strip(9.6, 12.6, EAST_END, WEST_END, 0x655a80, 0.03)
+  const blocks: P2[] = []
+  let edge = EAST_END
+  for (const [, x, half] of crossings) {
+    if (x + half < edge) blocks.push([edge, x + half + 5])
+    edge = x - half - 5
+  }
+  blocks.push([edge, WEST_END])
+  for (const [from, to] of blocks) {
+    if (from - to < 8) continue
+    strip(-11, -8.4, from, to, 0x3a5a52, 0.18, PLAIN)
+    strip(-16.2, -11, from + 3, to - 3, walk, 0.2)
+    strip(12.6, 15, from, to, 0x3a5a52, 0.18, PLAIN)
+    strip(15, 19, from + 3, to - 3, walk, 0.2)
+    strip(8.4, 9.6, from, to, 0x9a8f86, 0.32)
+    strip(8.3, 8.75, from, to, yellow, 0.36, PAVE, 0.75)
+    strip(12.5, 12.75, from, to, 0xb9adc6, 0.3)
+    strip(-8.55, -8.3, from, to, 0xb9adc6, 0.3)
+    // Paint.
+    strip(-4.65, -4.25, from, to, red, 0.08, PAVE, 0.8)
+    strip(-4.2, -3.95, from, to, white, 0.08, PAVE, 0.7)
+    strip(-2.25, -1.95, from, to, white, 0.08, PAVE, 0.7)
+    for (const lane of [1.4, 4.85])
+      for (let x = from - 4; x > to + 4; x -= 9)
+        strip(lane - 0.14, lane + 0.14, x, x - 3.4, white, 0.08, PAVE, 0.7)
+    // Arrows: every car lane points west, the far bike lane points east.
+    const arrow = (x: number, off: number, way: number, s: number) => {
+      const y = (ground(x) + 0.1) / LIFT,
+        z = middle(x) + off
+      quad(
+        [x, y, z + 0.16 * s],
+        [x + 2.4 * s * way, y, z + 0.16 * s],
+        [x + 2.4 * s * way, y, z - 0.16 * s],
+        [x, y, z - 0.16 * s],
+        white,
+        PAVE,
+        0.8,
+      )
+      quad(
+        [x + 2.2 * s * way, y, z + 0.62 * s],
+        [x + 3.9 * s * way, y, z],
+        [x + 3.9 * s * way, y, z],
+        [x + 2.2 * s * way, y, z - 0.62 * s],
+        white,
+        PAVE,
+        0.8,
+      )
+    }
+    for (let x = from - 16; x > to + 12; x -= 46) {
+      for (const off of lanes.cars) arrow(x, off, -1, 1)
+      arrow(x, lanes.bikeWest, -1, 0.55)
+      arrow(x, lanes.bikeEast, 1, 0.62)
+    }
+  }
+  for (const [name, x, half] of crossings) {
+    // Both bike lanes are green where cars can cross them.
+    strip(9.8, 12.4, x + half + 4, x - half - 4, 0x3f8a5e, 0.07, PAVE, 0.45)
+    strip(-4, -2.3, x + half + 4, x - half - 4, 0x3f8a5e, 0.07, PAVE, 0.45)
+    if (name !== "Lake")
+      for (const q of [-1, 1]) {
+        const at = x + q * (half + 2.2)
+        for (let off = -8; off < 12.4; off += 1.6)
+          strip(off, off + 0.8, at + 1.5, at - 1.5, white, 0.1, PAVE, 0.7)
+      }
+    // Side streets meet the avenue level with it.
+    const y = ground(x)
+    k.place(x, middle(x), SLOPE, y)
+    quad(
+      [-half, 0, -8],
+      [half, 0, -8],
+      [half, 0, -30],
+      [-half, 0, -30],
+      road,
+      PAVE,
+      0.1,
+    )
+    quad(
+      [-half, 0, 34],
+      [half, 0, 34],
+      [half, 0, 12.4],
+      [-half, 0, 12.4],
+      road,
+      PAVE,
+      0.1,
+    )
+    // Signals hang over the lanes on the far side and face oncoming traffic.
+    const far = -half - 5
+    box(far, 0, 13.4, 0.3, 7.2, 0.3, 0x8a86a0)
+    box(far, 6.6, 6.8, 0.22, 0.22, 13.4, 0x8a86a0)
+    box(far, 0, -9.4, 0.3, 5.4, 0.3, 0x8a86a0)
+    for (const z of [0, 3.4, 6.8]) {
+      box(far + 0.1, 5.5, z, 0.42, 1.6, 0.6, 0x2b2440)
+      box(far + 0.35, 5.65, z, 0.2, 0.4, 0.4, 0x7fe0a0, 0x7fe0a0, LIGHT, 1)
+    }
+    box(far + 0.1, 3.9, -9.4, 0.42, 1.5, 0.6, 0x2b2440)
+    box(far + 0.35, 4.05, -9.4, 0.2, 0.4, 0.4, 0x7fe0a0, 0x7fe0a0, LIGHT, 1)
+    // The street sign.
+    box(far, 5.1, 10.6, 0.14, 0.7, 3.2, 0x3f8a5e, 0x3f8a5e, PLAIN, 0.5)
+    k.reset()
+  }
+  // Railings, lamps and honey locusts line both terraces.
+  for (const [from, to] of blocks)
+    for (const [off, side] of [
+      [-9.4, -1],
+      [13.9, 1],
+    ]) {
+      const long = from - to
+      if (long < 30) continue
+      let n = 0
+      for (let x = from - 6; x > to + 6; x -= 4.2, n++) {
+        const near = side < 0 && stopsAt.some((s) => abs(s - x) < 13),
+          y = ground(x) / LIFT,
+          z = middle(x) + off
+        if (!near) {
+          box(x, y, z, 0.16, 0.95, 0.16, 0x2b2440)
+          box(x - 2.1, y + 0.85, z, 4.2, 0.12, 0.12, 0x2b2440)
+        }
+        if (n % 5 === 2 && !near && !(side > 0 && x < -1800 && x > -1838))
+          k.tree(
+            x,
+            ground(x),
+            z + side * 0.6,
+            (side < 0 ? 6.4 : 8) + rand() * 2.4,
+            3 + floor(rand() * 5),
+          )
+        if (n % 9 === 5) {
+          box(x, y, z - side * 0.3, 0.2, 7.4, 0.2, 0x6f6a86)
+          box(x, y + 7.3, z - side * 1.6, 0.16, 0.16, 2.8, 0x6f6a86)
+          box(
+            x,
+            y + 7.15,
+            z - side * 2.8,
+            0.7,
+            0.2,
+            0.9,
+            0xffe5aa,
+            0xffe5aa,
+            LIGHT,
+            1,
+          )
+        }
+      }
+    }
+  // Rapid Route A stations.
+  for (const x of stopsAt) {
+    k.place(x, middle(x), SLOPE, ground(x))
+    box(0, 0.2, -10.4, 20, 0.35, 3.4, 0xa79bb6)
+    box(0, 3.3, -10.9, 17, 0.3, 3, 0x26407e)
+    box(0, 0.5, -12.1, 17, 2.8, 0.12, 0x5a7ea8, 0x5a7ea8, PLAIN, 0.4)
+    box(0, 3.1, -10.6, 16, 0.14, 0.3, 0xfff0d0, 0xfff0d0, LIGHT, 1)
+    for (const u of [-8.2, -2.8, 2.8, 8.2])
+      box(u, 0.5, -11.9, 0.2, 2.8, 0.2, 0xd7cfe6)
+    box(9.4, 0.5, -9.8, 0.5, 4.4, 1.1, 0x26407e)
+    box(9.7, 3.6, -9.8, 0.1, 0.9, 0.9, 0xffffff, 0xffffff, LIGHT, 0.9)
+  }
+
+  // ------------------------------------------------------------- buildings
+  // A wall split into bays and floors. Runs from a to b, outside on the right
+  // of travel reversed, as in box().
+  type Cell = [color: number, kind?: number, glow?: number]
+  function wall(
+    [ax, az]: P2,
+    [bx, bz]: P2,
+    y0: number,
+    y1: number,
+    bays: number,
+    floors: number,
+    cell: (bay: number, floor: number) => Cell,
+  ) {
+    for (let i = 0; i < bays; i++)
+      for (let j = 0; j < floors; j++) {
+        const [c, kind = PLAIN, glow = 0.1] = cell(i, j),
+          u = i / bays,
+          v = (i + 1) / bays,
+          b = y0 + ((y1 - y0) * j) / floors,
+          t = y0 + ((y1 - y0) * (j + 1)) / floors
+        const x0 = ax + (bx - ax) * u,
+          z0 = az + (bz - az) * u,
+          x1 = ax + (bx - ax) * v,
+          z1 = az + (bz - az) * v
+        quad([x0, b, z0], [x1, b, z1], [x1, t, z1], [x0, t, z0], c, kind, glow)
+      }
+  }
+  const lamp = (share: number, dark: number, glow = 0.12): Cell =>
+    rand() < share ? [pick(LAMPS), LIGHT, 0.85] : [dark, PLAIN, glow]
+  const slab = (pts: P2[], y: number, rgb: number) => {
+    for (let i = 1; i < pts.length - 1; i++)
+      quad(
+        [pts[0][0], y, pts[0][1]],
+        [pts[i][0], y, pts[i][1]],
+        [pts[i + 1][0], y, pts[i + 1][1]],
+        [pts[i + 1][0], y, pts[i + 1][1]],
+        rgb,
+      )
+  }
+  const set = (x: number, z: number, turn = SLOPE) =>
+    k.place(x, z, turn, ground(x) + 0.1)
+
+  // Morgridge Hall, 1205 University Avenue. Seven floors of tan precast fins,
+  // charcoal panels and blue glass. The upper floors reach out over tall
+  // columns toward Charter Street, and a two-storey wing runs along the avenue.
+  {
+    set(-1877, middle(-1877) + 19.5)
+    const tan = 0xc49468,
+      soffit = 0xb58a5e,
+      char = 0x39345a,
+      blue = 0x4f86b8,
+      navy = 0x2f4f86
+    const plan: P2[] = [
+      [0, 2],
+      [73, 2],
+      [89, 15],
+      [51, 52],
+      [51, 92],
+      [0, 92],
+    ]
+    // Fins alternate, and shift by half a bay at each course.
+    const skin = (i: number, j: number): Cell => {
+      const course = j >> 1,
+        k = (i + course) % 2
+      if (k === 0) return [tan, PLAIN, 0.02]
+      if ((i * 7 + j * 3 + course) % 5 === 0) return [char, PLAIN, 0.1]
+      return rand() < 0.15
+        ? [pick(LAMPS), LIGHT, 0.8]
+        : [j % 2 ? blue : navy, PLAIN, 0.3]
+    }
+    const under = 11.4,
+      top = 32
+    plan.forEach((a, i) => {
+      const b = plan[(i + 1) % plan.length],
+        long = hypot(b[0] - a[0], b[1] - a[1]),
+        bays = max(4, round(long / 1.55))
+      // Corner bays toward Charter Street are nearly all glass.
+      wall(b, a, under, top, bays, 5, (n, j) =>
+        i === 1
+          ? n % 3 === 0
+            ? [tan, PLAIN, 0.02]
+            : lamp(0.24, j % 2 ? blue : 0x3b6aa4, 0.32)
+          : skin(n, j),
+      )
+      // Tan string courses.
+      for (const y of [under - 0.3, 19.6, 27.8, top - 0.2])
+        wall(
+          [b[0] * 1.004, b[1] - 0.25],
+          [a[0] * 1.004, a[1] - 0.25],
+          y,
+          y + 0.55,
+          1,
+          1,
+          () => [0xdcb27e, PLAIN, 0.1],
+        )
+    })
+    slab(plan, under, soffit)
+    slab(plan, top, 0x4a4468)
+    // The big square window halfway along.
+    wall([45, 1.7], [40, 1.7], 18, 27.6, 3, 4, () => lamp(0.25, blue, 0.4))
+    // The wing.
+    wall([57, -1.2], [-5, -1.2], 5.6, 15, 40, 2, skin)
+    wall([57, 2], [57, -1.2], 5.6, 15, 2, 2, () => [tan, PLAIN, 0.02])
+    box(26, 15, 0.4, 62.4, 0.5, 3.6, 0xdcb27e)
+    box(26, 5.2, 0.4, 62.4, 0.5, 3.6, 0xdcb27e)
+    // Ground floor: a long glass front, then the porch under the overhang.
+    wall([56, 0.6], [2, 0.6], 0.2, 5.2, 22, 2, (n) =>
+      n % 6 === 5 ? [0x8c88a8, PLAIN, 0.2] : lamp(0.72, 0x35527c, 0.3),
+    )
+    wall([51, 30], [58, 8], 0.2, under, 6, 3, () => lamp(0.7, 0x35527c, 0.3))
+    wall([72, 10], [57, 8], 0.2, under, 6, 3, () => lamp(0.7, 0x35527c, 0.3))
+    for (const [u, v] of [
+      [61, 3],
+      [67, 3],
+      [72.6, 3.2],
+      [80, 9],
+      [87.4, 14.8],
+      [80, 22.4],
+      [72, 30],
+    ] as P2[])
+      box(u, 0, v, 1.3, under, 1.3, 0xc99a6a, 0xc99a6a, PLAIN, 0.05)
+    // Entrance canopy and the name over it.
+    box(67, 6, 1.7, 19.4, 4.2, 1.2, 0x1a1433)
+    k.letters("MORGRIDGE", 67, 7.9, 0.9, 0.5, 0xe0bfa4, 0, PLAIN)
+    box(63.5, 0.2, 7.6, 7, 4.2, 0.3, 0xffe5aa, 0xffe5aa, LIGHT, 0.95)
+    // Plant room set back on the roof.
+    box(30, top, 34, 44, 5, 34, 0x6f87ac, 0x4a4468)
+    box(14, top, 60, 20, 3.4, 40, 0x5a6c94, 0x4a4468)
+  }
+  // Brogden Psychology: windowless brick, warm orange, with a deep cap.
+  set(-1799, 232)
+  box(0, 0, 0, 50, 19, 72, 0xb5714c, 0x4a3346)
+  for (let j = 0; j < 9; j++)
+    for (let i = 0; i < 5; i++)
+      if (rand() > 0.35)
+        box(
+          -20 + i * 9 + rand() * 4,
+          3 + j * 1.7,
+          -36.1,
+          5 + rand() * 4,
+          0.5,
+          0.2,
+          0x95593f,
+        )
+  box(0, 19, 0, 52, 1.4, 74, 0x6b5a6e)
+  box(4, 20, 4, 30, 5, 40, 0xb5714c, 0x4a3346)
+
+  // Wisconsin Institute for Discovery: a wedge of glass and pale panels.
+  {
+    set(-1903, middle(-1903) + 18.5)
+    const plan: P2[] = [
+      [-97, 0],
+      [0, 0],
+      [0, 74],
+      [-34, 66],
+      [-97, 30],
+    ]
+    plan.forEach((a, i) => {
+      const b = plan[(i + 1) % 5],
+        bays = max(6, round(hypot(b[0] - a[0], b[1] - a[1]) / 3))
+      wall(b, a, 4.6, 21, bays, 5, (n, j) =>
+        j === 4 || n % 7 === 0
+          ? [0xa9b3c4, PLAIN, 0.2]
+          : lamp(0.2, (n + j) % 3 ? 0x4c7f8e : 0x3a5f7c, 0.28),
+      )
+      wall(b, a, 0, 4.6, bays, 1, (n) =>
+        n % 4 === 3 ? [0x8c88a8, PLAIN, 0.2] : lamp(0.75, 0x35527c),
+      )
+    })
+    slab(plan, 21, 0x5a5f80)
+    box(-40, 21, 26, 50, 4.4, 20, 0x8fa0b6, 0x5a5f80)
+  }
+
+  // Chemistry: the nine-storey teaching tower at Mills Street.
+  {
+    set(-1666, middle(-1666) + 41)
+    const face = (n: number, j: number): Cell =>
+      n % 4 === 0
+        ? [0xb59a8c, PLAIN, 0.04]
+        : j % 2
+          ? lamp(0.2, 0x5b8fb4, 0.2)
+          : lamp(0.16, 0x44739c, 0.2)
+    const c: P2[] = [
+      [-35, -21],
+      [35, -21],
+      [35, 21],
+      [-35, 21],
+    ]
+    c.forEach((a, i) =>
+      wall(c[(i + 1) % 4], a, 5, 38, i % 2 ? 24 : 40, 9, face),
+    )
+    slab(c, 38, 0x4a4468)
+    box(0, 0, 1, 66, 5, 38, 0x4a3a56, 0x4a3a56)
+    wall([34, -21.2], [-34, -21.2], 0.3, 5, 17, 1, (n) =>
+      n % 4 === 0 ? [0xb59a8c, PLAIN, 0.04] : lamp(0.8, 0x35527c),
+    )
+    // Wisconsin red at the corner entrance.
+    box(29, 0, -18, 13, 9.6, 8, 0xb8283a, 0x8c2f44, PLAIN, 0.3)
+    box(29, 0.3, -22.2, 8, 6, 0.3, 0xffe5aa, 0xffe5aa, LIGHT, 0.95)
+    box(-6, 38, 4, 44, 5, 24, 0x8fa0b6, 0x4a4468)
+  }
+  // Older laboratory wings behind it.
+  set(-1683, 247)
+  box(0, 0, 0, 100, 19, 46, 0xa3859a, 0x4a3a56, WINDOWS)
+  box(-36, 0, 2, 26, 30, 44, 0x9fb0c4, 0x4a4468, WINDOWS)
+
+  // The Crossing, the small Gothic church on the Charter Street corner.
+  set(-1727, 192)
+  box(0, 0, 0, 15, 8, 26, 0xb08a78)
+  gable(0, 8, 0, 16, 7, 27, 0x5a3f56, false, 0xb08a78)
+  box(-11, 0, 6, 9, 6.4, 14, 0xb08a78, 0x5a3f56, WINDOWS)
+  k.arch(0, 2.6, -13.2, 5.4, 8.4, [-1, 0], 0xffc49d)
+  for (const u of [-6.4, 6.4]) box(u, 0, -13.2, 1.3, 10, 1.3, 0xc9a48e)
+
+  // Luther Memorial: buff stone, a steep green roof, the tower at the back.
+  {
+    set(-1561, middle(-1561) + 41)
+    const stone = 0xb08e7a,
+      roof = 0x2f6a5c
+    box(0, 0, 0, 17, 15, 44, stone)
+    gable(0, 15, 0, 18, 11, 45, roof, false, stone, 0, 0.1)
+    for (const q of [-1, 1]) {
+      box(q * 11, 0, 3, 6, 7, 36, stone)
+      quad(
+        [q * 14, 7, 21],
+        [q * 8.4, 10.4, 21],
+        [q * 8.4, 10.4, -15],
+        [q * 14, 7, -15],
+        0x2a5046,
+        PLAIN,
+        0.05,
+      )
+      for (let i = 0; i < 6; i++) {
+        box(q * 9, 0, -15 + i * 6.6, 1.4, 14, 1.4, 0xc7a48a)
+        const dir = q > 0 ? [0, -1] : [0, 1]
+        k.arch(q * 8.72, 9.6, -11.6 + i * 6.6, 2.8, 5, dir, 0xffc49d)
+        k.arch(q * 14.1, 1.6, -11.6 + i * 6.6, 2.6, 4.2, dir, 0xffb284)
+      }
+      box(q * 8.6, 0, -22.4, 2.6, 19, 2.6, 0xc7a48a)
+      ring(q * 8.6, 19, -22.4, 1.5, 0, 4, 0xc7a48a, 0, 4)
+    }
+    // The great north window and the doors on the avenue.
+    k.arch(0, 7, -22.2, 9.4, 14.6, [-1, 0], 0xc9a48e, PLAIN, 0.2)
+    k.arch(0, 7.6, -22.35, 8, 13.4, [-1, 0], 0xb8a2f8, LIGHT, 0.85)
+    for (const u of [-2.6, 0, 2.6]) box(u, 7.6, -22.5, 0.4, 11, 0.2, stone)
+    k.arch(0, 0, -22.4, 5, 6.2, [-1, 0], 0x8c2f44, PLAIN, 0.3)
+    box(0, 26, -22, 0.5, 3.4, 0.5, 0xfee9bd)
+    box(0, 27.8, -22, 2, 0.5, 0.5, 0xfee9bd)
+    box(-13, 0, 18, 9, 28, 9, stone)
+    for (const [u, v] of [
+      [-17, 14],
+      [-9, 14],
+      [-17, 22],
+      [-9, 22],
+    ])
+      ring(u, 28, v, 0.9, 0, 5, 0xc7a48a, 0, 4)
+    k.arch(-13, 20, 13.4, 3.4, 6.4, [-1, 0], 0x4a3a56, PLAIN)
+    for (let i = 0; i < 5; i++)
+      box(0, i * 0.24, -24.6 - (4 - i) * 0.6, 12 - i, 0.26, 1.2, 0xb9a7b2)
+  }
+  // St. Francis House next door.
+  set(-1529, 192)
+  box(0, 0, 0, 14, 7, 20, 0xb58a72, 0x5a3f56, WINDOWS)
+  gable(0, 7, 0, 15, 6, 21, 0x5a3f56, false, 0xb58a72)
+
+  // Grainger Hall: two drums on the corners, a colonnade between them.
+  {
+    set(-1417, middle(-1417) + 19)
+    const stone = 0xa98c84,
+      maroon = 0x6b4350,
+      tile = 0x8a5648,
+      glass = 0x2f3358
+    // Wings.
+    box(2, 0, 60, 98, 17, 86, stone, 0x6b5a6e, WINDOWS)
+    box(0, 17, 60, 100, 1.4, 88, stone)
+    hip(0, 18.4, 40, 96, 6, 40, tile)
+    // Centre block with its arcade.
+    box(0, 5.4, 16, 70, 11, 14, stone, stone)
+    wall([35, 8.8], [-35, 8.8], 5.6, 6.8, 1, 1, () => [maroon, PLAIN, 0.2])
+    wall([34, 8.7], [-20, 8.7], 7.6, 9.8, 23, 1, (n) =>
+      n % 2 ? [stone, PLAIN, 0.1] : lamp(0.4, glass),
+    )
+    wall([34, 8.7], [-20, 8.7], 11.6, 13.8, 23, 1, (n) =>
+      n % 2 ? [stone, PLAIN, 0.1] : lamp(0.4, glass),
+    )
+    wall([-6, 8.5], [-16, 8.5], 7.6, 14.6, 4, 4, () => lamp(0.7, 0x4c7f8e, 0.3))
+    box(0, 0, 17, 70, 5.4, 10, 0x4a3a56)
+    for (let i = 0; i < 12; i++) box(-33 + i * 6, 0, 9.4, 1.4, 5.5, 1.4, stone)
+    box(0, 16.4, 16, 71, 1.2, 15, stone)
+    hip(0, 17.6, 18, 68, 5, 16, tile)
+    // Lantern tower.
+    box(-8, 17, 30, 8, 13, 8, stone, stone)
+    for (const [u, v, w, d] of [
+      [-8, 25.9, 5, 0.2],
+      [-8, 34.1, 5, 0.2],
+    ])
+      box(u, 21, v, w, 8, d, 0xffdaab, 0xffdaab, LIGHT, 0.8)
+    ring(-8, 30, 30, 5.6, 0, 6, 0x5a6c94, 0, 4)
+    box(-8, 36, 30, 0.2, 5, 0.2, 0xd7cfe6)
+    for (const u of [-28, 14, 30]) {
+      box(u, 21, 20, 4.4, 3, 4.4, 0x4a5a7c)
+      ring(u, 24, 20, 3.2, 0, 1.6, 0x5a6c94, 0, 4)
+    }
+    // The drums. Park Street has the crest and the name.
+    for (const [u, v, r, h, main] of [
+      [41, 15, 16, 19, 1],
+      [-45, 15, 13, 17, 0],
+    ]) {
+      ring(u, 0, v, r - 1.6, r - 1.6, 5, 0x3b3050, 0, 24)
+      for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * PI * 2
+        box(u + cos(a) * r, 0, v + sin(a) * r, 1.5, 5.4, 1.5, stone)
+        box(u + cos(a) * r, 5.4, v + sin(a) * r, 1.3, h - 7, 1.3, 0xc0a294)
+      }
+      ring(u, 5.2, v, r, r, 1.8, stone, 0, 28)
+      for (let i = 0; i < 28; i++)
+        for (let j = 0; j < 3; j++) {
+          const a = (i / 28) * PI * 2,
+            b = ((i + 1) / 28) * PI * 2,
+            y = 7 + (j * (h - 10)) / 3,
+            [c, kind, glow] = lamp(0.42, j === 1 ? 0xb9adc6 : glass)
+          quad(
+            [u + cos(b) * (r - 0.3), y, v + sin(b) * (r - 0.3)],
+            [u + cos(a) * (r - 0.3), y, v + sin(a) * (r - 0.3)],
+            [u + cos(a) * (r - 0.3), y + (h - 10) / 3, v + sin(a) * (r - 0.3)],
+            [u + cos(b) * (r - 0.3), y + (h - 10) / 3, v + sin(b) * (r - 0.3)],
+            c,
+            kind,
+            glow,
+          )
+        }
+      ring(u, h - 3, v, r + 0.3, r + 0.3, 3, stone, 0x7d6a78, 28)
+      if (main) {
+        ring(u, h, v, 9, 9, 3.6, stone, 0, 22)
+        ring(u, h + 3.6, v, 9.6, 0, 2.6, tile, 0, 22)
+        box(u, h + 6, v, 0.2, 5, 0.2, 0xd7cfe6)
+      } else ring(u, h, v, r + 0.6, 0, 4.4, tile, 0, 24)
+    }
+  }
+  k.place(-1366, middle(-1366) + 23.4, SLOPE + 0.78, ground(-1366) + 0.1)
+  k.letters("GRAINGER", 0, 9.4, -6.6, 0.42, 0x4a2333, 0, PLAIN)
+  box(0, 11.6, -6.7, 2.6, 3.4, 0.4, 0xb8283a, 0xb8283a, PLAIN, 0.5)
+
+  // Vilas Hall: brown brick towers and long concrete overhangs.
+  {
+    set(-1287, middle(-1287) + 24)
+    const brick = 0x8a6a58,
+      concrete = 0xa3958e
+    box(0, 0, 30, 62, 5, 78, brick, 0x6b5f72)
+    quad([-31, 5, -9], [31, 5, -9], [31, 6.4, -6], [-31, 6.4, -6], concrete)
+    box(0, 5, 42, 56, 9.5, 66, 0x3b3050, 0x3b3050, WINDOWS)
+    wall([27, 8.9], [-27, 8.9], 6.4, 13.6, 18, 3, (n) =>
+      n % 6 === 0 ? [concrete, PLAIN, 0.1] : lamp(0.45, 0x3a4468),
+    )
+    box(0, 14.4, 40, 64, 1.6, 74, concrete)
+    box(0, 16, 40, 62, 4.6, 72, brick, 0x5a4a5e)
+    wall([30.6, 3.9], [-30.6, 3.9], 17, 19.6, 41, 1, (n) =>
+      n % 2 ? [concrete, PLAIN, 0.1] : lamp(0.4, 0x2f3358),
+    )
+    box(0, 20.6, 40, 63, 0.9, 73, concrete)
+    box(-4, 21, 44, 40, 5, 40, brick, 0x5a4a5e, WINDOWS)
+    for (const [u, v, w, h, d] of [
+      [6, 0, 9, 30, 11],
+      [-20, 2, 8, 24, 9],
+      [30, 30, 8, 26, 10],
+    ]) {
+      box(u, 0, v, w, h, d, 0x9a7763, 0x5a4a5e)
+      box(u, h, v, w + 0.8, 0.8, d + 0.8, concrete)
+    }
+    ring(1, 26, -4, 0.3, 2, 0.9, 0xd7cfe6, 0xd7cfe6, 12)
+  }
+
+  // The Chazen: a limestone box floating over copper, twice.
+  {
+    set(-1184, middle(-1184) - 52)
+    const lime = 0xb79f8c,
+      copper = 0x7a4c44
+    box(0, 0, 0, 34, 5.8, 38, copper, copper)
+    wall([-17.2, 19.2], [17.2, 19.2], 0.2, 5.6, 12, 1, (n) =>
+      n < 5 ? lamp(0.8, 0x4c7f8e) : [copper, PLAIN, 0.2],
+    )
+    box(-3, 5.8, 0, 44, 9.4, 44, lime, 0x6b5a6e)
+    for (let i = 0; i < 60; i++)
+      box(
+        -24 + rand() * 42,
+        6.2 + rand() * 8,
+        22.1,
+        1.6,
+        0.6,
+        0.2,
+        rand() < 0.5 ? 0xb9a184 : 0xeedcc0,
+      )
+    box(0, 15.2, -3, 30, 3, 26, copper, 0x4a3346)
+    box(12, 8, 22.2, 4.4, 5, 0.3, 0xffe5aa, 0xffe5aa, LIGHT, 0.8)
+    set(-1240, middle(-1240) - 50)
+    box(0, 0, 0, 38, 4.6, 44, 0xb9a392, 0xb9a392, WINDOWS)
+    box(0, 4.6, 0, 42, 10, 48, 0xa58d80, 0x6b5a6e)
+    for (let i = 0; i < 9; i++)
+      box(-18 + i * 4.5, 4.6, 24.2, 0.7, 10, 0.5, 0xb29a80)
+  }
+  // Hamel Music Center on the Lake Street corner.
+  set(-1124, middle(-1124) - 44)
+  box(-6, 0, 0, 40, 15, 44, 0xa3939a, 0x6b5a6e)
+  for (let i = 0; i < 9; i++)
+    for (let j = 0; j < 4; j++)
+      if ((i + j) % 2)
+        box(-23 + i * 4.3, 2 + j * 3.2, 22.1, 1.7, 1.7, 0.2, 0xa79aa4)
+  box(20, 0, 6, 14, 10, 34, 0x35527c, 0x6b5a6e)
+  wall([13, 23.2], [27.2, 23.2], 0.3, 9.6, 6, 3, () => lamp(0.8, 0x4c7f8e, 0.3))
+  wall([27.2, 23.2], [27.2, -11], 0.3, 9.6, 12, 3, () =>
+    lamp(0.7, 0x4c7f8e, 0.3),
+  )
+  box(-8, 15, -4, 26, 5, 24, 0xb9aeb4, 0x6b5a6e)
+
+  // Lathrop Hall: arched windows, deep white cornice, low red roof.
+  {
+    set(-1532, middle(-1532) - 36)
+    const buff = 0xc99a72,
+      base = 0xb58763
+    for (const [u, w, h, d, v] of [
+      [0, 40, 13.6, 24, 0],
+      [-29, 20, 18, 28, 0],
+      [29, 20, 18, 28, 0],
+    ]) {
+      box(u, 0, v, w, 6, d, base, base, WINDOWS)
+      box(u, 6, v, w, h - 6, d, buff)
+      box(u, h, v, w + 2.6, 0.9, d + 2.6, 0xd6c2bc)
+      hip(u, h + 0.9, v, w + 1.6, 3, d + 1.6, 0xa3503c)
+      const n = w > 30 ? 7 : 1
+      for (let i = 0; i < n; i++) {
+        const at = u + (n > 1 ? (i - (n - 1) / 2) * 5.4 : 0),
+          big = n > 1 ? 3 : 5
+        k.arch(at, 7.4, v + d / 2 + 0.15, big, n > 1 ? 5.4 : 8, [1, 0])
+      }
+      if (n === 1)
+        for (const q of [-6.6, 6.6])
+          box(
+            u + q,
+            9,
+            v + d / 2 + 0.1,
+            1.4,
+            2,
+            0.2,
+            0xffc49d,
+            0xffc49d,
+            LIGHT,
+            0.8,
+          )
+    }
+    for (let i = 0; i < 6; i++)
+      box(0, i * 0.4, 13 + (5 - i) * 1, 9, 0.42, 1.4, 0xb9a7b2)
+    box(0, 2.4, 12.3, 3, 3.6, 0.3, 0xffe5aa, 0xffe5aa, LIGHT, 0.9)
+  }
+
+  // Chamberlin Hall: paired Ionic columns above three doors.
+  {
+    set(-1730, middle(-1730) - 50)
+    const buff = 0xc9a078
+    box(0, 0, 0, 92, 5, 40, 0xb58c68, 0xb58c68, WINDOWS)
+    box(0, 5, 0, 92, 13, 40, buff, 0x6b5a6e, WINDOWS)
+    box(0, 15, 0, 94, 0.9, 42, 0xe2c6a0)
+    box(0, 18, 0, 92.6, 1, 40.6, 0xe2c6a0)
+    box(0, 0, 21, 36, 19.4, 3, buff, 0x6b5a6e)
+    box(0, 15, 21.4, 38, 1.4, 5, 0xe2c6a0)
+    for (const u of [-14, -6.2, -4, 4, 6.2, 14]) {
+      ring(u, 5.4, 24, 0.85, 0.75, 9.4, 0xd2b28e, 0, 10)
+      box(u, 14.4, 24, 2.2, 0.7, 2, 0xd2b28e)
+    }
+    for (const u of [-10, 0, 10]) {
+      box(u, 0.6, 22.6, 2.8, 3.8, 0.2, 0xffe5aa, 0xffe5aa, LIGHT, 0.9)
+      for (const y of [6.2, 10.6])
+        box(u, y, 22.6, 2.2, 3, 0.2, 0xffdaab, 0xffdaab, LIGHT, 0.7)
+    }
+    for (let i = 0; i < 6; i++)
+      box(0, i * 0.3 - 1.2, 24.6 + (5 - i) * 0.9, 34 - i, 0.32, 1.2, 0xb9a7b2)
+  }
+  k.reset()
+  return ground
+}
+export const avenuePath = (off: number): P2[] => [
+  [WEST_END, middle(WEST_END) + off],
+  [EAST_END, middle(EAST_END) + off],
+]

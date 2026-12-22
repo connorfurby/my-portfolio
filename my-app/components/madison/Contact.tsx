@@ -3,7 +3,7 @@ import { ChapterTitle } from "./Sprite"
 import { Rink } from "./Stages"
 import { useState } from "react"
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion"
-import { ArrowUpRight, ArrowUp, Copy, Check, Mail } from "lucide-react"
+import { ArrowUpRight, ArrowUp, Copy, Check, Mail } from "./icons"
 export default function Contact() {
   const [compose, open] = useState(false),
     [feedback, status] = useState(""),

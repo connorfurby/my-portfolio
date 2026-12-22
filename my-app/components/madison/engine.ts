@@ -36,7 +36,7 @@ import {
   WebGLRenderer,
   WebGLRenderTarget,
 } from "three"
-import { buildCampus, LIFT, MAP } from "./campus"
+import { buildCampus, LIFT, MAP, terrain, type MapData } from "./campus"
 import {
   ACTORS,
   buildLiberty,
@@ -299,6 +299,72 @@ const legs: Record<string, Key[]> = {
       fov: 30,
     },
   ],
+  // Down University Avenue with traffic, from Lake Street to Morgridge Hall.
+  education: [
+    {
+      at: 0,
+      pos: [-1030, 118, 120],
+      aim: [-1500, 24, 150],
+      sun: 268,
+      low: 0.14,
+      night: 0.18,
+      fov: 36,
+    },
+    {
+      at: 0.2,
+      pos: [-1130, 62, 152],
+      aim: [-1500, 22, 154],
+      sun: 268,
+      low: 0.13,
+      night: 0.18,
+      fov: 38,
+    },
+    {
+      at: 0.36,
+      pos: [-1318, 31, 158],
+      aim: [-1640, 24, 153],
+      sun: 268,
+      low: 0.12,
+      night: 0.18,
+      fov: 40,
+    },
+    {
+      at: 0.5,
+      pos: [-1492, 25, 156],
+      aim: [-1800, 24, 157],
+      sun: 268,
+      low: 0.11,
+      night: 0.2,
+      fov: 40,
+    },
+    {
+      at: 0.65,
+      pos: [-1640, 24, 153],
+      aim: [-1850, 27, 168],
+      sun: 268,
+      low: 0.1,
+      night: 0.22,
+      fov: 42,
+    },
+    {
+      at: 0.8,
+      pos: [-1738, 28, 138],
+      aim: [-1846, 29, 186],
+      sun: 268,
+      low: 0.09,
+      night: 0.25,
+      fov: 43,
+    },
+    {
+      at: 1,
+      pos: [-1752, 50, 114],
+      aim: [-1850, 25, 186],
+      sun: 266,
+      low: 0.08,
+      night: 0.28,
+      fov: 44,
+    },
+  ],
   // On the ice the last flight goes out to meet Lady Liberty.
   liberty: [
     {
@@ -360,6 +426,12 @@ const legs: Record<string, Key[]> = {
   ],
 }
 export type LegName = keyof typeof legs
+// The opening shot and State Street are one unbroken move, so the camera never
+// comes to rest between them.
+legs.opening = [
+  ...legs.home.slice(0, -1),
+  ...legs.work.map((k) => ({ ...k, at: k.at + 1 })),
+]
 const flat = (k: Key) => [...k.pos, ...k.aim, k.sun, k.low, k.night, k.fov]
 const tables = Object.fromEntries(
   Object.entries(legs).map(([name, route]) => {
@@ -377,6 +449,10 @@ const tables = Object.fromEntries(
   }),
 )
 export function sample(name: string, p: number) {
+  if (name === "home" || name === "work") {
+    p += Number(name === "work")
+    name = "opening"
+  }
   const { route, rows, slope } = tables[name]
   let i = 0
   while (i < route.length - 2 && p > route[i + 1].at) i++
@@ -738,8 +814,9 @@ void main(){
   if(fract(r*71.)>.95) lamp=mix(hex(138.,147.,204.),hex(190.,215.,255.),step(.45,hash(vec2(floor(uTime*3.),r))));
   c=mix(c,mix(c*1.32,lamp,glow*mix(.92,.55,f)),on);
  }
- if(vFx.x>1.5) c=vTint.rgb;
- c=mix(c,haze(ray),f*(vFx.x>1.5?.6:1.));
+ if(vFx.x>2.5) c=mix(c,uSnowC*.86,uSnow*step(.94,hash(floor(vWorld.xz*.9)))*.8);
+ if(vFx.x>1.5&&vFx.x<2.5) c=vTint.rgb;
+ c=mix(c,haze(ray),f*(vFx.x>1.5&&vFx.x<2.5?.6:1.));
  gl_FragColor=vec4(c,1.);
 }`
 const groundVertex = /* glsl */ `varying vec3 vWorld; void main(){ vWorld=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`
@@ -850,6 +927,19 @@ export type Shot = {
   py: number
   free?: { angle: number; pitch: number; zoom: number } | null
   freeMix: number
+  // Where the painted skyline sits: left, top, width and height, as shares of
+  // the canvas.
+  match?: number[] | null
+}
+// Where things are in the painting, and how big the Capitol looks from the lake.
+const FIT = {
+  x: 0.753,
+  y: 0.654,
+  tall: 0.284,
+  sun: 0.474,
+  disc: 0.154,
+  angle: 2.72,
+  base: 1.65,
 }
 export type Engine = Awaited<ReturnType<typeof createEngine>>
 async function loadMap(root: string) {
@@ -923,6 +1013,31 @@ function flatten(t: Theme) {
     ...loose.map((k) => t[k]),
   ]
 }
+type City = ReturnType<typeof buildCampus>
+// Lets the page answer a scroll or a tap between two pieces of work.
+const breathe = () => new Promise<void>((done) => setTimeout(done))
+async function raise(data: ArrayBuffer, map: MapData): Promise<City> {
+  try {
+    const city = await new Promise<Omit<City, "height">>((done, fail) => {
+      const worker = new Worker(new URL("./campus.worker.ts", import.meta.url))
+      const late = setTimeout(() => fail(Error("Slow worker")), 9000)
+      worker.onmessage = (e) => {
+        clearTimeout(late)
+        done(e.data)
+        worker.terminate()
+      }
+      worker.onerror = (e) => {
+        clearTimeout(late)
+        fail(e)
+        worker.terminate()
+      }
+      worker.postMessage({ data, map })
+    })
+    return { ...city, height: terrain(map) }
+  } catch {
+    return buildCampus(data, map)
+  }
+}
 export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
   ColorManagement.enabled = false
   const gl = new WebGLRenderer({
@@ -940,7 +1055,7 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
   gl.outputColorSpace = LinearSRGBColorSpace
   gl.autoClear = false
   gl.setPixelRatio(1)
-  const world = buildCampus(data, map)
+  const world = await raise(data, map)
   const lens = new PerspectiveCamera(30, 1, 4, 12000),
     mirror = new PerspectiveCamera(30, 1, 4, 12000),
     flatCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
@@ -967,6 +1082,7 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
   mask.needsUpdate = true
   const sky = keep(paintSky())
   sky.wrapS = RepeatWrapping
+  await breathe()
   const uniforms = {
     uTime: { value: 0 },
     uNight: { value: 0 },
@@ -1115,6 +1231,7 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec4 t=texture2D(uSprites,vT);
   let theme: Theme = current.theme
   const troupe = sprites(ACTORS, true)
   troupe.kind.setUsage(DynamicDrawUsage)
+  await breathe()
   let actors = cast(theme, world.height)
   const streets = traffic(world.height),
     RIDES = streets.rides.length
@@ -1161,17 +1278,24 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec4 t=texture2D(uSprites,vT);
     new Mesh(
       body,
       material(
-        /* glsl */ `attribute float aTop; attribute vec3 aPlace; attribute vec2 aTurn; attribute vec4 aPaint; varying vec3 vWorld,vN,vP; varying vec4 vPaint; varying float vTop;
-void main(){ float bus=aPaint.a; vec3 size=mix(aTop<.5?vec3(5.6,1.5,2.5):vec3(3.2,1.3,2.2),aTop<.5?vec3(14.4,1.7,3.2):vec3(14.4,2.5,3.2),bus);
- vec3 p=position*size; p.y+=size.y*.5+(aTop>.5?mix(1.5,1.7,bus):0.)+.35; p.x-=aTop*(1.-bus)*.4;
- vec3 f=vec3(aTurn.x,0.,aTurn.y), s=vec3(-f.z,0.,f.x); vWorld=aPlace+f*p.x+s*p.z+vec3(0.,p.y,0.); vN=f*normal.x+s*normal.z+vec3(0.,normal.y,0.); vP=vec3(position.x*size.x,position.y,normal.y); vPaint=aPaint; vTop=aTop;
+        /* glsl */ `attribute float aTop; attribute vec3 aPlace; attribute vec2 aTurn; attribute vec4 aPaint; varying vec3 vWorld,vN,vP; varying vec4 vPaint; varying float vTop,vH;
+void main(){ float bus=aPaint.a; vec3 size=mix(aTop<.5?vec3(5.6,1.5,2.5):vec3(3.2,1.3,2.2),aTop<.5?vec3(18.6,1.3,3.):vec3(18.6,2.2,3.),bus);
+ vec3 p=position*size; p.y+=size.y*.5+(aTop>.5?mix(1.5,1.3,bus):0.)+.35; p.x-=aTop*(1.-bus)*.4;
+ vec3 f=vec3(aTurn.x,0.,aTurn.y), s=vec3(-f.z,0.,f.x); vWorld=aPlace+f*p.x+s*p.z+vec3(0.,p.y,0.); vN=f*normal.x+s*normal.z+vec3(0.,normal.y,0.); vP=vec3(position.x*size.x,position.y,normal.y); vH=p.y; vPaint=aPaint; vTop=aTop;
  gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.); }`,
         /* glsl */ `
 ${common}
-varying vec3 vWorld,vN,vP; varying vec4 vPaint; varying float vTop; uniform float uMirror;
+varying vec3 vWorld,vN,vP; varying vec4 vPaint; varying float vTop,vH; uniform float uMirror;
 void main(){ if(uMirror>.5) discard; vec3 ray=vWorld-uEye; float lit=.62+.38*step(.5,vN.y)+.2*vN.x; vec3 c=vPaint.rgb*lit*mix(vec3(.62),uGain*.72,.6);
- if(vPaint.a>.5&&vTop<.5&&vP.y>.05&&vP.y<.4) c=hex(200.,40.,58.)*lit;
+ // Madison Metro: navy at both ends, white between, cut on a slant.
+ if(vPaint.a>.5){ float cut=vP.x+(vH-2.)*.9; if(cut>4.2||cut<-5.6) c=hex(38.,62.,124.)*lit*1.15; if(abs(vP.x+1.2)<.55) c=hex(74.,70.,96.)*lit; else if(!(cut>4.2||cut<-5.6)) c=hex(236.,230.,242.)*lit*1.08; }
+ else c*=1.18;
  c=grade(c);
+ { // Wheels, and the dark gap under the sills.
+  float w=vPaint.a>.5?min(abs(vP.x-6.4),min(abs(vP.x-.9),abs(vP.x+6.2))):abs(abs(vP.x)-1.75);
+  if(vTop<.5&&vP.z<.5&&length(vec2(w,vH-.85))<.62) c=hex(17.,14.,34.);
+  if(vTop<.5&&vP.z<.5&&length(vec2(w,vH-.85))<.24) c=hex(120.,112.,150.);
+ }
  if(vTop>.5&&vP.z<.5&&vP.y>-.28&&vP.y<.34){ float pane=step(.24,fract(vP.x*mix(.6,.48,vPaint.a)+.1)); c=mix(c,vPaint.a>.5&&uLamp>.3?hex(255.,219.,150.):hex(24.,22.,60.),pane); }
  if(vP.z>.5&&vTop>.5) c=mix(c,uSnowC,uSnow*.75);
  gl_FragColor=vec4(mix(c*(1.+uFlash*.5),haze(ray),pool(length(ray),vWorld.y)),.6); }`,
@@ -1225,6 +1349,7 @@ void main(){ vec3 p=position4.xyz; float i=position4.w, k=mod(i,3.), d=distance(
       ),
     ),
   )
+  await breathe()
   const masts: number[] = [],
     roofs: number[] = []
   {
@@ -1543,6 +1668,7 @@ void main(){ float id=position.x,span=2.7,clock=uTime+id*.83,cycle=floor(clock/s
     ),
   )
 
+  await breathe()
   const blurUniforms = {
     uFrom: { value: null as Texture | null },
     uStep: { value: new Vector2() },
@@ -1679,7 +1805,9 @@ void main(){
   let width = 0,
     tall = 0,
     detail = 1
+  let css: [number, number] = [4, 4]
   function resize(cssWidth: number, cssHeight: number) {
+    css = [cssWidth, cssHeight]
     // The print is 540 pixels tall, so the flight is too.
     const unit = max(1, cssHeight / (cssWidth < cssHeight ? 620 : 540)) / detail
     width = max(120, round(cssWidth / unit))
@@ -1711,16 +1839,27 @@ void main(){
     uniforms.uShift.value.set(sx, flip ? -sy : sy)
     uniforms.uEye.value.copy(cam.position)
   }
-  function draw({ leg, p, time, view, night, px, py, free, freeMix }: Shot) {
+  function draw({
+    leg,
+    p,
+    time,
+    view,
+    night,
+    px,
+    py,
+    free,
+    freeMix,
+    match,
+  }: Shot) {
     blend(time)
     const at = sample(
         leg === "contact" && theme.life.liberty ? "liberty" : leg,
-        clamp(p),
+        leg === "home" || leg === "work" ? p : clamp(p),
       ),
-      sun = at[6],
-      low = at[7]
+      sun = at[6]
     let [x, y, z, ax, ay, az] = at,
       dark = at[8] * mood.dark,
+      low = at[7],
       fov = at[9]
     const portrait = width < tall
     // A phone sees less of the shore, so keep the Union itself in frame.
@@ -1728,11 +1867,6 @@ void main(){
       const k = clamp((p - 0.3) / 0.7)
       ax += 42 * k
       az += 12 * k
-    }
-    if (portrait && leg === "home") {
-      const k = 1 - clamp((p - 0.12) / 0.4)
-      ax -= ax * k
-      ay += (96 - ay) * k
     }
     if (free && freeMix > 0) {
       const k = freeMix * freeMix * (3 - 2 * freeMix),
@@ -1756,6 +1890,28 @@ void main(){
       dark += (0.22 - dark) * k
     }
     if (portrait) fov = min(62, fov * 1.55)
+    // The flight opens on the exact framing of the painted skyline, wherever the
+    // page has put it, so one can fade into the other without a jump.
+    uniforms.uDisc.value = theme.disc
+    if (leg === "home" && match) {
+      const k = 1 - clamp((p - 0.1) / 0.36),
+        e = k * k * (3 - 2 * k) * (1 - freeMix),
+        [left, top, w, h] = match,
+        scale = (FIT.tall * h) / FIT.angle,
+        pitch = FIT.base + (top + FIT.y * h - 0.5) / scale,
+        yaw =
+          Math.atan2(-x, z) -
+          (((left + FIT.x * w - 0.5) * (width / tall)) / scale) * (PI / 180),
+        rise = 0.5 + pitch * scale - (top + FIT.sun * h),
+        reach = hypot(x, z)
+      ax += (x + sin(yaw) * reach - ax) * e
+      az += (z - cos(yaw) * reach - az) * e
+      ay += (y + Math.tan((pitch * PI) / 180) * reach - ay) * e
+      fov += (1 / scale - fov) * e
+      low += (rise - mood.rise - low) * e
+      uniforms.uDisc.value +=
+        max(0, (FIT.disc * h) / 0.075 - theme.disc) * e
+    }
     dark = max(dark, night * 0.78)
     const dx = ax - x,
       dz = az - z,
@@ -1835,9 +1991,34 @@ void main(){
     finishUniforms.uView.value.set(view[0], view[1])
     pass(finish, null)
   }
+  await breathe()
+  // Shaders compile in the background where the browser can.
+  scene.setSize(4, 4)
+  await Promise.all(
+    [solid, wet, sparks, backdrop].map((s) =>
+      gl.compileAsync(s, lens).catch(() => {}),
+    ),
+  )
   return {
     resize,
     draw,
+    // Draws the opening a few times out of sight. The first frame is always the
+    // slow one, and a slow device picks its resolution before anyone sees it.
+    async warm(shot: Shot) {
+      const probe = new Uint8Array(4),
+        ctx = gl.getContext()
+      for (let i = 0; i < 9; i++) {
+        const from = performance.now()
+        draw(shot)
+        ctx.readPixels(0, 0, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, probe)
+        const spent = performance.now() - from
+        await new Promise((done) => requestAnimationFrame(done))
+        if (i > 1 && i % 2 === 0 && spent > 15 && detail > 0.62) {
+          detail *= 0.82
+          resize(...css)
+        }
+      }
+    },
     setTheme,
     ease() {
       if (detail < 0.62) return false

@@ -782,41 +782,6 @@ html[data-print]:not([data-print="color"]):not([data-flight="on"]) .landscape {
 .hud em {
   font-style: normal;
 }
-dialog.appearance {
-  width: min(94vw, 760px);
-  max-height: 78svh;
-  margin: auto auto 4svh;
-  overscroll-behavior: contain;
-}
-dialog.appearance::backdrop {
-  background: linear-gradient(#06051a00, #06051ab0 60%);
-  backdrop-filter: none;
-}
-.scenes button {
-  position: static;
-  color: #ece8f7;
-  text-align: left;
-}
-.scenes h3 {
-  margin: 22px 8px 10px;
-  font: 20px var(--font-shore), monospace;
-  color: #fff0d9;
-}
-.sceneTop {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 0 6px 14px;
-}
-.sceneTop button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 54px;
-  padding: 8px 14px;
-  border: 2px solid #4a4170;
-  background: #201b36;
-}
 .sceneLive {
   flex: 1 1 260px;
 }
@@ -908,12 +873,6 @@ dialog.appearance::backdrop {
   outline-offset: 2px;
 }
 @media (max-width: 800px), (max-aspect-ratio: 1/1) {
-  dialog.appearance {
-    width: 100%;
-    max-width: none;
-    max-height: 64svh;
-    margin: auto 0 0;
-  }
   .sceneGrid {
     grid-template-columns: 1fr 1fr;
   }

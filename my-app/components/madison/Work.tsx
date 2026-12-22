@@ -20,7 +20,7 @@ import {
   Users,
   Monitor,
   RotateCcw,
-} from "lucide-react"
+} from "./icons"
 import { stories } from "./stories"
 const signals = [
   ["Student check-in", "“Can someone check in with me today?”", UserRound],
@@ -45,12 +45,11 @@ function Preview({ id }: { id: number }) {
   return (
     <div className="productWindow">
       <div className="windowBar">
-        <i />
-        <i />
-        <i />
         <span>
           {["Student support", "Research workspace", "Campus display"][id]}
         </span>
+        <i />
+        <i />
       </div>
       {id === 0 ? (
         <div className="flow">
@@ -229,7 +228,6 @@ export function Feature({ id }: { id: number }) {
       <div className="deckCard">
         <div className="projectCopy">
           <div className="signalLine" aria-hidden>
-            {id < 2 && <span>0{id + 1}</span>}
             <svg
               viewBox="0 0 184 24"
               fill="none"
@@ -250,16 +248,20 @@ export function Feature({ id }: { id: number }) {
           </div>
           <h3 style={{ viewTransitionName: s.slug }}>{s.name}</h3>
           <p>{s.intro}</p>
-          <p className="result">
-            {
-              [
-                "500+ students reached · ~95% faster response",
-                "Six tools deployed · 100+ weekly queries",
-                "Three user roles · Four development sprints",
-              ][id]
-            }
-          </p>
-          <div className="ingredients">{s.stack.slice(0, 4).join("  /  ")}</div>
+          <ul className="result">
+            {[
+              ["500+ students reached", "~95% faster response"],
+              ["Six tools deployed", "100+ weekly queries"],
+              ["Three user roles", "Four development sprints"],
+            ][id].map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+          <ul className="ingredients">
+            {s.stack.slice(0, 4).map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
           <a className="caseLink" href={"/work/" + s.slug}>
             View case study <ArrowUpRight size={18} />
           </a>

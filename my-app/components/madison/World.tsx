@@ -37,6 +37,7 @@ export function Vista({ scene, mini }: { scene: SceneName; mini?: boolean }) {
 const seasons: [string, Season][] = [
   ["work", "leaves"],
   ["experience", "snow"],
+  ["education", "leaves"],
   ["projects", "confetti"],
   ["skills", "fireflies"],
   ["about", "fireflies"],

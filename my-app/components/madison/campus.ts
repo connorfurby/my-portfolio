@@ -2,12 +2,14 @@
 // from OpenStreetMap (public/map) and landmarks are modelled on top in metres.
 // The Capitol is the origin. x runs east, z runs south.
 import { ShapeUtils, Vector2 } from "three"
+import { buildAvenue, EAST_END, middle, WEST_END } from "./avenue"
 type V = [number, number, number]
 const { sin, cos, PI, floor, min, max, abs, hypot, exp, round } = Math
 const tau = PI * 2
 export const PLAIN = 0,
   WINDOWS = 1,
-  LIGHT = 2
+  LIGHT = 2,
+  PAVE = 3
 // Heights are stretched a little so hills and roofs read at a small size.
 export const LIFT = 1.3
 export const MAP = { x0: -3600, z0: -1800, w: 5300, d: 2900 }
@@ -552,9 +554,23 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   let at = 4
   const brick = [0x211b40, 0x2a2153, 0x3a2859, 0x211b40, 0x412c4c, 0x282046]
   // These are modelled by hand below, so their outlines are left out.
-  const modelled = [722, 737, 813, 814, 861, 868, 875, 903, 964, 987, 989, 990]
+  const modelled = [
+    722, 737, 813, 814, 861, 868, 875, 903, 964, 987, 989, 990,
+    // University Avenue
+    1032, 1039, 1043, 1046, 1054, 1056, 1057, 1070, 1073, 1074, 1083, 1085,
+    1130, 1136, 1140, 1141, 1142, 1143, 1147, 1148, 1149, 1152, 1177, 1184,
+    1208,
+  ]
   const stoneHalls: Record<number, number> = {
     699: 0x7f5767,
+    961: 0x9c7a6c,
+    1023: 0x9c7a6c,
+    1044: 0xa98468,
+    1094: 0xa98468,
+    1144: 0x8a6a58,
+    1153: 0x7a3844,
+    1176: 0x8a6a58,
+    1185: 0x7a3844,
     833: 0x874a66,
     888: 0x935d6b,
     972: 0x603c5b,
@@ -1912,6 +1928,13 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   for (let i = 0; i < treeCount; i++, at += 6) {
     const x = view.getInt16(at, true) / 4,
       z = view.getInt16(at + 2, true) / 4
+    if (
+      x > WEST_END - 6 &&
+      x < EAST_END + 6 &&
+      z > middle(x) - 17 &&
+      z < middle(x) + 24
+    )
+      continue
     if (clear.some(([a, b, r]) => hypot(x - a, z - b) < r)) continue
     const pine = view.getUint8(at + 5)
     kept.push(
@@ -1933,6 +1956,25 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       z = hill ? -70 + (rand() - 0.5) * 46 : -216 - rand() * 32
     kept.push(x, hill ? height(x, z) : deck + 1, z, 2.5, 12 + floor(rand() * 3))
   }
+  buildAvenue({
+    PLAIN,
+    WINDOWS,
+    LIGHT,
+    PAVE,
+    LIFT,
+    rand,
+    height,
+    place,
+    reset,
+    quad,
+    box,
+    ring,
+    gable,
+    hip,
+    arch,
+    letters,
+    tree: (x, y, z, size, tile) => kept.push(x, y - 0.4, z, size * 1.3, tile),
+  })
   return {
     position: new Float32Array(pos),
     normal: new Int8Array(nor),

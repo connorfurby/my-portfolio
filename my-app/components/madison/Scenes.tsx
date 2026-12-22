@@ -1,7 +1,7 @@
 "use client"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Image from "next/image"
-import { Shuffle } from "lucide-react"
+import { Shuffle, X } from "./icons"
 import {
   current,
   goLive,
@@ -21,13 +21,15 @@ const accents = [
 ] as const
 
 // One panel for everything about how the city looks.
-export default function Scenes() {
+const pages = ["City", "Print", "Accent"]
+export default function Scenes({ close }: { close: () => void }) {
   const [scene, pick] = useState("dusk"),
     [ink, print] = useState("color"),
     [live, follow] = useState(false),
     [report, tell] = useState<Report | null>(null),
     [trouble, fail] = useState(false),
-    [accent, tint] = useState(0)
+    [accent, tint] = useState(0),
+    [page, turn] = useState(0)
   function color(i: number) {
     const [, hex, angle] = accents[i],
       html = document.documentElement
@@ -57,87 +59,165 @@ export default function Scenes() {
     const rest = themes.filter((t) => t.id !== scene)
     setTheme(rest[Math.floor(Math.random() * rest.length)].id)
   }
+  const sheet = useRef<HTMLDivElement>(null),
+    pull = useRef({ id: -1, y: 0, at: 0 })
+  const now = themes.find((t) => t.id === scene) ?? themes[0]
+  function drop(e: React.PointerEvent, done: boolean) {
+    const p = pull.current,
+      panel = sheet.current?.closest("dialog")
+    if (p.id !== e.pointerId || !panel) return
+    const y = Math.max(0, e.clientY - p.y)
+    if (!done) {
+      panel.style.transition = "none"
+      panel.style.translate = "0 " + y + "px"
+      return
+    }
+    p.id = -1
+    panel.style.transition = panel.style.translate = ""
+    if (y > 90 || (y > 24 && y / (e.timeStamp - p.at) > 0.6)) close()
+  }
   return (
-    <div className="scenes">
-      <div className="sceneTop">
-        <button
-          className="sceneLive"
-          aria-pressed={live}
-          onClick={async () => {
-            if (live) return setTheme(scene)
-            const w = await goLive()
-            tell(w)
-            fail(!w)
-          }}
-        >
-          <i />
-          <span>
-            Match Madison right now
-            <small aria-live="polite">
-              {trouble
-                ? "The weather didn’t load. Try again in a minute."
-                : live && report
-                  ? report.temp + "°F, " + report.sky
-                  : "Follows the real weather and season"}
-            </small>
-          </span>
+    <div className="scenes" ref={sheet}>
+      <header
+        className="sheetTop"
+        onPointerDown={(e) => {
+          if (
+            e.pointerType === "mouse" ||
+            (e.target as HTMLElement).closest("button")
+          )
+            return
+          e.currentTarget.setPointerCapture(e.pointerId)
+          pull.current = { id: e.pointerId, y: e.clientY, at: e.timeStamp }
+        }}
+        onPointerMove={(e) => drop(e, false)}
+        onPointerUp={(e) => drop(e, true)}
+        onPointerCancel={(e) => drop(e, true)}
+      >
+        <i className="grab" aria-hidden />
+        <h2>
+          Pick a Madison
+          <small aria-live="polite">Now showing: {now.name}</small>
+        </h2>
+        <button className="shut" aria-label="Close themes" onClick={close}>
+          <X size={20} />
         </button>
-        <button className="sceneShuffle" onClick={shuffle}>
-          <Shuffle size={18} /> Surprise me
-        </button>
-      </div>
-      <div className="sceneGrid" role="group" aria-label="City theme">
-        {themes.map((t) => (
-          <button
-            key={t.id}
-            aria-pressed={scene === t.id}
-            onClick={() => setTheme(t.id)}
-          >
-            <Image
-              src={"/imgs/themes/" + t.id + ".png"}
-              width={208}
-              height={117}
-              unoptimized
-              loading="lazy"
-              alt=""
-            />
-            <b>{t.name}</b>
-            <small>{t.note}</small>
-          </button>
-        ))}
-      </div>
-      <h3>Print</h3>
-      <div className="inkRow" role="group" aria-label="Print">
-        {prints.map((p) => (
-          <button
-            key={p.id}
-            aria-pressed={ink === p.id}
-            onClick={() => setPrint(p.id)}
-          >
-            <span aria-hidden>
-              {(p.tones.length
-                ? p.tones
-                : ["2a2153", "93529e", "f57e91", "ffb47e", "fff6c6"]
-              ).map((c) => (
-                <i key={c} style={{ background: "#" + c }} />
+        <div className="sheetTabs" role="tablist" aria-label="What to change">
+          {pages.map((name, i) => (
+            <button
+              key={name}
+              role="tab"
+              id={"look-" + i}
+              aria-controls="look-page"
+              aria-selected={page === i}
+              tabIndex={page === i ? 0 : -1}
+              onClick={() => turn(i)}
+              onKeyDown={(e) => {
+                const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+                if (!step) return
+                const to = (i + step + pages.length) % pages.length
+                turn(to)
+                document.getElementById("look-" + to)?.focus()
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      </header>
+      <div
+        className="sheetBody"
+        role="tabpanel"
+        id="look-page"
+        aria-labelledby={"look-" + page}
+        key={page}
+      >
+        {page === 0 && (
+          <>
+            <div className="sceneTop">
+              <button
+                className="sceneLive"
+                aria-pressed={live}
+                onClick={async () => {
+                  if (live) return setTheme(scene)
+                  const w = await goLive()
+                  tell(w)
+                  fail(!w)
+                }}
+              >
+                <i />
+                <span>
+                  Match Madison right now
+                  <small aria-live="polite">
+                    {trouble
+                      ? "The weather didn’t load. Try again in a minute."
+                      : live && report
+                        ? report.temp + "°F, " + report.sky
+                        : "Follows the real weather and season"}
+                  </small>
+                </span>
+              </button>
+              <button className="sceneShuffle" onClick={shuffle}>
+                <Shuffle size={20} /> Surprise me
+              </button>
+            </div>
+            <div className="sceneGrid" role="group" aria-label="City theme">
+              {themes.map((t) => (
+                <button
+                  key={t.id}
+                  aria-pressed={scene === t.id}
+                  onClick={() => setTheme(t.id)}
+                >
+                  <Image
+                    src={"/imgs/themes/" + t.id + ".png"}
+                    width={208}
+                    height={117}
+                    unoptimized
+                    alt=""
+                  />
+                  <b>{t.name}</b>
+                  <small>{t.note}</small>
+                </button>
               ))}
-            </span>
-            {p.name}
-          </button>
-        ))}
-      </div>
-      <h3>Accent</h3>
-      <div className="accentRow" role="group" aria-label="Accent color">
-        {accents.map(([name, hex], i) => (
-          <button
-            key={name}
-            aria-pressed={accent === i}
-            onClick={() => color(i)}
-          >
-            <i style={{ background: hex || "var(--theme-iris, #c8b3ff)" }} />
-            {name}
-          </button>
-        ))}
+            </div>
+          </>
+        )}
+        {page === 1 && (
+          <div className="inkRow" role="group" aria-label="Print">
+            {prints.map((p) => (
+              <button
+                key={p.id}
+                aria-pressed={ink === p.id}
+                onClick={() => setPrint(p.id)}
+              >
+                <span aria-hidden>
+                  {(p.tones.length
+                    ? p.tones
+                    : ["2a2153", "93529e", "f57e91", "ffb47e", "fff6c6"]
+                  ).map((c) => (
+                    <i key={c} style={{ background: "#" + c }} />
+                  ))}
+                </span>
+                {p.name}
+              </button>
+            ))}
+          </div>
+        )}
+        {page === 2 && (
+          <div className="accentRow" role="group" aria-label="Accent color">
+            {accents.map(([name, hex], i) => (
+              <button
+                key={name}
+                aria-pressed={accent === i}
+                onClick={() => color(i)}
+              >
+                <i
+                  style={{ background: hex || "var(--theme-iris, #c8b3ff)" }}
+                />
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )

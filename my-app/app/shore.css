@@ -17,10 +17,6 @@ body {
   pointer-events: none;
   image-rendering: pixelated;
 }
-.appearance h2 {
-  font: 24px var(--font-shore);
-  letter-spacing: 0;
-}
 .hero .intro:not(.studio) h1,
 .chapter > h2[aria-label],
 .studio h1 {
@@ -278,11 +274,6 @@ html[data-motion="on"] .chapter > h2[aria-label] {
 }
 #about {
   padding-top: clamp(32px, 5vw, 82px);
-}
-#about .school {
-  margin-top: 0;
-  border: 0;
-  padding-top: 15px;
 }
 #about .aboutGrid h2 {
   line-height: 1.25;

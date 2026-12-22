@@ -25,6 +25,10 @@ export default function Journey({ path }: { path: string }) {
     const media = matchMedia("(prefers-reduced-motion: reduce)")
     const nodes = new Set<HTMLElement>()
     let frame = 0
+    // Phones scroll on their own thread, so anything tied to the scroll position
+    // trails by a frame there. Those only get the slow drift.
+    const touch = matchMedia("(hover: none)")
+    const held = new WeakMap<HTMLElement, [number, number]>()
     function move() {
       frame = 0
       if (html.dataset.motion !== "on") return
@@ -38,8 +42,18 @@ export default function Journey({ path }: { path: string }) {
         const arrival =
           1 - clamp(distance / Math.min(H * 0.44, rect.height * 0.6 + 115))
         const progress = clamp(distance / (H + rect.height))
-        el.style.setProperty("--inlet", arrival.toFixed(4))
-        el.style.setProperty("--drift", (progress - 0.5).toFixed(4))
+        const goal = [touch.matches ? 0 : arrival, progress - 0.5],
+          was = held.get(el)
+        const next = goal.map((g, i) =>
+          was && Math.abs(g - was[i]) > 0.0015
+            ? was[i] + (g - was[i]) * 0.22
+            : g,
+        ) as [number, number]
+        held.set(el, next)
+        if (was && next[0] === was[0] && next[1] === was[1]) continue
+        el.style.setProperty("--inlet", next[0].toFixed(4))
+        el.style.setProperty("--drift", next[1].toFixed(4))
+        if (next[0] !== goal[0] || next[1] !== goal[1]) queue()
       }
     }
     function queue() {

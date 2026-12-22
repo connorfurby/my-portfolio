@@ -1,6 +1,20 @@
 // Everyone and everything that moves through the city: traffic, buses, people,
 // boats, birds, and the things each theme brings out.
 import type { Theme } from "./themes"
+import {
+  avenuePath,
+  crossings,
+  CYCLE,
+  EAST_END,
+  GREEN,
+  lanes,
+  middle,
+  PACE,
+  phaseAt,
+  stopsAt,
+  streetLevel,
+  WEST_END,
+} from "./avenue"
 const { sin, cos, min, max, PI, floor, abs, hypot, round } = Math
 type P2 = [number, number]
 type Height = (x: number, z: number) => number
@@ -8,17 +22,17 @@ type Box = (x: number, y: number, w: number, h: number, color: string) => void
 
 // Straight runs of pavement, traced from the same map as the ground.
 const traced = [
-  -785, 290, 1370, -1790, -805, 175, 1045, -1610, -2670, 135, -790, 165, -2835,
-  765, -1355, 775, -1165, 1095, -160, 160, 80, -80, 1020, -970, -2030, 400,
-  -765, 420, -570, 1015, 320, 140, -1385, 995, -1335, -235, -775, -325, 70, 550,
-  -1960, 270, -805, 300, -840, 990, -60, 235, -2700, 1095, -1970, 460, -2020,
-  1095, -2020, 140, -1630, 155, -1615, 1095, 50, 565, 635, -20, 810, -185, 1400,
-  -755, -845, 625, -255, 55, 175, 5, 725, -525, -3315, -200, -2570, -205, -960,
-  180, -440, -330, -805, 235, -300, 740, -2425, 845, -2420, 140, -1760, 145,
-  -1755, 790, -2660, 950, -2650, 315, -1885, 380, -1880, 1010, -520, 825, -70,
-  385, -705, 50, -280, 475, -1490, 510, -1485, 1095, -65, 380, 350, -25, 260,
-  210, 675, -190, -785, 430, -400, 60, -400, 370, -40, 730, 5, -320, 360, 35,
-  -1080, 225, -1070, -245, -2405, 75, -1985, 215, -2355, -40, -1995, -60,
+  -785, 290, 1370, -1790, -805, 175, 1045, -1610, -2835, 765, -1355, 775, -1165,
+  1095, -160, 160, 80, -80, 1020, -970, -2030, 400, -765, 420, -570, 1015, 320,
+  140, -1385, 995, -1335, -235, -775, -325, 70, 550, -1960, 270, -805, 300,
+  -840, 990, -60, 235, -2700, 1095, -1970, 460, -2020, 1095, -2020, 140, -1630,
+  155, -1615, 1095, 50, 565, 635, -20, 810, -185, 1400, -755, -845, 625, -255,
+  55, 175, 5, 725, -525, -3315, -200, -2570, -205, -960, 180, -440, -330, -805,
+  235, -300, 740, -2425, 845, -2420, 140, -1760, 145, -1755, 790, -2660, 950,
+  -2650, 315, -1885, 380, -1880, 1010, -520, 825, -70, 385, -705, 50, -280, 475,
+  -1490, 510, -1485, 1095, -65, 380, 350, -25, 260, 210, 675, -190, -785, 430,
+  -400, 60, -400, 370, -40, 730, 5, -320, 360, 35, -1080, 225, -1070, -245,
+  -2405, 75, -1985, 215, -2355, -40, -1995, -60,
 ]
 const nolen: P2[] = [
   [-183, 990],
@@ -117,6 +131,9 @@ type Ride = {
   bus: boolean
   tint: number[]
   high: Float32Array
+  // University Avenue keeps its own time: lane offset, and where it is.
+  lane?: number
+  run?: (t: number) => number
 }
 const paints = [
   [0.54, 0.5, 0.62],
@@ -137,6 +154,10 @@ export function traffic(height: Height) {
         [traced[i + 2], traced[i + 3]],
       ]),
     )
+  // Johnson Street is the other half of the pair, so it only runs east.
+  const eastbound = paths.findIndex(
+    (p) => p.pts[0][0] === -1960 && p.pts[0][1] === 270,
+  )
   paths.forEach((path, p) => {
     const steps = max(2, floor(path.length / 14)),
       high = new Float32Array(steps + 1),
@@ -155,12 +176,79 @@ export function traffic(height: Height) {
         high,
         start: ((i + noise(s) * 0.7) / n) * path.length,
         speed: bus ? 6 : p === 0 ? 14 + noise(s + 5) * 4 : 8 + noise(s + 5) * 4,
-        way: i % 2 ? 1 : -1,
+        way: p === eastbound || i % 2 ? 1 : -1,
         bus,
         tint: bus ? [0.94, 0.9, 0.93] : paints[floor(noise(s + 9) * 7)],
       })
     }
   })
+  // University Avenue, westbound only. Platoons ride a green wave, so the gap
+  // behind each one is when people cross. Buses use the red lane and dwell at
+  // both stations for a whole signal cycle.
+  const block = PACE * CYCLE,
+    span = block * 9,
+    enter = -860,
+    avenue = new Path([
+      [enter, 0],
+      [enter - span, 0],
+    ]),
+    level = streetLevel(height)
+  const shift = (EAST_END - enter) / PACE
+  const own = (lane: number, bus: boolean, run: Ride["run"], s: number) =>
+    rides.push({
+      path: avenue,
+      high: new Float32Array(2),
+      start: 0,
+      speed: PACE,
+      way: 1,
+      bus,
+      tint: bus ? [0.94, 0.9, 0.93] : paints[floor(noise(s + 9) * 7)],
+      lane,
+      run,
+    })
+  for (let i = 0; i < 9; i++)
+    lanes.cars.forEach((lane, j) => {
+      for (let k = 0; k < 4; k++) {
+        const s = i * 17 + j * 5 + k
+        if (noise(s + 2) > 0.82) continue
+        const phase = 0.04 + (k + 0.15 + noise(s) * 0.5) * 0.094,
+          lag = phase * block - shift * PACE
+        own(
+          lane,
+          false,
+          (t) => (((t * PACE - lag + i * block) % span) + span) % span,
+          s,
+        )
+      }
+    })
+  const halts = stopsAt.map((x) => enter - x),
+    loop = span / PACE + CYCLE * stopsAt.length
+  for (const c of [0, 1, 3, 4, 6, 8, 9])
+    own(
+      lanes.bus,
+      true,
+      (t) => {
+        const u =
+          (((t - 0.22 * CYCLE + shift + c * CYCLE) % loop) + loop) % loop
+        // Ten seconds down, twelve at the curb, ten back up to speed.
+        let lost = 0
+        for (const d of halts) {
+          const q = u - lost - (d - 45) / PACE
+          if (q <= 0) break
+          if (q >= 32) {
+            lost += 22
+            continue
+          }
+          return q < 10
+            ? d - 45 + PACE * (q - (q * q) / 20)
+            : q < 22
+              ? d
+              : d + (PACE * (q - 22) ** 2) / 20
+        }
+        return (u - lost) * PACE
+      },
+      c,
+    )
   const o: number[] = []
   // Writes x y z, heading, then the same car's lights at both ends.
   function move(
@@ -170,6 +258,20 @@ export function traffic(height: Height) {
     lights: Float32Array,
   ) {
     rides.forEach((r, i) => {
+      if (r.run) {
+        const x = enter - r.run(t),
+          half = r.bus ? 9.4 : 2.9,
+          y = level(x) + 0.05,
+          z = middle(x) + r.lane!,
+          k = 0.0168
+        place.set([x, y, z], i * 3)
+        turn.set([-1, -k], i * 2)
+        lights.set(
+          [x - half, y + 1, z - half * k, x + half, y + 1.1, z + half * k],
+          i * 6,
+        )
+        return
+      }
       const L = r.path.length
       let d = (r.start + t * r.speed * r.way) % L
       if (d < 0) d += L
@@ -181,7 +283,7 @@ export function traffic(height: Height) {
         y = r.high[k] + (r.high[k + 1] - r.high[k]) * (f - k) + 0.3
       const dx = o[2] * r.way,
         dz = o[3] * r.way,
-        half = r.bus ? 7.4 : 2.9
+        half = r.bus ? 9.4 : 2.9
       place.set([o[0], y, o[1]], i * 3)
       turn.set([dx, dz], i * 2)
       lights.set(
@@ -240,7 +342,7 @@ type Actor = {
   // Fills x, y, z and the heading used to decide which way it faces.
   go: (t: number, o: number[]) => void
 }
-export const ACTORS = 1100
+export const ACTORS = 1500
 export function cast(theme: Theme, height: Height, moored: P2[] = []) {
   const { life } = theme,
     list: Actor[] = []
@@ -271,7 +373,13 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
     })
   }
   // People stroll one way, turn around, and stroll back.
-  function crowd(pts: P2[], n: number, spread: number, pick?: number) {
+  function crowd(
+    pts: P2[],
+    n: number,
+    spread: number,
+    pick?: number,
+    floorAt = (x: number, z: number) => max(0.3, height(x, z)),
+  ) {
     const path = new Path(pts),
       L = path.length
     for (let i = 0; i < n; i++) {
@@ -299,7 +407,7 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
         const z = o[1],
           dx = o[2],
           dz = o[3]
-        o[1] = max(0.3, height(o[0], z))
+        o[1] = floorAt(o[0], z)
         o[2] = z
         o[3] = back ? -dx : dx
         o[4] = back ? -dz : dz
@@ -326,6 +434,94 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
   crowd(lakeshore, n(10), 3)
   crowd(monona, n(12), 4)
   crowd(breese, n(life.fans ? 46 : 8), 12)
+
+  // --------------------------------------------------- class change, University
+  const level = streetLevel(height),
+    curb = (x: number) => level(x) + 0.25
+  const busy = max(0.7, many)
+  crowd(avenuePath(lanes.northWalk), round(76 * busy), 2.3, undefined, curb)
+  crowd(avenuePath(lanes.southWalk), round(96 * busy), 1.9, undefined, curb)
+  // Doors along the avenue. People come and go from the sidewalk.
+  const doors: [number, number, number][] = [
+    [-1813, 27, 14],
+    [-1850, 20, 10],
+    [-1730, -24, 9],
+    [-1637, 19, 9],
+    [-1561, 18, 4],
+    [-1532, -21, 7],
+    [-1417, 27, 9],
+    [-1376, 20, 7],
+    [-1940, 20, 9],
+    [-1172, -28, 5],
+  ]
+  for (const [x, off, count] of doors)
+    crowd(
+      [
+        [x, middle(x) + off],
+        [x + 5, middle(x) + (off > 0 ? 16 : -13)],
+        [x + 34, middle(x + 34) + (off > 0 ? 17 : -13.4)],
+      ],
+      round(count * busy),
+      1.6,
+      theme.life.umbrellas ? K.brolly : K.walk + (round(-x) % 3) * 2,
+      curb,
+    )
+  // Both bike lanes, each in its own direction.
+  if (!theme.snow)
+    for (let i = 0; i < 26; i++) {
+      const east = i % 2,
+        run = EAST_END - WEST_END,
+        v = 5 + noise(i + 60) * 1.6,
+        from = noise(i + 90) * run
+      add(
+        K.bike,
+        3.1,
+        (t, o) => {
+          const d = (from + t * v) % run,
+            x = east ? WEST_END + d : EAST_END - d
+          o[0] = x
+          o[1] = level(x) + 0.1
+          o[2] = middle(x) + (east ? lanes.bikeEast : lanes.bikeWest)
+          o[3] = east ? 1 : -1
+          o[4] = 0
+        },
+        2,
+        5,
+      )
+    }
+  // Waiting for the bus.
+  for (const x of stopsAt)
+    for (let i = 0; i < 9; i++) {
+      const u = x - 8 + i * 1.9
+      still(K.walk + (i % 3) * 2, 3.1, u, middle(u) - 10.2 - (i % 2), curb(u))
+    }
+  // Crossing with the light. Whoever is on one side walks to the other.
+  crossings.slice(1).forEach(([, x, half], c) => {
+    for (const q of [-1, 1])
+      for (let i = 0; i < round(9 * busy); i++) {
+        const u = x + q * (half + 2.2) + (noise(i + c * 11) - 0.5) * 3,
+          late = noise(i * 3 + c) * 0.1,
+          side = i % 2 ? 1 : -1
+        add(
+          life.umbrellas ? K.brolly : K.walk + (i % 3) * 2,
+          3.1,
+          (t, o) => {
+            const [p, n] = phaseAt(u, t),
+              w = min(1, max(0, (p - GREEN - 0.02 - late) / 0.42)),
+              flip = (n % 2 ? -1 : 1) * side,
+              wait = 13.6 + (i % 4) * 0.8
+            const off = 2 + flip * (wait + 1.4) * (1 - 2 * w)
+            o[0] = u + (w > 0 && w < 1 ? 0 : (i % 3) * 0.7)
+            o[1] = level(u) + (off < -8.4 || off > 12.6 ? 0.25 : 0.05)
+            o[2] = middle(u) + off
+            o[3] = 0
+            o[4] = -flip
+          },
+          2,
+          3.4,
+        )
+      }
+  })
 
   // ------------------------------------------------------------------ water
   const loop = (

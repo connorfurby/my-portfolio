@@ -3,13 +3,7 @@ import { ChapterTitle } from "./Sprite"
 import { ChairTabs, Climb, Constellation } from "./Stages"
 import { useState, useId, useRef } from "react"
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion"
-import {
-  ChevronRight,
-  ChevronLeft,
-  Plus,
-  Minus,
-  ArrowUpRight,
-} from "lucide-react"
+import { ChevronRight, ChevronLeft, Plus, Minus, ArrowUpRight } from "./icons"
 import Image from "next/image"
 import {
   achievements,
@@ -246,8 +240,7 @@ const destinations: Record<string, string> = {
 }
 export function Skills() {
   const [pos, go] = useState(0),
-    g = techClusters[pos],
-    Icon = g.icon
+    g = techClusters[pos]
   return (
     <section id="skills" className="chapter">
       <ChapterTitle title="Technical skills" tile="skills" />
@@ -259,7 +252,6 @@ export function Skills() {
       />
       <div className="skillBody" key={pos}>
         <div>
-          <Icon size={28} />
           <h3>{g.title}</h3>
           <p>{g.summary}</p>
           <details className="evidence">
@@ -297,33 +289,38 @@ export function School() {
     ),
   ]
   return (
-    <section id="education" className="school">
-      <div>
-        <h3>University of Wisconsin–Madison</h3>
-        <p>B.S. Computer Science · Expected 2029</p>
-        <p>Business and African American Studies certificates</p>
-        <div className="academic">
-          <strong>{educationProfile.highlights[0]}</strong>
-          {educationProfile.highlights.slice(1).map((text) => (
-            <p key={text}>{text}</p>
-          ))}
+    <section id="education" className="chapter">
+      <h2 className="plainTitle">
+        Education<span>.</span>
+      </h2>
+      <div className="school">
+        <div>
+          <h3>University of Wisconsin–Madison</h3>
+          <p>B.S. Computer Science · Expected 2029</p>
+          <p>Business and African American Studies certificates</p>
+          <div className="academic">
+            <strong>{educationProfile.highlights[0]}</strong>
+            {educationProfile.highlights.slice(1).map((text) => (
+              <p key={text}>{text}</p>
+            ))}
+          </div>
         </div>
-      </div>
-      <div>
-        <ChairTabs
-          items={["Campus", "CS", "Math", "Breadth", "Honors"]}
-          selected={pos}
-          change={go}
-        />
-        <motion.ul
-          key={pos}
-          initial={reduce ? false : { opacity: 0.35, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          {groups[pos].map((t) => (
-            <li key={t}>{t}</li>
-          ))}
-        </motion.ul>
+        <div>
+          <ChairTabs
+            items={["Campus", "CS", "Math", "Breadth", "Honors"]}
+            selected={pos}
+            change={go}
+          />
+          <motion.ul
+            key={pos}
+            initial={reduce ? false : { opacity: 0.35, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            {groups[pos].map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </motion.ul>
+        </div>
       </div>
     </section>
   )

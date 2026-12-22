@@ -62,12 +62,17 @@ for (const path of [
   "components/portfolio/data.ts",
   "app/page.tsx",
   "app/work/[slug]/page.tsx",
-  ...fs.readdirSync("components/madison").map((n) => "components/madison/" + n),
+  // The review copy has no worker file, so the city is built on the page.
+  ...fs
+    .readdirSync("components/madison")
+    .filter((n) => !n.includes(".worker."))
+    .map((n) => "components/madison/" + n),
 ]) {
   const key = path.includes("[slug]")
     ? "case"
     : path.split("/").pop().split(".")[0]
   const source = read(path)
+    .replaceAll("import.meta.url", "document.baseURI")
     .replaceAll('"/work/"', '"#/work/"')
     .replaceAll('"/#', '"#')
     .replaceAll('"/experience-logos/', '"public/experience-logos/')

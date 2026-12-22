@@ -5,6 +5,7 @@ import "./orbit.css"
 import "./shore.css"
 import "./console.css"
 import "./flight.css"
+import "./cards.css"
 import type { Metadata } from "next"
 import localFont from "next/font/local"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -15,6 +16,11 @@ const shoreline = localFont({
   weight: "400",
   variable: "--font-shore",
   adjustFontFallback: false,
+})
+const pixel = localFont({
+  src: "./fonts/GeistPixel-Square.woff2",
+  weight: "400",
+  variable: "--font-pixel",
 })
 const display = localFont({
   src: "./fonts/SpaceGrotesk-Bold.woff2",
@@ -60,6 +66,7 @@ export default function RootLayout({
         className={[
           sans.variable,
           shoreline.variable,
+          pixel.variable,
           mono.variable,
           display.variable,
           italic.variable,
