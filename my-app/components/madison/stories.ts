@@ -68,10 +68,10 @@ export const stories = [
 ]
 export const resume = "/ConnorFurbySoftwareResume.pdf"
 export const links = [
-  ["Work", "work"],
+  ["Internships", "work"],
   ["Experience", "experience"],
+  ["Projects", "projects"],
   ["Skills", "skills"],
-  ["Playground", "playground"],
   ["About", "about"],
   ["Education", "education"],
   ["Tools", "tools"],

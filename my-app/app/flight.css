@@ -729,3 +729,16 @@ html[data-motion="on"]:not([data-flight="off"]) .leg {
 html[data-motion] .skillBody .constellation li:nth-child(n) {
   translate: -9px -50%;
 }
+/* SlideCentral leads the projects on its own card, above the gallery. */
+html[data-motion] #projects .project {
+  position: relative;
+  top: auto;
+  margin: 26px 0 clamp(40px, 5vw, 76px);
+}
+#projects .deckCard {
+  position: relative;
+  top: auto;
+}
+.galleryTop {
+  scroll-margin-top: 84px;
+}

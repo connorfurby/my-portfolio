@@ -12,10 +12,10 @@ Run from `my-app` with Node 24. The Next.js app uses React, three.js for the fli
 
 ## The flight over Madison
 
-One canvas sits behind the page. Between chapters the page opens up and the camera flies to the next stop: State Street, Bascom Hill, Washburn Observatory, Camp Randall, the Terrace, the Carillon and Lake Mendota. Native scroll stays in control and only the camera is smoothed.
+One canvas sits behind the page. Between chapters the page opens up and the camera flies to the next stop: State Street, Bascom Hill, Camp Randall, Washburn Observatory, the Terrace, the Carillon and Lake Mendota. Native scroll stays in control and only the camera is smoothed.
 
 - `public/map` holds the shoreline, roads, 2,588 building footprints and 4,310 trees around the isthmus. Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Keep the credit in the footer. Building heights are estimates.
-- `components/madison/campus.ts` extrudes that map and models the landmarks on top, in metres from the Capitol.
+- `components/madison/campus.ts` extrudes that map and models the landmarks on top, in metres from the Capitol. Bascom Hill, Memorial Union and Camp Randall follow aerial photos on Wikimedia Commons and the Union’s National Register nomination. No photos ship with the site.
 - `components/madison/engine.ts` holds the camera (`legs`), shaders, water, crowds and the final pass that dithers everything into the palette of `public/madison.png`.
 - `components/madison/Flyover.tsx` maps scroll to the flight and draws the small map. Add a stop with `<Leg to="..." />`.
 - three.js loads after the page is idle and never blocks the first paint. Resolution drops automatically on a slow GPU.
@@ -24,7 +24,11 @@ One canvas sits behind the page. Between chapters the page opens up and the came
 
 ## Chapter scenes
 
-`components/madison/Stages.tsx` draws the interactive parts: the climb up Bascom Hill in Experience, the skill constellations, the Playground crowd, the Terrace chair tabs and the skater in Contact.
+`components/madison/Stages.tsx` draws the interactive parts: the climb up Bascom Hill in Experience, the skill constellations, the crowd under the Projects scoreboard, the Terrace chair tabs and the skater in Contact.
+
+## Sections
+
+Internships holds the DistrictZero and Concierge Law case studies. Experience lists every role. Projects opens with SlideCentral, then the gallery in the order of `projects` in `components/portfolio/data.ts`. Links to `#playground` still work.
 
 ## Campus prints
 

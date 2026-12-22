@@ -239,7 +239,7 @@ html:is([data-sky="Rain"], [data-sky="Snow"]) .projectCopy {
   --glint: #7cebd3;
   --night: #1f6466;
 }
-#playground {
+#projects {
   --glint: #ffa5c5;
   --night: #7e3359;
 }

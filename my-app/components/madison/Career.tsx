@@ -235,7 +235,7 @@ export function Career() {
 const destinations: Record<string, string> = {
   DistrictZero: "/work/districtzero",
   "Concierge Law": "/work/concierge-law",
-  SlideCentral: "/work/slidecentral",
+  SlideCentral: "#projects",
   "Personal Portfolio Site": "#gallery-portfolio",
   "CodeBytes Camp": "#about",
   "Ice Dodo": "#gallery-ice-dodo",
@@ -271,7 +271,7 @@ export function Skills() {
           </details>
           <div className="examples">
             {g.projects.map((project) => (
-              <a key={project} href={destinations[project] ?? "#playground"}>
+              <a key={project} href={destinations[project] ?? "#projects"}>
                 {project}
                 <ArrowUpRight size={14} />
               </a>

@@ -216,7 +216,7 @@ function Tilt({ children }: { children: React.ReactNode }) {
     </div>
   )
 }
-function Feature({ id }: { id: number }) {
+export function Feature({ id }: { id: number }) {
   const ref = useRef<HTMLElement>(null),
     seen = useInView(ref, { once: true, margin: "0px 0px -7% 0px" }),
     reduce = useReducedMotion()
@@ -229,7 +229,7 @@ function Feature({ id }: { id: number }) {
       <div className="deckCard">
         <div className="projectCopy">
           <div className="signalLine" aria-hidden>
-            <span>0{id + 1}</span>
+            {id < 2 && <span>0{id + 1}</span>}
             <svg
               viewBox="0 0 184 24"
               fill="none"
@@ -346,8 +346,8 @@ export default function Work() {
   }, [])
   return (
     <section id="work" className="chapter" ref={section}>
-      <ChapterTitle title="Selected work" tile="work" />
-      {stories.map((s, i) => (
+      <ChapterTitle title="Internships" tile="work" />
+      {stories.slice(0, 2).map((s, i) => (
         <Feature key={s.slug} id={i} />
       ))}
     </section>

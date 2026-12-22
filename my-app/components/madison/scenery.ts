@@ -302,37 +302,30 @@ export function sceneFrame(
     print(3)
   }
   if (scene === "randall") {
-    const lights = [432, 562, 886, 1016]
+    // Floodlights line the roofs of the suites and the press box.
+    const lights = [
+      [428, 116],
+      [482, 124],
+      [966, 98],
+      [1022, 94],
+    ]
     slide(1)
     fireworks(t * 0.8, 5, 470, 500, 60)
-    lights.forEach((x, i) => {
-      const lean = (724 - x) / 330 + sin(t * 0.5 + i) * 0.1
-      for (let k = 0; k < 130; k += 2) {
-        c.globalAlpha = 0.1 * (1 - k / 130)
-        box(x + lean * k - k * 0.25, 62 + k, 6 + k * 0.5, 2, "#fff3dc")
-      }
-    })
-    c.globalAlpha = 1
     print(1)
     // The upper deck jumps in time.
-    for (let i = 0; i < 260; i++) {
+    for (let i = 0; i < 240; i++) {
       const u = random(i),
-        x = 400 + u * 640,
-        top = 158 + 15 * cos(u * tau) - 10 * sin(u * PI),
+        x = 850 + u * 206,
+        top = 196 - 84 * u ** 0.62,
+        row = random(i + 300) * (12 + u * 40),
         hop = abs(sin(t * 5.4 + (i % 7) * 0.14)) * 3
-      box(
-        x,
-        top + 1 + floor(random(i + 300) * 11) * 4 - hop,
-        2,
-        3,
-        i % 3 ? "#ff3d4f" : "#fff4e8",
-      )
+      box(x, top + 4 + row - hop, 2, 3, i % 3 ? "#ff3d4f" : "#fff4e8")
     }
-    lights.forEach((x, i) =>
-      glow(x + 2, 52, 46 + sin(t * 6 + i) * 2, "#fff6dc7a"),
+    lights.forEach(([x, y], i) =>
+      glow(x, y, 40 + sin(t * 6 + i) * 2, "#fff6dc6a"),
     )
     print(2)
-    glow(726, 258, 62, "#ffc0733d")
+    glow(700, 262, 90, "#ffc07330")
     print(3)
   }
   if (scene === "terrace") {
@@ -352,18 +345,8 @@ export function sceneFrame(
     )
     print(2)
     print(3)
-    for (let x = 20; x < LAYER_W - 100; x += 152)
-      for (let j = 1; j < 19; j++) {
-        const k = j / 19,
-          px = x + 1 + k * 152,
-          py = 206 + 4 * k * (1 - k) * (20 + sin(t * 0.8 + x) * 1.5)
-        box(px, py - 1, 1, 1, "#4a2a48")
-        if (j % 2) {
-          const on = sin(t * 2.2 + j * 2 + x) > -0.55
-          box(px - 1, py, 3, 3, on ? "#fff0b4" : "#d98a5c")
-          if (on && j % 4 === 1) glow(px, py + 1, 8, "#ffdc8a5c")
-        }
-      }
+    for (let x = 20; x < LAYER_W; x += 152)
+      glow(x + 1, 200, 20 + sin(t * 1.3 + x), "#ffdc8a66")
     print(4)
   }
   if (scene === "carillon") {

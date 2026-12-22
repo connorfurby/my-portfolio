@@ -5,7 +5,7 @@ import Coast from "@/components/madison/Coast"
 import Hero from "@/components/madison/Hero"
 import Work from "@/components/madison/Work"
 import { Career, Skills, School } from "@/components/madison/Career"
-import Playground, { Photos, Tools } from "@/components/madison/Playground"
+import Projects, { Photos, Tools } from "@/components/madison/Playground"
 import Contact from "@/components/madison/Contact"
 import { resume } from "@/components/madison/stories"
 import { ArrowUpRight } from "lucide-react"
@@ -25,13 +25,13 @@ export default function Home() {
       <div className="wide bodyWrap">
         <Career />
       </div>
+      <Leg to="projects" />
+      <div className="wide bodyWrap">
+        <Projects />
+      </div>
       <Leg to="skills" />
       <div className="wide bodyWrap">
         <Skills />
-      </div>
-      <Leg to="playground" />
-      <div className="wide bodyWrap">
-        <Playground />
       </div>
       <Coast />
       <Leg to="about" />

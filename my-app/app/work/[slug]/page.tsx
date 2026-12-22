@@ -20,8 +20,8 @@ export default function CaseStudy({ params }: Props) {
     next = stories[(i + 1) % stories.length]
   return (
     <main className={"case wide f" + i} id="main">
-      <a className="inlineLink" href="/#work">
-        <ArrowLeft size={18} /> All work
+      <a className="inlineLink" href={i === 2 ? "/#projects" : "/#work"}>
+        <ArrowLeft size={18} /> {i === 2 ? "All projects" : "All internships"}
       </a>
       <div className="micro">
         <span style={{ display: "inline-block", viewTransitionName: s.slug }}>

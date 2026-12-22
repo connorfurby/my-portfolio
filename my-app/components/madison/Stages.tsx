@@ -377,7 +377,7 @@ export function Constellation({
   )
 }
 
-// ------------------------------------------------- Playground: the bleachers
+// ------------------------------------------------- Projects: the bleachers
 export function Crowd({ cheer }: { cheer: string }) {
   const last = useRef(cheer),
     energy = useRef(0),

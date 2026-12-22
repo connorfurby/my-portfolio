@@ -32,15 +32,15 @@ export const stops = {
     note: "Lincoln keeps watch from the top.",
     at: [-1600, -70],
   },
+  projects: {
+    place: "Camp Randall",
+    note: "Loud since 1917.",
+    at: [-2320, 528],
+  },
   skills: {
     place: "Washburn Observatory",
     note: "Looking up since 1881.",
     at: [-1997, -164],
-  },
-  playground: {
-    place: "Camp Randall",
-    note: "Loud since 1917.",
-    at: [-2320, 528],
   },
   about: {
     place: "The Terrace",
@@ -335,7 +335,12 @@ export default function Flyover() {
     }, 1200)
     // Flights add height after the page opens, so keep a deep link in place
     // until the layout settles or the visitor takes over.
-    const deep = location.hash.length > 1 && location.hash.slice(1)
+    const hash = location.hash.slice(1)
+    const deep = hash.startsWith("gallery-")
+      ? "gallery"
+      : hash === "playground"
+        ? "projects"
+        : hash
     let landing = !!deep
     const release = () => (landing = false)
     const takeover = ["wheel", "touchstart", "pointerdown", "keydown"]

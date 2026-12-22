@@ -463,9 +463,16 @@ scenes.bascom = () => {
   }
   block(486, 262, 84, 62, "7a3440", "35264c", true)
   block(930, 262, 86, 58, "9a7f86", "3b3260", false)
-  const M = layer()
   const cx = 742,
     gy = 213
+  // Van Hise stands behind the hall.
+  B.box(cx + 58, 62, 34, 150, "38346e")
+  B.box(cx + 56, 60, 38, 4, "5a65a0")
+  B.box(cx + 66, 54, 18, 6, "2c3468")
+  for (let y = 70; y < 200; y += 6)
+    for (let x = cx + 61; x < cx + 90; x += 5)
+      B.box(x, y, 2, 3, rand() > 0.62 ? "ffcf86" : "262a5c")
+  const M = layer()
   const stone = "d8b7a0",
     shade = "9d7b88",
     lit = "fff0d8"
@@ -491,13 +498,48 @@ scenes.bascom = () => {
       }
       M.box(x - 1, y + h, 8, 1, "eef3ff")
     }
+  // White balustrades run along both wings.
+  for (const q of [-1, 1])
+    for (let i = 0; i < 17; i++)
+      M.box(cx + q * (54 + i * 4) - 1, gy - 71, 2, 6, "e4ecff")
+  for (const q of [-1, 1]) M.box(cx + q * 84 - 34, gy - 72, 68, 2, "f7f9ff")
+  // A low roof sits behind the portico.
+  for (let i = 0; i < 20; i++)
+    M.box(
+      cx - 62 + i * 1.8,
+      gy - 82 - i,
+      124 - i * 3.6,
+      1,
+      i > 16 ? "f7f9ff" : "4b4a80",
+    )
+  M.box(cx - 62, gy - 82, 124, 14, stone)
   M.box(cx - 50, gy - 70, 100, 76, stone)
-  M.box(cx - 46, gy - 54, 92, 56, "4a2f4c")
+  M.box(cx - 46, gy - 58, 92, 34, "4a2f4c")
   for (let x = cx - 40; x < cx + 38; x += 16) {
-    M.box(x, gy - 44, 9, 17, "ffc77c")
-    M.box(x, gy - 44, 9, 8, "fff0bf")
-    M.box(x, gy - 20, 9, 22, x === cx - 8 ? "8e3b3f" : "ffd08a")
+    M.box(x, gy - 52, 9, 25, "ffc77c")
+    M.box(x, gy - 52, 9, 8, "fff0bf")
   }
+  // Banners between the middle columns.
+  for (let i = -1; i <= 1; i++) {
+    const x = cx + i * 17.4 - 5
+    M.box(x, gy - 55, 11, 27, "c22238")
+    M.box(x, gy - 55, 2, 27, "e4505a")
+    for (const [a, b, h] of [
+      [2, 0, 5],
+      [4, 4, 3],
+      [5, 2, 3],
+      [6, 4, 3],
+      [8, 0, 5],
+    ])
+      M.box(x + a, gy - 47 + b, 1.4, h, "fff6e8")
+  }
+  // Three arches open at ground level.
+  M.box(cx - 52, gy - 25, 104, 4, "f7f1e6")
+  for (let i = -1; i <= 1; i++)
+    for (let j = 0; j < 20; j++) {
+      const w = j < 8 ? sqrt(64 - (8 - j) ** 2) : 8
+      M.box(cx + i * 28 - w, gy - 17 + j, 2 * w, 1, j < 9 ? "ffe2a4" : "ffb765")
+    }
   for (let i = 0; i < 24; i++) {
     M.box(
       cx - 54 + i * 2.25,
@@ -511,8 +553,8 @@ scenes.bascom = () => {
   }
   for (let i = 0; i < 6; i++) {
     const x = cx - 46 + i * 17.4
-    M.box(x, gy - 58, 6, 60, lit)
-    M.box(x + 4, gy - 58, 2, 60, "c79c93")
+    M.box(x, gy - 58, 6, 34, lit)
+    M.box(x + 4, gy - 58, 2, 34, "c79c93")
     M.box(x - 1, gy - 60, 8, 3, "ffffff")
   }
   M.box(cx - 54, gy - 63, 108, 4, lit)
@@ -762,77 +804,136 @@ scenes.randall = () => {
     ],
   )
   const B = layer()
-  const x0 = 396,
-    x1 = 1050
-  for (let x = x0; x < x1; x++) {
-    const t = (x - x0) / (x1 - x0),
-      top = 158 + 15 * cos(t * PI * 2) - 10 * sin(t * PI)
-    for (let y = round(top); y < 238; y++) {
-      const row = floor((y - top) / 4)
-      B.put(
-        x,
-        y,
-        (y - round(top)) % 4 === 3 ? "4a2145" : row % 2 ? "6d3558" : "7c3f60",
-      )
-      if ((y - round(top)) % 4 < 2 && rand() > 0.2)
-        B.put(
-          x,
-          y,
-          pick([
-            "e0263a",
-            "c81f33",
-            "f04a55",
-            "fff0e4",
-            "ffffff",
-            "b81a2e",
-            "f2b08a",
-          ]),
-        )
+  const fan = () =>
+    pick(["e0263a", "c81f33", "f04a55", "fff0e4", "ffffff", "b81a2e", "f2b08a"])
+  // Seen from the north: suites on the left, the upper deck on the right.
+  // The lower bowl fills the gap between them.
+  for (let x = 520; x < 900; x++)
+    for (let y = 176; y < 240; y++) {
+      B.put(x, y, y % 4 === 3 ? "4a2145" : "6d3558")
+      if (y % 4 < 2 && rand() > 0.24) B.put(x, y, fan())
     }
-    B.box(x, top - 1, 1, 1, "ffd9c4")
+  const wall = (x) => 128 + 10 * ((x - 396) / 140) ** 2
+  for (let x = 396; x < 540; x++) {
+    const top = wall(x),
+      c = x < 440 ? "b98a94" : x < 500 ? "a5788a" : "8a6078"
+    B.box(x, top, 1, 160, c)
+    B.box(x, top - 5, 1, 6, "2a1c48")
+    B.box(x, top + 1, 1, 1, "e8c3ac")
+    if (x % 9 === 0) B.box(x, top + 2, 1, 150, "976c80")
   }
-  const flags = 26
-  for (let i = 0; i < flags; i++) {
-    const t = i / (flags - 1),
-      x = x0 + 8 + t * (x1 - x0 - 20),
-      y = 156 + 15 * cos(t * PI * 2) - 10 * sin(t * PI)
-    B.box(x, y - 15, 1, 15, "2a1238")
-    B.box(x + 1, y - 15, 8, 5, i % 2 ? "fff0e4" : "e0263a")
+  for (let x = 404; x < 534; x += 13)
+    for (const y of [22, 36]) {
+      B.box(x, wall(x) + y, 6, 6, rand() > 0.3 ? "ffcf87" : "3b1a38")
+      B.box(x, wall(x) + y, 6, 1, "5a3a58")
+    }
+  // Stair towers.
+  for (const [x, y, w] of [
+    [396, 110, 20],
+    [514, 118, 26],
+  ]) {
+    B.box(x, y, w, 180, "c79aa0")
+    B.box(x + w * 0.66, y, w * 0.34, 180, "8a6078")
+    B.box(x - 1, y - 3, w + 2, 4, "2a1c48")
   }
-  for (const x of [430, 560, 884, 1014]) {
-    B.box(x, 62, 4, 180, "2c1740")
-    for (let y = 70; y < 240; y += 9) B.line(x - 3, y, x + 6, y + 9, "4a2a58")
-    B.box(x - 24, 38, 52, 28, "1c0f2e")
-    for (let a = 0; a < 7; a++)
-      for (let b = 0; b < 4; b++) {
-        B.box(x - 21 + a * 7, 41 + b * 6, 4, 4, "fffbe6")
-        B.box(x - 20 + a * 7, 42 + b * 6, 2, 2, "ffffff")
-      }
+  // The raked deck rises to the west, open underneath with concrete ribs.
+  for (let x = 846; x < 1062; x++) {
+    const u = (x - 846) / 216,
+      top = 196 - 84 * u ** 0.62,
+      deep = 14 + u * 46
+    for (let y = round(top); y < top + deep; y++) {
+      const row = round(y - top) % 4
+      B.put(x, y, row === 3 ? "4a2145" : "6d3558")
+      if (row < 2 && rand() > 0.22) B.put(x, y, fan())
+    }
+    B.box(x, top - 1, 1, 2, "ffd9c4")
+    B.box(x, top + deep, 1, 5, "c79aa0")
+    B.box(x, top + deep + 5, 1, 110, x % 22 < 5 ? "8a6078" : "33183f")
   }
-  // Brick arcade.
+  for (let k = 0; k < 4; k++) B.box(930, 208 + k * 18, 140, 6, "8a6078")
+  // Press box.
+  B.box(944, 104, 100, 26, "7a5470")
+  B.box(940, 100, 108, 5, "2a1c48")
+  for (let k = 0; k < 2; k++)
+    for (let x = 948; x < 1040; x += 7) B.box(x, 108 + k * 10, 5, 6, "ffd79a")
+  for (const [x, y] of [
+    [428, 116],
+    [482, 124],
+    [966, 98],
+    [1022, 94],
+  ]) {
+    B.box(x - 14, y - 5, 28, 9, "2a1c48")
+    for (let i = 0; i < 6; i++) B.box(x - 12 + i * 4.4, y - 3, 3, 5, "fffbe6")
+  }
+  // The big board, with its name on the back.
+  for (let x = 580; x < 822; x += 30) B.box(x, 190, 4, 40, "2a1c48")
+  for (let x = 566; x < 836; x++) {
+    const y = 134 - 5 * (1 - ((x - 701) / 135) ** 2)
+    B.box(x, y, 1, 66, "a888a8")
+    B.box(x, y - 3, 1, 3, "2a1c48")
+    B.box(x, y + 64, 1, 3, "5f4470")
+  }
+  B.box(660, 118, 82, 14, "a888a8")
+  B.box(660, 115, 82, 3, "2a1c48")
+  const type = {
+    A: "257755",
+    B: "656556",
+    C: "744447",
+    D: "655556",
+    E: "746447",
+    F: "746444",
+    G: "744557",
+    H: "557555",
+    I: "722227",
+    M: "577555",
+    N: "577775",
+    O: "755557",
+    R: "756555",
+    S: "744717",
+    T: "722222",
+    W: "555775",
+  }
+  const write = (text, x, y, p, c) =>
+    text.split("").forEach((ch, n) => {
+      for (let j = 0; j < 6; j++)
+        for (let i = 0; i < 3; i++)
+          if (type[ch] && (parseInt(type[ch][j], 8) >> (2 - i)) & 1)
+            B.box(x + (n * 4 + i) * p, y + j * p, p, p, c)
+    })
+  write("HOME OF THE", 701 - 43, 141, 2, "8c1f38")
+  write("WISCONSIN BADGERS", 701 - 100, 161, 3, "8c1f38")
+  // Brick arcade, nine tall arches with glass behind them.
   const M = layer()
-  M.box(x0 - 20, 214, x1 - x0 + 44, 62, "7a2f3e")
-  for (let i = 0; i < 1500; i++)
+  const x0 = 474,
+    x1 = 930
+  M.box(x0, 214, x1 - x0, 76, "a34f42")
+  for (let i = 0; i < 1300; i++)
     M.box(
-      x0 - 20 + rand() * 698,
-      214 + rand() * 60,
+      x0 + rand() * (x1 - x0 - 4),
+      216 + rand() * 72,
       4,
       1,
-      pick(["8f3a45", "692636", "a34a4c"]),
+      pick(["b8604c", "8f3f3c", "c4705a"]),
     )
-  M.box(x0 - 24, 209, x1 - x0 + 52, 5, "e8c3ac")
-  M.box(x0 - 24, 213, x1 - x0 + 52, 1, "8a5260")
-  for (let x = x0 - 8; x < x1 + 10; x += 27) {
-    for (let j = 0; j < 40; j++) {
-      const w = j < 9 ? sqrt(81 - (9 - j) ** 2) : 9
-      M.box(x + 9 - w, 232 + j, 2 * w, 1, j < 22 ? "ffcf87" : "ff9d66")
+  M.box(x0 - 4, 208, x1 - x0 + 8, 6, "ecccb4")
+  M.box(x0 - 4, 213, x1 - x0 + 8, 1, "8a5260")
+  M.box(x0 - 2, 201, x1 - x0 + 4, 1, "2a1c48")
+  for (let x = x0; x < x1; x += 7) M.box(x, 201, 1, 7, "2a1c48")
+  for (let k = 0; k < 9; k++) {
+    const x = x0 + 26 + k * 50.5
+    for (let j = 0; j < 66; j++) {
+      const w = j < 20 ? sqrt(400 - (20 - j) ** 2) : 20,
+        v = j < 17 ? sqrt(max(0, 289 - (19 - j) ** 2)) : 17
+      M.box(x - w, 222 + j, 2 * w, 1, "ecccb4")
+      if (j > 2) M.box(x - v, 222 + j, 2 * v, 1, j < 30 ? "ffcf87" : "f59a5e")
     }
-    M.box(x + 4, 256, 3, 16, "4a1c38")
-    M.box(x + 12, 252, 3, 20, "4a1c38")
-    M.box(x + 6, 220, 7, 5, "e0263a")
+    for (const q of [-9, 0, 8]) M.box(x + q, 224, 2, 64, "4a1c38")
+    for (const y of [242, 262]) M.box(x - 17, y, 34, 2, "4a1c38")
+    M.box(x + 23, 220, 5, 12, "e0263a")
   }
   // The memorial arch.
-  const ax = 726
+  const ax = 120
+  const A = layer()
   for (let y = 150; y < 292; y++)
     for (let x = ax - 74; x <= ax + 74; x++) {
       const dx = abs(x - ax),
@@ -841,11 +942,11 @@ scenes.randall = () => {
       const side =
         dx > 46 && dx < 62 && (y > 214 ? true : hypot(dx - 54, y - 214) < 8)
       if (side && y > 206) {
-        M.put(x, y, y > 214 ? "3b1a38" : "4d2444")
+        A.put(x, y, y > 214 ? "3b1a38" : "4d2444")
         continue
       }
       const lit = x < ax ? "e9cbb4" : "bd97a0"
-      M.put(
+      A.put(
         x,
         y,
         (y - 150) % 9 === 0
@@ -855,17 +956,26 @@ scenes.randall = () => {
             : lit,
       )
     }
-  M.box(ax - 78, 146, 157, 5, "fff0dc")
-  M.box(ax - 70, 141, 141, 5, "d9b5a8")
-  M.box(ax - 78, 168, 157, 3, "fff0dc")
-  M.box(ax - 44, 153, 89, 13, "8a5e6c")
+  A.box(ax - 78, 146, 157, 5, "fff0dc")
+  A.box(ax - 70, 141, 141, 5, "d9b5a8")
+  A.box(ax - 78, 168, 157, 3, "fff0dc")
+  A.box(ax - 44, 153, 89, 13, "8a5e6c")
   for (let i = 0; i < 12; i++)
-    M.box(ax - 40 + i * 7, 156, i % 4 === 3 ? 3 : 5, 7, "fff0dc")
+    A.box(ax - 40 + i * 7, 156, i % 4 === 3 ? 3 : 5, 7, "fff0dc")
   for (const q of [-1, 1]) {
-    M.box(ax + q * 54 - 6, 128, 12, 14, "8fc2a8")
-    M.box(ax + q * 54 - 3, 118, 6, 10, "8fc2a8")
-    M.box(ax + q * 54 - 2, 114, 4, 5, "b5e0c6")
+    A.box(ax + q * 54 - 6, 128, 12, 14, "8fc2a8")
+    A.box(ax + q * 54 - 3, 118, 6, 10, "8fc2a8")
+    A.box(ax + q * 54 - 2, 114, 4, 5, "b5e0c6")
   }
+  // The arch stands over on the park side, a little further back.
+  for (let y = 0; y < 116; y++)
+    for (let x = 0; x < 104; x++) {
+      const u = 40 + floor(x / 0.64),
+        v = 110 + floor(y / 0.64),
+        k = (v * W + u) * 4
+      if (v < 292 && A.data[k + 3])
+        M.put(958 + x, 288 - 116 + y, [A.data[k], A.data[k + 1], A.data[k + 2]])
+    }
   M.ground(() => 286, "2a1740", "a34a6b")
   for (let i = 0; i < 900; i++)
     M.box(
@@ -877,9 +987,9 @@ scenes.randall = () => {
     )
   for (let y = 290; y < H; y++)
     M.box(
-      ax - 27 - (y - 290) * 0.9,
+      700 - 90 - (y - 290) * 1.7,
       y,
-      54 + (y - 290) * 1.8,
+      180 + (y - 290) * 3.4,
       1,
       y % 3 ? "7a4562" : "93566c",
     )
@@ -890,7 +1000,12 @@ scenes.randall = () => {
       "8c2f44",
       "c44a48",
     ])
-  crown(M, 1062, 294, 92, ["32173c", "5a2242", "8c2f44", "c44a48"])
+  for (const [x, h] of [
+    [470, 58],
+    [944, 54],
+    [1070, 84],
+  ])
+    crown(M, x, 294, h, ["32173c", "5a2242", "8c2f44", "c44a48"])
   // Fans walk in.
   const N = layer()
   for (let i = 0; i < 84; i++) {
@@ -1047,9 +1162,14 @@ scenes.terrace = () => {
       else if (rand() > 0.94) T.put(x, y, pick(["a56c74", "774a60"]))
     }
   for (let x = 20; x < W; x += 152) {
-    T.box(x, 206, 3, 112, "2a1838")
-    T.box(x - 3, 200, 9, 8, "ffe2a0")
-    T.box(x - 1, 202, 5, 4, "fffbe0")
+    // Globe lamps, each with a banner.
+    T.box(x, 210, 3, 108, "2a1838")
+    T.box(x - 2, 208, 7, 3, "2a1838")
+    T.oval(x + 1, 200, 8, 8, "ffe2a0")
+    T.oval(x, 199, 5, 5, "fffbe0")
+    T.box(x + 4, 224, 14, 27, x % 304 === 20 ? "2f6a5a" : "b8283a")
+    T.box(x + 4, 224, 14, 1, "2a1838")
+    T.box(x + 9, 233, 4, 9, "ffd992")
   }
   const Y1 = "ffc52e",
     O1 = "f9772f",

@@ -2,6 +2,7 @@
 import { requestedTool } from "./Pixel"
 import { ChapterTitle } from "./Sprite"
 import { Crowd } from "./Stages"
+import { Feature } from "./Work"
 import { useState, useRef, useEffect } from "react"
 import dynamic from "next/dynamic"
 import { motion, useReducedMotion } from "framer-motion"
@@ -20,37 +21,38 @@ const Hub = dynamic(() => import("../portfolio/GitHubDashboard"), {
   ssr: false,
   loading: () => <p role="status">Loading tools…</p>,
 })
-const archive = [
-  projects[2],
-  projects[1],
-  projects[3],
-  projects[0],
-  projects[4],
-  projects[5],
-]
 const galleryKeys = [
-  "cityscape",
-  "ice-dodo",
-  "slashercrush",
   "slidecentral",
+  "ice-dodo",
+  "cityscape",
+  "slashercrush",
   "portfolio",
   "more",
 ]
+const tabs = [
+  "SlideCentral",
+  "Ice Dodo",
+  "Cityscape",
+  "SlasherCrush",
+  "Portfolio",
+  "More builds",
+]
 const blurbs = [
-  "The Java project that inspired this site. I randomized the buildings, checked for overlaps and animated the window lights.",
-  "I redesigned the interface, shipped 17 levels and made a trailer for a game with more than 600,000 users.",
-  "A Halloween match-three game. I adjusted move limits and board goals to make each level more challenging.",
   "From a club announcement to a fullscreen slideshow. Walk through the original project screens.",
+  "I redesigned the interface, shipped 17 levels and made a trailer for a game with more than 600,000 users.",
+  "The Java project that inspired this site. I randomized the buildings, checked for overlaps and animated the window lights.",
+  "A Halloween match-three game. I adjusted move limits and board goals to make each level more challenging.",
   "My portfolio before the skyline. These screenshots show how the interface changed as I learned to build for the web.",
   "From a maze solver in Java to a talking calculator on a Raspberry Pi, these experiments took me beyond browser apps.",
 ]
-export default function Playground() {
-  const [index, set] = useState(0),
+export default function Projects() {
+  // SlideCentral has its own card above, so the gallery opens on the next one.
+  const [index, set] = useState(1),
     [pos, move] = useState(0),
     [details, show] = useState(false)
   const modal = useRef<HTMLDialogElement>(null),
     stage = useRef<HTMLDivElement>(null)
-  const item = archive[index],
+  const item = projects[index],
     media = item.images[pos],
     reduce = useReducedMotion()
   const change = (i: number) => {
@@ -60,12 +62,17 @@ export default function Playground() {
   }
   useEffect(() => {
     function openGallery() {
+      // Links from before this section was renamed.
+      if (location.hash === "#playground") {
+        location.replace("#projects")
+        return
+      }
       const match = galleryKeys.findIndex(
         (key) => location.hash === "#gallery-" + key,
       )
       if (match < 0) return
       change(match)
-      document.getElementById("playground")?.scrollIntoView({ block: "start" })
+      document.getElementById("gallery")?.scrollIntoView({ block: "start" })
     }
     openGallery()
     window.addEventListener("hashchange", openGallery)
@@ -94,7 +101,7 @@ export default function Playground() {
             controls
             playsInline
             preload="none"
-            poster={index === 0 ? "/madison.png" : "/imgs/icedodo/icedodo1.png"}
+            poster={index === 2 ? "/madison.png" : "/imgs/icedodo/icedodo1.png"}
             src={media.src}
           />
         ) : (
@@ -111,18 +118,13 @@ export default function Playground() {
     )
   }
   return (
-    <section className="chapter" id="playground">
-      <ChapterTitle title="Playground" tile="play" />
+    <section className="chapter" id="projects">
+      <ChapterTitle title="Projects" tile="play" />
+      <Feature id={2} />
+      <div id="gallery" className="galleryTop" />
       <Switcher
         label="Project gallery"
-        items={[
-          "Cityscape",
-          "Ice Dodo",
-          "SlasherCrush",
-          "SlideCentral",
-          "Portfolio",
-          "More builds",
-        ]}
+        items={tabs}
         selected={index}
         change={(i) => {
           change(i)
@@ -201,12 +203,12 @@ export default function Playground() {
               ))}
             </ul>
           )}
-          {index === 0 && (
+          {index === 2 && (
             <a href="#studio" className="caseLink">
               Inspect this skyline <ArrowUpRight />
             </a>
           )}
-          {index === 3 && (
+          {index === 0 && (
             <a href="/work/slidecentral" className="caseLink">
               Build a slide <ArrowUpRight />
             </a>

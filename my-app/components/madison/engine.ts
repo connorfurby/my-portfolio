@@ -162,12 +162,12 @@ const legs: Record<string, Key[]> = {
     },
     {
       at: 1,
-      pos: [-1405, 43, -72],
-      aim: [-1640, 58, -70],
+      pos: [-1482, 47, -71],
+      aim: [-1640, 55, -70],
       sun: 266,
       low: 0.08,
       night: 0.34,
-      fov: 28,
+      fov: 34,
     },
   ],
   skills: [
@@ -199,10 +199,10 @@ const legs: Record<string, Key[]> = {
       fov: 33,
     },
   ],
-  playground: [
+  projects: [
     {
       at: 0,
-      pos: [-1980, 236, -60],
+      pos: [-2090, 230, 40],
       aim: [-2300, 20, 500],
       sun: 200,
       low: -0.3,
@@ -211,7 +211,7 @@ const legs: Record<string, Key[]> = {
     },
     {
       at: 0.5,
-      pos: [-2190, 178, 200],
+      pos: [-2232, 160, 236],
       aim: [-2318, 14, 530],
       sun: 200,
       low: -0.3,
@@ -220,8 +220,8 @@ const legs: Record<string, Key[]> = {
     },
     {
       at: 1,
-      pos: [-2316, 134, 350],
-      aim: [-2320, 18, 560],
+      pos: [-2321, 146, 366],
+      aim: [-2322, 10, 556],
       sun: 200,
       low: -0.3,
       night: 1,
@@ -240,8 +240,8 @@ const legs: Record<string, Key[]> = {
     },
     {
       at: 0.5,
-      pos: [-1080, 40, -352],
-      aim: [-1290, 12, -232],
+      pos: [-1112, 40, -336],
+      aim: [-1272, 14, -216],
       sun: 266,
       low: 0.18,
       night: 0.1,
@@ -249,12 +249,12 @@ const legs: Record<string, Key[]> = {
     },
     {
       at: 1,
-      pos: [-1172, 19, -262],
-      aim: [-1330, 11, -236],
+      pos: [-1156, 25, -302],
+      aim: [-1306, 17, -226],
       sun: 272,
       low: 0.16,
       night: 0.06,
-      fov: 32,
+      fov: 38,
     },
   ],
   tools: [
@@ -1224,6 +1224,12 @@ void main(){
       dark = at[8],
       fov = at[9]
     const portrait = width < tall
+    // A phone sees less of the shore, so keep the Union itself in frame.
+    if (portrait && leg === "about") {
+      const k = clamp((p - 0.3) / 0.7)
+      ax += 42 * k
+      az += 12 * k
+    }
     if (portrait && leg === "home") {
       const k = 1 - clamp((p - 0.12) / 0.4)
       ax -= ax * k
@@ -1266,7 +1272,7 @@ void main(){
     uniforms.uSun.value.set((sun * PI) / 180, low * 540, 0)
     uniforms.uPx.value = (2 * Math.tan(rad / 2)) / tall
     uniforms.uAurora.value = leg === "skills" ? clamp(p * 2.4) : 0
-    uniforms.uShow.value = leg === "playground" ? 1 : freeMix * 0.6
+    uniforms.uShow.value = leg === "projects" ? 1 : freeMix * 0.6
     const type = leg === "home" ? clamp((p - 0.1) / 0.4) : 1
     const sx = portrait ? 0 : -0.22 * type * (1 - freeMix) - freeMix * 0.24,
       sy = portrait ? -0.16 * type : 0

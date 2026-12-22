@@ -54,7 +54,7 @@ type TerminalCommand = {
 const terminalCommands: TerminalCommand[] = [
   { name: "skyline", aliases: ["seed"], description: "Open the city generator." },
   { name: "help", aliases: ["?", "ls", "dir"], description: "List the available console commands." },
-  { name: "projects", aliases: ["work", "experience"], description: "Show featured builds and jump to the work section." },
+  { name: "projects", aliases: ["work", "experience"], description: "Show featured builds and jump to the projects." },
   { name: "resume", aliases: ["whoami", "about", "bio"], description: "Return the short current academic and internship snapshot." },
   { name: "contact", aliases: ["reachout", "email"], description: "Show direct ways to get in touch." },
   { name: "github", aliases: ["gh", "code"], description: "Inspect public GitHub signal and open the profile." },
@@ -138,7 +138,7 @@ function buildCommandResponse(
           ...terminalCommands.map((item) => `${item.name.padEnd(8, " ")} ${item.description}`),
         ],
         actions: [
-          { label: "Open Work", href: "/#work" },
+          { label: "Open Projects", href: "/#projects" },
           { label: "Open Contact", section: "contact" },
           { label: "Check Status", command: "status" },
         ],
@@ -149,10 +149,10 @@ function buildCommandResponse(
         type: "response",
         lines: [
           `featured builds: ${projects.slice(0, 5).map((project) => project.title).join(", ")}`,
-          "Try the demos in Selected work.",
+          "Try the SlideCentral demo in Projects.",
         ],
         actions: [
-          { label: "View Projects", href: "/#work" },
+          { label: "View Projects", href: "/#projects" },
           { label: "Open GitHub", href: gitHubLink },
         ],
       }

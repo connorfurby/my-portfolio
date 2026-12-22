@@ -49,7 +49,21 @@ export function terrain({ pixels, w, h }: MapData) {
 }
 
 const glyphs: Record<string, string> = {
+  A: "257755",
+  B: "656556",
   C: "744447",
+  D: "655556",
+  E: "746447",
+  F: "746444",
+  G: "744557",
+  H: "557555",
+  J: "111157",
+  L: "444447",
+  M: "577555",
+  P: "757444",
+  R: "756555",
+  T: "722222",
+  U: "555557",
   I: "722227",
   N: "577775",
   O: "755557",
@@ -298,6 +312,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     alongX: boolean,
     end = rgb,
     glow = 0,
+    shine = 0,
   ) {
     const l = x - w / 2,
       r = x + w / 2,
@@ -305,8 +320,8 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       f = z + d / 2,
       t = y + h
     if (alongX) {
-      quad([l, y, f], [r, y, f], [r, t, z], [l, t, z], rgb)
-      quad([r, y, b], [l, y, b], [l, t, z], [r, t, z], rgb)
+      quad([l, y, f], [r, y, f], [r, t, z], [l, t, z], rgb, PLAIN, shine)
+      quad([r, y, b], [l, y, b], [l, t, z], [r, t, z], rgb, PLAIN, shine)
       face(
         [move([r, y, f]), move([r, y, b]), move([r, t, z])],
         end,
@@ -324,8 +339,8 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
         0,
       )
     } else {
-      quad([r, y, f], [r, y, b], [x, t, b], [x, t, f], rgb)
-      quad([l, y, b], [l, y, f], [x, t, f], [x, t, b], rgb)
+      quad([r, y, f], [r, y, b], [x, t, b], [x, t, f], rgb, PLAIN, shine)
+      quad([l, y, b], [l, y, f], [x, t, f], [x, t, b], rgb, PLAIN, shine)
       face(
         [move([l, y, f]), move([r, y, f]), move([x, t, f])],
         end,
@@ -343,6 +358,164 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
         0,
       )
     }
+  }
+
+  // A hipped roof with its ridge along the longer side.
+  function hip(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    rgb: number,
+    glow = 0.12,
+  ) {
+    const l = x - w / 2,
+      r = x + w / 2,
+      b = z - d / 2,
+      f = z + d / 2,
+      t = y + h,
+      i = max(0, (w - d) / 2),
+      k = max(0, (d - w) / 2)
+    const side = (...p: V[]) => face(p.map(move), rgb, PLAIN, glow, [], 0)
+    if (i) {
+      side([l, y, f], [r, y, f], [x + i, t, z], [x - i, t, z])
+      side([r, y, b], [l, y, b], [x - i, t, z], [x + i, t, z])
+      side([r, y, f], [r, y, b], [x + i, t, z])
+      side([l, y, b], [l, y, f], [x - i, t, z])
+    } else {
+      side([l, y, f], [r, y, f], [x, t, z + k])
+      side([r, y, b], [l, y, b], [x, t, z - k])
+      side([r, y, f], [r, y, b], [x, t, z - k], [x, t, z + k])
+      side([l, y, b], [l, y, f], [x, t, z + k], [x, t, z - k])
+    }
+  }
+  // A round-headed opening. (dx, dz) runs along the wall with the outside on
+  // the right: north is [-1, 0], east is [0, -1].
+  const NORTH = [-1, 0],
+    SOUTH = [1, 0],
+    EAST = [0, -1],
+    WEST = [0, 1]
+  function arch(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    [dx, dz]: number[],
+    rgb = 0xffc49d,
+    kind = LIGHT,
+    glow = 0.95,
+  ) {
+    const p: V[] = [],
+      at = (u: number, v: number) => p.push([x + dx * u, y + v, z + dz * u])
+    at(-w / 2, 0)
+    at(w / 2, 0)
+    for (let i = 0; i <= 8; i++)
+      at((cos((i * PI) / 8) * w) / 2, h - w / 2 + (sin((i * PI) / 8) * w) / 2)
+    face(p.map(move), rgb, kind, glow, [], 0)
+  }
+  // Walls and a flat roof on any convex plan, listed like the sides of a box.
+  function prism(
+    plan: number[][],
+    y: number,
+    h: number,
+    rgb: number,
+    roof = rgb,
+    kind = PLAIN,
+    glow = 0,
+  ) {
+    const seed = rand()
+    plan.forEach(([x, z], i) => {
+      const [u, v] = plan[(i + 1) % plan.length]
+      quad(
+        [x, y, z],
+        [u, y, v],
+        [u, y + h, v],
+        [x, y + h, z],
+        rgb,
+        kind,
+        glow,
+        hypot(u - x, v - z),
+        h,
+        seed,
+      )
+    })
+    face(
+      plan.map(([x, z]) => move([x, y + h, z])),
+      roof,
+      PLAIN,
+      glow,
+      [],
+      0,
+    )
+  }
+  // Lettering faces local north. Laid flat it reads from the north or south.
+  function letters(
+    text: string,
+    x: number,
+    y: number,
+    z: number,
+    px: number,
+    rgb: number,
+    flat = 0,
+    kind = LIGHT,
+  ) {
+    const from = ((text.length * 4 - 2) / 2) * px
+    text.split("").forEach((ch, n) => {
+      const g = glyphs[ch]
+      if (g)
+        for (let j = 0; j < 6; j++)
+          for (let i = 0; i < 3; i++)
+            if ((parseInt(g[j], 8) >> (2 - i)) & 1) {
+              const u = from - (n * 4 + i) * px,
+                v = (2.5 - j) * px
+              if (flat)
+                box(
+                  x + u * flat,
+                  y,
+                  z + v * flat,
+                  px,
+                  0.25,
+                  px,
+                  rgb,
+                  rgb,
+                  kind,
+                  1,
+                )
+              else box(x + u, y + v, z, px, px, 0.4, rgb, rgb, kind, 1)
+            }
+    })
+  }
+
+  // The university's W, wide in the shoulders with serifs on top.
+  const crest = [
+    "111011101110",
+    "011001100110",
+    "011001100110",
+    "001101101100",
+    "001111111100",
+    "000110011000",
+  ]
+  function motionW(
+    x: number,
+    y: number,
+    z: number,
+    px: number,
+    rgb: number,
+    flat = false,
+  ) {
+    crest.forEach((row, j) =>
+      row.split("").forEach((on, i) => {
+        if (on === "0") return
+        const u = (5.5 - i) * px,
+          v = (2.5 - j) * px * 1.25
+        if (flat)
+          box(x + u, y, z + v, px, 0.25, px * 1.25, rgb, rgb, PLAIN, 0.95)
+        else box(x + u, y + v, z, px, px * 1.25, 0.4, rgb, rgb, PLAIN, 0.95)
+      }),
+    )
   }
 
   // Ground. The mask texture cuts the exact shoreline in the shader.
@@ -378,6 +551,15 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     treeCount = view.getUint16(2, true)
   let at = 4
   const brick = [0x211b40, 0x2a2153, 0x3a2859, 0x211b40, 0x412c4c, 0x282046]
+  // These are modelled by hand below, so their outlines are left out.
+  const modelled = [722, 737, 813, 814, 861, 868, 875, 903, 964, 987, 989, 990]
+  const stoneHalls: Record<number, number> = {
+    699: 0x7f5767,
+    833: 0x874a66,
+    888: 0x935d6b,
+    972: 0x603c5b,
+    1003: 0x935d6b,
+  }
   for (let i = 0; i < buildings; i++) {
     const n = view.getUint8(at),
       house = view.getUint8(at + 1),
@@ -386,6 +568,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     const p: [number, number][] = []
     for (let k = 0; k < n; k++, at += 4)
       p.push([view.getInt16(at, true) / 4, view.getInt16(at + 2, true) / 4])
+    if (modelled.includes(i)) continue
     let mx = 0,
       mz = 0,
       base = 1e9
@@ -404,7 +587,9 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
           : height(mx, mz) +
             (hypot(mx + 1990, mz + 130) < 130 ? min(tall, 8) : tall) * LIFT,
       seed = rand(),
-      c = house ? pick([0x3a2859, 0x412c4c, 0x4a2c52, 0x362450]) : pick(brick)
+      c =
+        stoneHalls[i] ??
+        (house ? pick([0x3a2859, 0x412c4c, 0x4a2c52, 0x362450]) : pick(brick))
     let run = 0
     for (let k = 0; k < n; k++) {
       const [x, z] = p[k],
@@ -592,34 +777,127 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
 
   // Bascom Hall, facing east down the hill ---------------------------------
   const tan = 0xb57272,
-    cream = 0xffc49d
+    cream = 0xffc49d,
+    sand = 0x935d6b,
+    slate = 0x2a2350,
+    copper = 0x2f6a5a,
+    red = 0x8c3b45,
+    crimson = 0xb8283a
   place(-1643, -70)
-  box(0, -8, 0, 24, 24, 96, 0x603c5b, 0x362450, WINDOWS, 0.24)
-  box(0, 16, 0, 26, 1.4, 98, tan, 0x362450, PLAIN, 0.6)
   for (const q of [-1, 1]) {
-    box(1.5, -8, q * 39, 27, 27, 18, 0x72455f, 0x362450, WINDOWS, 0.3)
-    box(1.5, 19, q * 39, 28, 1.2, 19, tan, 0x362450, PLAIN, 0.6)
+    // Four stories of sandstone either side, ending in a shallow pavilion.
+    box(0, -8, q * 31, 20, 23, 34, sand, slate, WINDOWS, 0.4)
+    box(1.5, -8, q * 45, 24, 23, 15, tan, slate, WINDOWS, 0.42)
+    for (const [x, z, w, d] of [
+      [0, q * 28, 21, 28],
+      [1.5, q * 45, 25, 16],
+    ]) {
+      box(x, 5.4, z, w, 0.6, d, cream, cream, PLAIN, 0.62)
+      box(x, 14.4, z, w + 1, 1, d + 1, cream, slate, PLAIN, 0.85)
+      // The white balustrade along the roofline.
+      box(x + w / 2, 15.4, z, 0.5, 0.4, d, cream, cream, PLAIN, 0.8)
+      box(x + w / 2, 17, z, 0.7, 0.5, d, cream, cream, PLAIN, 0.95)
+      for (let i = -d / 2; i <= d / 2; i += 2)
+        box(x + w / 2, 15.4, z + i, 0.5, 1.6, 0.6, cream, cream, PLAIN, 0.85)
+    }
+    // Side doors and the two flagpoles.
+    arch(10.3, -0.6, q * 25, 2.6, 4.4, EAST)
+    box(16, -1, q * 25, 0.35, 25, 0.35, pale, pale, PLAIN, 1)
+    box(16, 20.6, q * 25 - 2, 0.3, 2.6, 4, crimson, crimson, LIGHT, 0.9)
+    for (let i = 20; i < 52; i += 6.4)
+      box(11.4, -2, q * i, 3, 2.4, 4.6, 0x244a48, 0x2f6a5a, PLAIN, 0.3)
   }
-  box(4, -8, 0, 26, 28, 34, 0x72455f, 0x362450, WINDOWS, 0.3)
-  gable(12, 20, 0, 15, 7.4, 38, 0x412c4c, true, cream, 0.75)
-  box(18, 18, 0, 4, 2.2, 38, cream, cream, PLAIN, 0.85)
-  for (let i = -15; i <= 15; i += 5)
-    box(19, 2, i, 2, 16, 2, pale, pale, PLAIN, 1)
-  for (let i = -12.5; i <= 12.5; i += 5)
-    box(17.2, 2.6, i, 0.4, 4.6, 1.7, 0xffc49d, 0xffc49d, LIGHT, 0.95)
-  for (let i = 0; i < 6; i++)
+  // The centre block with its low slate roof behind the portico.
+  box(2, -8, 0, 25, 25.6, 30, tan, slate, WINDOWS, 0.4)
+  box(2, 17.6, 0, 27, 1.2, 32, cream, slate, PLAIN, 0.85)
+  hip(0, 18.8, 0, 27, 7.4, 32, 0x412c4c, 0.3)
+  // An arcade at the foot, six columns above it and a wide pediment.
+  box(17, -1, 0, 6, 6.6, 25, tan, cream, PLAIN, 0.62)
+  for (const q of [-7.4, 0, 7.4]) arch(20.1, -1, q, 4.4, 5.4, EAST)
+  box(17, 5.6, 0, 7, 0.8, 26, cream, cream, PLAIN, 0.95)
+  for (const q of [-11.4, -7.4, -2.7, 2.7, 7.4, 11.4])
+    box(19.2, 6.4, q, 1.4, 9.4, 1.4, pale, pale, PLAIN, 1)
+  for (const q of [-5.05, 0, 5.05]) {
+    box(17.4, 7.2, q, 0.4, 7.8, 3.3, crimson, crimson, LIGHT, 0.85)
+    for (const [z, y] of [
+      [-1, 1.6],
+      [-1, 0.8],
+      [-0.5, 0],
+      [0, 0.8],
+      [0.5, 0],
+      [1, 0.8],
+      [1, 1.6],
+    ])
+      box(17.8, 10.4 + y, q + z, 0.3, 0.8, 0.5, pale, pale, LIGHT, 1)
+  }
+  box(17, 15.8, 0, 7, 1.8, 26, cream, cream, PLAIN, 0.95)
+  gable(17, 17.6, 0, 7.4, 5.2, 27, 0x412c4c, true, cream, 0.92)
+  box(9, 24.8, 0, 0.5, 9, 0.5, pale, pale, PLAIN, 1)
+  // Broad stairs drop either side of a brick plaza around Abraham Lincoln.
+  place(-1598, -70)
+  box(-15, -0.6, 0, 10, 2.6, 62, sand, tan, PLAIN, 0.36)
+  for (const q of [-1, 1])
+    for (let i = 0; i < 6; i++)
+      box(
+        -9 + i * 1.7,
+        -1,
+        q * 20,
+        1.8,
+        2.7 - i * 0.45,
+        13,
+        tan,
+        cream,
+        PLAIN,
+        0.6,
+      )
+  for (let i = 0; i < 14; i++) {
+    const a = -PI / 2 + (PI * (i + 0.5)) / 14
     box(
-      22 + i * 1.4,
-      -3,
-      0,
-      1.6,
-      5 - i * 0.9,
-      40 + i,
-      0x935d6b,
-      tan,
+      -3 + 7.4 * cos(a),
+      -0.6,
+      13.4 * sin(a),
+      7.6,
+      1,
+      3.4,
+      0x7f5767,
+      0x8a4050,
       PLAIN,
-      0.4,
+      0.42,
     )
+    box(
+      -3 + 12 * cos(a),
+      -0.6,
+      15.4 * sin(a),
+      0.9,
+      1.9,
+      3.6,
+      tan,
+      cream,
+      PLAIN,
+      0.65,
+    )
+  }
+  // The curved stone bench, lit from below, with the statue on its plinth.
+  for (let i = -4; i <= 4; i++) {
+    const a = PI + (i * PI) / 11
+    box(
+      1.4 + 6 * cos(a),
+      0.4,
+      7.4 * sin(a),
+      1,
+      2,
+      2.4,
+      cream,
+      pale,
+      PLAIN,
+      0.95,
+    )
+  }
+  box(-0.5, 0.4, 0, 5.4, 0.9, 5.4, tan, cream, PLAIN, 0.8)
+  box(-0.5, 1.3, 0, 3.3, 3, 3.1, cream, cream, PLAIN, 0.85)
+  box(-1.1, 4.3, 0, 1.7, 3.9, 2.4, 0x3f7f80, 0x3f7f80, PLAIN, 0.8)
+  box(0.2, 4.3, 0, 2.3, 1.9, 1.9, 0x5f9f90, 0x5f9f90, PLAIN, 0.85)
+  box(-0.8, 8.1, 0, 1.1, 1.4, 1.1, 0x7fc0a8, 0x7fc0a8, PLAIN, 0.95)
   // Two walks climb the hill from Park Street.
   reset()
   for (let i = 0; i < 62; i++)
@@ -654,32 +932,70 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
         )
       }
     }
-  // Abraham Lincoln.
-  place(-1598, -70)
-  box(0, 0, 0, 7, 1.4, 7, 0xa3676e, tan, PLAIN, 0.5)
-  box(0, 1.4, 0, 3.6, 3, 3.4, 0xa3676e, tan, PLAIN, 0.6)
-  box(-0.6, 4.4, 0, 1.7, 4, 2.4, 0x3f7f80, 0x3f7f80, PLAIN, 0.7)
-  box(0.7, 4.4, 0, 2.2, 1.9, 1.8, 0x5f9f90, 0x5f9f90, PLAIN, 0.75)
-  box(-0.4, 8.4, 0, 1, 1.4, 1, 0x7fc0a8, 0x7fc0a8, PLAIN, 0.8)
-  // The hill's neighbours.
-  place(-1399, 9)
-  box(14, 0, -9, 8, 27, 8, tan, 0x412c4c, PLAIN, 0.4)
-  ring(14, 27, -9, 6.4, 0, 10, 0x412c4c, 0, 4)
-  box(18.3, 19, -9, 0.4, 4, 4, pale, pale, LIGHT, 1)
-  place(-1377, -141)
+  // North Hall and South Hall, the first two buildings on the hill.
   for (const [x, z] of [
-    [-14, -16],
-    [14, -16],
-    [14, 16],
+    [-1526, -112],
+    [-1547, -12],
   ]) {
-    ring(x, 0, z, 4.6, 4.6, 25, 0x8c3b45, 0, 14, WINDOWS, 0.3)
-    ring(x, 25, z, 5.6, 0, 9, 0x412c4c, 0, 14)
+    place(x, z)
+    box(0, -4, 0, 14, 19, 36, 0x874a66, slate, WINDOWS, 0.24)
+    box(0, 14.6, 0, 15.4, 0.8, 37.4, tan, slate, PLAIN, 0.6)
+    hip(0, 15.4, 0, 16, 4.6, 38, 0x362450)
+    for (const a of [-4.6, 4.6])
+      for (const b of [-13, -4, 5, 14])
+        box(a, 15, b, 1.3, 5, 1.8, 0x874a66, 0x874a66, PLAIN, 0.2)
   }
+  // Music Hall, with its clock tower at the foot of the hill.
+  place(-1392, 14)
+  box(0, -2, 0, 22, 10, 38, tan, slate, PLAIN, 0.36)
+  gable(0, 8, 0, 25, 15, 39, 0x2a2350, false, tan, 0.5)
+  gable(0, 7, 8, 32, 11, 13, 0x231d4b, true, tan, 0.5)
+  arch(0, 1, -19.6, 7, 13, NORTH)
+  for (const z of [-13, -7, 0, 15])
+    for (const [x, way] of [
+      [11.2, EAST],
+      [-11.2, WEST],
+    ] as [number, number[]][])
+      arch(x, 0.6, z, 2.6, 6, way)
+  box(8, -2, -21, 8, 27, 8, tan, slate, PLAIN, 0.46)
+  box(8, 17.4, -21, 9, 0.8, 9, cream, cream, PLAIN, 0.8)
+  box(8, 25, -21, 9.4, 1, 9.4, cream, cream, PLAIN, 0.8)
+  for (const [x, z, way] of [
+    [8, -25.2, NORTH],
+    [12.2, -21, EAST],
+    [3.8, -21, WEST],
+    [8, -16.8, SOUTH],
+  ] as [number, number, number[]][])
+    arch(x, 19, z, 4.2, 4.8, way, pale)
+  hip(8, 26, -21, 9.6, 12, 9.6, 0x231d4b)
+  box(8, 37.6, -21, 0.4, 3.6, 0.4, 0x2a2153)
+  // Science Hall wraps a courtyard in red brick with round corner towers.
+  place(-1382, -128)
+  box(10, -2, 0, 17, 22, 60, red, slate, WINDOWS, 0.4)
+  hip(10, 20, 0, 19, 8, 62, 0x412c4c)
+  for (const q of [-1, 1]) {
+    box(-10, -2, q * 23, 28, 21, 15, red, slate, WINDOWS, 0.4)
+    hip(-10, 19, q * 23, 30, 7, 17, 0x412c4c)
+    gable(18, 19, q * 17, 3, 8, 10, 0x412c4c, true, red, 0.5)
+    ring(18, -2, q * 30, 4.4, 4.4, 25, red, 0, 14, WINDOWS, 0.42)
+    ring(18, 23, q * 30, 5.4, 0, 11, 0x412c4c, 0, 14, PLAIN, 0.2)
+    ring(-23, -2, q * 29, 3.6, 3.6, 22, red, 0, 14, WINDOWS, 0.42)
+    ring(-23, 20, q * 29, 4.6, 0, 9, 0x412c4c, 0, 14, PLAIN, 0.2)
+  }
+  box(19, -2, 0, 11, 31, 11, red, slate, WINDOWS, 0.45)
+  hip(19, 29, 0, 12, 10, 12, 0x412c4c)
+  arch(24.7, -1, 0, 5, 7, EAST)
   // Van Hise is the tallest tower on campus. Van Vleck stands behind Bascom.
   place(-1849, -100, 0.06)
-  box(0, 0, 0, 62, 73, 18, 0x442c5a, 0x2a2153, WINDOWS)
-  box(0, 73, 0, 34, 5, 14, 0x362450)
-  for (const q of [-31, 31]) box(q, 0, 0, 3, 75, 19, 0x603c5b)
+  box(0, 0, 0, 58, 72, 25, 0x533569, 0x2a2153, WINDOWS, 0.3)
+  for (let i = -28; i <= 28; i += 7)
+    for (const q of [-12.8, 12.8])
+      box(i, 0, q, 1.3, 73, 0.8, 0x7f5767, 0x7f5767, PLAIN, 0.35)
+  for (let i = -10; i <= 10; i += 5)
+    for (const q of [-29.3, 29.3])
+      box(q, 0, i, 0.8, 73, 1.3, 0x7f5767, 0x7f5767, PLAIN, 0.35)
+  box(0, 72, 0, 60, 2.4, 27, tan, 0x2a2153, PLAIN, 0.45)
+  box(0, 74.4, 0, 34, 6, 15, 0x412c4c, 0x2a2153)
   // Carillon Tower.
   place(-1663, -116)
   box(0, -2, 0, 7, 20, 7, tan, tan, PLAIN, 0.42)
@@ -729,26 +1045,182 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   for (const z of [-3, 0, 3])
     for (const x of [-10, 12]) box(x, 1, z + 0, 0.1, 0.1, 0.1, ink)
 
-  // Memorial Union, the Terrace and the Red Gym -----------------------------
-  place(-1273, -190)
-  box(-6, -2, 0, 62, 19, 26, 0x874a66, 0x623d79, WINDOWS, 0.26)
-  gable(-6, 17, 0, 63, 6, 27, 0x874a66, true, tan, 0.4)
-  box(-6, -2, -3, 26, 23, 26, 0xa3676e, 0x623d79, WINDOWS, 0.28)
-  gable(-6, 21, -3, 27, 6, 27, 0x935d6b, true, cream, 0.5)
-  for (let i = -7; i <= 7; i++)
+  // Memorial Union, modelled from the lake side ------------------------------
+  // Theater wing to the west, the five-story core, then the Commons wing.
+  place(-1257, -172)
+  const deck = height(-1257, -222)
+  oy = deck
+  const base = 1.2
+  // Central core: green tile roof, flat end pavilions, a tall middle bay.
+  box(2, -3, 3, 48, 22, 34, sand, slate, WINDOWS, 0.42)
+  box(2, 19, 3, 50, 1, 36, cream, slate, PLAIN, 0.8)
+  hip(2, 20, 3, 52, 7, 38, copper, 0.4)
+  for (const q of [-1, 1]) {
+    box(2 + q * 18, -3, -17, 13, 16, 9, sand, slate, WINDOWS, 0.46)
+    box(2 + q * 18, 12.6, -17, 14, 0.9, 10, cream, tan, PLAIN, 0.8)
+    // The glass rooms in front of the Rathskeller.
+    box(2 + q * 18, base, -24, 12, 3.8, 5, 0x412c4c, tan, PLAIN, 0.4)
+    for (let i = -2; i <= 2; i++)
+      box(
+        2 + q * 18 + i * 2.3,
+        base + 0.5,
+        -26.7,
+        1.8,
+        2.8,
+        0.3,
+        cream,
+        cream,
+        LIGHT,
+        0.95,
+      )
+  }
+  box(2, -3, -16, 21, 25, 10, sand, slate, PLAIN, 0.46)
+  for (const [w, y] of [
+    [21, 22],
+    [14, 23.6],
+    [7, 25.2],
+  ])
+    box(2, y, -16, w, 1.6, 10, tan, cream, PLAIN, 0.6)
+  for (const q of [-6.5, 0, 6.5]) arch(2 + q, 15.6, -21.2, 3.2, 5, NORTH)
+  // The three-story rotunda, its pilasters and the curved balcony.
+  ring(2, -3, -21, 7.8, 7.8, 17.4, tan, 0, 28, PLAIN, 0.5)
+  for (let i = 0; i <= 6; i++) {
+    const a = PI + (PI * i) / 6,
+      b = a + PI / 12
     box(
-      -6 + i * 4.2,
-      -0.4,
-      abs(i) < 4 ? -16.3 : -13.4,
-      1.2,
-      4,
-      0.5,
-      0xffdaab,
-      0xffdaab,
-      LIGHT,
+      2 + 8.1 * cos(a),
+      5.6,
+      -21 + 8.1 * sin(a),
+      1.1,
+      6.6,
+      1.1,
+      pale,
+      pale,
+      PLAIN,
       0.95,
     )
-  box(48, -2, 6, 44, 18, 34, 0x72455f, 0x442c5a, WINDOWS, 0.26)
+    if (i < 6) {
+      const way = [sin(b), -cos(b)]
+      arch(2 + 8 * cos(b), 5.8, -21 + 8 * sin(b), 2.6, 6, way)
+      arch(2 + 8 * cos(b), base, -21 + 8 * sin(b), 2.4, 3, way)
+    }
+  }
+  ring(2, 12.4, -21, 8.7, 8.7, 1.1, cream, tan, 28, PLAIN, 0.85)
+  dome(2, 14.4, -21, 7.8, 4.4, copper, 28, 6, 0.5)
+  ring(2, 4.2, -21, 11, 11, 0.8, cream, tan, 28, PLAIN, 0.7)
+  for (let i = 0; i <= 14; i++) {
+    const a = PI + (PI * i) / 14
+    box(
+      2 + 10.7 * cos(a),
+      5,
+      -21 + 10.7 * sin(a),
+      0.6,
+      1.4,
+      0.6,
+      cream,
+      cream,
+      PLAIN,
+      0.8,
+    )
+  }
+  // Commons wing and its glazed lakeside dining rooms.
+  box(30, -3, 5, 10, 18, 26, 0x874a66, slate, WINDOWS, 0.42)
+  for (let i = 0; i < 3; i++)
+    box(27.4 + i * 2.6, base, -8.3, 2, 3.4, 0.3, cream, cream, LIGHT, 0.95)
+  box(48, -3, -6, 26, 18, 54, sand, slate, WINDOWS, 0.44)
+  box(48, 5, -6, 26.6, 0.6, 54.6, cream, cream, PLAIN, 0.6)
+  box(48, 15, -6, 28, 1, 56, cream, slate, PLAIN, 0.8)
+  hip(48, 16, -6, 30, 6.4, 58, copper, 0.4)
+  for (let i = -2; i <= 2; i++) arch(48 + i * 4.7, 6, -33.3, 2.9, 6.4, NORTH)
+  for (let i = -3; i <= 3; i++) arch(61.3, 6, -6 + i * 6.6, 2.9, 6.4, EAST)
+  box(48, -2, -11, 33, 6, 58, 0x412c4c, tan, PLAIN, 0.4)
+  for (let i = -6; i <= 6; i++)
+    box(48 + i * 2.45, 0.6, -40.2, 1.9, 2.9, 0.3, cream, cream, LIGHT, 0.95)
+  for (let i = 0; i < 18; i++)
+    box(64.7, 0.6, -37 + i * 3, 0.3, 2.9, 2.2, cream, cream, LIGHT, 0.95)
+  box(48, 4, -11, 37, 0.7, 62, tan, sand, PLAIN, 0.6)
+  for (let i = -8; i <= 8; i++)
+    box(48 + i * 2.2, 4.7, -41, 0.25, 1.2, 0.25, 0x2a2153)
+  box(48, 5.8, -41, 36, 0.2, 0.25, 0x2a2153)
+  // Theater wing: blank stagehouse, faceted auditorium, hipped south end.
+  box(-24, -3, 8, 10, 22, 22, 0x874a66, slate, WINDOWS, 0.42)
+  box(-47, -3, 16, 38, 18, 18, sand, slate, WINDOWS, 0.4)
+  hip(-47, 15, 16, 41, 5.4, 21, copper, 0.36)
+  box(-47, -3, -4, 27, 30, 20, 0xa3676e, sand, PLAIN, 0.42)
+  box(-47, 27, -4, 28, 0.9, 21, cream, slate, PLAIN, 0.65)
+  const front = [
+    [-29, -13],
+    [-29, -34],
+    [-36, -41],
+    [-47, -44],
+    [-58, -41],
+    [-65, -34],
+    [-65, -13],
+  ]
+  prism(front, -3, 16.4, 0xb57272, sand, PLAIN, 0.42)
+  const around47 = (k: number) =>
+    front.map(([x, z]) => [-47 + (x + 47) * k, -28 + (z + 28) * k])
+  prism(around47(1.05), 13, 0.8, cream, sand, PLAIN, 0.8)
+  prism(around47(1.12), -3, 5.6, 0x7f5767, tan, PLAIN, 0.4)
+  for (let i = 0; i < 8; i++) {
+    const t = (i + 0.5) / 4 - 1,
+      x = -47 - t * 10.4,
+      z = -44.2 + abs(t) * 2.85
+    box(x, 3.4, z, 2, 6.8, 0.4, cream, pale, LIGHT, 0.95)
+  }
+  box(-47, 10.6, -45, 26, 0.6, 5, pale, tan, PLAIN, 0.85)
+  // Below it, the glass lounge that faces the sunset, with a deck on top.
+  box(-47, -2, -52, 40, 4.6, 13, 0x603c5b, tan, PLAIN, 0.4)
+  for (let i = -7; i <= 7; i++)
+    if (abs(i) > 1)
+      box(-47 + i * 2.6, -0.4, -58.7, 2, 2.4, 0.3, cream, cream, LIGHT, 0.95)
+  for (let i = -9; i <= 9; i++)
+    box(-47 + i * 2.1, 2.6, -58.2, 0.25, 1.2, 0.25, 0x2a2153)
+  box(-47, 3.8, -58.2, 40, 0.2, 0.25, 0x2a2153)
+
+  // The Terrace steps down to the water in two levels.
+  box(4, -2, -30, 58, 2 + base, 26, 0x603c5b, 0x7f5767, PLAIN, 0.3)
+  for (let i = -9; i <= 9; i++) {
+    const a = (i / 9) * 1.1,
+      x = 4 + sin(a) * 32,
+      z = -30 - cos(a) * 17
+    for (let k = 0; k < 3; k++)
+      box(
+        x,
+        -1,
+        z - k * 1.1,
+        4.2,
+        1 + base - k * 0.4,
+        1.3,
+        sand,
+        k ? tan : cream,
+        PLAIN,
+        0.5,
+      )
+  }
+  box(0, -2, -56, 136, 2.3, 34, 0x4a2c52, 0x72455f, PLAIN, 0.26)
+  box(0, -2, -75, 150, 2, 6, 0x4a2c52, 0x7f5767, PLAIN, 0.3)
+  box(0, 0, -72, 136, 0.9, 0.9, sand, tan, PLAIN, 0.5)
+  // The lakeside stage, under its slanted green awning.
+  box(38, 0, -64, 17, 1.3, 10, 0x603c5b, 0x935d6b, PLAIN, 0.45)
+  for (const a of [30.5, 45.5])
+    for (const b of [-60, -68.5]) box(a, 1.3, b, 0.3, 5.6, 0.3, 0x2a2153)
+  quad(
+    [29.5, 6, -59],
+    [46.5, 6, -59],
+    [46.5, 8, -69.5],
+    [29.5, 8, -69.5],
+    copper,
+    PLAIN,
+    0.6,
+  )
+  for (const a of [32, 44]) box(a, 1.3, -61, 1.4, 2.6, 1.2, 0x18163c)
+  for (const a of [34, 38, 42])
+    box(a, 6, -60, 0.7, 0.5, 0.7, pale, pale, LIGHT, 1)
+  // The brat stand.
+  box(-50, 0.3, -66, 14, 1.4, 6, sand, tan, PLAIN, 0.5)
+  box(-50, 1.8, -66.6, 13, 1.5, 4, 0xffb284, 0xffb284, LIGHT, 0.9)
+  box(-50, 3.5, -66, 17, 0.5, 9, 0x2a2153, 0x412c4c, PLAIN, 0.3)
   const spots: {
     x: number
     y: number
@@ -756,202 +1228,617 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     tile: number
     size: number
   }[] = []
-  const terrace = height(-1262, -232)
-  reset()
-  for (let r = 0; r < 4; r++)
-    box(
-      -1262,
-      (terrace - 1.2 - r * 0.9) / LIFT,
-      -219 - r * 9.4,
-      118,
-      1.8,
-      10,
-      0x603c5b,
-      r % 2 ? 0x72455f : 0x7f5767,
-      PLAIN,
-      0.22,
-    )
-  for (let r = 0; r < 5; r++)
-    for (let i = 0; i < 27; i++) {
-      if (rand() < 0.22) continue
-      const x = -1318 + i * 4.3 + rand() * 1.8,
-        z = -215 - r * 7.4 - rand() * 2
+  // Clusters of sunburst chairs pulled around painted tables.
+  const chairs = (x: number, z: number, y: number) => {
+    const n = 3 + floor(rand() * 2),
+      turn = rand() * tau
+    spots.push({ x, y, z, tile: 11, size: 2.7 })
+    for (let i = 0; i < n; i++)
       spots.push({
-        x,
-        y: terrace + 0.9 * LIFT - ((-214 - z) / 9.4) * 0.9,
-        z,
-        tile: rand() < 0.2 ? 11 : 8 + ((i + r * 2) % 3),
-        size: rand() < 0.2 ? 3 : 2.7,
+        x: x + cos(turn + (tau * i) / n) * 2.3,
+        y,
+        z: z + sin(turn + (tau * i) / n) * 1.7,
+        tile: 8 + floor(rand() * 3),
+        size: 2.5,
       })
-    }
-  const lamps: V[] = []
-  for (let i = 0; i < 9; i++)
-    for (const z of [-216, -251])
-      lamps.push([-1320 + i * 14.4, terrace + 6.4 * LIFT, z])
-  for (const [x, y, z] of lamps) {
-    box(x, terrace / LIFT, z, 0.3, 6.4, 0.3, 0x2a2153)
-    box(x, y / LIFT, z, 0.9, 0.9, 0.9, pale, pale, LIGHT, 1)
   }
+  const level = [deck + (base + 0.15) * LIFT, deck + 0.45 * LIFT]
   for (let i = 0; i < 8; i++)
-    for (const z of [-216, -251])
-      for (let k = 1; k < 9; k++) {
-        const t = k / 9
-        box(
-          -1320 + (i + t) * 14.4,
-          (terrace + 6.4 * LIFT - t * (1 - t) * 11) / LIFT,
-          z,
-          0.42,
-          0.42,
-          0.42,
-          0xffdaab,
-          0xffdaab,
-          LIGHT,
-          1,
-        )
-      }
-  box(-1236, 0.7, -276, 5, 0.9, 44, 0x603c5b, 0x7f5767, PLAIN, 0.2)
-  box(-1236, 0.7, -297, 26, 0.9, 5, 0x603c5b, 0x7f5767, PLAIN, 0.2)
-  place(-1174, -177)
-  const red = 0x8c3b45
-  box(0, -2, 0, 56, 17, 32, red, 0x442c5a, WINDOWS, 0.36)
-  gable(0, 15, 0, 48, 7, 26, 0x362450, true, red, 0.3)
-  for (const x of [-28, 28])
-    for (const z of [-15, 15]) {
-      ring(x, -2, z, 4.6, 4.6, 24, red, 0x442c5a, 16, WINDOWS, 0.4)
+    for (let r = 0; r < 2; r++)
+      chairs(-1277 + i * 7 + rand() * 2, -205 - r * 6 - rand() * 2, level[0])
+  for (let i = 0; i < 17; i++)
+    for (let r = 0; r < 3; r++) {
+      const x = -1313 + i * 7.3 + rand() * 2.4,
+        z = -223 - r * 6 - rand() * 2
+      if (x > -1230 && x < -1208 && z < -229) continue
+      if (x < -1296 && z < -229) continue
+      chairs(x, z, level[1])
+    }
+  // Globe lamps with a red banner on each post.
+  reset()
+  for (const [x, z, k] of [
+    [-1278, -204, 0],
+    [-1256, -210, 0],
+    [-1234, -204, 0],
+    [-1308, -240, 1],
+    [-1286, -241, 1],
+    [-1264, -241, 1],
+    [-1242, -241, 1],
+    [-1200, -241, 1],
+    [-1300, -221, 1],
+    [-1214, -221, 1],
+  ]) {
+    const y = level[k] / LIFT
+    box(x, y, z, 0.35, 5, 0.35, 0x201a41)
+    box(x, y + 5, z, 1.3, 1.3, 1.3, pale, pale, LIGHT, 1)
+    box(x + 0.9, y + 2.4, z, 1.2, 2, 0.15, crimson, crimson, PLAIN, 0.8)
+  }
+  // Old oaks shade the Terrace.
+  const oaks: number[][] = [
+    [-1282, -212, 10, 4],
+    [-1270, -219, 11, 5],
+    [-1240, -217, 10, 6],
+    [-1228, -205, 9, 4],
+    [-1315, -224, 9, 5],
+    [-1184, -224, 11, 6],
+    [-1181, -200, 10, 4],
+    [-1180, -178, 9, 7],
+    [-1186, -245, 8, 5],
+  ]
+  // Swimming and sailing piers, and boats on their moorings.
+  const planks = (x: number, z: number, long: number, side = 0) => {
+    box(x, 0.8, z - long / 2, 2.6, 0.5, long, 0x7f5767, 0xb57272, PLAIN, 0.4)
+    if (side)
+      box(
+        x + side / 2,
+        0.8,
+        z - long,
+        abs(side),
+        0.5,
+        2.6,
+        0x7f5767,
+        0xb57272,
+        PLAIN,
+        0.4,
+      )
+    for (let i = 0; i <= long; i += 6)
+      for (const q of [-1.5, 1.5])
+        box(x + q, 0, z - i, 0.35, 2.6, 0.35, cream, cream, PLAIN, 0.8)
+  }
+  planks(-1398, -285, 50)
+  planks(-1362, -272, 48)
+  planks(-1324, -258, 44)
+  planks(-1190, -250, 40, 26)
+  for (let i = 0; i < 15; i++) {
+    const x = -1420 + i * 21 + rand() * 12,
+      z = -350 - rand() * 90
+    place(x, z, rand() * 0.8 - 0.2, 0.4)
+    box(
+      0,
+      0,
+      0,
+      6,
+      0.9,
+      1.9,
+      pick([cream, pale, 0xe06f63]),
+      0x7f5767,
+      PLAIN,
+      0.75,
+    )
+    box(-0.6, 0.9, 0, 0.22, 9, 0.22, cream, cream, PLAIN, 0.8)
+    box(
+      1,
+      1.6,
+      0,
+      3.2,
+      0.5,
+      0.5,
+      pick([0x5a6fc0, copper, crimson]),
+      undefined,
+      PLAIN,
+      0.6,
+    )
+  }
+
+  // The Red Gym, a brick armory with round towers at its corners.
+  place(-1158, -177)
+  box(0, -2, 0, 30, 15, 54, red, slate, WINDOWS, 0.4)
+  gable(0, 13, 0, 31, 8, 54, 0x362450, false, red, 0.5)
+  box(0, -2, 22, 32, 19, 12, red, slate, WINDOWS, 0.42)
+  for (const x of [-16, 16])
+    for (const z of [-27, 27]) {
+      const tall = z > 0 ? 26 : 19
+      ring(x, -2, z, 4.4, 4.4, tall, red, 0, 16, WINDOWS, 0.42)
+      ring(x, tall - 2, z, 5, 5, 1.2, 0xb55a55, 0x442c5a, 16, PLAIN, 0.5)
       for (let i = 0; i < 8; i++)
         box(
-          x + 4.4 * cos((tau * i) / 8),
-          22,
-          z + 4.4 * sin((tau * i) / 8),
+          x + 4.6 * cos((tau * i) / 8),
+          tall - 0.8,
+          z + 4.6 * sin((tau * i) / 8),
+          1.5,
           1.6,
-          1.8,
-          1.6,
+          1.5,
           0xb55a55,
           0xb55a55,
           PLAIN,
-          0.45,
+          0.5,
         )
     }
-  for (const x of [-9, 9])
-    ring(x, -2, 16, 3.4, 3.4, 22, red, 0x442c5a, 14, PLAIN, 0.4)
+  for (const q of [-7, 0, 7]) arch(q, 1, -27.3, 3.6, 8, NORTH)
+  for (let i = -3; i <= 2; i++) arch(-15.3, 1, i * 7, 3, 7, WEST)
+  place(-1106, -170)
+  box(0, -2, 0, 44, 14, 60, 0x603c5b, slate, WINDOWS, 0.32)
 
-  // Camp Randall, a horseshoe that opens toward the Field House --------------
-  const fx0 = -2320,
-    fz = 520,
+  // Camp Randall, modelled from the north --------------------------------------
+  // The field runs north and south. Suites wrap the east rim, a raked upper
+  // deck hangs over the west side and the Field House closes the south end.
+  const fx0 = -2322,
+    fz = 521,
     ground = height(fx0, fz)
   place(fx0, fz, 0, ground)
-  box(0, 0.1, 0, 60, 0.5, 124, 0x2a6a4a, 0x2f7a52, PLAIN, 0.55)
+  box(0, 0.1, 0, 66, 0.4, 130, 0x2a6a4a, 0x2f7a52, PLAIN, 0.5)
   for (let i = 0; i < 10; i += 2)
-    box(0, 0.4, -41 + i * 9.14, 48, 0.3, 9.14, 0x3a8a5a, 0x3a8a5a, PLAIN, 0.6)
+    box(
+      0,
+      0.35,
+      -41.1 + i * 9.14,
+      48,
+      0.25,
+      9.14,
+      0x3a8a5a,
+      0x3a8a5a,
+      PLAIN,
+      0.6,
+    )
   for (let i = 0; i <= 10; i++)
-    box(0, 0.6, -45.7 + i * 9.14, 48, 0.2, 0.9, 0xfee9bd, 0xfee9bd, PLAIN, 0.95)
+    box(0, 0.5, -45.7 + i * 9.14, 48, 0.2, 0.7, 0xfee9bd, 0xfee9bd, PLAIN, 0.95)
   for (const q of [-1, 1]) {
-    box(0, 0.6, q * 50.3, 48, 0.2, 9, 0xb8283a, 0xb8283a, PLAIN, 0.8)
-    box(q * 24, 0.65, 0, 0.8, 0.2, 110, 0xfee9bd, 0xfee9bd, PLAIN, 0.95)
-    box(0, 1, q * 56, 0.6, 4, 0.6, 0xffce5c, 0xffce5c, LIGHT, 1)
-    box(0, 4.6, q * 56, 7, 0.5, 0.5, 0xffce5c, 0xffce5c, LIGHT, 1)
+    box(0, 0.5, q * 50.4, 48, 0.2, 9.2, crimson, crimson, PLAIN, 0.75)
+    letters("WISCONSIN", 0, 0.65, q * 50.4, 1.22, 0xfff0dc, q, PLAIN)
+    box(q * 24.2, 0.5, 0, 1.1, 0.25, 110, 0xfee9bd, 0xfee9bd, PLAIN, 0.95)
+    box(0, 0.5, q * 55.4, 49, 0.25, 1.1, 0xfee9bd, 0xfee9bd, PLAIN, 0.95)
+    box(0, 0.5, q * 57, 0.6, 3.4, 0.6, 0xffce5c, 0xffce5c, LIGHT, 1)
+    box(0, 3.9, q * 57, 6.6, 0.5, 0.5, 0xffce5c, 0xffce5c, LIGHT, 1)
     for (const p of [-1, 1])
-      box(p * 3.4, 5, q * 56, 0.5, 8, 0.5, 0xffce5c, 0xffce5c, LIGHT, 1)
+      box(p * 3.1, 4.2, q * 57, 0.45, 8, 0.45, 0xffce5c, 0xffce5c, LIGHT, 1)
   }
+  motionW(0, 0.7, 0, 1.5, crimson, true)
+
   const crowd: number[] = []
-  const rows = 30
-  // Seats follow a rounded rectangle, sampled as points around the bowl.
-  const lap = (r: number, t: number): [number, number] => {
-    const a = t * tau,
-      w = 33 + r * 1.75,
-      d = 64 + r * 1.5,
-      p = 0.55
+  // Seats follow a rounded rectangle. r counts rows out from the field and a
+  // is the angle around it: 0 is east, a quarter turn is south.
+  const lap = (r: number, a: number): [number, number] => {
     const c = cos(a),
-      s = sin(a)
-    return [Math.sign(c) * abs(c) ** p * w, Math.sign(s) * abs(s) ** p * d]
+      s = sin(a),
+      p = 0.55
+    return [
+      Math.sign(c) * abs(c) ** p * (35 + r * 1.62),
+      Math.sign(s) * abs(s) ** p * (67 + r * 1.4),
+    ]
   }
-  const seat = (r: number, x: number, z: number) => {
-    const south = smooth(58, 74, z)
-    return (
-      (2 + r * 0.82 + (x > 30 && r > 17 ? (r - 17) * 0.75 : 0)) *
-      (1 - south * 0.62)
+  type Rim = (a: number) => number
+  const concrete = [0x4a2c52, 0x533569]
+  function stand(
+    from: number,
+    to: number,
+    inner: number,
+    outer: Rim,
+    rise: (r: number) => number,
+    fans = 0.86,
+  ) {
+    const n = Math.ceil((to - from) * 15),
+      far = Math.max(
+        ...[0, 0.25, 0.5, 0.75, 1].map((t) => outer(from + (to - from) * t)),
+      )
+    for (let i = 0; i < n; i++) {
+      const a = from + ((to - from) * i) / n,
+        b = from + ((to - from) * (i + 1)) / n
+      for (let r = inner; r < far; r += 2) {
+        const p = min(r, outer(a)),
+          q = min(r + 2, outer(a)),
+          u = min(r, outer(b)),
+          v = min(r + 2, outer(b))
+        if (p === q && u === v) continue
+        const at = (r: number, a: number): V => {
+          const [x, z] = lap(r, a)
+          return [x, rise(r), z]
+        }
+        quad(
+          at(p, a),
+          at(q, a),
+          at(v, b),
+          at(u, b),
+          concrete[((r - inner) / 2) % 2],
+          PLAIN,
+          0.24,
+        )
+      }
+    }
+    for (let r = inner; r < far; r++) {
+      const count = floor((to - from) * (30 + r * 1.05))
+      for (let i = 0; i < count; i++) {
+        const a = from + ((to - from) * (i + rand() * 0.6)) / count
+        if (r + 0.5 > outer(a) || rand() > fans) continue
+        const [x, z] = lap(r + 0.5, a)
+        // Aisles stay clear.
+        if (abs(((a * 7.5) / PI) % 1) < 0.07) continue
+        crowd.push(
+          fx0 + x,
+          ground + (rise(r + 0.5) + 0.9) * LIFT,
+          fz + z,
+          rand(),
+        )
+      }
+    }
+  }
+  // A wall that follows the rim between two heights.
+  function shell(
+    from: number,
+    to: number,
+    r: Rim,
+    y0: Rim,
+    y1: Rim,
+    rgb: number,
+    kind = PLAIN,
+    glow = 0.3,
+    inside = false,
+  ) {
+    const n = Math.ceil((to - from) * 15),
+      seed = rand()
+    let run = 0
+    for (let i = 0; i < n; i++) {
+      const a = from + ((to - from) * i) / n,
+        b = from + ((to - from) * (i + 1)) / n
+      const [x, z] = lap(r(a), a),
+        [u, v] = lap(r(b), b),
+        l = hypot(u - x, v - z)
+      const A: V[] = [
+        [u, y0(b), v],
+        [x, y0(a), z],
+        [x, y1(a), z],
+        [u, y1(b), v],
+      ]
+      if (inside) A.reverse()
+      face(
+        A.map(move),
+        rgb,
+        kind,
+        glow,
+        [run + l, 0, run, 0, run, y1(a) - y0(a), run + l, y1(b) - y0(b)],
+        seed,
+      )
+      run += l
+    }
+  }
+  function lid(
+    from: number,
+    to: number,
+    r0: Rim,
+    r1: Rim,
+    y: number,
+    rgb: number,
+    glow = 0.2,
+  ) {
+    const n = Math.ceil((to - from) * 15)
+    for (let i = 0; i < n; i++) {
+      const a = from + ((to - from) * i) / n,
+        b = from + ((to - from) * (i + 1)) / n
+      const at = (r: number, a: number): V => {
+        const [x, z] = lap(r, a)
+        return [x, y, z]
+      }
+      quad(
+        at(r0(a), a),
+        at(r1(a), a),
+        at(r1(b), b),
+        at(r0(b), b),
+        rgb,
+        PLAIN,
+        glow,
+      )
+    }
+  }
+  const flat = (n: number) => () => n
+  const quarter = PI / 2,
+    north = PI * 1.5
+  // Lower bowl. It is shallower behind the north goal and open to the south.
+  const rim: Rim = (a) => 28 - 13 * (1 - smooth(0.42, 0.7, abs(a - north)))
+  const rows = (r: number) => 1.6 + r * 0.6
+  stand(quarter + 0.52, quarter + tau - 0.52, 0, rim, rows)
+  shell(
+    quarter + 0.52,
+    quarter + tau - 0.52,
+    flat(0),
+    flat(0),
+    flat(1.6),
+    0x603c5b,
+    PLAIN,
+    0.4,
+    true,
+  )
+  shell(
+    quarter + 0.52,
+    PI * 1.32,
+    rim,
+    flat(-3),
+    (a) => rows(rim(a)) + 1.2,
+    0x603c5b,
+    WINDOWS,
+    0.24,
+  )
+
+  // East: seven levels of suites on a pale curved tower.
+  const e0 = tau - quarter + 0.52,
+    e1 = tau + quarter - 0.56
+  shell(e0, e1, flat(28), flat(18), flat(33), 0x72455f, PLAIN, 0.4, true)
+  for (const y of [20, 24.4, 28.8])
+    shell(
+      e0 + 0.03,
+      e1 - 0.03,
+      flat(27.8),
+      flat(y),
+      flat(y + 2.5),
+      0xffb27a,
+      LIGHT,
+      0.75,
+      true,
+    )
+  for (const y of [23, 27.4, 31.8])
+    shell(e0, e1, flat(27.6), flat(y), flat(y + 0.8), cream, PLAIN, 0.8, true)
+  shell(e0, e1, flat(36), flat(-3), flat(34), 0xb57272, PLAIN, 0.44)
+  shell(e0, e1, flat(36.1), flat(24), flat(27), 0x935d6b, WINDOWS, 0.4)
+  lid(e0, e1, flat(28), flat(36), 34, 0x2a2350, 0.24)
+  shell(e0, e1, flat(27.8), flat(33), flat(34.4), cream, PLAIN, 0.7, true)
+  for (const a of [e0, e1]) {
+    const [x, z] = lap(28, a),
+      [u, v] = lap(36, a)
+    quad([x, -3, z], [u, -3, v], [u, 34, v], [x, 34, z], 0xb57272, PLAIN, 0.4)
+  }
+  // Stair towers break up the outside wall.
+  for (const a of [e0 + 0.1, tau, e1 - 0.12]) {
+    const [x, z] = lap(36, a)
+    box(x, -3, z, 9, 40, 11, 0xa3676e, 0x2a2350, PLAIN, 0.4)
+  }
+
+  // West: the upper deck, a crescent carried on ribs above the lower seats.
+  const w0 = PI - 0.86,
+    w1 = PI + 0.98
+  const brow: Rim = (a) => {
+    const t = (a - (w0 + w1) / 2) / ((w1 - w0) / 2)
+    return 23 + 19 * Math.sqrt(max(0, 1 - t * t)) ** 0.8
+  }
+  const upper = (r: number) => 19 + (r - 22) * 1.06
+  stand(w0, w1, 22, brow, upper)
+  shell(w0, w1, flat(22), flat(16.6), flat(19.4), tan, PLAIN, 0.5, true)
+  shell(
+    w0,
+    w1,
+    brow,
+    (a) => upper(brow(a)) - 2,
+    (a) => upper(brow(a)) + 1,
+    0xa3676e,
+    PLAIN,
+    0.5,
+  )
+  for (let i = 0; i < 28; i++) {
+    const a = w0 + ((w1 - w0) * i) / 28,
+      b = w0 + ((w1 - w0) * (i + 1)) / 28
+    const under = (a: number): [V, V] => {
+      const [x, z] = lap(brow(a), a),
+        [u, v] = lap(27, a)
+      return [
+        [x, upper(brow(a)) - 2, z],
+        [u, 11, v],
+      ]
+    }
+    const [p, q] = under(a),
+      [u, v] = under(b)
+    quad(u, p, q, v, 0x442c5a, PLAIN, 0.22)
+    if (i % 3 === 1) {
+      const [x, z] = lap(30, a)
+      box(x, -3, z, 2.4, 20, 2.4, 0x935d6b, 0x935d6b, PLAIN, 0.36)
+    }
+  }
+  // Ramps circle down behind it.
+  for (let k = 0; k < 4; k++) {
+    shell(
+      PI - 0.6,
+      PI + 0.85,
+      flat(35),
+      flat(k * 4),
+      flat(k * 4 + 1.7),
+      0x935d6b,
+      PLAIN,
+      0.4,
+    )
+    lid(PI - 0.6, PI + 0.85, flat(28), flat(35), k * 4 + 1.7, 0x603c5b, 0.24)
+  }
+  // Press box, south of midfield.
+  box(-103, 32, 22, 12, 18, 58, 0x7f5767, 0x2a2350, WINDOWS, 0.4)
+  for (let i = 0; i < 3; i++) {
+    box(-96.6, 38.6 + i * 3.9, 22, 0.5, 2.3, 55, 0xffc49d, 0xffc49d, LIGHT, 0.9)
+    box(-96.4, 41.1 + i * 3.9, 22, 1, 0.9, 58, cream, cream, PLAIN, 0.75)
+  }
+  box(-104, 50, 20, 8, 3, 30, 0x603c5b, 0x2a2350)
+
+  // North: a brick arcade with nine arches under the big board.
+  const n0 = north - 0.5,
+    n1 = north + 0.5
+  lid(n0, n1, flat(15), flat(27), 12, 0x412c4c, 0.3)
+  shell(n0, n1, flat(27), flat(-3), flat(12), 0xb5654f, PLAIN, 0.55)
+  shell(n0, n1, flat(27.6), flat(12), flat(13.6), cream, PLAIN, 0.42)
+  shell(n0, n1, flat(27.2), flat(0.4), flat(1.2), cream, PLAIN, 0.6)
+  for (const a of [n0, n1]) {
+    const [x, z] = lap(15, a),
+      [u, v] = lap(27, a)
+    quad([x, -3, z], [u, -3, v], [u, 13, v], [x, 13, z], 0xb5654f, PLAIN, 0.4)
+  }
+  for (let i = 0; i < 9; i++) {
+    // Space the arches evenly along the wall.
+    const across = -43 + i * 10.75,
+      c = abs(across / (35 + 27 * 1.62)) ** (1 / 0.55),
+      a = north + Math.asin(c) * Math.sign(across),
+      [x, z] = lap(27.4, a),
+      [u, v] = lap(27.4, a + 0.01),
+      l = hypot(u - x, v - z),
+      way = [(x - u) / l, (z - v) / l]
+    arch(x, 0, z, 8.4, 10.6, way, cream, PLAIN, 0.8)
+    arch(
+      x + way[1] * -0.3,
+      0,
+      z + way[0] * 0.3 - 0.4,
+      6.8,
+      9.6,
+      way,
+      0xffa765,
+      LIGHT,
+      0.7,
+    )
+    for (const k of [-1.7, 1.7])
+      box(x + way[0] * k, 0, z - 0.9, 0.5, 9, 0.4, 0x412c4c, 0x412c4c)
+    box(x, 5, z - 0.9, 6.6, 0.5, 0.4, 0x412c4c, 0x412c4c)
+  }
+  for (let i = 0; i < 9; i++) {
+    const t = i / 4 - 1
+    box(
+      t * 30.5,
+      14,
+      -87 + t * t * 5,
+      7.8,
+      17,
+      2.6,
+      0x9c6f86,
+      0x603c5b,
+      PLAIN,
+      0.42,
+    )
+    box(
+      t * 30.5,
+      30.4,
+      -87 + t * t * 5,
+      7.8,
+      1,
+      3,
+      0x603c5b,
+      0x2a2350,
+      PLAIN,
+      0.3,
+    )
+    box(
+      t * 30.5,
+      17,
+      -85.4 + t * t * 5,
+      7.7,
+      11,
+      0.3,
+      0x8c2f44,
+      0x8c2f44,
+      LIGHT,
+      0.8,
+    )
+    box(t * 30.5, 11.6, -87, 1, 3, 1, 0x412c4c)
+  }
+  box(0, 31, -87, 15, 3.4, 2.4, 0x9c6f86, 0x603c5b, PLAIN, 0.42)
+  letters("CAMP RANDALL", 0, 26.6, -89.2, 0.62, 0xfff0dc, 0, PLAIN)
+  letters("HOME OF THE BADGERS", 0, 19.4, -89.2, 0.66, 0xffe5a2, 0, PLAIN)
+
+  // South: a straight bank of seats running up to the Field House.
+  for (let r = 0; r < 20; r += 2) {
+    const y = 1.6 + r * 0.66,
+      z = 70 + r * 2.2
+    quad(
+      [-30, y, z],
+      [-30, y + 1.32, z + 4.4],
+      [30, y + 1.32, z + 4.4],
+      [30, y, z],
+      concrete[(r / 2) % 2],
+      PLAIN,
+      0.26,
+    )
+    for (let i = 0; i < 64; i++)
+      if (rand() < 0.8)
+        for (const k of [0, 2.2])
+          crowd.push(
+            fx0 - 30 + (i + rand() * 0.7) * 0.94,
+            ground + (y + k * 0.3 + 1) * LIFT,
+            fz + z + k,
+            rand(),
+          )
+  }
+  for (const q of [-1, 1]) {
+    quad(
+      [q * 30, -2, 68],
+      [q * 30, -2, 114],
+      [q * 30, 15, 114],
+      [q * 30, 1.6, 70],
+      sand,
+      PLAIN,
+      0.36,
+    )
+    box(q * 8, 7, 88, 3.4, 2.6, 2, 0x201a41)
+  }
+  // The renovated club seats at the back, and the corner entrances.
+  box(0, 13.4, 115, 60, 3.6, 5, 0x412c4c, sand, PLAIN, 0.4)
+  box(0, 14.2, 112.3, 57, 2, 0.4, 0xffb27a, 0xffb27a, LIGHT, 0.85)
+  box(41, -2, 96, 18, 9, 30, sand, 0x412c4c, WINDOWS, 0.36)
+  box(-41, -2, 96, 18, 7, 26, sand, 0x412c4c, WINDOWS, 0.36)
+  // The video board stands where the suites meet the Field House.
+  place(fx0 + 47, fz + 104, -0.44, ground)
+  box(0, -2, 0, 38, 30, 7, 0xb57272, 0x2a2350, PLAIN, 0.42)
+  box(0, 14, -3.8, 32, 12.4, 0.6, 0x201a41)
+  box(0, 14.6, -4.2, 30.6, 11.2, 0.3, 0x8c2f44, 0x8c2f44, LIGHT, 0.8)
+  letters("JUMP", 0, 22.7, -4.6, 0.72, 0xfff0dc)
+  letters("AROUND", 0, 17.6, -4.6, 0.72, 0xfff0dc)
+
+  // Wisconsin Field House: tawny brick under a great red gable.
+  place(fx0, 672, 0, ground)
+  box(0, -2, 0, 58, 17, 68, sand, slate, PLAIN, 0.42)
+  gable(0, 15, 0, 64, 13, 71, 0xb0483f, false, tan, 0.55, 0.62)
+  box(0, 14.4, 0, 61, 1, 70, cream, 0xa84a48, PLAIN, 0.7)
+  for (let i = -3; i <= 3; i++) {
+    arch(i * 7.6, 3, -34.3, 4.4, 10.4, NORTH)
+    for (const [x, way] of [
+      [29.3, EAST],
+      [-29.3, WEST],
+    ] as [number, number[]][])
+      arch(x, 2, i * 9, 4.8, 11, way)
+  }
+  for (const q of [-9, 9]) arch(q, 16.6, -35.8, 2.6, 4.6, NORTH)
+  box(0, 17.8, -35.9, 7.6, 5.6, 0.5, cream, cream, PLAIN, 0.95)
+  motionW(0, 20.6, -36.4, 0.5, crimson)
+  for (let i = -2; i <= 2; i++)
+    box(0, 27.2, i * 14, 3, 2, 5, 0x603c5b, 0x412c4c)
+
+  // McClain Center's pale barrel roof.
+  place(fx0 + 88, fz - 118, 0, ground)
+  box(0, -2, 0, 62, 9, 88, 0xb5654f, slate, WINDOWS, 0.4)
+  for (let i = 0; i < 8; i++) {
+    const a = (PI * i) / 8,
+      b = (PI * (i + 1)) / 8
+    quad(
+      [-32 * cos(a), 7 + 11 * sin(a), 45],
+      [-32 * cos(b), 7 + 11 * sin(b), 45],
+      [-32 * cos(b), 7 + 11 * sin(b), -45],
+      [-32 * cos(a), 7 + 11 * sin(a), -45],
+      i % 2 ? 0xa3676e : 0xb57272,
+      PLAIN,
+      0.36,
     )
   }
-  const around = 88
-  for (let r = 0; r < rows; r += 2)
-    for (let i = 0; i < around; i++) {
-      const [x0, z0] = lap(r, i / around),
-        [x1, z1] = lap(r, (i + 1) / around),
-        [x2, z2] = lap(r + 2, (i + 1) / around),
-        [x3, z3] = lap(r + 2, i / around)
-      quad(
-        [x0, seat(r, x0, z0), z0],
-        [x3, seat(r + 2, x3, z3), z3],
-        [x2, seat(r + 2, x2, z2), z2],
-        [x1, seat(r, x1, z1), z1],
-        r % 4 ? 0x4a2c52 : 0x533569,
-        PLAIN,
-        0.2,
-      )
-      if (r === rows - 2)
-        quad(
-          [x2, -3, z2],
-          [x3, -3, z3],
-          [x3, seat(rows, x3, z3) + 1.5, z3],
-          [x2, seat(rows, x2, z2) + 1.5, z2],
-          0x603c5b,
-          WINDOWS,
-          0.2,
-          9,
-          24,
-          0.4,
-        )
-    }
-  for (let r = 0; r < rows; r++) {
-    const count = floor(190 + r * 6)
-    for (let i = 0; i < count; i++) {
-      const [x, z] = lap(r + 0.5, (i + rand() * 0.6) / count)
-      if (rand() < 0.1) continue
-      crowd.push(
-        fx0 + x,
-        ground + (seat(r + 0.5, x, z) + 0.9) * LIFT,
-        fz + z,
-        rand(),
-      )
-    }
-  }
-  box(-92, 0, 0, 12, 38, 100, 0x72455f, 0x442c5a, WINDOWS, 0.3)
-  place(fx0, 676, 0, ground)
-  box(0, 0, 0, 58, 16, 60, red, 0x442c5a, WINDOWS, 0.36)
-  gable(0, 16, 0, 58, 9, 60, 0x362450, false, 0xb55a55, 0.4)
-  place(fx0, 628, 0, ground)
-  box(0, 9, 0, 62, 22, 3, 0x201a41, 0xb8283a)
-  box(0, 11, -1.8, 58, 18, 0.6, 0x3d1230, 0x3d1230, PLAIN, 1)
-  const letters = (text: string, x: number, y: number, px: number) => {
-    text.split("").forEach((ch, n) => {
-      const g = glyphs[ch]
-      for (let j = 0; j < 6; j++)
-        for (let i = 0; i < 3; i++)
-          if ((parseInt(g[j], 8) >> (2 - i)) & 1)
-            box(
-              x - (n * 4 + i) * px,
-              y - j * px,
-              -2.4,
-              px,
-              px,
-              0.4,
-              0xfee9bd,
-              0xfee9bd,
-              LIGHT,
-              1,
-            )
-    })
-  }
-  letters("ON", 5, 27, 1.35)
-  letters("WISCONSIN", 23, 18.4, 1.35)
+
+  // Floodlights sit on the rooflines rather than on poles.
   const beams: V[] = []
-  for (const x of [-92, 104])
-    for (const z of [-66, 58]) {
-      place(fx0 + x, fz + z, 0, ground)
-      box(0, 0, 0, 2, 50, 2, 0x442c5a)
-      box(0, 48, 0, 2.4, 8, 20, 0xfee9bd, 0xfee9bd, LIGHT, 1)
-      beams.push([fx0 + x, ground + 52 * LIFT, fz + z])
-    }
+  place(fx0, fz, 0, ground)
+  for (const a of [e0 + 0.32, e1 - 0.32]) {
+    const [x, z] = lap(29, a)
+    box(x, 35, z, 2.6, 5, 17, 0xfee9bd, 0xfee9bd, LIGHT, 1)
+    beams.push([fx0 + x, ground + 38 * LIFT, fz + z])
+  }
+  for (const z of [-24, 58]) {
+    box(-104, z < 0 ? 40 : 46, z, 2.6, 5, 15, 0xfee9bd, 0xfee9bd, LIGHT, 1)
+    beams.push([fx0 - 104, ground + 46 * LIFT, fz + z])
+  }
+
   // Kohl Center.
   place(-1035, 587)
   ring(0, -2, 0, 62, 62, 19, 0x603c5b, 0, 44, WINDOWS, 0.3)
@@ -1005,6 +1892,22 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     [-1262, -232, 30],
     [-1974, -112, 38],
     [-1625, -172, 32],
+    [-1238, -168, 46],
+    [-1300, -170, 42],
+    [-1256, -214, 40],
+    [-1210, -214, 34],
+    [-1300, -212, 30],
+    [-1158, -177, 34],
+    [-1105, -170, 40],
+    [-1392, 4, 26],
+    [-1380, -128, 32],
+    [-1547, -12, 20],
+    [-1526, -112, 20],
+    [-1588, -70, 26],
+    [fx0, fz, 124],
+    [fx0, 672, 48],
+    [fx0 + 88, fz - 118, 46],
+    [-1849, -100, 32],
   ]
   for (let i = 0; i < treeCount; i++, at += 6) {
     const x = view.getInt16(at, true) / 4,
@@ -1019,20 +1922,16 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       pine ? floor(rand() * 3) : 3 + floor(rand() * 5),
     )
   }
+  for (const [x, z, tall, tile] of oaks)
+    kept.push(x, height(x, z) - 0.4, z, tall * 1.45, tile)
   for (const p of spots) kept.push(p.x, p.y, p.z, p.size, p.tile)
   // A few people out on the hill and the terrace.
   for (let i = 0; i < 90; i++) {
     const t = rand(),
       hill = i < 40
-    const x = hill ? -1580 + t * 190 : -1320 + t * 116,
-      z = hill ? -70 + (rand() - 0.5) * 46 : -217 - rand() * 34
-    kept.push(
-      x,
-      hill ? height(x, z) : terrace + 1,
-      z,
-      2.5,
-      12 + floor(rand() * 3),
-    )
+    const x = hill ? -1580 + t * 180 : -1314 + t * 122,
+      z = hill ? -70 + (rand() - 0.5) * 46 : -216 - rand() * 32
+    kept.push(x, hill ? height(x, z) : deck + 1, z, 2.5, 12 + floor(rand() * 3))
   }
   return {
     position: new Float32Array(pos),
