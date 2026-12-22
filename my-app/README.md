@@ -12,14 +12,19 @@ Run from `my-app` with Node 24. The Next.js app uses React, three.js for the fli
 
 ## The flight over Madison
 
-Scrolling the hero flies over a 3D model of the city: Lake Monona, the Capitol, State Street, the Terrace, Bascom Hill and Camp Randall. Each stop links to part of the portfolio. Native scroll stays in control and only the camera is smoothed.
+One canvas sits behind the page. Between chapters the page opens up and the camera flies to the next stop: State Street, Bascom Hill, Washburn Observatory, Camp Randall, the Terrace, the Carillon and Lake Mendota. Native scroll stays in control and only the camera is smoothed.
 
-- `components/madison/campus.ts` builds the model in code. Everything static is merged into one draw call.
-- `components/madison/engine.ts` holds the camera route, shaders, lake reflection, crowd, fireworks and the dithered output. Edit `route` to move the camera.
-- `components/madison/Flight.tsx` maps scroll to the route and holds the captions and map.
+- `public/map` holds the shoreline, roads, 2,588 building footprints and 4,310 trees around the isthmus. Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Keep the credit in the footer. Building heights are estimates.
+- `components/madison/campus.ts` extrudes that map and models the landmarks on top, in metres from the Capitol.
+- `components/madison/engine.ts` holds the camera (`legs`), shaders, water, crowds and the final pass that dithers everything into the palette of `public/madison.png`.
+- `components/madison/Flyover.tsx` maps scroll to the flight and draws the small map. Add a stop with `<Leg to="..." />`.
 - three.js loads after the page is idle and never blocks the first paint. Resolution drops automatically on a slow GPU.
 - **Spin Madison** opens a free camera. Drag or use the arrow keys.
-- Without WebGL the hero falls back to the smaller software renderer in `isthmus.ts`. Reduced motion or the pause button removes the scroll distance and keeps the painted skyline.
+- Without WebGL the hero falls back to the smaller software renderer in `isthmus.ts` and the flights are skipped. Reduced motion or the pause button does the same with the painted skyline.
+
+## Chapter scenes
+
+`components/madison/Stages.tsx` draws the interactive parts: the climb up Bascom Hill in Experience, the skill constellations, the Playground crowd, the Terrace chair tabs and the skater in Contact.
 
 ## Campus prints
 

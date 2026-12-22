@@ -1,5 +1,6 @@
 "use client"
 import { ChapterTitle } from "./Sprite"
+import { Vista } from "./World"
 import { useEffect, useState, useRef } from "react"
 import {
   AnimatePresence,
@@ -186,9 +187,6 @@ function Tilt({ children }: { children: React.ReactNode }) {
         "deg) rotateX(" +
         y.toFixed(2) +
         "deg)"
-      stage.style.backgroundPosition =
-        (56 - x * 1.1).toFixed(1) + "% " + (60 + y * 2).toFixed(1) + "%"
-      if (Math.abs(tx - x) + Math.abs(ty - y) > 0.02) queue()
     }
     function queue() {
       if (!frame) frame = requestAnimationFrame(settle)
@@ -280,6 +278,10 @@ function Feature({ id }: { id: number }) {
           }
           transition={{ type: "spring", stiffness: 124, damping: 20 }}
         >
+          <Vista
+            mini
+            scene={(["carillon", "state", "observatory"] as const)[id]}
+          />
           <Tilt>
             <Preview id={id} />
           </Tilt>
@@ -309,25 +311,28 @@ export default function Work() {
               section.current,
             )
             cards.slice(0, -1).forEach((card, i) => {
-              gsap.to(card, {
-                scale: 0.9 + i * 0.025,
-                rotateX: -5,
-                filter: "brightness(0.42)",
-                ease: "none",
-                scrollTrigger: {
-                  trigger: cards[i + 1],
-                  start: "top bottom",
-                  end: "top 130px",
-                  scrub: 0.4,
+              gsap.fromTo(
+                card,
+                { filter: "brightness(1)" },
+                {
+                  scale: 0.9 + i * 0.025,
+                  rotateX: -5,
+                  filter: "brightness(0.42)",
+                  ease: "none",
+                  scrollTrigger: {
+                    trigger: cards[i + 1],
+                    start: "top bottom",
+                    end: "top 130px",
+                    scrub: 0.4,
+                  },
                 },
-              })
+              )
             })
           },
         )
         // Everything above can change height, so measure again when it does.
         const resize = new ResizeObserver(() => ScrollTrigger.refresh())
-        const track = document.querySelector(".heroTrack")
-        if (track) resize.observe(track)
+        resize.observe(document.body)
         revert = () => {
           resize.disconnect()
           media.revert()

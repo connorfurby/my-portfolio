@@ -1,5 +1,6 @@
 import { Vista } from "@/components/madison/World"
 import LastTrain from "@/components/madison/LastTrain"
+import Flyover, { Leg } from "@/components/madison/Flyover"
 import Coast from "@/components/madison/Coast"
 import Hero from "@/components/madison/Hero"
 import Work from "@/components/madison/Work"
@@ -14,14 +15,26 @@ export const metadata = { alternates: { canonical: "/" } }
 export default function Home() {
   return (
     <main id="main">
+      <Flyover />
       <Hero />
+      <Leg to="work" />
       <div className="wide bodyWrap">
         <Work />
+      </div>
+      <Leg to="experience" />
+      <div className="wide bodyWrap">
         <Career />
+      </div>
+      <Leg to="skills" />
+      <div className="wide bodyWrap">
         <Skills />
+      </div>
+      <Leg to="playground" />
+      <div className="wide bodyWrap">
         <Playground />
       </div>
       <Coast />
+      <Leg to="about" />
       <div className="wide bodyWrap">
         <section className="chapter" id="about">
           <div className="aboutGrid">
@@ -56,7 +69,13 @@ export default function Home() {
           <Vista scene="terrace" />
           <School />
         </section>
+      </div>
+      <Leg to="tools" />
+      <div className="wide bodyWrap">
         <Tools />
+      </div>
+      <Leg to="contact" />
+      <div className="wide bodyWrap">
         <Contact />
       </div>
       <LastTrain />

@@ -1,6 +1,7 @@
 "use client"
 import { requestedTool } from "./Pixel"
 import { ChapterTitle } from "./Sprite"
+import { Crowd } from "./Stages"
 import { useState, useRef, useEffect } from "react"
 import dynamic from "next/dynamic"
 import { motion, useReducedMotion } from "framer-motion"
@@ -27,7 +28,14 @@ const archive = [
   projects[4],
   projects[5],
 ]
-const galleryKeys = ["cityscape", "ice-dodo", "slashercrush", "slidecentral", "portfolio", "more"]
+const galleryKeys = [
+  "cityscape",
+  "ice-dodo",
+  "slashercrush",
+  "slidecentral",
+  "portfolio",
+  "more",
+]
 const blurbs = [
   "The Java project that inspired this site. I randomized the buildings, checked for overlaps and animated the window lights.",
   "I redesigned the interface, shipped 17 levels and made a trailer for a game with more than 600,000 users.",
@@ -52,10 +60,12 @@ export default function Playground() {
   }
   useEffect(() => {
     function openGallery() {
-      const match = galleryKeys.findIndex(key => location.hash === "#gallery-" + key)
+      const match = galleryKeys.findIndex(
+        (key) => location.hash === "#gallery-" + key,
+      )
       if (match < 0) return
       change(match)
-      document.getElementById("playground")?.scrollIntoView({block:"start"})
+      document.getElementById("playground")?.scrollIntoView({ block: "start" })
     }
     openGallery()
     window.addEventListener("hashchange", openGallery)
@@ -117,7 +127,11 @@ export default function Playground() {
         change={(i) => {
           change(i)
           if (location.hash.startsWith("#gallery-")) {
-            history.replaceState(history.state, "", "#gallery-" + galleryKeys[i])
+            history.replaceState(
+              history.state,
+              "",
+              "#gallery-" + galleryKeys[i],
+            )
           }
         }}
       />
@@ -129,7 +143,14 @@ export default function Playground() {
           if (e.key === "ArrowRight") step(1)
         }}
       >
-        <div ref={stage}>
+        <div ref={stage} className="jumbotron">
+          <div className="ledBoard" aria-hidden>
+            <p key={index}>
+              {[0, 1, 2].map((n) => (
+                <span key={n}>Now showing: {item.title}</span>
+              ))}
+            </p>
+          </div>
           <div className="frame">
             {picture(false)}
             <button
@@ -143,6 +164,7 @@ export default function Playground() {
               <Maximize2 size={18} />
             </button>
           </div>
+          <Crowd cheer={index + ":" + pos} />
           <div className="caption">
             <span>
               {media.isVideo ? (
@@ -232,15 +254,15 @@ export function Tools() {
     )
     observer.observe(ref.current!)
     function openRequestedTool() {
-      if(!requestedTool()) return
+      if (!requestedTool()) return
       ready(true)
-      ref.current?.scrollIntoView({block:"start"})
+      ref.current?.scrollIntoView({ block: "start" })
     }
     openRequestedTool()
-    window.addEventListener("hashchange",openRequestedTool)
+    window.addEventListener("hashchange", openRequestedTool)
     return () => {
       observer.disconnect()
-      window.removeEventListener("hashchange",openRequestedTool)
+      window.removeEventListener("hashchange", openRequestedTool)
     }
   }, [])
   return (

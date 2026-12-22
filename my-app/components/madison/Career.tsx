@@ -1,5 +1,6 @@
 "use client"
 import { ChapterTitle } from "./Sprite"
+import { ChairTabs, Climb, Constellation } from "./Stages"
 import { useState, useId, useRef } from "react"
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion"
 import {
@@ -105,8 +106,16 @@ export function Career() {
     item = list[pos],
     reduce = useReducedMotion(),
     dir = useRef(1)
-  const company =
-    group === 2 ? item.title : item.subtitle.split(" • ")[0]
+  const company = group === 2 ? item.title : item.subtitle.split(" • ")[0]
+  const trail = groups.flatMap((entries, g) =>
+    entries.map((e) => ({
+      name: (g === 2 ? e.title : e.subtitle.split(" • ")[0]).split(
+        /,| [-–] /,
+      )[0],
+      when: (g === 2 ? e.subtitle : e.subtitle.split(" • ")[1]) || "",
+    })),
+  )
+  const before = groups.slice(0, group).reduce((n, g) => n + g.length, 0)
   const go = (i: number) => {
     dir.current = i < pos ? -1 : 1
     jump(i)
@@ -127,6 +136,18 @@ export function Career() {
         />
         <Arrows label="role" index={pos} count={list.length} change={go} />
       </div>
+      <Climb
+        roles={trail}
+        selected={before + pos}
+        onSelect={(n) => {
+          let g = 0
+          while (n >= groups[g].length) n -= groups[g++].length
+          dir.current = 1
+          setGroup(g)
+          jump(n)
+          toggle(false)
+        }}
+      />
       <div className="careerStage">
         <motion.div
           className="rolePanel"
@@ -211,18 +232,22 @@ export function Career() {
     </section>
   )
 }
-const destinations: Record<string,string> = {
- "DistrictZero":"/work/districtzero", "Concierge Law":"/work/concierge-law",
- "SlideCentral":"/work/slidecentral","Personal Portfolio Site":"#gallery-portfolio",
- "CodeBytes Camp":"#about", "Ice Dodo":"#gallery-ice-dodo",
- "SlasherCrush":"#gallery-slashercrush", "Animated Cityscape":"#gallery-cityscape",
- "Additional Builds":"#gallery-more", "Maze Solver":"#gallery-more"
+const destinations: Record<string, string> = {
+  DistrictZero: "/work/districtzero",
+  "Concierge Law": "/work/concierge-law",
+  SlideCentral: "/work/slidecentral",
+  "Personal Portfolio Site": "#gallery-portfolio",
+  "CodeBytes Camp": "#about",
+  "Ice Dodo": "#gallery-ice-dodo",
+  SlasherCrush: "#gallery-slashercrush",
+  "Animated Cityscape": "#gallery-cityscape",
+  "Additional Builds": "#gallery-more",
+  "Maze Solver": "#gallery-more",
 }
 export function Skills() {
   const [pos, go] = useState(0),
     g = techClusters[pos],
-    Icon = g.icon,
-    reduce = useReducedMotion()
+    Icon = g.icon
   return (
     <section id="skills" className="chapter">
       <ChapterTitle title="Technical skills" tile="skills" />
@@ -239,32 +264,21 @@ export function Skills() {
           <p>{g.summary}</p>
           <details className="evidence">
             <summary>How I used these skills</summary>
-            {g.proofs.map(proof=><p key={proof}>{proof}</p>)}
+            {g.proofs.map((proof) => (
+              <p key={proof}>{proof}</p>
+            ))}
             <small>{g.focus.join(" · ")}</small>
           </details>
           <div className="examples">
-           {g.projects.map(project=><a key={project} href={destinations[project] ?? "#playground"}>{project}<ArrowUpRight size={14}/></a>)}
+            {g.projects.map((project) => (
+              <a key={project} href={destinations[project] ?? "#playground"}>
+                {project}
+                <ArrowUpRight size={14} />
+              </a>
+            ))}
           </div>
         </div>
-        <motion.ul
-          initial="start"
-          animate="end"
-          variants={{
-            end: { transition: { staggerChildren: reduce ? 0 : 0.035 } },
-          }}
-        >
-          {g.technologies.map((t) => (
-            <motion.li
-              key={t.name}
-              variants={{
-                start: { opacity: reduce ? 1 : 0, y: reduce ? 0 : 16 },
-                end: { opacity: 1, y: 0 },
-              }}
-            >
-              {t.name}
-            </motion.li>
-          ))}
-        </motion.ul>
+        <Constellation items={g.technologies} seed={pos + 1} />
       </div>
     </section>
   )
@@ -275,7 +289,12 @@ export function School() {
   const groups = [
     educationProfile.involvement,
     ...courseworkGroups.map((g) => g.items),
-    Array.from(new Set([...educationProfile.honors,...achievements.filter(a=>!a.includes("GPA"))])),
+    Array.from(
+      new Set([
+        ...educationProfile.honors,
+        ...achievements.filter((a) => !a.includes("GPA")),
+      ]),
+    ),
   ]
   return (
     <section id="education" className="school">
@@ -285,13 +304,14 @@ export function School() {
         <p>Business and African American Studies certificates</p>
         <div className="academic">
           <strong>{educationProfile.highlights[0]}</strong>
-          {educationProfile.highlights.slice(1).map(text=><p key={text}>{text}</p>)}
+          {educationProfile.highlights.slice(1).map((text) => (
+            <p key={text}>{text}</p>
+          ))}
         </div>
       </div>
       <div>
-        <Switcher
+        <ChairTabs
           items={["Campus", "CS", "Math", "Breadth", "Honors"]}
-          label="Education"
           selected={pos}
           change={go}
         />

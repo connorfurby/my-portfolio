@@ -1,47 +1,31 @@
-/* The flight over Madison. The hero sticks while native scroll moves the camera. */
-.heroTrack.extended:not(.flat)::after {
-  height: 620svh;
-}
-.flight {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-.flight canvas {
-  position: absolute;
+/* One canvas flies behind the whole page. Legs are the gaps it shows through. */
+.flyover {
+  position: fixed;
   inset: 0;
   width: 100%;
-  height: 100%;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
   visibility: hidden;
   image-rendering: pixelated;
   filter: hue-rotate(var(--tint-angle, 0deg));
 }
-.flight.free canvas {
-  pointer-events: auto;
-  cursor: grab;
-  touch-action: pan-y pinch-zoom;
+.heroTrack.extended:not(.flat)::after {
+  height: 190svh;
 }
-.flight.free canvas:active {
-  cursor: grabbing;
+.heroTrack:not(.flat) .hero:not(.inspecting) {
+  background: none;
+  overflow: clip;
 }
-.flight canvas:focus-visible {
-  outline: 3px solid #fff699;
-  outline-offset: -5px;
+html[data-flight="on"]
+  .heroTrack:not(.flat)
+  .hero:not(.inspecting)
+  .sceneFrame {
+  background: none;
 }
-/* Quiet the left side so captions stay readable over bright scenes. */
-.flight::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 0.4s;
-  background:
-    linear-gradient(0deg, #0b0b1cf2, transparent 20%),
-    linear-gradient(90deg, #0a0a1ef0, #0b0b1fcc 25%, transparent 54%);
-}
-.flight:is(.aloft, .free)::after {
-  opacity: 1;
+.hero:not(.inspecting)::after,
+.hero:not(.inspecting) .sceneFrame::after {
+  opacity: calc(1 - var(--fly, 0));
 }
 .hero > :is(.heroBody, .hud) {
   z-index: 2;
@@ -53,155 +37,153 @@
 .hero.aloft .heroBody {
   visibility: hidden;
 }
-.hero.away .landscape {
-  visibility: hidden;
-}
 .hero:not(.inspecting) .heroBody:has(.intro) {
   pointer-events: none;
 }
 .hero .intro :is(a, button) {
   pointer-events: auto;
 }
-.flight .orbitBar {
+.tourPad {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.tourPad.live {
   pointer-events: auto;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+}
+.tourPad.live:active {
+  cursor: grabbing;
+}
+.tourPad:focus-visible {
+  outline: 3px solid #fff699;
+  outline-offset: -5px;
+}
+.hero > .orbitBar {
   z-index: 3;
 }
-.flight.aloft:not(.free) .orbitBar {
+.hero.aloft > .orbitBar {
   opacity: 0;
   visibility: hidden;
 }
-.itinerary {
-  position: absolute;
-  inset: 0 0 96px;
-  margin-inline: auto;
-  z-index: 2;
+.hero.aloft .hud .inspect {
+  background: #110f29e6;
 }
-.free .itinerary {
+/* Chromium clips a WebGL canvas upside down behind a fully opaque strip. */
+.postcard {
+  opacity: 0.999;
+}
+.leg {
   display: none;
+  position: relative;
+  pointer-events: none;
 }
-.itinerary ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+html[data-motion="on"]:not([data-flight="off"]) .leg {
+  display: block;
+  height: 195svh;
 }
-.itinerary li {
+.legStage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 13svh;
+}
+.leg::before {
+  content: "";
   position: absolute;
-  left: 0;
-  bottom: 9svh;
-  width: min(35%, 460px);
-  visibility: hidden;
-  transition: visibility 0s 0.22s;
+  inset: 60svh 0 40svh;
+  background: linear-gradient(90deg, #0b0b1cd9, #0b0b1c99 26%, transparent 50%);
+  mask-image: linear-gradient(
+    transparent,
+    #000 50svh,
+    #000 calc(100% - 50svh),
+    transparent
+  );
 }
-.itinerary li.here {
-  visibility: visible;
-  pointer-events: auto;
-  transition-delay: 0s;
-}
-.itinerary h2 {
+.legPlace {
   font:
-    400 clamp(36px, 5.4vw, 88px) / 1.02 var(--font-shore),
+    400 clamp(40px, 6.6vw, 108px) / 1.04 var(--font-shore),
     monospace;
   color: #fff0d9;
-  margin: 0 0 0.3em;
+  margin: 0;
+  max-width: 8em;
   text-shadow:
     0 0.058em #ca717c,
     0 0.11em #572f61,
     0.057em 0.11em #572f61,
     0.057em 0.167em #100d27;
 }
-.placeWord {
-  display: block;
+.legPlace span {
+  display: inline-block;
   white-space: nowrap;
+  margin-right: 0.3em;
 }
-.placeWord i {
+.legPlace i {
   display: inline-block;
   font-style: normal;
   opacity: 0;
-  transform: translateY(0.5em);
+  transform: translateY(0.55em);
   transition:
-    transform 0.42s cubic-bezier(0.19, 1, 0.22, 1),
-    opacity 0.2s;
+    transform 0.5s cubic-bezier(0.19, 1, 0.22, 1),
+    opacity 0.22s;
 }
-.itinerary li:not(.here) .placeWord i {
-  transition-duration: 0.16s, 0.16s;
+.leg:not(.here) .legPlace i {
+  transition-duration: 0.18s;
   transition-delay: 0s !important;
 }
-.itinerary li.here .placeWord i {
+.leg.here .legPlace i {
   opacity: 1;
   transform: none;
 }
-.itinerary li :is(p, .placeLink) {
+.legNote {
+  width: fit-content;
+  margin: 18px 0 0;
+  padding: 7px 12px;
+  background: #0b0b1ce0;
+  color: #ffe3c4;
+  font-size: clamp(16px, 1.35vw, 20px);
   opacity: 0;
-  transition: opacity 0.16s;
+  transition: opacity 0.2s;
 }
-.itinerary li.here :is(p, .placeLink) {
+.leg.here .legNote {
   opacity: 1;
-  transition: opacity 0.4s 0.16s;
+  transition: opacity 0.4s 0.2s;
 }
-.itinerary p {
-  color: #f1e9f8;
-  font-size: clamp(16px, 1.3vw, 20px);
-  line-height: 1.55;
-  margin: 0 0 18px;
-  text-wrap: pretty;
-}
-.placeLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 46px;
-  padding: 0 17px;
-  font:
-    15px var(--font-shore),
-    monospace;
-  color: #21142f;
-  background: #ffc18c;
-  box-shadow: 0 4px #a85a5c;
-}
-.placeLink:hover {
-  background: #ffe3ab;
-}
-.placeLink:active {
-  translate: 0 3px;
-  box-shadow: 0 1px #a85a5c;
-}
-/* A working map. Every dot is a stop on the route. */
+/* The map stays in the corner for every flight. */
 .isthmus {
-  position: absolute;
-  right: 0;
-  bottom: 14px;
-  width: clamp(170px, 15vw, 236px);
+  position: fixed;
+  right: 5.5vw;
+  bottom: 84px;
+  width: clamp(190px, 17vw, 270px);
+  z-index: 4;
   opacity: 0;
   visibility: hidden;
   transition:
     opacity 0.3s,
     visibility 0s 0.3s;
 }
-.aloft .isthmus {
+.isthmus.shown {
   opacity: 1;
   visibility: visible;
-  pointer-events: auto;
   transition-delay: 0s;
 }
 .isthmus svg {
   display: block;
   width: 100%;
-  background: #1c2a5cd9;
-  border: 2px solid #ffcead7a;
+  background: #1b2f52e6;
+  border: 2px solid #ffcead8a;
 }
 .isthmus svg path {
-  fill: #6f4f7e;
-}
-.isthmus svg .route {
-  fill: none;
-  stroke: #ffc18c;
-  stroke-width: 0.7;
-  stroke-dasharray: 1.6 1.2;
+  fill: #6b3b68;
 }
 .isthmus svg g path {
   fill: #fff6c7;
 }
-.isthmus button {
+.isthmus a {
   position: absolute;
   width: 26px;
   height: 26px;
@@ -209,7 +191,7 @@
   display: grid;
   place-items: center;
 }
-.isthmus button::before {
+.isthmus a::before {
   content: "";
   width: 8px;
   height: 8px;
@@ -217,97 +199,42 @@
   box-shadow: 0 0 0 2px #1a1236;
   transition: scale 0.16s;
 }
-.isthmus button:is(:hover, [aria-current])::before {
+.isthmus a:is(:hover, :focus-visible, [aria-current])::before {
   background: #fff6c7;
   scale: 1.5;
 }
-.isthmus > a {
-  position: absolute;
-  right: 0;
-  bottom: 100%;
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  font:
-    14px var(--font-shore),
-    monospace;
-  padding-inline: 11px;
-  background: #110f29e6;
-  color: #ffe9d2;
-}
-.isthmus > a:hover {
-  color: #ffc18c;
-}
 @media (max-width: 800px), (max-aspect-ratio: 1/1) {
   .heroTrack.extended:not(.flat)::after {
-    height: 520svh;
+    height: 160svh;
   }
-  .flight .orbitBar {
+  html[data-motion="on"]:not([data-flight="off"]) .leg {
+    height: 175svh;
+  }
+  .hero > .orbitBar {
     top: 76px;
     bottom: auto;
   }
-  .flight::after {
-    background: linear-gradient(
-      0deg,
-      #0b0b1c 12%,
-      #0b0b1cd6 34%,
-      transparent 56%
-    );
-  }
-  .itinerary {
-    inset-block: 74px 74px;
-  }
-  .itinerary li {
-    width: 100%;
-    bottom: 10px;
-  }
-  .itinerary h2 {
-    font-size: min(11vw, 60px);
-  }
-  .placeWord {
-    display: inline-block;
-    margin-right: 0.28em;
-  }
-  .itinerary p {
-    max-width: 40ch;
-    margin-bottom: 14px;
-  }
-  .isthmus {
-    bottom: auto;
-    top: 0;
-    width: 118px;
-  }
-  .isthmus > a {
-    bottom: auto;
-    top: 100%;
-  }
-  .isthmus button {
-    pointer-events: none;
-  }
-  .hero.aloft .hud {
+  .leg::before {
     background: none;
   }
-}
-@media (min-width: 700px) and (max-height: 530px) and (orientation: landscape) {
-  .heroTrack.extended:not(.flat)::after {
-    height: 520svh;
+  .legStage {
+    padding-bottom: 12svh;
+    background: linear-gradient(0deg, #0b0b1cb8, transparent 38%);
   }
-  .itinerary {
-    bottom: 54px;
-  }
-  .itinerary li {
-    bottom: 8px;
-    width: 46%;
-  }
-  .itinerary h2 {
-    font-size: 30px;
-  }
-  .itinerary p {
-    font-size: 14px;
-    margin-bottom: 8px;
+  .legPlace {
+    font-size: min(12.4vw, 68px);
   }
   .isthmus {
-    width: 130px;
+    right: 5vw;
+    bottom: auto;
+    top: 82px;
+    width: 132px;
+    pointer-events: none;
+  }
+  .hero.aloft .hud,
+  .hero.aloft .heroBody {
+    background: none;
+    box-shadow: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -404,14 +331,25 @@
 }
 .theater {
   border-radius: 0;
-  image-rendering: pixelated;
-  background: #101123 url(/imgs/campus/carillon.png) 56% 60% / auto 128%;
+  background: #101123;
 }
-.f1 .theater {
-  background-image: url(/imgs/campus/state.png);
+.vista.mini {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: auto;
+  height: auto;
+  margin: 0;
+  mask-image: none;
+  --focus: 66%;
 }
-.f2 .theater {
-  background-image: url(/imgs/campus/observatory.png);
+.vista.mini::after {
+  display: none;
+}
+.vista.mini .vistaPlate {
+  width: auto;
+  height: 118%;
+  left: 87%;
 }
 .theater::before {
   background: linear-gradient(#0b0b1c2e, #0b0b1c8c);
@@ -476,9 +414,318 @@
 .vista-terrace {
   mask-image: linear-gradient(transparent, #000 14%, #000 91%, transparent);
 }
-html[data-motion="on"] .skillBody li:nth-child(n) {
-  translate: 0 calc(var(--inlet, 0) * 26px);
-}
 #contact .contactRow {
   margin-top: 18px;
+}
+
+/* Themed stages */
+.climb {
+  position: relative;
+  height: clamp(210px, 23vw, 330px);
+  margin: 26px 0 0;
+}
+.climb canvas,
+.bleachers,
+.rink,
+.constellation canvas {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+}
+.climb canvas {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent),
+    linear-gradient(#000 82%, transparent);
+  mask-composite: intersect;
+}
+.climb button {
+  position: absolute;
+  translate: -50% -94%;
+  width: clamp(44px, 9vw, 120px);
+  height: 104px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+.climb button span {
+  font:
+    14px var(--font-shore),
+    monospace;
+  color: #e6dcff;
+  background: #0f0e26d9;
+  padding: 4px 8px;
+  white-space: nowrap;
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+.climb button:is(:hover, [aria-pressed="true"]) span {
+  background: #ffc18c;
+  color: #21142f;
+}
+#experience .careerBar {
+  margin-top: 0;
+}
+.constellation {
+  position: relative;
+  min-height: calc(var(--rows) * 92px);
+}
+.constellation canvas,
+.constellation svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.constellation svg {
+  overflow: visible;
+}
+.constellation .slim {
+  display: none;
+}
+.constellation path {
+  fill: none;
+  stroke: #7cebd3;
+  stroke-width: 1.5;
+  opacity: 0.42;
+}
+.skillBody .constellation ul {
+  display: block;
+  position: absolute;
+  inset: 0;
+}
+.skillBody .constellation li:nth-child(n) {
+  box-shadow: none;
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  translate: -9px -50%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  max-width: 33%;
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  font: 15px/1.25 var(--font-mono);
+  color: #d5f7ee;
+  text-shadow:
+    0 0 6px #0b0b1c,
+    0 0 6px #0b0b1c;
+}
+.constellation li i {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background:
+    linear-gradient(#fff, #fff) center/4px 4px no-repeat,
+    linear-gradient(#7cebd3, #7cebd3) center/12px 2px no-repeat,
+    linear-gradient(#7cebd3, #7cebd3) center/2px 12px no-repeat;
+}
+.constellation li.bright i {
+  background:
+    linear-gradient(#fff, #fff) center/6px 6px no-repeat,
+    linear-gradient(#ffe5a2, #ffe5a2) center/18px 2px no-repeat,
+    linear-gradient(#ffe5a2, #ffe5a2) center/2px 18px no-repeat;
+}
+.constellation li:hover {
+  color: #ffe5a2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion="on"] .constellation path {
+    animation: chart 1.3s steps(24) backwards;
+  }
+  html[data-motion="on"] .constellation li {
+    animation: ignite 0.42s backwards;
+  }
+  html[data-motion="on"] .constellation li:nth-child(3n) i {
+    animation: twinkle 2.4s steps(3) infinite alternate;
+  }
+  @keyframes chart {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+  }
+  @keyframes ignite {
+    from {
+      opacity: 0;
+      scale: 0.7;
+    }
+  }
+  @keyframes twinkle {
+    to {
+      opacity: 0.4;
+    }
+  }
+}
+.jumbotron {
+  position: relative;
+  background: #150f26;
+  border: 3px solid #3d2750;
+  box-shadow:
+    0 0 0 3px #0b0b1c,
+    0 8px #241433;
+}
+.jumbotron .frame,
+.jumbotron .shot {
+  border-radius: 0;
+}
+.ledBoard {
+  overflow: hidden;
+  padding: 9px 0 7px;
+  background: #1c0a14;
+  position: relative;
+}
+.ledBoard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+      circle at 50% 50%,
+      transparent 0.9px,
+      #1c0a14c7 1.5px
+    )
+    0 0/3px 3px;
+}
+.ledBoard p {
+  display: flex;
+  width: max-content;
+  margin: 0;
+  font:
+    23px/1 var(--font-shore),
+    monospace;
+  color: #ffb84d;
+  text-shadow: 0 0 9px #ff8a3c99;
+}
+.ledBoard span {
+  padding-right: 90px;
+}
+.bleachers {
+  height: 66px;
+  margin-top: -26px;
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.jumbotron .caption {
+  position: relative;
+  z-index: 2;
+  padding: 10px 14px;
+  margin: 0;
+  background: #150f26;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion="on"] .ledBoard p {
+    animation: ticker 16s linear infinite;
+  }
+  @keyframes ticker {
+    to {
+      transform: translateX(-33.333%);
+    }
+  }
+}
+.chairs {
+  display: flex;
+  gap: clamp(4px, 1.4vw, 22px);
+  margin-bottom: 20px;
+}
+.chairs button {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-width: 58px;
+  padding: 6px 2px 10px;
+  color: #cfcbe6;
+}
+.chairs svg {
+  width: clamp(46px, 5.2vw, 76px);
+  height: auto;
+  opacity: 0.55;
+  transition:
+    opacity 0.18s,
+    transform 0.28s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.chairs b {
+  font:
+    15px var(--font-shore),
+    monospace;
+}
+.chairs button:hover svg {
+  opacity: 0.9;
+}
+.chairs [aria-pressed="true"] {
+  color: #fff0d9;
+  box-shadow: inset 0 -3px var(--glint);
+}
+.chairs [aria-pressed="true"] svg {
+  opacity: 1;
+  transform: translateY(-5px) scale(1.09);
+}
+#contact {
+  position: relative;
+}
+#contact > :not(.rink, .vista, h2) {
+  position: relative;
+  z-index: 1;
+}
+.rink {
+  position: absolute;
+  z-index: 0;
+  inset: calc(var(--tall) * 0.93) auto 0 50%;
+  width: 100vw;
+  translate: -50% 0;
+  height: auto;
+  height: calc(100% - var(--tall) * 0.93);
+  pointer-events: none;
+}
+.solid .pilot i {
+  width: 34px;
+  height: 17px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 17' shape-rendering='crispEdges'%3E%3Cpath fill='%2314112c' d='M0 2h34v12H0z'/%3E%3Cpath fill='%23efe6ee' d='M1 3h32v10H1z'/%3E%3Cpath fill='%23c92f3e' d='M1 10h32v3H1z'/%3E%3Cpath fill='%23352952' d='M2 4h30v5H2z'/%3E%3Cpath fill='%23ffd193' d='M3 5h5v3H3zM9 5h5v3H9zM15 5h5v3h-5zM21 5h5v3h-5zM28 5h4v4h-4z'/%3E%3Cpath fill='%23080817' d='M5 12h5v4H5zM24 12h5v4h-5z'/%3E%3Cpath fill='%23fff6c7' d='M33 10h1v2h-1z'/%3E%3C/svg%3E");
+}
+@media (max-width: 800px), (max-aspect-ratio: 1/1) {
+  .climb {
+    height: 230px;
+  }
+  .climb button {
+    width: 46px;
+  }
+  .climb button span {
+    display: none;
+  }
+  .climb button[aria-pressed="true"] span {
+    display: block;
+    font-size: 13px;
+  }
+  .climb button:last-child[aria-pressed="true"] span {
+    translate: -30% 0;
+  }
+  .climb button:first-child[aria-pressed="true"] span {
+    translate: 26% 0;
+  }
+  .constellation {
+    min-height: calc(var(--rowsSlim) * 76px);
+  }
+  .constellation .wideLines {
+    display: none;
+  }
+  .constellation .slim {
+    display: block;
+  }
+  .skillBody .constellation li:nth-child(n) {
+    left: var(--sx);
+    top: var(--sy);
+    max-width: 47%;
+    font-size: 14px;
+  }
+  .chairs {
+    justify-content: space-between;
+  }
+}
+/* Keep the stars on the ends of their lines. */
+html[data-motion] .skillBody .constellation li:nth-child(n) {
+  translate: -9px -50%;
 }

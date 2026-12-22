@@ -1,0 +1,413 @@
+"use client"
+import { useEffect, useRef, useState } from "react"
+import type { Engine } from "./engine"
+import type { sample as Sample } from "./engine"
+
+const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n))
+const ease = (a: number, b: number, v: number) => {
+  const t = clamp((v - a) / (b - a))
+  return t * t * (3 - 2 * t)
+}
+// Shared by the hero controls and the canvas behind the whole page.
+export const flight = {
+  free: false,
+  night: false,
+  spin: true,
+  angle: 1.15,
+  pitch: 0.52,
+  zoom: 1,
+  speed: 0,
+  held: false,
+  rest: 0,
+  wake: () => {},
+}
+export const stops = {
+  work: {
+    place: "State Street",
+    note: "The walk from the Capitol to campus.",
+    at: [-560, -14],
+  },
+  experience: {
+    place: "Bascom Hill",
+    note: "Lincoln keeps watch from the top.",
+    at: [-1600, -70],
+  },
+  skills: {
+    place: "Washburn Observatory",
+    note: "Looking up since 1881.",
+    at: [-1997, -164],
+  },
+  playground: {
+    place: "Camp Randall",
+    note: "Loud since 1917.",
+    at: [-2320, 528],
+  },
+  about: {
+    place: "The Terrace",
+    note: "The best seats on Lake Mendota.",
+    at: [-1262, -240],
+  },
+  tools: {
+    place: "Carillon Tower",
+    note: "The bells carry across campus.",
+    at: [-1663, -116],
+  },
+  contact: {
+    place: "Lake Mendota",
+    note: "When it freezes, Lady Liberty comes back.",
+    at: [-700, -900],
+  },
+} as const
+export type StopName = keyof typeof stops
+
+export function Leg({ to }: { to: StopName }) {
+  const { place, note } = stops[to]
+  return (
+    <div className={"leg leg-" + to} data-leg={to} aria-hidden>
+      <div className="legStage">
+        <div className="wide">
+          <p className="legPlace">
+            {place.split(" ").map((word, w) => (
+              <span key={w}>
+                {word.split("").map((letter, i) => (
+                  <i
+                    key={i}
+                    style={{ transitionDelay: (i + w * 4) * 20 + "ms" }}
+                  >
+                    {letter}
+                  </i>
+                ))}
+              </span>
+            ))}
+          </p>
+          <p className="legNote">{note}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// 1 unit is 50 metres. Traced from the same map as the model.
+const land =
+  "M87 0h19v1H87zM87 1h19v1H87zM0 2h1v1H0zM86 2h20v1H86zM0 3h1v1H0zM19 3h2v1H19zM86 3h20v1H86zM0 4h2v1H0zM18 4h3v1H18zM86 4h20v1H86zM0 5h3v1H0zM18 5h2v1H18zM85 5h21v1H85zM0 6h5v1H0zM17 6h1v1H17zM85 6h21v1H85zM0 7h6v1H0zM84 7h22v1H84zM0 8h15v1H0zM83 8h23v1H83zM0 9h14v1H0zM82 9h24v1H82zM0 10h13v1H0zM81 10h25v1H81zM0 11h10v1H0zM80 11h26v1H80zM0 12h5v1H0zM79 12h27v1H79zM0 13h4v1H0zM79 13h27v1H79zM0 14h3v1H0zM78 14h28v1H78zM0 15h3v1H0zM78 15h28v1H78zM0 16h3v1H0zM77 16h29v1H77zM77 17h29v1H77zM0 18h3v1H0zM76 18h30v1H76zM0 19h3v1H0zM75 19h31v1H75zM0 20h3v1H0zM74 20h32v1H74zM0 21h3v1H0zM72 21h34v1H72zM0 22h4v1H0zM70 22h36v1H70zM0 23h6v1H0zM65 23h41v1H65zM0 24h6v1H0zM63 24h43v1H63zM0 25h7v1H0zM62 25h44v1H62zM0 26h8v1H0zM14 26h4v1H14zM60 26h44v1H60zM0 27h9v1H0zM13 27h7v1H13zM23 27h7v1H23zM59 27h43v1H59zM0 28h11v1H0zM12 28h20v1H12zM57 28h43v1H57zM0 29h36v1H0zM55 29h43v1H55zM0 30h45v1H0zM53 30h41v1H53zM0 31h92v1H0zM0 32h91v1H0zM0 33h89v1H0zM0 34h87v1H0zM0 35h85v1H0zM0 36h84v1H0zM0 37h84v1H0zM0 38h83v1H0zM0 39h82v1H0zM0 40h81v1H0zM0 41h80v1H0zM0 42h80v1H0zM0 43h79v1H0zM0 44h77v1H0zM0 45h76v1H0zM0 46h75v1H0zM0 47h74v1H0zM0 48h73v1H0zM0 49h72v1H0zM0 50h72v1H0zM0 51h71v1H0zM0 52h70v1H0zM0 53h70v1H0zM0 54h69v1H0zM0 55h69v1H0zM0 56h69v1H0zM0 57h68v1H0z"
+const spot = ([x, z]: readonly [number, number] | readonly number[]) =>
+  [clamp((x + 3600) / 50, 1, 105), clamp((z + 1800) / 50, 1, 57)] as const
+
+export default function Flyover() {
+  const view = useRef<HTMLCanvasElement>(null),
+    dot = useRef<SVGGElement>(null)
+  const [near, reach] = useState<string | null>(null)
+  useEffect(() => {
+    const canvas = view.current!,
+      html = document.documentElement,
+      hero = document.querySelector<HTMLElement>("#home .hero"),
+      poster = document.querySelector<HTMLElement>(".landscape")
+    if (!hero) return
+    const track = hero.parentElement!
+    const sections = Array.from(document.querySelectorAll<HTMLElement>(".leg"))
+    let engine: Engine | null = null,
+      sample: typeof Sample | null = null
+    let alive = true,
+      loading = false,
+      frame = 0,
+      last = 0,
+      dirty = true,
+      clock = 0,
+      mix = 0
+    let leg = "home",
+      goal = 0,
+      now = 0,
+      opening: [number, number] = [0, 0],
+      px = 0,
+      py = 0,
+      tx = 0,
+      ty = 0,
+      sized = "",
+      level = -1,
+      shown: string | null = "-",
+      slow = 0,
+      count = 0
+    const running = () => html.dataset.motion === "on"
+    const request = () => {
+      if (alive && !frame && !document.hidden)
+        frame = requestAnimationFrame(tick)
+    }
+    const update = () => {
+      dirty = true
+      request()
+    }
+    flight.wake = update
+    function fail() {
+      engine = null
+      html.dataset.flight = "off"
+      canvas.style.visibility = "hidden"
+      if (poster) poster.style.maskImage = poster.style.webkitMaskImage = ""
+      hero!.style.removeProperty("--fly")
+      hero!.classList.remove("aloft")
+      window.dispatchEvent(new window.Event("flightless"))
+    }
+    function load() {
+      if (loading || engine || html.dataset.flight === "off") return
+      loading = true
+      import("./engine")
+        .then(async (m) => {
+          const built = await m.createEngine(canvas)
+          if (!alive) return built.dispose()
+          engine = built
+          sample = m.sample
+          html.dataset.flight = "on"
+          update()
+        })
+        .catch(() => alive && fail())
+        .finally(() => (loading = false))
+    }
+    // The painted skyline breaks up in the same ordered pattern the flight uses.
+    const tiles: string[] = []
+    function dissolve(v: number) {
+      const n = Math.round(clamp(v) * 16)
+      if (n === level || !poster) return
+      level = n
+      if (n === 16) {
+        poster.style.maskImage = poster.style.webkitMaskImage = ""
+        poster.style.visibility = ""
+        return
+      }
+      poster.style.visibility = n ? "" : "hidden"
+      if (!n) return
+      if (!tiles[n]) {
+        const c = document.createElement("canvas")
+        c.width = c.height = 8
+        const g = c.getContext("2d")!
+        const m = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+        for (let i = 0; i < 16; i++)
+          if (m[i] < n) g.fillRect((i % 4) * 2, Math.floor(i / 4) * 2, 2, 2)
+        tiles[n] = "url(" + c.toDataURL() + ")"
+      }
+      poster.style.maskImage = poster.style.webkitMaskImage = tiles[n]
+    }
+    function measure() {
+      dirty = false
+      const H = innerHeight,
+        h = hero!.offsetHeight,
+        top = Math.min(0, H - h)
+      hero!.style.top = running() ? top + "px" : ""
+      const length = track.offsetHeight - h,
+        bounds = track.getBoundingClientRect()
+      let next = "",
+        progress = 0,
+        from = 0,
+        to = 0
+      if (bounds.bottom > 0) {
+        next = "home"
+        progress =
+          running() && length > 40 ? clamp((top - bounds.top) / length) : 0
+        from = -1
+        to = bounds.bottom / H
+      }
+      if (running())
+        for (const el of sections) {
+          const r = el.getBoundingClientRect()
+          if (r.top >= H || r.bottom <= 0) continue
+          // The first flight carries straight on from the hero.
+          const first = el.dataset.leg === "work"
+          if (!first && next && next !== "home" && r.top > H * 0.5) continue
+          next = el.dataset.leg!
+          from = first ? -1 : r.top / H
+          to = r.bottom / H
+          progress = clamp((H - r.top) / (r.height + H * 0.1))
+        }
+      if (!next) next = leg
+      if (next !== leg) {
+        leg = next
+        now = progress
+      }
+      goal = progress
+      opening = [from, to]
+      const size = canvas.clientWidth + ":" + canvas.clientHeight
+      if (engine && size !== sized) {
+        sized = size
+        engine.resize(canvas.clientWidth, canvas.clientHeight)
+      }
+      for (const el of sections) {
+        const r = el.getBoundingClientRect()
+        el.classList.toggle("here", r.top < H * 0.45 && r.bottom > H * 0.72)
+      }
+    }
+    function tick(stamp: number) {
+      frame = 0
+      const dt = Math.min(0.06, (stamp - last) / 1000 || 0.016),
+        move = running(),
+        { free } = flight
+      if (dirty) measure()
+      const gap = goal - now,
+        settling = Math.abs(gap) > 0.0004 || (free ? mix < 1 : mix > 0)
+      if (move && !settling && !flight.held && stamp - last < 31)
+        return request()
+      last = stamp
+      // Native scrolling stays in charge. Only the camera has weight.
+      now +=
+        Math.abs(gap) < 0.0002 || !move ? gap : gap * (1 - Math.exp(-dt * 6))
+      mix = move ? clamp(mix + (free ? dt : -dt) / 1.4) : Number(free)
+      if ((opening[1] > 0 && (goal > 0.004 || leg !== "home")) || free) load()
+      const home = leg === "home",
+        fly = home && engine ? ease(0.02, 0.15, now) : 0
+      const uncover = engine ? Math.max(fly, home ? mix : 0) : 0
+      dissolve(home ? 1 - uncover : engine ? 0 : 1)
+      const f = (home ? fly : engine ? 1 : 0).toFixed(2)
+      if (hero!.style.getPropertyValue("--fly") !== f) {
+        hero!.style.setProperty("--fly", f)
+        hero!.classList.toggle("aloft", Number(f) > 0.6)
+      }
+      const visible =
+        !!engine && opening[1] > opening[0] && (!home || uncover > 0.001)
+      const label =
+        visible &&
+        !free &&
+        (home
+          ? fly > 0.6
+          : Math.min(1, opening[1]) - Math.max(0, opening[0]) > 0.7)
+          ? leg
+          : null
+      if (label !== shown) {
+        shown = label
+        reach(label)
+      }
+      canvas.style.visibility = visible ? "visible" : "hidden"
+      if (!visible || !engine) {
+        if (settling && move) request()
+        return
+      }
+      if (move) {
+        clock += dt
+        const k = 1 - Math.exp(-dt * 3.2)
+        px += (tx - px) * k
+        py += (ty - py) * k
+        if (!flight.held) {
+          if (flight.spin && stamp > flight.rest) flight.angle += dt * 0.09
+          flight.angle += flight.speed * dt
+          flight.speed *= Math.exp(-dt * 3.4)
+        }
+      }
+      engine.draw({
+        leg,
+        p: now,
+        time: clock + 20,
+        view: home && fly < 1 ? [-1, 3] : opening,
+        night: flight.night ? 1 : 0,
+        px,
+        py,
+        free: flight,
+        freeMix: home ? mix : 0,
+      })
+      if (dot.current && sample && label) {
+        const at = sample(leg, now),
+          [x, y] = spot([at[0], at[2]])
+        dot.current.setAttribute(
+          "transform",
+          "translate(" + x.toFixed(1) + " " + y.toFixed(1) + ")",
+        )
+      }
+      if (move) {
+        if (settling || flight.held) {
+          slow += dt
+          if (++count === 45) {
+            if (slow / count > 0.027 && engine.ease())
+              engine.resize(canvas.clientWidth, canvas.clientHeight)
+            slow = count = 0
+          }
+        }
+        request()
+      }
+    }
+    function point(e: PointerEvent) {
+      if (e.pointerType !== "mouse") return
+      tx = (e.clientX / innerWidth) * 2 - 1
+      ty = (e.clientY / innerHeight) * 2 - 1
+    }
+    function lost(e: Event) {
+      e.preventDefault()
+      fail()
+    }
+    const saver = (navigator as { connection?: { saveData?: boolean } })
+      .connection?.saveData
+    const idle = window.setTimeout(() => {
+      if (running() && !saver) load()
+    }, 1200)
+    // Flights add height after the page opens, so keep a deep link in place
+    // until the layout settles or the visitor takes over.
+    const deep = location.hash.length > 1 && location.hash.slice(1)
+    let landing = !!deep
+    const release = () => (landing = false)
+    const takeover = ["wheel", "touchstart", "pointerdown", "keydown"]
+    takeover.forEach((e) =>
+      window.addEventListener(e, release, { passive: true, once: true }),
+    )
+    const arrive = () => {
+      if (landing && deep)
+        document.getElementById(deep)?.scrollIntoView({ behavior: "instant" })
+    }
+    const settle = [60, 400, 1000, 1800].map((ms) =>
+      window.setTimeout(arrive, ms),
+    )
+    const landed = window.setTimeout(release, 2000)
+    const resize = new ResizeObserver(update)
+    resize.observe(document.body)
+    window.addEventListener("scroll", update, { passive: true })
+    window.addEventListener("resize", update)
+    window.addEventListener("scenechange", update)
+    window.addEventListener("pointermove", point, { passive: true })
+    document.addEventListener("visibilitychange", update)
+    canvas.addEventListener("webglcontextlost", lost)
+    update()
+    return () => {
+      alive = false
+      flight.wake = () => {}
+      flight.free = false
+      clearTimeout(idle)
+      settle.forEach(clearTimeout)
+      clearTimeout(landed)
+      takeover.forEach((e) => window.removeEventListener(e, release))
+      cancelAnimationFrame(frame)
+      resize.disconnect()
+      window.removeEventListener("scroll", update)
+      window.removeEventListener("resize", update)
+      window.removeEventListener("scenechange", update)
+      window.removeEventListener("pointermove", point)
+      document.removeEventListener("visibilitychange", update)
+      canvas.removeEventListener("webglcontextlost", lost)
+      engine?.dispose()
+    }
+  }, [])
+  return (
+    <>
+      <canvas className="flyover" ref={view} aria-hidden />
+      <nav
+        className={"isthmus" + (near ? " shown" : "")}
+        aria-label="Map of the flight"
+      >
+        <svg viewBox="16 8 84 46" shapeRendering="crispEdges" aria-hidden>
+          <path d={land} />
+          <g ref={dot}>
+            <path d="M-2-1h4v2h-4zM-1-2h2v4h-2z" />
+          </g>
+        </svg>
+        {(Object.keys(stops) as StopName[]).map((key) => {
+          const [x, y] = spot(stops[key].at)
+          return (
+            <a
+              key={key}
+              href={"#" + key}
+              aria-label={stops[key].place + ", " + key}
+              title={stops[key].place}
+              aria-current={near === key ? "location" : undefined}
+              style={{
+                left: (x - 16) / 0.84 + "%",
+                top: (y - 8) / 0.46 + "%",
+              }}
+            />
+          )
+        })}
+      </nav>
+    </>
+  )
+}

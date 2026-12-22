@@ -1,5 +1,6 @@
 "use client"
 import { ChapterTitle } from "./Sprite"
+import { Rink } from "./Stages"
 import { useState } from "react"
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion"
 import { ArrowUpRight, ArrowUp, Copy, Check, Mail } from "lucide-react"
@@ -10,7 +11,12 @@ export default function Contact() {
   return (
     <footer id="contact" className="chapter">
       <ChapterTitle title="Let’s talk" tile="mail" />
-      <p className="roleIntro">I’m looking for software engineering internships and collaborators. I’m especially interested in building full-stack products and applying AI to everyday work.</p>
+      <Rink />
+      <p className="roleIntro">
+        I’m looking for software engineering internships and collaborators. I’m
+        especially interested in building full-stack products and applying AI to
+        everyday work.
+      </p>
       <div className="contactRow">
         <a className="address" href="mailto:cfurby@wisc.edu">
           cfurby@wisc.edu <ArrowUpRight />
@@ -91,6 +97,9 @@ export default function Contact() {
       <div className="end">
         <a href="https://github.com/connorfurby">GitHub ↗</a>
         <a href="https://www.linkedin.com/in/connorfurby/">LinkedIn ↗</a>
+        <a href="https://www.openstreetmap.org/copyright">
+          Map © OpenStreetMap contributors
+        </a>
         <a href="#home">
           Back to top <ArrowUp size={16} />
         </a>

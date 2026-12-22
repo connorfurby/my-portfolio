@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import Image from "next/image"
+import { season, type Season } from "./Stages"
 import { sceneFrame, skyFrame, VIEW_W, VIEW_H, type SceneName } from "./scenery"
 const prints: Record<SceneName, string> = {
   state: "/imgs/campus/state.png",
@@ -38,9 +39,13 @@ export function Weather() {
     </div>
   )
 }
-export function Vista({ scene }: { scene: SceneName }) {
+export function Vista({ scene, mini }: { scene: SceneName; mini?: boolean }) {
   return (
-    <div className={"vista vista-" + scene} data-scene={scene} aria-hidden>
+    <div
+      className={"vista vista-" + scene + (mini ? " mini" : "")}
+      data-scene={scene}
+      aria-hidden
+    >
       <div className="vistaPlate">
         <Image
           width={1080}
@@ -54,6 +59,16 @@ export function Vista({ scene }: { scene: SceneName }) {
     </div>
   )
 }
+// The season changes from chapter to chapter, following the campus prints.
+const seasons: [string, Season][] = [
+  ["work", "leaves"],
+  ["experience", "snow"],
+  ["skills", "fireflies"],
+  ["playground", "confetti"],
+  ["about", "fireflies"],
+  ["tools", "petals"],
+  ["contact", "snow"],
+]
 type Layer = {
   view: HTMLElement
   ctx: CanvasRenderingContext2D
@@ -76,7 +91,10 @@ export default function World({ path }: { path: string }) {
       backdrop: CanvasRenderingContext2D | null = null,
       skyVisible = false,
       drift = 0,
-      lean = 0
+      lean = 0,
+      current: Season = "none",
+      coming: Season = "none",
+      strength = 0
     const atlases = new Map<string, HTMLImageElement>()
     // Layers load when their section is close, then stay for the visit.
     function fetchLayers(layer: Layer) {
@@ -133,8 +151,21 @@ export default function World({ path }: { path: string }) {
           layer.travel = motion ? Math.min(0.55, Math.max(-0.55, value)) : 0
           layer.view.style.setProperty("--pan", layer.travel.toFixed(4))
         }
+        coming = "none"
+        for (const [id, kind] of seasons) {
+          const el = document.getElementById(id)
+          if (el && el.getBoundingClientRect().top < innerHeight * 0.55)
+            coming = kind
+        }
         dirty = false
       }
+      if (coming !== current) {
+        strength -= 0.05
+        if (strength <= 0) {
+          current = coming
+          strength = 0
+        }
+      } else strength = Math.min(1, strength + 0.03)
       if (skyVisible || weather() !== "Stars") {
         backdrop ??= sky.getContext("2d")
         if (backdrop)
@@ -146,6 +177,16 @@ export default function World({ path }: { path: string }) {
             motion ? scrollY : 0,
             weather(),
             motion ? scrollY / innerHeight : 0,
+          )
+        if (backdrop && motion && weather() === "Stars")
+          season(
+            backdrop,
+            current,
+            sky.width,
+            sky.height,
+            elapsed,
+            scrollY,
+            strength * 0.6,
           )
       } else backdrop?.clearRect(0, 0, sky.width, sky.height)
       active.forEach(({ view, ctx, travel, burst, atlas }) => {
