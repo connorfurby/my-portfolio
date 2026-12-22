@@ -87,6 +87,6 @@ for (let i = 0; i <= 24; i++) {
 }
 assert(home.includes("Spin Madison"))
 assert.equal(home.match(/class="signalLine"/g).length, 3)
-assert.equal(home.match(/class="letterRun"/g).length, 6)
+assert.equal(home.match(/class="letterRun"/g).length, 7)
 assert(html.includes("data:font/woff2;base64,"))
 console.log("Orbit bounds, full rotation, headings and local fonts passed.")
