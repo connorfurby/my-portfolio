@@ -15,7 +15,11 @@ import {
   streetLevel,
   WEST_END,
 } from "./avenue"
-import { carts, fountain } from "./mall"
+import { ball, game, man, men } from "./football"
+import { climbs, drive as observatoryDrive, park } from "./hill"
+import { carts, fountain, stateLine } from "./mall"
+import { march, plaza, RANDALL_X } from "./randall"
+import { corners, FEET, FRONT, patios } from "./street"
 const { sin, cos, min, max, PI, floor, abs, hypot, round } = Math
 type P2 = [number, number]
 type Height = (x: number, z: number) => number
@@ -46,14 +50,19 @@ const nolen: P2[] = [
   [624, -40],
   [700, -170],
 ]
-export const stateStreet: P2[] = [
-  [-150, -7],
-  [-520, -12],
-  [-905, -17],
-  [-1076, -19.6],
+export const stateStreet: P2[] = [-150, -273, -545, -874, -964, -1074].map(
+  (x): P2 => [x, stateLine(x)],
+)
+// Rapid Route A leaves State Street at Gorham. Past there it is all on foot.
+const busRoute: P2[] = [
+  [-150, stateLine(-150)],
+  [-273, stateLine(-273)],
+  [-545, stateLine(-545)],
+  [-606, stateLine(-606)],
+  [-616, -8],
+  [-690, 57],
+  [-776, 132],
 ]
-// Buses leave State Street at Lake. Past there it belongs to people on foot.
-const busRoute: P2[] = [...stateStreet, [-1084, -14], [-1086, -4], [-1086, 132]]
 const square: P2[] = [
   [0, -126],
   [126, 0],
@@ -196,7 +205,7 @@ export function traffic(height: Height) {
       high[i] = max(1.5, height(o[0], o[1]))
     }
     // State Street only carries buses.
-    const n = p === 0 ? 54 : p === 1 ? 5 : max(2, floor(path.length / 125))
+    const n = p === 0 ? 54 : p === 1 ? 6 : max(2, floor(path.length / 125))
     for (let i = 0; i < n; i++) {
       const s = rides.length,
         bus = p === 1 || (p > 1 && s % 13 === 0)
@@ -332,7 +341,7 @@ export function traffic(height: Height) {
 }
 
 // -------------------------------------------------------------------- actors
-export const ROWS = 8
+export const ROWS = 11
 const K = {
   walk: 24,
   bike: 30,
@@ -361,6 +370,14 @@ const K = {
   sup: 61,
   lantern: 62,
   sail: 16,
+  ball: 63,
+  // Four poses each: set, two running, arms up.
+  red: 64,
+  white: 68,
+  band: 72,
+  cheer: 74,
+  referee: 76,
+  sitting: 77,
 }
 type Actor = {
   kind: number
@@ -368,10 +385,11 @@ type Actor = {
   rate: number
   size: number
   seed: number
-  // Fills x, y, z and the heading used to decide which way it faces.
+  // Fills x, y, z and the heading used to decide which way it faces. A fifth
+  // value, when set, picks the picture.
   go: (t: number, o: number[]) => void
 }
-export const ACTORS = 1500
+export const ACTORS = 6400
 export function cast(theme: Theme, height: Height, moored: P2[] = []) {
   const { life } = theme,
     list: Actor[] = []
@@ -455,7 +473,87 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
   }
   const many = life.people ?? 1,
     n = (v: number) => round(v * many)
-  crowd(stateStreet, n(104), 8.2)
+  // State Street: both sidewalks all the way down, and the street itself once
+  // the buses have turned off.
+  const pavement = (x: number, z: number) => height(x, z) + 0.45
+  const packed = max(0.75, many)
+  crowd(stateStreet, round(330 * packed), 8.4, undefined, pavement)
+  crowd(
+    [
+      [FEET - 8, stateLine(FEET - 8)],
+      [-874, stateLine(-874)],
+      [-1074, stateLine(-1074)],
+    ],
+    round(150 * packed),
+    3.8,
+    undefined,
+    pavement,
+  )
+  // Dinner on the patios, two to a table.
+  if (!theme.snow)
+    for (const s of patios) {
+      const w = s.from - s.to,
+        x = (s.from + s.to) / 2,
+        out = -s.side,
+        z = stateLine(x) + s.side * FRONT + out * 2.7
+      for (let u = 1.8, j = 0; u < w - 1; u += 2.7, j++)
+        for (const q of [-1, 1])
+          if (noise(x + u * 3 + q) < 0.86)
+            still(
+              K.sitting + ((j + q + 1) % 3),
+              3,
+              x - out * (w / 2) + out * u + q,
+              z,
+              pavement(x, z),
+            )
+    }
+  // Buskers, and a ring of people listening.
+  for (const x of [-398, -640, -838, -1012]) {
+    const z = stateLine(x) + 5.4
+    for (let i = 0; i < round(9 * packed); i++) {
+      const a = PI * (0.1 + (i / 9) * 0.8)
+      still(
+        K.walk + (i % 3) * 2,
+        3,
+        x + cos(a) * 3.6,
+        z - 1 - sin(a) * 3,
+        pavement(x, z),
+      )
+    }
+    add(
+      K.band,
+      3.1,
+      (_, o) => {
+        o[0] = x
+        o[1] = pavement(x, z)
+        o[2] = z
+        o[3] = 1
+        o[4] = 0
+      },
+      2,
+      3,
+    )
+  }
+  // Crossing at each corner.
+  for (const [, c, w] of corners)
+    for (const q of [-1, 1])
+      crowd(
+        [
+          [c + q * (w + 1.6), stateLine(c) - 9],
+          [c + q * (w + 1.6), stateLine(c) + 9],
+        ],
+        round(5 * packed),
+        1.2,
+        K.walk + (round(-c) % 3) * 2,
+        pavement,
+      )
+  // Steel flamingos from the summer of "Flock to State".
+  if (!life.flamingos)
+    for (let i = 0; i < 26; i++) {
+      const x = FEET - 20 - i * 16.4
+      if (corners.every(([, c, w]) => abs(x - c) > w + 3))
+        still(K.flamingo, 2.6, x, stateLine(x) + (i % 2 ? 4.9 : -4.9))
+    }
   crowd(square, n(24), 9)
   // Class change on the malls: walkers, bikes, dogs, and lines at the carts.
   const paved = (x: number, z: number) => height(x, z) + 0.45
@@ -490,7 +588,20 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
       -27 + i * 2.4,
       paved(-1219, -20),
     )
+  for (const path of climbs) crowd(path, n(46), 2.6)
   crowd(hill, n(20), 5)
+  crowd(observatoryDrive, n(54), 6.4, undefined, (x, z) => height(x, z) + 0.8)
+  for (const q of [-1, 1])
+    crowd(
+      park.map(([x, z]): P2 => [x + q * 8, z]),
+      n(30),
+      1.6,
+      undefined,
+      pavement,
+    )
+  // Frisbee on the hill.
+  for (let i = 0; i < 4; i++)
+    still(K.walk + (i % 3) * 2, 3, -1420 - i * 26, -56 - (i % 2) * 26)
   crowd(terrace, n(20), 5)
   crowd(lakeshore, n(10), 3)
   crowd(monona, n(12), 4)
@@ -583,6 +694,101 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
         )
       }
   })
+
+  // --------------------------------------------------------------- game day
+  for (const q of [-1, 1])
+    crowd(
+      [
+        [RANDALL_X + q * 11.6, 178],
+        [RANDALL_X + q * 11.6, 398],
+        [RANDALL_X + q * 11.6, 548],
+      ],
+      round(70 * packed),
+      2.2,
+      q > 0 && !life.umbrellas ? K.fan : undefined,
+      pavement,
+    )
+  crowd(
+    march,
+    round(130 * packed),
+    3.6,
+    life.umbrellas ? K.brolly : K.fan,
+    pavement,
+  )
+  // Badger Bash on the Union South plaza: the band in rows, fans all round.
+  for (let i = 0; i < 9; i++)
+    for (let j = 0; j < 7; j++)
+      still(
+        K.band + ((i + j) % 2),
+        3.1,
+        plaza[0] - 14 + i * 1.9,
+        plaza[1] - 2 + j * 1.9,
+        pavement(plaza[0], plaza[1]),
+      )
+  for (let i = 0; i < 150; i++) {
+    const a = noise(i + 700) * PI * 2,
+      r = 14 + noise(i + 900) * 13,
+      x = plaza[0] - 6 + cos(a) * r,
+      z = plaza[1] + 4 + sin(a) * r * 0.8
+    if (x < -1970 || x > -1928) continue
+    still(i % 3 ? K.cheer + (i % 2) : K.fan, 3, x, z, pavement(x, z))
+  }
+  // Two teams, the officials, and both benches.
+  const [fx, fz] = [-2322, 521],
+    turf = height(fx, fz) + 0.75,
+    m: number[] = []
+  men.forEach((who, i) =>
+    add(who.red ? K.red : K.white, 3.5, (t, o) => {
+      man(i, game.q, m, t)
+      o[0] = fx + m[0]
+      o[1] = turf + m[2] * 1.3
+      o[2] = fz + m[1]
+      o[3] = who.red ? 0.4 : -0.4
+      o[4] = who.red ? 1 : -1
+      o[5] = (who.red ? K.red : K.white) + m[3]
+    }),
+  )
+  // The ball, with a short tail while it is in the air.
+  for (let k = 0; k < 6; k++)
+    add(K.ball, k ? 3 - k * 0.3 : 3.6, (_, o) => {
+      const q = game.q - k * 0.008,
+        flying = game.q > 0.36 && game.q < 0.76
+      ball(max(0, q), m)
+      o[0] = fx + m[0]
+      o[1] = k && !flying ? -50 : turf + m[2] * 1.3
+      o[2] = fz + m[1]
+      o[3] = 1
+      o[4] = 0
+    })
+  for (let i = 0; i < 5; i++)
+    add(K.referee, 3.2, (_, o) => {
+      o[0] = fx + [-12, 15, -20, 21, 0][i]
+      o[1] = turf
+      o[2] = fz + [-16, -8, 22, 47, 56][i]
+      o[3] = 1
+      o[4] = 0
+      o[5] = game.q > 0.8 && i > 2 ? K.referee + 4 : K.referee
+    })
+  for (const q of [-1, 1])
+    for (let i = 0; i < 26; i++)
+      add(q > 0 ? K.red : K.white, 3.4, (t, o) => {
+        const up = q > 0 && game.q > 0.8
+        o[0] = fx + q * (28 + (i % 3) * 0.8)
+        o[1] = turf + (up ? abs(sin(t * 6 + i)) * 1.1 : 0)
+        o[2] = fz - 25 + i * 2 + noise(i) * 1.2
+        o[3] = 0
+        o[4] = 1
+        o[5] = (q > 0 ? K.red : K.white) + (up ? 3 : 0)
+      })
+  // The band waits behind the north end zone.
+  for (let i = 0; i < 44; i++)
+    still(
+      K.band + (i % 2),
+      3.1,
+      fx - 21 + (i % 22) * 2,
+      fz - 60 - floor(i / 22) * 2,
+      turf,
+    )
 
   // ------------------------------------------------------------------ water
   const loop = (
@@ -1204,6 +1410,97 @@ export function paintLife(prop: Prop, box: Box) {
     box(x - 7, y - 5, 5, 5, dark)
     box(x + 4, y - 5, 5, 5, dark)
   })
+  prop(K.ball, (x, y) => {
+    box(x - 5, y - 22, 11, 5, "#a3563a")
+    box(x - 8, y - 21, 17, 3, "#a3563a")
+    box(x - 3, y - 21, 6, 1, "#ffffff")
+    box(x - 7, y - 21, 2, 3, "#ffffff")
+    box(x + 6, y - 21, 2, 3, "#ffffff")
+  })
+  ;[
+    [K.red, "#c5203a", "#ffffff", "#ffffff"],
+    [K.white, "#ffffff", "#ffc531", "#26407e"],
+  ].forEach(([at, shirt, helmet, trim]) => {
+    for (let f = 0; f < 4; f++)
+      prop(Number(at) + f, (x, y) => {
+        const low = f === 0 ? 5 : 0,
+          pants = shirt === "#ffffff" ? "#ffc531" : "#ffffff"
+        if (f === 1 || f === 3) {
+          box(x - 6, y - 10, 4, 7, pants)
+          box(x + 2, y - 10, 4, 7, pants)
+          box(x - 7, y - 3, 4, 3, dark)
+          box(x + 3, y - 3, 4, 3, dark)
+        } else {
+          box(x - 4, y - 10, 4, 7, pants)
+          box(x + 1, y - 10, 4, 7, pants)
+          box(x - 4, y - 3, 4, 3, dark)
+          box(x + 1, y - 3, 4, 3, dark)
+        }
+        box(x - 6, y - 24 + low, 13, 14, String(shirt))
+        box(x - 8, y - 25 + low, 17, 6, String(shirt))
+        box(x - 2, y - 20 + low, 5, 5, String(trim))
+        box(x - 4, y - 34 + low, 9, 9, String(helmet))
+        box(x - 1, y - 34 + low, 2, 9, String(trim))
+        box(x + 3, y - 30 + low, 3, 4, dark)
+        if (f === 3) {
+          box(x - 9, y - 37, 3, 14, String(shirt))
+          box(x + 7, y - 37, 3, 14, String(shirt))
+          box(x - 9, y - 39, 3, 3, skin)
+          box(x + 7, y - 39, 3, 3, skin)
+        } else {
+          box(x - 9, y - 21 + low, 3, 9 - (f % 2) * 2, skin)
+          box(x + 7, y - 21 + low, 3, 7 + (f % 2) * 3, skin)
+        }
+      })
+  })
+  for (let f = 0; f < 2; f++) {
+    prop(K.band + f, (x, y) => {
+      legs(x, y - f, f)
+      box(x - 5, y - 23, 10, 14, "#c5203a")
+      box(x - 1, y - 23, 3, 14, "#ffffff")
+      box(x - 3, y - 31, 7, 8, skin)
+      box(x - 4, y - 36, 9, 6, "#ffffff")
+      box(x - 1, y - 40, 3, 5, "#c5203a")
+      box(x + 2, y - 27 - f, 11, 3, "#ffc531")
+      box(x + 11, y - 30 - f, 3, 9, "#ffd98a")
+    })
+    prop(K.cheer + f, (x, y) => {
+      legs(x, y, f)
+      body(x, y, f ? "#e0384a" : "#ffffff", f ? "#ffffff" : "#b8283a")
+      box(x - 8, y - 38 + f * 2, 3, 16, f ? "#e0384a" : "#ffffff")
+      box(x + 6, y - 38 + f * 2, 3, 16, f ? "#e0384a" : "#ffffff")
+      box(x - 8, y - 40 + f * 2, 3, 3, skin)
+      box(x + 6, y - 40 + f * 2, 3, 3, skin)
+    })
+  }
+  const official = (x: number, y: number, up: boolean) => {
+    legs(x, y, 0)
+    for (let i = 0; i < 6; i++)
+      box(x - 6 + i * 2, y - 23, 2, 14, i % 2 ? "#18163c" : "#ffffff")
+    box(x - 3, y - 31, 7, 8, skin)
+    box(x - 4, y - 34, 9, 4, "#18163c")
+    for (const q of [-8, 6])
+      box(
+        x + q,
+        y - (up ? 40 : 22),
+        3,
+        18 - (up ? 0 : 8),
+        up ? skin : "#ffffff",
+      )
+  }
+  prop(K.referee, (x, y) => official(x, y, false))
+  // Three diners fill the gap, then the official with both arms up.
+  ;["#5a62a8", "#ffc49d", "#b8283a"].forEach((coat, c) =>
+    prop(K.sitting + c, (x, y) => {
+      box(x - 5, y - 11, 11, 4, dark)
+      box(x + 4, y - 11, 3, 11, dark)
+      box(x - 5, y - 25, 10, 14, coat)
+      box(x - 3, y - 33, 7, 8, skin)
+      box(x - 4, y - 35, 9, 4, ["#302242", "#8c2f44", "#fee9bd"][c])
+      box(x + 3, y - 21, 6, 3, coat)
+    }),
+  )
+  prop(K.referee + 4, (x, y) => official(x, y, true))
   prop(K.lantern, (x, y) => {
     box(x - 1, y - 36, 1, 36, dark)
     box(x - 1, y - 36, 9, 1, dark)

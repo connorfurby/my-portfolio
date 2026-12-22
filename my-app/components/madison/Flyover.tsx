@@ -1,7 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import type { Engine } from "./engine"
-import type { sample as Sample } from "./engine"
+import { screens, takeSigns } from "./places"
 import { current } from "./themes"
 
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n))
@@ -35,7 +35,7 @@ export const stops = {
   },
   education: {
     place: "Lower State",
-    note: "Through Library Mall to Morgridge Hall, in one take.",
+    note: "Through Library Mall to Morgridge Hall.",
     at: [-1600, 152],
   },
   projects: {
@@ -66,25 +66,30 @@ export const stops = {
 } as const
 export type StopName = keyof typeof stops
 
-// What the camera is passing on the way to Morgridge, by progress.
-const signs: [number, number, string, string][] = [
-  [0.17, 0.24, "Memorial Library", "Food carts out front"],
-  [0.24, 0.32, "Library Mall", "Where State Street meets campus"],
-  [0.32, 0.41, "East Campus Mall", "Past Pres House and the University Club"],
-  [0.41, 0.485, "Chazen Museum", "Under the gallery bridge"],
-  [0.485, 0.55, "University Avenue", "One way west"],
-  [0.55, 0.605, "Vilas Hall", "South side, at Park Street"],
-  [0.605, 0.67, "Grainger Hall", "Wisconsin School of Business"],
-  [0.67, 0.745, "Luther Memorial", "Across from Lathrop Hall"],
-  [0.745, 0.83, "Chemistry", "Across from Chamberlin Hall"],
-  [0.83, 1.1, "Morgridge Hall", "Home of computer science"],
-]
-export function Leg({ to }: { to: StopName }) {
-  const { place, note } = stops[to]
+const openings: Partial<Record<StopName, [string, string]>> = {
+  work: ["State Street", "From the Capitol to a night game, in one take."],
+  skills: [
+    "The Terrace",
+    "Up the hill and out to the Observatory, in one take.",
+  ],
+}
+// The long takes can be skipped. A smooth scroll that far would be a blur, so
+// this jumps.
+export function jump(id: string) {
+  document.getElementById(id)?.scrollIntoView({ behavior: "instant" })
+  history.replaceState(history.state, "", "#" + id)
+}
+export function Leg({ to, skip }: { to: StopName; skip?: string }) {
+  const [place, note] = openings[to] ?? [stops[to].place, stops[to].note],
+    signs = takeSigns[to]
   return (
-    <div className={"leg leg-" + to} data-leg={to} aria-hidden>
+    <div
+      className={"leg leg-" + to + (signs ? " take" : "")}
+      data-leg={to}
+      style={signs && ({ "--screens": screens[to] } as React.CSSProperties)}
+    >
       <div className="legStage">
-        <div className="wide">
+        <div className="wide" aria-hidden>
           <p className="legPlace">
             {place.split(" ").map((word, w) => (
               <span key={w}>
@@ -101,15 +106,33 @@ export function Leg({ to }: { to: StopName }) {
           </p>
           <p className="legNote">{note}</p>
         </div>
-        {to === "education" && (
-          <div className="streetSigns">
-            {signs.map(([from, until, name, about]) => (
-              <p key={name} data-from={from} data-until={until}>
+        {signs && (
+          <div className="streetSigns" aria-hidden>
+            {signs.map(([name, about]) => (
+              <p key={name}>
                 <b>{name}</b>
                 <span>{about}</span>
               </p>
             ))}
+            {to === "work" && (
+              <p className="touchdown">
+                <b>Touchdown, Wisconsin!</b>
+                <span>Hail Mary, no time left</span>
+              </p>
+            )}
           </div>
+        )}
+        {skip && (
+          <a
+            className="skipFlight"
+            href={"#" + to}
+            onClick={(e) => {
+              e.preventDefault()
+              jump(to)
+            }}
+          >
+            {skip}
+          </a>
         )}
       </div>
     </div>
@@ -134,14 +157,25 @@ export default function Flyover() {
     if (!hero) return
     const track = hero.parentElement!
     const sections = Array.from(document.querySelectorAll<HTMLElement>(".leg"))
-    const posts = Array.from(
-      document.querySelectorAll<HTMLElement>(".streetSigns p"),
-      (el) => ({
-        el,
-        from: Number(el.dataset.from),
-        until: Number(el.dataset.until),
-      }),
+    const posts = new Map(
+      sections.map((el) => [
+        el.dataset.leg!,
+        {
+          list: Array.from(el.querySelectorAll(".streetSigns p")),
+          at: -1,
+        },
+      ]),
     )
+    // Which sign is lit. Counting back from the end finds the touchdown.
+    const light = (name: string, i: number) => {
+      const set = posts.get(name)
+      if (!set) return
+      const at = i === -2 ? set.list.length - 1 : i
+      if (at === set.at) return
+      set.list[set.at]?.classList.remove("on")
+      set.list[at]?.classList.add("on")
+      set.at = at
+    }
     // The browser bar slides away mid-scroll on phones. These two heights don't
     // change with it, so nothing below shifts when it does.
     const ruler = document.createElement("div")
@@ -149,7 +183,7 @@ export default function Flyover() {
       "position:absolute;top:0;height:100svh;width:0;visibility:hidden"
     document.body.append(ruler)
     let engine: Engine | null = null,
-      sample: typeof Sample | null = null
+      kit: typeof import("./engine") | null = null
     let alive = true,
       loading = false,
       frame = 0,
@@ -221,7 +255,7 @@ export default function Flyover() {
           })
           if (!alive) return built.dispose()
           engine = built
-          sample = m.sample
+          kit = m
           html.dataset.flight = "on"
           update()
         })
@@ -251,6 +285,10 @@ export default function Flyover() {
           w = canvas.clientWidth || 1
         match = [r.left / w, r.top / H, r.width / w, r.height / H]
       }
+      // How far the first take scrolls for each length of the hero.
+      const entry = sections[0].offsetHeight + H * 0.1,
+        ratio = length > 40 ? entry / length : 12
+      kit?.join(ratio)
       let next = "",
         progress = 0,
         from = 0,
@@ -276,10 +314,12 @@ export default function Flyover() {
         }
       if (!next) next = leg
       if (next !== leg) {
-        // The hero and State Street are one move, so its progress carries over.
-        if (leg === "home" && next === "work") now -= 1
-        else if (leg === "work" && next === "home") now += 1
+        // The hero and the first take are one move, so its progress carries over.
+        if (leg === "home" && next === "work") now = (now - 1) / ratio
+        else if (leg === "work" && next === "home") now = 1 + now * ratio
         else now = progress
+        // After a jump the camera is simply there.
+        if (Math.abs(progress - now) > 0.3) now = progress
         leg = next
         if (heavy && engine?.ease())
           engine.resize(canvas.clientWidth, canvas.clientHeight)
@@ -370,9 +410,7 @@ export default function Flyover() {
           flight.speed *= Math.exp(-dt * 3.4)
         }
       }
-      if (leg === "education")
-        for (const { el, from, until } of posts)
-          el.classList.toggle("on", now >= from && now < until)
+      if (kit && !home) light(leg, kit.sign(leg, now))
       engine.draw({
         leg,
         p: now,
@@ -385,8 +423,8 @@ export default function Flyover() {
         freeMix: home ? mix : 0,
         match,
       })
-      if (dot.current && sample && label) {
-        const at = sample(leg, now),
+      if (dot.current && kit && label) {
+        const at = kit.sample(leg, now),
           [x, y] = spot([at[0], at[2]])
         dot.current.setAttribute(
           "transform",
@@ -445,6 +483,24 @@ export default function Flyover() {
       window.setTimeout(arrive, ms),
     )
     const landed = window.setTimeout(release, 2000)
+    // Links that cross a long take jump over it.
+    const leap = (e: MouseEvent) => {
+      const link = (e.target as Element).closest?.<HTMLAnchorElement>(
+        'a[href^="#"], a[href^="/#"]',
+      )
+      if (!link || e.defaultPrevented || e.metaKey || e.ctrlKey) return
+      const id = link.hash.slice(1),
+        target = document.getElementById(id)
+      if (!target || !running()) return
+      if (
+        Math.abs(target.getBoundingClientRect().top) <
+        (canvas.clientHeight || innerHeight) * 6
+      )
+        return
+      e.preventDefault()
+      jump(id)
+    }
+    document.addEventListener("click", leap)
     const resize = new ResizeObserver(update)
     resize.observe(document.body)
     window.addEventListener("scroll", update, { passive: true })
@@ -465,6 +521,7 @@ export default function Flyover() {
       takeover.forEach((e) => window.removeEventListener(e, release))
       cancelAnimationFrame(frame)
       ruler.remove()
+      document.removeEventListener("click", leap)
       resize.disconnect()
       window.removeEventListener("scroll", update)
       window.removeEventListener("resize", update)

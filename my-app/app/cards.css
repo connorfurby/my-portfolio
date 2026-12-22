@@ -617,20 +617,33 @@ html[data-motion] #main .projectCopy .result {
   font-size: 15px;
 }
 
-/* Taller than the window, so one flight is gone before the next one shows. */
-html[data-motion="on"]:not([data-flight="off"]) #education {
-  min-height: 108lvh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+/* --------------------------------------------------------- The long takes */
+html[data-motion="on"]:not([data-flight="off"]) .leg.take {
+  height: calc(var(--screens) * 100svh);
 }
-
-/* ------------------------------------------------------- University Avenue */
-html[data-motion="on"]:not([data-flight="off"]) .leg.leg-education {
-  height: 880svh;
-}
-.leg.leg-education::before {
+.leg.take::before {
   display: none;
+}
+.skipFlight {
+  position: absolute;
+  right: 5.5vw;
+  top: calc(96px + env(safe-area-inset-top));
+  padding: 11px 15px 13px;
+  background: #0b0b1ce0;
+  color: #ffe3c4;
+  font-size: 16px;
+  line-height: 1.2;
+  text-decoration: none;
+  pointer-events: auto;
+  box-shadow:
+    0 -3px #ffcead,
+    0 3px #ffcead,
+    -3px 0 #ffcead,
+    3px 0 #ffcead;
+}
+.skipFlight:is(:hover, :focus-visible) {
+  background: #ffcead;
+  color: #161229;
 }
 .streetSigns {
   position: absolute;
@@ -679,11 +692,21 @@ html[data-motion="on"]:not([data-flight="off"]) .leg.leg-education {
   color: #ffe3c4;
   font-size: clamp(17px, 1.35vw, 20px);
 }
+.streetSigns .touchdown b {
+  background: #c5050c;
+  color: #fff;
+  box-shadow:
+    0 -4px #fff,
+    0 4px #fff,
+    -4px 0 #fff,
+    4px 0 #fff,
+    0 10px #0b0b1c80;
+}
 /* The street name leads, then makes room for the buildings. */
-.leg-education .wide {
+.leg.take .wide {
   transition: opacity 0.3s;
 }
-.leg-education:has(.streetSigns .on) .wide {
+.leg.take:has(.streetSigns .on) .wide {
   opacity: 0;
 }
 
@@ -887,8 +910,14 @@ dialog.palette :is(a, input) {
   .streetSigns {
     inset-block-end: calc(100lvh - 100svh + 12svh);
   }
-  html[data-motion="on"]:not([data-flight="off"]) .leg.leg-education {
-    height: 780svh;
+  html[data-motion="on"]:not([data-flight="off"]) .leg.take {
+    height: calc(var(--screens) * 86svh);
+  }
+  /* The map has the other corner. */
+  .skipFlight {
+    right: auto;
+    left: 7%;
+    top: calc(84px + env(safe-area-inset-top));
   }
   .streetSigns b {
     font-size: min(8.4vw, 44px);

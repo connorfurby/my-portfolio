@@ -3,7 +3,11 @@
 // The Capitol is the origin. x runs east, z runs south.
 import { ShapeUtils, Vector2 } from "three"
 import { buildAvenue, EAST_END, middle, WEST_END, type Kit } from "./avenue"
+import { glyphs } from "./glyphs"
+import { buildHill, inAirway } from "./hill"
 import { buildMall, onRoute } from "./mall"
+import { buildRandall, onRandall } from "./randall"
+import { buildStreet } from "./street"
 type V = [number, number, number]
 const { sin, cos, PI, floor, min, max, abs, hypot, exp, round } = Math
 const tau = PI * 2
@@ -20,6 +24,16 @@ const smooth = (a: number, b: number, v: number) => {
   return t * t * (3 - 2 * t)
 }
 export type MapData = { pixels: Uint8ClampedArray; w: number; h: number }
+// The hills alone, without the shoreline. The camera routes use this too.
+export const rise = (x: number, z: number) =>
+  24 * exp(-((hypot(x, z) / 430) ** 2)) +
+  28 *
+    smooth(-1385, -1590, x) *
+    (1 - smooth(-1760, -2010, x)) *
+    (1 - smooth(95, 210, abs(z + 55))) +
+  30 * exp(-(((x + 2000) / 190) ** 2) - ((z + 160) / 90) ** 2) +
+  26 * exp(-(((x + 2790) / 300) ** 2) - ((z - 420) / 300) ** 2) +
+  7 * exp(-(((x + 170) / 260) ** 2) - ((z + 560) / 200) ** 2)
 export function terrain({ pixels, w, h }: MapData) {
   const shore = (x: number, z: number) => {
     const u = min(w - 1.01, max(0, ((x - MAP.x0) / MAP.w) * w - 0.5)),
@@ -36,44 +50,11 @@ export function terrain({ pixels, w, h }: MapData) {
   }
   return (x: number, z: number) => {
     const d = shore(x, z)
-    const hills =
-      24 * exp(-((hypot(x, z) / 430) ** 2)) +
-      28 *
-        smooth(-1385, -1590, x) *
-        (1 - smooth(-1760, -2010, x)) *
-        (1 - smooth(95, 210, abs(z + 55))) +
-      30 * exp(-(((x + 2000) / 190) ** 2) - ((z + 160) / 90) ** 2) +
-      26 * exp(-(((x + 2790) / 300) ** 2) - ((z - 420) / 300) ** 2) +
-      7 * exp(-(((x + 170) / 260) ** 2) - ((z + 560) / 200) ** 2)
+    const hills = rise(x, z)
     return d <= 0.5
       ? -1.4
       : (1.2 + min(d / 22, 7) + hills * smooth(0, 90, d)) * LIFT
   }
-}
-
-const glyphs: Record<string, string> = {
-  A: "257755",
-  B: "656556",
-  C: "744447",
-  D: "655556",
-  E: "746447",
-  F: "746444",
-  G: "744557",
-  H: "557555",
-  J: "111157",
-  L: "444447",
-  M: "577555",
-  P: "757444",
-  R: "756555",
-  T: "722222",
-  U: "555557",
-  I: "722227",
-  K: "556655",
-  Y: "555222",
-  N: "577775",
-  O: "755557",
-  S: "744717",
-  W: "555775",
 }
 
 export function buildCampus(data: ArrayBuffer, map: MapData) {
@@ -565,11 +546,17 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     1208,
     // Library Mall and East Campus Mall
     888, 892, 945, 973, 978, 979, 991, 1009, 1021, 1037,
+    // State Street
+    897, 925, 930, 931, 933, 935, 937, 938, 939, 940, 941, 943, 946, 949, 965,
+    975, 981, 982, 983, 984, 999, 1001,
+    // Randall Avenue
+    1135, 1247, 1352,
   ]
   const stoneHalls: Record<number, number> = {
     699: 0x7f5767,
     961: 0x9c7a6c,
     1023: 0x9c7a6c,
+    1266: 0x9c7a6c,
     1044: 0xa98468,
     1094: 0xa98468,
     1144: 0x8a6a58,
@@ -1831,16 +1818,16 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     box(0, 27.2, i * 14, 3, 2, 5, 0x603c5b, 0x412c4c)
 
   // McClain Center's pale barrel roof.
-  place(fx0 + 88, fz - 118, 0, ground)
-  box(0, -2, 0, 62, 9, 88, 0xb5654f, slate, WINDOWS, 0.4)
+  place(fx0 + 88, fz - 101, 0, ground)
+  box(0, -2, 0, 62, 9, 43, 0xb5654f, slate, WINDOWS, 0.4)
   for (let i = 0; i < 8; i++) {
     const a = (PI * i) / 8,
       b = (PI * (i + 1)) / 8
     quad(
-      [-32 * cos(a), 7 + 11 * sin(a), 45],
-      [-32 * cos(b), 7 + 11 * sin(b), 45],
-      [-32 * cos(b), 7 + 11 * sin(b), -45],
-      [-32 * cos(a), 7 + 11 * sin(a), -45],
+      [-32 * cos(a), 7 + 11 * sin(a), 22],
+      [-32 * cos(b), 7 + 11 * sin(b), 22],
+      [-32 * cos(b), 7 + 11 * sin(b), -22],
+      [-32 * cos(a), 7 + 11 * sin(a), -22],
       i % 2 ? 0xa3676e : 0xb57272,
       PLAIN,
       0.36,
@@ -1865,44 +1852,6 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   ring(0, -2, 0, 62, 62, 19, 0x603c5b, 0, 44, WINDOWS, 0.3)
   dome(0, 17, 0, 64, 15, 0x935d6b, 44, 8, 0.34)
   ring(0, 31.4, 0, 8, 7, 2, cream, tan, 20, PLAIN, 0.7)
-  // Orpheum's vertical sign on State Street.
-  place(-384, -21)
-  box(0, 6, 0, 1.4, 19, 3.4, 0x8c2f44, 0x8c2f44, LIGHT, 0.9)
-  for (let i = 0; i < 6; i++)
-    box(0, 7.6 + i * 2.9, 0, 1.8, 1.7, 2, pale, pale, LIGHT, 1)
-  // String lights and shopfronts along State Street.
-  reset()
-  for (let x = -150; x > -1090; x -= 11)
-    for (const q of [-1, 1]) {
-      const z = -5 - 0.0135 * abs(x) + q * 9.6,
-        y = height(x, z) / LIFT
-      box(
-        x,
-        y + 0.4,
-        z,
-        6.6,
-        2.7,
-        0.5,
-        pick([0xffc49d, 0xffdaab, 0xffb284, 0x8fd8cf, 0xf58c79]),
-        0,
-        LIGHT,
-        0.95,
-      )
-      if (rand() > 0.6)
-        box(
-          x + 3,
-          y + 4,
-          z - q * 0.8,
-          0.6,
-          x < -560 ? 1.8 : 2.4,
-          x < -560 ? 1.2 : 2,
-          pick([0xff5f73, 0x8fe3d6, 0xffd166]),
-          0,
-          LIGHT,
-          1,
-        )
-    }
-
   // Trees become painted sprites.
   const kept: number[] = []
   const clear: [number, number, number][] = [
@@ -1927,7 +1876,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     [-1588, -70, 26],
     [fx0, fz, 124],
     [fx0, 672, 48],
-    [fx0 + 88, fz - 118, 46],
+    [fx0 + 88, fz - 101, 40],
     [-1849, -100, 32],
   ]
   for (let i = 0; i < treeCount; i++, at += 6) {
@@ -1940,7 +1889,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       z < middle(x) + 24
     )
       continue
-    if (onRoute(x, z)) continue
+    if (onRoute(x, z) || onRandall(x, z) || inAirway(x, z)) continue
     if (clear.some(([a, b, r]) => hypot(x - a, z - b) < r)) continue
     const pine = view.getUint8(at + 5)
     kept.push(
@@ -1952,7 +1901,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     )
   }
   for (const [x, z, tall, tile] of oaks)
-    kept.push(x, height(x, z) - 0.4, z, tall * 1.45, tile)
+    if (!inAirway(x, z)) kept.push(x, height(x, z) - 0.4, z, tall * 1.45, tile)
   for (const p of spots) kept.push(p.x, p.y, p.z, p.size, p.tile)
   // A few people out on the hill and the terrace.
   for (let i = 0; i < 90; i++) {
@@ -1979,10 +1928,15 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     hip,
     arch,
     letters,
-    tree: (x, y, z, size, tile) => kept.push(x, y - 0.4, z, size * 1.3, tile),
+    tree: (x, y, z, size, tile) => {
+      if (!inAirway(x, z)) kept.push(x, y - 0.4, z, size * 1.3, tile)
+    },
   }
   buildAvenue(kit)
+  buildStreet(kit)
   buildMall(kit)
+  buildRandall(kit, fx0, ground, fz)
+  buildHill(kit)
   return {
     position: new Float32Array(pos),
     normal: new Int8Array(nor),

@@ -2,11 +2,25 @@
 // Lake Street and University Avenue. Modelled from photos over the map.
 // Positions are metres from the Capitol, x east and z south, like the map.
 import { tools, type Kit } from "./avenue"
-const { sin, cos, max, min, PI, floor, abs, hypot, round } = Math
+const { sin, cos, max, min, PI, floor, abs, round } = Math
 type P2 = [number, number]
 
 // The centre line of State Street, and of the mall once cars turn off.
-export const stateLine = (x: number) => (x > -1086 ? -5 + 0.0135 * x : -21.5)
+const bends = [
+  [-1086, -21.5],
+  [-964, -21],
+  [-874, -19.1],
+  [-545, -11.5],
+  [-273, -5.9],
+  [-120, -3],
+]
+export const stateLine = (x: number) => {
+  let i = 0
+  while (i < bends.length - 2 && x > bends[i + 1][0]) i++
+  const [a, u] = bends[i],
+    [b, v] = bends[i + 1]
+  return u + (v - u) * min(1, max(0, (x - a) / (b - a)))
+}
 export const MALL_X = -1208.5
 // Food carts: x, z, and which side they serve from.
 export const carts: [number, number, number][] = [
@@ -24,7 +38,7 @@ export const carts: [number, number, number][] = [
 export const fountain: P2 = [-1212, -76]
 // Mapped trees that would stand in the way. This file plants its own.
 export function onRoute(x: number, z: number) {
-  if (x > -1086 && x < -560) return abs(z - stateLine(x)) < 11
+  if (x > -1086 && x < -128 && abs(z - stateLine(x)) < 34) return true
   if (x > -1330 && x < -1080 && z > -44 && z < -4) return true
   if (x > -1312 && x < -1190 && z >= -4 && z < 142) return true
   return x > -1262 && x < -1164 && z > -112 && z <= -44
@@ -46,8 +60,7 @@ export function buildMall(k: Kit) {
     arch,
     letters,
   } = k
-  const { wall, lamp, pick } = tools(k)
-  const up = (x: number, z: number) => height(x, z) / LIFT
+  const { wall, lamp, pick, up, lay, walk: path } = tools(k)
   const NORTH = [-1, 0],
     SOUTH = [1, 0],
     EAST = [0, -1],
@@ -55,72 +68,12 @@ export function buildMall(k: Kit) {
 
   // ------------------------------------------------------------------ paving
   k.reset()
-  // Lies on the ground, corner by corner. Heights are local metres above it.
-  const lay = (
-    x0: number,
-    x1: number,
-    z0: number,
-    z1: number,
-    rgb: number,
-    lift: number,
-    kind = PAVE,
-    glow = 0.1,
-    line: (x: number) => number = () => 0,
-  ) => {
-    const n = max(1, round((x1 - x0) / 16)),
-      m = max(1, round((z1 - z0) / 16))
-    for (let i = 0; i < n; i++)
-      for (let j = 0; j < m; j++) {
-        const a = x0 + ((x1 - x0) * i) / n,
-          b = x0 + ((x1 - x0) * (i + 1)) / n,
-          c = z0 + ((z1 - z0) * j) / m,
-          d = z0 + ((z1 - z0) * (j + 1)) / m
-        const p = (x: number, z: number): [number, number, number] => [
-          x,
-          up(x, z + line(x)) + lift,
-          z + line(x),
-        ]
-        quad(p(a, d), p(b, d), p(b, c), p(a, c), rgb, kind, glow)
-      }
-  }
-  const stone = 0x786d92,
-    pale = 0x85799c,
+  const pale = 0x85799c,
     dark = 0x574d73,
     road = 0x54476e,
     grass = 0x3a6a52,
     white = 0xe6def2
-  // State Street proper: two bus lanes, curbs, wide sidewalks.
-  lay(-1078, -560, -9.4, 9.4, stone, 0.3, PAVE, 0.1, stateLine)
-  lay(-1078, -560, -4.4, 4.4, road, 0.42, PAVE, 0.1, stateLine)
-  for (const q of [-1, 1])
-    lay(
-      -1078,
-      -560,
-      q * 4.6 - 0.2,
-      q * 4.6 + 0.2,
-      0xc0b5cc,
-      0.5,
-      PAVE,
-      0.2,
-      stateLine,
-    )
-  for (let x = -566; x > -1076; x -= 9)
-    lay(x - 3.6, x, -0.13, 0.13, 0xffd166, 0.5, PAVE, 0.6, stateLine)
-  // Scored bands across the sidewalks.
-  for (let x = -564; x > -1078; x -= 6)
-    for (const q of [-1, 1])
-      lay(
-        x - 0.35,
-        x,
-        q > 0 ? 5 : -9.4,
-        q > 0 ? 9.4 : -5,
-        dark,
-        0.36,
-        PAVE,
-        0.1,
-        stateLine,
-      )
-  // Lake Street, where the buses turn off.
+  // Lake Street.
   lay(-1092, -1080, -110, 132, road, 0.36)
   for (const x of [-1094.4, -1077.6])
     for (let z = -29; z < -11; z += 1.7)
@@ -147,28 +100,7 @@ export function buildMall(k: Kit) {
   lay(-1256, -1165, -110, -34, grass, 0.12, PLAIN, 0.05)
   lay(-1165, -1140, -40, -34, pale, 0.3)
   // Walks: around the lawn, across it, and a fan toward State Street.
-  const walk = (a: P2, b: P2, w: number, rgb = pale) => {
-    const d = hypot(b[0] - a[0], b[1] - a[1]),
-      nx = (-(b[1] - a[1]) / d) * w,
-      nz = ((b[0] - a[0]) / d) * w,
-      n = max(1, round(d / 12))
-    for (let i = 0; i < n; i++) {
-      const p = (t: number, q: number): [number, number, number] => {
-        const x = a[0] + (b[0] - a[0]) * t + nx * q,
-          z = a[1] + (b[1] - a[1]) * t + nz * q
-        return [x, up(x, z) + 0.26, z]
-      }
-      quad(
-        p(i / n, 1),
-        p((i + 1) / n, 1),
-        p((i + 1) / n, -1),
-        p(i / n, -1),
-        rgb,
-        PAVE,
-        0.1,
-      )
-    }
-  }
+  const walk = (a: P2, b: P2, w: number) => path(a, b, w, pale)
   walk([-1256, -106], [-1166, -106], 2)
   walk([-1168, -108], [-1168, -34], 2.6)
   walk([-1253, -108], [-1253, -34], 2.6)
@@ -297,29 +229,6 @@ export function buildMall(k: Kit) {
       box(u, 0, w, along ? 0.08 : 0.7, 0.86, along ? 0.7 : 0.08, 0x8a86a0)
     }
   }
-  // State Street trees, lamps and planters, down to Lake Street.
-  k.reset()
-  for (let x = -640, n = 0; x > -1072; x -= 13, n++)
-    for (const q of [-1, 1]) {
-      const z = stateLine(x) + q * 6.4,
-        y = up(x, z) + 0.36
-      if ((n + (q > 0 ? 1 : 0)) % 3 === 0) {
-        box(x, y, z, 0.22, 4.4, 0.22, 0x2b2440)
-        box(x, y + 4.4, z, 0.7, 0.9, 0.7, 0xffe5aa, 0x2b2440, LIGHT, 1)
-        box(x, y + 2.7, z + q * 0.6, 0.12, 1.4, 0.9, 0xc5203a, 0xc5203a)
-      } else {
-        box(x, y, z, 2, 0.5, 2, 0x7a6f92, 0x3a6a52)
-        k.tree(
-          x,
-          height(x, z) + 0.4,
-          z,
-          5 + rand() * 1.4,
-          3 + floor(rand() * 5),
-        )
-      }
-      if (n % 4 === 1) box(x - 5, y, z, 2.2, 0.55, 0.7, 0xa9714e, 0xc08a5e)
-    }
-  flat()
   // Two rows of trees down the pedestrian mall, with benches between them.
   for (let x = -1102, n = 0; x > -1262; x -= 11, n++) {
     if (x < -1196 && x > -1232) {

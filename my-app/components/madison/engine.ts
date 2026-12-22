@@ -46,7 +46,9 @@ import {
   ROWS,
   traffic,
 } from "./life"
-import { drive } from "./drive"
+import { passing, takes, when } from "./drive"
+import { CATCH, game } from "./football"
+import { buildBoard, buildJets } from "./jets"
 import { current, prints, type Theme } from "./themes"
 
 const { sin, cos, min, max, PI, round, floor, abs, hypot } = Math
@@ -70,6 +72,8 @@ type Key = {
 // One flight per chapter. Each picks up roughly where the last one landed.
 // Metres from the Capitol. Scroll position chooses the point on the path.
 const legs: Record<string, Key[]> = {
+  work: takes.work.keys,
+  skills: takes.skills.keys,
   home: [
     {
       at: 0,
@@ -117,191 +121,6 @@ const legs: Record<string, Key[]> = {
       fov: 34,
     },
   ],
-  work: [
-    {
-      at: 0,
-      pos: [330, 176, 20],
-      aim: [-200, 78, -16],
-      sun: 276,
-      low: 0.2,
-      night: 0.1,
-      fov: 34,
-    },
-    {
-      at: 0.3,
-      pos: [60, 176, 46],
-      aim: [-640, 104, -18],
-      sun: 273,
-      low: 0.18,
-      night: 0.1,
-      fov: 34,
-    },
-    {
-      at: 0.62,
-      pos: [-240, 88, -6],
-      aim: [-1200, 30, -26],
-      sun: 271,
-      low: 0.18,
-      night: 0.14,
-      fov: 31,
-    },
-    {
-      at: 1,
-      pos: [-610, 47, -14],
-      aim: [-1560, 50, -50],
-      sun: 270,
-      low: 0.17,
-      night: 0.18,
-      fov: 25,
-    },
-  ],
-  experience: [
-    {
-      at: 0,
-      pos: [-980, 96, -30],
-      aim: [-1640, 40, -70],
-      sun: 266,
-      low: 0.12,
-      night: 0.22,
-      fov: 30,
-    },
-    {
-      at: 0.55,
-      pos: [-1210, 58, -88],
-      aim: [-1640, 56, -70],
-      sun: 266,
-      low: 0.1,
-      night: 0.28,
-      fov: 28,
-    },
-    {
-      at: 1,
-      pos: [-1482, 47, -71],
-      aim: [-1640, 55, -70],
-      sun: 266,
-      low: 0.08,
-      night: 0.34,
-      fov: 34,
-    },
-  ],
-  skills: [
-    {
-      at: 0,
-      pos: [-1610, 132, 70],
-      aim: [-1960, 66, -150],
-      sun: 312,
-      low: -0.1,
-      night: 0.6,
-      fov: 34,
-    },
-    {
-      at: 0.5,
-      pos: [-1790, 100, -200],
-      aim: [-1996, 60, -166],
-      sun: 268,
-      low: -0.2,
-      night: 0.78,
-      fov: 31,
-    },
-    {
-      at: 1,
-      pos: [-1914, 74, -246],
-      aim: [-1995, 66, -164],
-      sun: 250,
-      low: -0.3,
-      night: 0.86,
-      fov: 33,
-    },
-  ],
-  projects: [
-    {
-      at: 0,
-      pos: [-2090, 230, 40],
-      aim: [-2300, 20, 500],
-      sun: 200,
-      low: -0.3,
-      night: 0.9,
-      fov: 38,
-    },
-    {
-      at: 0.5,
-      pos: [-2232, 160, 236],
-      aim: [-2318, 14, 530],
-      sun: 200,
-      low: -0.3,
-      night: 1,
-      fov: 40,
-    },
-    {
-      at: 1,
-      pos: [-2321, 146, 366],
-      aim: [-2322, 10, 556],
-      sun: 200,
-      low: -0.3,
-      night: 1,
-      fov: 46,
-    },
-  ],
-  about: [
-    {
-      at: 0,
-      pos: [-900, 90, -560],
-      aim: [-1290, 16, -230],
-      sun: 262,
-      low: 0.2,
-      night: 0.16,
-      fov: 30,
-    },
-    {
-      at: 0.5,
-      pos: [-1112, 40, -336],
-      aim: [-1272, 14, -216],
-      sun: 266,
-      low: 0.18,
-      night: 0.1,
-      fov: 30,
-    },
-    {
-      at: 1,
-      pos: [-1156, 25, -302],
-      aim: [-1306, 17, -226],
-      sun: 272,
-      low: 0.16,
-      night: 0.06,
-      fov: 38,
-    },
-  ],
-  tools: [
-    {
-      at: 0,
-      pos: [-1380, 116, -440],
-      aim: [-1660, 60, -116],
-      sun: 222,
-      low: 0.12,
-      night: 0.4,
-      fov: 32,
-    },
-    {
-      at: 0.5,
-      pos: [-1590, 100, -330],
-      aim: [-1662, 64, -116],
-      sun: 206,
-      low: 0.1,
-      night: 0.5,
-      fov: 30,
-    },
-    {
-      at: 1,
-      pos: [-1668, 82, -232],
-      aim: [-1664, 69, -116],
-      sun: 194,
-      low: 0.06,
-      night: 0.56,
-      fov: 30,
-    },
-  ],
-  // State Street to Morgridge Hall by way of Library Mall, in one take.
-  education: drive(),
   // On the ice the last flight goes out to meet Lady Liberty.
   liberty: [
     {
@@ -363,36 +182,50 @@ const legs: Record<string, Key[]> = {
   ],
 }
 export type LegName = keyof typeof legs
-// The opening shot and State Street are one unbroken move, so the camera never
-// comes to rest between them.
-legs.opening = [
-  ...legs.home.slice(0, -1),
-  ...legs.work.map((k) => ({ ...k, at: k.at + 1 })),
-]
 const flat = (k: Key) => [...k.pos, ...k.aim, k.sun, k.low, k.night, k.fov]
+const table = (route: Key[]) => {
+  const rows = route.map(flat)
+  const slope = rows.map((row, i) =>
+    row.map((_, j) =>
+      !i || i === rows.length - 1
+        ? 0
+        : ((rows[i + 1][j] - rows[i - 1][j]) /
+            (route[i + 1].at - route[i - 1].at)) *
+          (route.length > 20 ? 1 : 0.95),
+    ),
+  )
+  return { route, rows, slope }
+}
 const tables = Object.fromEntries(
-  Object.entries(legs).map(([name, route]) => {
-    const rows = route.map(flat)
-    const slope = rows.map((row, i) =>
-      row.map((_, j) =>
-        !i || i === rows.length - 1
-          ? 0
-          : ((rows[i + 1][j] - rows[i - 1][j]) /
-              (route[i + 1].at - route[i - 1].at)) *
-            (route.length > 20 ? 1 : 0.95),
-      ),
-    )
-    return [name, { route, rows, slope }]
-  }),
+  Object.entries(legs).map(([name, route]) => [name, table(route)]),
 )
+// The opening shot and the first take are one unbroken move, so the camera
+// never rests between them. The take is many times longer than the hero, so
+// its share of the table is stretched to match how far each one scrolls.
+let stretch = 0
+export function join(ratio: number) {
+  if (abs(ratio - stretch) < 0.01) return
+  stretch = ratio
+  tables.opening = table([
+    ...legs.home.slice(0, -1),
+    ...legs.work.map((k) => ({ ...k, at: 1 + k.at * ratio })),
+  ])
+}
+join(12)
 export function sample(name: string, p: number) {
   if (name === "home" || name === "work") {
-    p += Number(name === "work")
+    if (name === "work") p = 1 + p * stretch
     name = "opening"
   }
   const { route, rows, slope } = tables[name]
-  let i = 0
-  while (i < route.length - 2 && p > route[i + 1].at) i++
+  // The keys are close together, so search by halves.
+  let i = 0,
+    j = route.length - 1
+  while (j - i > 1) {
+    const m = (i + j) >> 1
+    if (route[m].at < p) i = m
+    else j = m
+  }
   const span = route[i + 1].at - route[i].at,
     t = clamp((p - route[i].at) / span),
     b = t * t,
@@ -404,6 +237,15 @@ export function sample(name: string, p: number) {
       span * (slope[i][j] * (c - 2 * b + t) + slope[i + 1][j] * (c - b)),
   )
 }
+// Which sign is up. The last one waits for the catch.
+export function sign(name: string, p: number) {
+  if (name === "work" && played(p) > CATCH + 0.01) return -2
+  return passing(name, p)
+}
+// The snap comes as the camera clears the north stands.
+const rim = when("work", -2322, 432, 0.8),
+  kickoff = when("work", -2322, 474, 0.8)
+export const played = (p: number) => (p - kickoff) / (0.985 - kickoff)
 
 // ------------------------------------------------------------- painted parts
 const rgb = (h: string) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16))
@@ -1047,6 +889,7 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     uGrad: { value: Array.from({ length: 7 }, () => new Vector3()) },
     uLights: { value: Array.from({ length: 3 }, () => new Vector3()) },
     uFlash: { value: 0 },
+    uCheer: { value: 0 },
     uBolt: { value: new Vector4() },
     uBurst: { value: new Vector4(...world.stadium, 1) },
     ...Object.fromEntries(
@@ -1391,6 +1234,41 @@ void main(){ vec2 q=floor(gl_FragCoord.xy); if(uMirror>.5||hash(q+floor(uTime*3.
     solid,
     new Mesh(lady, material(landVertex, landFragment, { side: DoubleSide })),
   )
+  // Loose pieces drawn with the same ink as the city.
+  const piece = (made: ReturnType<typeof buildJets>) => {
+    const g = keep(new BufferGeometry()),
+      n = made.position.length / 3
+    g.setAttribute("position", new BufferAttribute(made.position, 3))
+    g.setAttribute("normal", new BufferAttribute(made.normal, 3))
+    g.setAttribute("tint", new BufferAttribute(made.tint, 4))
+    g.setAttribute("uv", new BufferAttribute(new Float32Array(n * 2), 2))
+    g.setAttribute("fx", new BufferAttribute(made.fx, 2))
+    const mesh = add(
+      solid,
+      new Mesh(
+        g,
+        material(
+          landVertex
+            .replace(
+              "vWorld=position",
+              "vWorld=(modelMatrix*vec4(position,1.)).xyz",
+            )
+            .replace("vN=normal", "vN=mat3(modelMatrix)*normal")
+            .replace(
+              "viewMatrix*vec4(position,1.)",
+              "viewMatrix*vec4(vWorld,1.)",
+            ),
+          landFragment,
+          { side: DoubleSide },
+        ),
+      ),
+    )
+    mesh.visible = false
+    return mesh
+  }
+  // Four fighters from Truax Field, in a diamond.
+  const flight = piece(buildJets()),
+    board = piece(buildBoard(world.stadium, LIFT))
   // Whatever is falling fills a box of air that travels with the camera.
   const FLAKES = 6000,
     air = keep(new BufferGeometry())
@@ -1458,14 +1336,17 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
     const spot = troupe.spot.array as Float32Array,
       kind = troupe.kind.array as Float32Array
     actors.forEach((a, i) => {
+      seat[5] = -1
       a.go(t, seat)
       spot[i * 4] = seat[0]
       spot[i * 4 + 1] = seat[1]
       spot[i * 4 + 2] = seat[2]
       spot[i * 4 + 3] = a.size
       kind[i * 2] =
-        a.kind +
-        (a.frames > 1 ? floor(t * a.rate + a.seed * 0.37) % a.frames : 0)
+        seat[5] >= 0
+          ? seat[5]
+          : a.kind +
+            (a.frames > 1 ? floor(t * a.rate + a.seed * 0.37) % a.frames : 0)
       // Faces the way it is going, as seen from here.
       kind[i * 2 + 1] = seat[3] * -fz + seat[4] * fx >= 0 ? 1 : -1
     })
@@ -1517,8 +1398,8 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
     new Points(
       people,
       material(
-        /* glsl */ `attribute float aSeed; varying vec3 vC; uniform float uTime,uPx,uNight; uniform vec3 uEye;
-void main(){ vec3 p=position; p.y+=abs(sin(uTime*5.2+aSeed*1.1+p.z*.03))*1.5*step(.1,aSeed);
+        /* glsl */ `attribute float aSeed; varying vec3 vC; uniform float uTime,uPx,uNight,uCheer; uniform vec3 uEye;
+void main(){ vec3 p=position; p.y+=abs(sin(uTime*5.2+aSeed*1.1+p.z*.03))*mix(1.1,2.8,uCheer)*step(.1,aSeed);
  vC=(aSeed<.6?vec3(.72,.16,.23):aSeed<.68?vec3(.88,.22,.29):aSeed<.88?vec3(1.,.91,.8):aSeed<.95?vec3(1.,.7,.52):vec3(.33,.21,.41))*(.55+.45*uNight);
  vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=clamp(1.35/(uPx*-v.z),1.,5.); }`,
         `precision highp float; varying vec3 vC; void main(){ gl_FragColor=vec4(vC*(gl_PointCoord.y>.68?.6:1.),0.); }`,
@@ -1791,7 +1672,7 @@ void main(){
     blend(time)
     const at = sample(
         leg === "contact" && theme.life.liberty ? "liberty" : leg,
-        leg === "home" || leg === "work" ? p : clamp(p),
+        leg === "home" ? p : clamp(p),
       ),
       sun = at[6]
     let [x, y, z, ax, ay, az] = at,
@@ -1799,11 +1680,25 @@ void main(){
       low = at[7],
       fov = at[9]
     const portrait = width < tall
-    // A phone sees less of the shore, so keep the Union itself in frame.
-    if (portrait && leg === "about") {
-      const k = clamp((p - 0.3) / 0.7)
-      ax += 42 * k
-      az += 12 * k
+    // The Hail Mary, and the flyover just before the snap.
+    const play = leg === "work" ? played(p) : -1
+    game.q = clamp(play)
+    const roar = clamp((play - CATCH) * 14)
+    uniforms.uCheer.value = roar
+    // The board flashes for a moment, then holds.
+    board.visible = roar > 0 && (roar === 1 || sin(time * 16) > 0)
+    // They cross over the rim just as the bowl opens up.
+    const gone = leg === "work" ? (p - rim) / (kickoff - rim) : -9
+    flight.visible = gone > -0.6 && gone < 2.4
+    if (flight.visible) {
+      const [sx, sy, sz] = world.stadium
+      flight.position.set(
+        sx + 14 - gone * 16,
+        sy + 80 + max(0, gone) * 30 + sin(time * 1.7) * 0.8,
+        sz - 40 + gone * 130 + max(0, gone) ** 2 * 330,
+      )
+      flight.rotation.set(-0.03, 0, sin(time * 1.3) * 0.03)
+      flight.updateMatrixWorld()
     }
     if (free && freeMix > 0) {
       const k = freeMix * freeMix * (3 - 2 * freeMix),
@@ -1862,12 +1757,15 @@ void main(){
     uniforms.uZoom.value = 0.66 / rad
     uniforms.uSun.value.set((sun * PI) / 180, (low + mood.rise) * 540, 0)
     uniforms.uPx.value = (2 * Math.tan(rad / 2)) / tall
-    const starry = leg === "skills" ? clamp(p * 2.4) * (theme.over ? 0 : 1) : 0
+    const starry =
+      leg === "skills" ? clamp((p - 0.68) * 4) * (theme.over ? 0 : 1) : 0
     uniforms.uAurora.value = max(starry, mood.aurora * 2)
     // Shells go up over the stadium, or out over whichever lake is in view.
     const festival = theme.id === "fireworks",
-      away = leg !== "projects"
-    uniforms.uShow.value = away ? max(freeMix * 0.6, festival ? 1 : 0) : 1
+      away = play < 0.4
+    uniforms.uShow.value = away
+      ? max(freeMix * 0.6, festival ? 1 : 0)
+      : max(roar, festival ? 1 : 0)
     if (away && festival) {
       const k = 330 / (hypot(ax - x, az - z) || 1)
       uniforms.uBurst.value.set(
@@ -1876,6 +1774,10 @@ void main(){
         z + (az - z) * k * 1.5 - 60,
         1.25,
       )
+    } else if (leg === "work" && !away) {
+      // From the field they go up low, behind the south stands.
+      const [sx, sy, sz] = world.stadium
+      uniforms.uBurst.value.set(sx + 10, sy, sz + 200, 0.62)
     } else uniforms.uBurst.value.set(...world.stadium, 1)
     const type = leg === "home" ? clamp((p - 0.1) / 0.4) : 1
     const sx = portrait ? 0 : -0.22 * type * (1 - freeMix) - freeMix * 0.24,

@@ -17,28 +17,24 @@ export default function Home() {
     <main id="main">
       <Flyover />
       <Hero />
-      <Leg to="work" />
+      <Leg to="work" skip="Skip to internships" />
       <div className="wide bodyWrap">
         <Work />
       </div>
-      <Leg to="experience" />
       <div className="wide bodyWrap">
         <Career />
       </div>
-      <Leg to="education" />
       <div className="wide bodyWrap">
         <School />
       </div>
-      <Leg to="projects" />
       <div className="wide bodyWrap">
         <Projects />
       </div>
-      <Leg to="skills" />
+      <Leg to="skills" skip="Skip to skills" />
       <div className="wide bodyWrap">
         <Skills />
       </div>
       <Coast />
-      <Leg to="about" />
       <div className="wide bodyWrap">
         <section className="chapter" id="about">
           <div className="aboutGrid">
@@ -73,7 +69,6 @@ export default function Home() {
           <Vista scene="terrace" />
         </section>
       </div>
-      <Leg to="tools" />
       <div className="wide bodyWrap">
         <Tools />
       </div>

@@ -12,7 +12,7 @@ Run from `my-app` with Node 24. The Next.js app uses React, three.js for the fli
 
 ## The flight over Madison
 
-One canvas sits behind the page. Between chapters the page opens up and the camera flies to the next stop: State Street, Bascom Hill, Library Mall and University Avenue, Camp Randall, Washburn Observatory, the Terrace, the Carillon and Lake Mendota. Native scroll stays in control and only the camera is smoothed.
+One canvas sits behind the page. Two long takes and a short flight over the ice carry the page. The first runs from the Capitol to a touchdown at Camp Randall. The second runs from the Terrace to Washburn Observatory. Native scroll stays in control and only the camera is smoothed.
 
 - `public/map` holds the shoreline, roads, 2,588 building footprints and 4,310 trees around the isthmus. Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Keep the credit in the footer. Building heights are estimates.
 - `components/madison/campus.ts` extrudes that map and models the landmarks on top, in metres from the Capitol. Bascom Hill, Memorial Union and Camp Randall follow aerial photos on Wikimedia Commons and the Union’s National Register nomination. No photos ship with the site.
@@ -22,9 +22,16 @@ One canvas sits behind the page. Between chapters the page opens up and the came
 - **Spin Madison** opens a free camera. Drag or use the arrow keys.
 - Without WebGL the hero falls back to the smaller software renderer in `isthmus.ts` and the flights are skipped. Reduced motion or the pause button does the same with the painted skyline.
 
-### State Street to University Avenue
+### The two takes
 
-The flight before Education is one unbroken take: down State Street, across Lake into Library Mall, left on East Campus Mall, under the museums' gallery bridge, right on University Avenue and on to Morgridge Hall. `components/madison/drive.ts` lays the line out like a road, with straights and round corners, then turns distance into time and smooths position, heading, tilt and lens together. Change a corner or a pace there and the rest follows.
+`components/madison/drive.ts` lays each line out like a road, with straights and round corners, then turns distance into time and smooths position, heading, tilt and lens together. Change a corner or a pace there and the rest follows. Signs and scroll lengths live in `places.ts`.
+
+1. The Capitol, all of State Street, Library Mall, left on East Campus Mall, under the museums' gallery bridge, right on University, left on Randall past Union South, right through the Memorial Arch, over the north gate and down to the field.
+2. The lake, the Terrace, Park Street, Bascom Hill, around Bascom Hall to the Carillon, and Observatory Drive to Washburn Observatory.
+
+The hero and the first take share one curve. `join()` in `engine.ts` stretches it to match how far each part scrolls, so the camera never rests at the seam. Links that cross a take jump over it, and each take has a skip button.
+
+`street.ts` holds State Street: shops by block, cross streets, landmarks and the painted blocks. `randall.ts` holds Randall Avenue, Union South and the arch. `hill.ts` holds Park Street, the hill and Observatory Drive. `football.ts` runs the Hail Mary as a function of scroll, so it plays backward too, and `jets.ts` holds the fighters and the touchdown board. Shops that couldn't be confirmed carry a plain word such as "CAFE".
 
 `components/madison/mall.ts` holds the buildings and everything on the ground: Memorial Library, the Historical Society, Hagenah Fountain, St. Paul's, Pres House, the University Club, the Chazen and Elvehjem buildings with their bridge, Mosse Humanities, the "Both/And" sculpture, food carts, kiosks, planters and bikes. Buses leave State Street at Lake, and the malls carry only walkers and bikes.
 

@@ -4,6 +4,7 @@
 // curb, three westbound lanes, the westbound bike lane, the red-striped bus
 // lane, terrace, sidewalk. Offsets are metres from the centre, south positive.
 const { sin, cos, max, PI, floor, abs, hypot, round } = Math
+import { glyphs } from "./glyphs"
 type V = [number, number, number]
 type P2 = [number, number]
 type Height = (x: number, z: number) => number
@@ -144,7 +145,8 @@ export type Kit = {
 const LAMPS = [0xffdaab, 0xffc49d, 0xffe5aa, 0xfee9bd]
 export type Cell = [color: number, kind?: number, glow?: number]
 // Shared by every hand-built block.
-export function tools({ quad, rand, PLAIN, LIGHT }: Kit) {
+export function tools(k: Kit) {
+  const { quad, rand, PLAIN, LIGHT, PAVE, LIFT, height } = k
   const pick = (a: number[]) => a[floor(rand() * a.length)]
   // A wall split into bays and floors. Runs from a to b, outside on the right
   // of travel reversed, as in box().
@@ -173,7 +175,106 @@ export function tools({ quad, rand, PLAIN, LIGHT }: Kit) {
   }
   const lamp = (share: number, dark: number, glow = 0.12): Cell =>
     rand() < share ? [pick(LAMPS), LIGHT, 0.85] : [dark, PLAIN, glow]
-  return { wall, lamp, pick }
+  const up = (x: number, z: number) => height(x, z) / LIFT
+  // Paving that follows the ground. Call it with the origin reset.
+  const lay = (
+    x0: number,
+    x1: number,
+    z0: number,
+    z1: number,
+    rgb: number,
+    lift: number,
+    kind = PAVE,
+    glow = 0.1,
+    line: (x: number) => number = () => 0,
+  ) => {
+    const n = max(1, round((x1 - x0) / 16)),
+      m = max(1, round((z1 - z0) / 16))
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < m; j++) {
+        const a = x0 + ((x1 - x0) * i) / n,
+          b = x0 + ((x1 - x0) * (i + 1)) / n,
+          c = z0 + ((z1 - z0) * j) / m,
+          d = z0 + ((z1 - z0) * (j + 1)) / m
+        const p = (x: number, z: number): V => [
+          x,
+          up(x, z + line(x)) + lift,
+          z + line(x),
+        ]
+        quad(p(a, d), p(b, d), p(b, c), p(a, c), rgb, kind, glow)
+      }
+  }
+  // The same between any two points, w metres either side of the line.
+  const walk = (
+    a: P2,
+    b: P2,
+    w: number,
+    rgb: number,
+    lift = 0.26,
+    kind = PAVE,
+    glow = 0.1,
+  ) => {
+    const d = hypot(b[0] - a[0], b[1] - a[1]),
+      nx = (-(b[1] - a[1]) / d) * w,
+      nz = ((b[0] - a[0]) / d) * w,
+      n = max(1, round(d / 10))
+    for (let i = 0; i < n; i++) {
+      const p = (t: number, q: number): V => {
+        const x = a[0] + (b[0] - a[0]) * t + nx * q,
+          z = a[1] + (b[1] - a[1]) * t + nz * q
+        return [x, up(x, z) + lift, z]
+      }
+      quad(
+        p(i / n, 1),
+        p((i + 1) / n, 1),
+        p((i + 1) / n, -1),
+        p(i / n, -1),
+        rgb,
+        kind,
+        glow,
+      )
+    }
+  }
+  // Flat lettering. dir runs along the wall the way the words read.
+  const sign = (
+    text: string,
+    x: number,
+    y: number,
+    z: number,
+    px: number,
+    rgb: number,
+    [dx, dz]: number[],
+    kind = LIGHT,
+    glow = 1,
+  ) => {
+    const from = (-(text.length * 4 - 1) / 2) * px
+    text.split("").forEach((ch, n) => {
+      const g = glyphs[ch]
+      if (!g) return
+      for (let j = 0; j < 6; j++) {
+        const bits = parseInt(g[j], 8)
+        for (let i = 0; i < 3; i++) {
+          if (!((bits >> (2 - i)) & 1)) continue
+          let run = 1
+          while (i + run < 3 && (bits >> (2 - i - run)) & 1) run++
+          const a = from + (n * 4 + i) * px,
+            b = a + run * px,
+            t = y + (6 - j) * px
+          quad(
+            [x + dx * a, t - px, z + dz * a],
+            [x + dx * b, t - px, z + dz * b],
+            [x + dx * b, t, z + dz * b],
+            [x + dx * a, t, z + dz * a],
+            rgb,
+            kind,
+            glow,
+          )
+          i += run - 1
+        }
+      }
+    })
+  }
+  return { wall, lamp, pick, up, lay, walk, sign }
 }
 export function buildAvenue(k: Kit) {
   const {
