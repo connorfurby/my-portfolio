@@ -624,31 +624,12 @@ html[data-motion="on"]:not([data-flight="off"]) .leg.take {
 .leg.take::before {
   display: none;
 }
-.skipFlight {
-  position: absolute;
-  right: 5.5vw;
-  top: calc(96px + env(safe-area-inset-top));
-  padding: 11px 15px 13px;
-  background: #0b0b1ce0;
-  color: #ffe3c4;
-  font-size: 16px;
-  line-height: 1.2;
-  text-decoration: none;
-  pointer-events: auto;
-  box-shadow:
-    0 -3px #ffcead,
-    0 3px #ffcead,
-    -3px 0 #ffcead,
-    3px 0 #ffcead;
-}
-.skipFlight:is(:hover, :focus-visible) {
-  background: #ffcead;
-  color: #161229;
-}
+/* Captions sit straight on the picture, like a title in a film: small, no box,
+   with the same marker that moves along the map. */
 .streetSigns {
   position: absolute;
-  inset: auto 0 13svh;
-  width: min(86%, 1380px);
+  inset: auto 0 9svh;
+  width: min(89%, 1520px);
   margin-inline: auto;
   pointer-events: none;
 }
@@ -656,51 +637,129 @@ html[data-motion="on"]:not([data-flight="off"]) .leg.take {
   position: absolute;
   left: 0;
   bottom: 0;
+  max-width: min(66%, 520px);
   margin: 0;
+  padding-left: 22px;
   opacity: 0;
-  translate: 0 14px;
-  transition:
-    opacity 0.25s,
-    translate 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+  transition: opacity 0.2s;
+}
+.streetSigns p::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.42em;
+  width: 12px;
+  height: 12px;
+  background: #ffcf8a;
+  clip-path: polygon(
+    33% 0,
+    67% 0,
+    67% 33%,
+    100% 33%,
+    100% 67%,
+    67% 67%,
+    67% 100%,
+    33% 100%,
+    33% 67%,
+    0 67%,
+    0 33%,
+    33% 33%
+  );
+  scale: 0;
+  transition: scale 0.3s steps(3);
 }
 .streetSigns p.on {
   opacity: 1;
-  translate: 0 0;
+  transition: opacity 0.35s 0.12s;
+}
+.streetSigns p.on::before {
+  scale: 1;
+  transition-delay: 0.2s;
 }
 .streetSigns b {
   display: block;
-  width: fit-content;
-  padding: 11px 17px 14px;
-  background: #1f6a4c;
-  color: #fff;
+  color: #fff4e0;
   font:
-    400 clamp(24px, 3.3vw, 52px) / 1.1 var(--font-shore),
+    400 clamp(20px, 1.75vw, 28px) / 1.2 var(--font-shore),
     monospace;
-  box-shadow:
-    0 -4px #e9fff0,
-    0 4px #e9fff0,
-    -4px 0 #e9fff0,
-    4px 0 #e9fff0,
-    0 10px #0b0b1c80;
+  text-shadow:
+    0 2px #14102c,
+    2px 2px #14102c,
+    0 0 14px #0b0b1c;
 }
 .streetSigns span {
   display: block;
-  width: fit-content;
-  margin-top: 14px;
-  padding: 6px 12px 8px;
-  background: #0b0b1ce0;
-  color: #ffe3c4;
-  font-size: clamp(17px, 1.35vw, 20px);
+  margin-top: 5px;
+  color: #ffdcc0;
+  font-size: clamp(15px, 1.05vw, 17px);
+  line-height: 1.35;
+  text-shadow:
+    0 1px #14102c,
+    1px 1px #14102c,
+    0 0 10px #0b0b1c;
+}
+/* A soft pool of shade, for bright windows and noon skies. */
+.streetSigns p::after,
+.leg.take .wide::after {
+  content: "";
+  position: absolute;
+  inset: -46px -90px -50px -70px;
+  z-index: -1;
+  background: radial-gradient(
+    closest-side,
+    #0b0b1cb8,
+    #0b0b1c5c 55%,
+    transparent
+  );
+}
+.leg.take .wide {
+  position: relative;
+}
+.leg.take .wide::after {
+  inset: -30px 45% -40px -90px;
+}
+.leg.take .legNote {
+  margin-top: 12px;
+  padding: 0;
+  background: none;
+  color: #ffdcc0;
+  text-shadow:
+    0 1px #14102c,
+    1px 1px #14102c,
+    0 0 10px #0b0b1c;
+}
+.streetSigns .touchdown::before {
+  background: #ff5a5f;
 }
 .streetSigns .touchdown b {
-  background: #c5050c;
-  color: #fff;
-  box-shadow:
-    0 -4px #fff,
-    0 4px #fff,
-    -4px 0 #fff,
-    4px 0 #fff,
-    0 10px #0b0b1c80;
+  font-size: clamp(25px, 2.5vw, 42px);
+}
+.skipFlight {
+  position: absolute;
+  right: 5.5vw;
+  bottom: 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px 0 14px;
+  color: #fff4e0;
+  font-size: 16px;
+  text-decoration: none;
+  text-shadow:
+    0 1px #14102c,
+    1px 1px #14102c,
+    0 0 10px #0b0b1c;
+  pointer-events: auto;
+}
+.skipFlight svg {
+  width: 13px;
+  height: 13px;
+  fill: #ffcf8a;
+  filter: drop-shadow(1px 1px #14102c);
+}
+.skipFlight:is(:hover, :focus-visible) {
+  color: #ffcf8a;
 }
 /* The street name leads, then makes room for the buildings. */
 .leg.take .wide {
@@ -908,19 +967,20 @@ dialog.palette :is(a, input) {
     min-width: 0;
   }
   .streetSigns {
-    inset-block-end: calc(100lvh - 100svh + 12svh);
+    inset-block-end: calc(100lvh - 100svh + 5svh);
+  }
+  .leg.take .wide::after {
+    display: none;
+  }
+  .leg.take .legStage {
+    padding-bottom: calc(100lvh - 100svh + 11svh);
+  }
+  .skipFlight {
+    right: 3%;
+    bottom: calc(100lvh - 100svh + 5svh - 8px);
   }
   html[data-motion="on"]:not([data-flight="off"]) .leg.take {
     height: calc(var(--screens) * 86svh);
-  }
-  /* The map has the other corner. */
-  .skipFlight {
-    right: auto;
-    left: 7%;
-    top: calc(84px + env(safe-area-inset-top));
-  }
-  .streetSigns b {
-    font-size: min(8.4vw, 44px);
   }
   dialog.appearance {
     width: 100%;
@@ -984,4 +1044,56 @@ dialog.palette :is(a, input) {
   html[data-flight="on"] .hero:not(.inspecting) .landscape {
     mask-image: linear-gradient(#000 72%, transparent 98%);
   }
+}
+
+/* ------------------------------------------------------------ The top bar */
+/* The page runs on behind it. No panel and no edge, only a shade that fades
+   out so the links stay readable. */
+.mast,
+.mast.solid {
+  background: none;
+  border-bottom: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.mast::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -22px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    color-mix(in srgb, var(--ink, #0b0b1c) 74%, transparent),
+    color-mix(in srgb, var(--ink, #0b0b1c) 46%, transparent) 52%,
+    transparent
+  );
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+  mask-image: linear-gradient(#000 62%, transparent);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.mast.solid::before {
+  opacity: 1;
+}
+/* Over the city there is nothing to read through, so the shade all but goes. */
+html[data-aloft="true"] .mast.solid::before {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  opacity: 0.28;
+}
+/* The bus drives on a dotted line, not along the edge of a panel. */
+.mast .journey {
+  mask-image: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 8px);
+  opacity: 0.75;
+}
+@media (max-width: 970px) {
+  .mast:has(nav.shown)::before {
+    opacity: 1;
+  }
+}
+.mast .topbar nav a {
+  text-shadow:
+    0 2px #0a091e,
+    0 0 12px #0a091e;
 }

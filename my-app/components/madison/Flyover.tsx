@@ -126,12 +126,16 @@ export function Leg({ to, skip }: { to: StopName; skip?: string }) {
           <a
             className="skipFlight"
             href={"#" + to}
+            aria-label={skip}
             onClick={(e) => {
               e.preventDefault()
               jump(to)
             }}
           >
-            {skip}
+            Skip
+            <svg viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden>
+              <path d="M0 1h9v2H8v1H7v1H6v1H5v1H4V6H3V5H2V4H1V3H0zM0 8h9v1H0z" />
+            </svg>
           </a>
         )}
       </div>
@@ -417,6 +421,9 @@ export default function Flyover() {
         reach(label)
       }
       canvas.style.visibility = visible ? "visible" : "hidden"
+      // The top bar clears while the city fills the space behind it.
+      const aloft = String(visible && opening[0] <= 0 && opening[1] > 0.12)
+      if (html.dataset.aloft !== aloft) html.dataset.aloft = aloft
       if (!visible || !engine) {
         if ((settling || (home && themed())) && move) request()
         return
@@ -535,6 +542,7 @@ export default function Flyover() {
     update()
     return () => {
       alive = false
+      delete html.dataset.aloft
       flight.wake = () => {}
       flight.free = false
       clearTimeout(idle)

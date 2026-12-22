@@ -245,7 +245,7 @@ html[data-motion="on"]:not([data-flight="off"]) .leg {
     );
   }
   .legPlace {
-    font-size: min(12.4vw, 68px);
+    font-size: min(10.4vw, 58px);
   }
   .isthmus {
     right: 5vw;
@@ -827,7 +827,9 @@ html[data-print]:not([data-print="color"]):not([data-flight="on"]) .landscape {
 .sceneGrid b {
   display: block;
   margin: 8px 5px 2px;
-  font: 400 16px/1.2 var(--font-shore), monospace;
+  font:
+    400 16px/1.2 var(--font-shore),
+    monospace;
 }
 .sceneGrid small {
   margin: 0 5px;

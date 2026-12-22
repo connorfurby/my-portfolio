@@ -444,7 +444,16 @@ function paintSprites() {
       box(x - 14, y - 5, 28, 2, "#151332")
       box(x - 11, y - 3, 22, 2, "#11102a")
     })
-  paintLife(prop, box)
+  const fine = (x: number, y: number, w: number, h: number, color: string) => {
+    c.fillStyle = color
+    c.fillRect(
+      round(x * 2) / 2,
+      round(y * 2) / 2,
+      max(0.5, round(w * 2) / 2),
+      max(0.5, round(h * 2) / 2),
+    )
+  }
+  paintLife(prop, box, fine)
   return pixels(canvas)
 }
 // Every tone the theme can reach, plus the skyline's own inks in its light.
@@ -980,16 +989,24 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
   }
   const spriteInk = material(
     /* glsl */ `
-attribute vec4 aSpot; attribute vec2 aKind; varying vec2 vT; varying vec3 vWorld; varying float vGlow,vKind,vHigh; uniform vec3 uEye; uniform float uTime;
+attribute vec4 aSpot; attribute vec2 aKind; varying vec2 vT; varying vec3 vWorld; varying float vGlow,vKind,vHigh,vWho; uniform vec3 uEye; uniform float uTime;
 void main(){ vec2 d=normalize(aSpot.xz-uEye.xz); vec3 r=vec3(-d.y,0.,d.x)*aKind.y; vec3 p=aSpot.xyz+r*position.x*aSpot.w+vec3(0.,position.y*aSpot.w,0.);
  if(aKind.x<7.5) p+=r*sin(uTime*1.1+aSpot.x)*.022*aSpot.w*position.y;
- vec2 t=vec2(mod(aKind.x,8.),floor(aKind.x/8.)); vT=vec2((t.x+position.x/.8+.5)/8.,1.-(t.y+1.-position.y)/${ROWS}.); vKind=aKind.x; vHigh=position.y; vWorld=p; vGlow=step(7.5,aKind.x);
+ float kind=floor(aKind.x+.001); vWho=aKind.x-kind; vec2 t=vec2(mod(kind,8.),floor(kind/8.)); vT=vec2((t.x+position.x/.8+.5)/8.,1.-(t.y+1.-position.y)/${ROWS}.); vKind=kind; vHigh=position.y; vWorld=p; vGlow=step(7.5,aKind.x);
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
     /* glsl */ `
 ${common}
-varying vec2 vT; varying vec3 vWorld; varying float vGlow,vKind,vHigh; uniform sampler2D uSprites; uniform float uMirror; uniform vec3 uStadium;
+varying vec2 vT; varying vec3 vWorld; varying float vGlow,vKind,vHigh,vWho; uniform sampler2D uSprites; uniform float uMirror; uniform vec3 uStadium;
+// What each person is wearing.
+vec3 coat(float i,float fan){ if(fan>.5) return i<.66?hex(197.,32.,58.):i<.9?hex(238.,228.,232.):hex(120.,28.,48.);
+ return i<.2?hex(184.,40.,58.):i<.33?hex(58.,74.,138.):i<.45?hex(226.,200.,168.):i<.56?hex(74.,138.,110.):i<.67?hex(214.,150.,62.):i<.78?hex(106.,106.,160.):i<.89?hex(140.,72.,118.):hex(176.,168.,190.); }
+vec3 hair(float i){ return i<.36?hex(46.,32.,52.):i<.64?hex(108.,66.,58.):i<.82?hex(218.,170.,110.):hex(166.,80.,52.); }
+vec3 legs(float i){ return i<.45?hex(54.,66.,116.):i<.75?hex(40.,34.,66.):hex(134.,112.,112.); }
+vec3 flesh(float i){ return i<.45?hex(255.,190.,150.):i<.68?hex(226.,158.,116.):i<.86?hex(160.,102.,76.):hex(110.,68.,58.); }
 void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec4 t=texture2D(uSprites,vT); if(t.a<.5) discard;
- vec3 ray=vWorld-uEye, c=t.rgb; float lum=dot(c,vec3(.3,.55,.15)), bit=hash(floor(vT*vec2(256.,320.)));
+ vec3 ray=vWorld-uEye, c=t.rgb; float hi=max(c.r,max(c.g,c.b));
+ if(vKind>7.5&&hi>.4){ if(c.g<.02&&abs(c.r-c.b)<.02) c=coat(vWho,step(99.5,vKind)+step(73.5,vKind)*step(vKind,75.5))*hi; else if(c.r<.02){ if(abs(c.g-c.b)<.02) c=hair(fract(vWho*7.3))*hi; else if(c.g<.02) c=legs(fract(vWho*13.7))*hi; else if(c.b<.02) c=flesh(fract(vWho*29.1))*hi; } }
+ float lum=dot(c,vec3(.3,.55,.15)), bit=hash(floor(vT*vec2(256.,320.)));
  if(vKind<2.5){ c=mix(c*uGain,uSnowC,uSnow*step(.5,bit)*step(.15,vHigh)*.9); }
  else if(vKind<7.5){ if(vHigh>.38) c=mix(c,mix(uLeafA,uLeafB,smoothstep(.1,.52,lum+(bit-.5)*.12)),uLeaf); }
  else c*=mix(vec3(1.),uGain,.22);
@@ -1077,6 +1094,8 @@ void main(){ if(uMirror>.5) discard; vec3 ray=vWorld-uEye; float lit=.62+.38*ste
   if(vTop<.5&&vP.z<.5&&length(vec2(w,vH-.85))<.24) c=hex(120.,112.,150.);
  }
  if(vTop>.5&&vP.z<.5&&vP.y>-.28&&vP.y<.34){ float pane=step(.24,fract(vP.x*mix(.6,.48,vPaint.a)+.1)); c=mix(c,vPaint.a>.5&&uLamp>.3?hex(255.,219.,150.):hex(24.,22.,60.),pane); }
+ // Hatches and vents along a bus roof, which would otherwise be a white slab.
+ if(vPaint.a>.5&&vP.z>.5&&vTop>.5){ c*=.74; float bay=abs(fract(vP.x*.19+.2)-.5); c*=bay<.17?.8:1.; }
  if(vP.z>.5&&vTop>.5) c=mix(c,uSnowC,uSnow*.75);
  gl_FragColor=vec4(mix(c*(1.+uFlash*.5),haze(ray),pool(length(ray),vWorld.y)),.6); }`,
         { side: DoubleSide },
@@ -1347,6 +1366,8 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
           ? seat[5]
           : a.kind +
             (a.frames > 1 ? floor(t * a.rate + a.seed * 0.37) % a.frames : 0)
+      // The fraction says who it is, for the clothes.
+      kind[i * 2] += 0.04 + ((a.seed * 0.618) % 1) * 0.92
       // Faces the way it is going, as seen from here.
       kind[i * 2 + 1] = seat[3] * -fz + seat[4] * fx >= 0 ? 1 : -1
     })

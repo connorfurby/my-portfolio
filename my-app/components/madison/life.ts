@@ -341,9 +341,10 @@ export function traffic(height: Height) {
 }
 
 // -------------------------------------------------------------------- actors
-export const ROWS = 11
+export const ROWS = 13
 const K = {
-  walk: 24,
+  // Three people and a fan, four steps each.
+  walk: 88,
   bike: 30,
   brolly: 32,
   skate: 34,
@@ -365,7 +366,7 @@ const K = {
   blimp: 55,
   kite: 56,
   dog: 57,
-  fan: 58,
+  fan: 100,
   cart: 60,
   sup: 61,
   lantern: 62,
@@ -399,9 +400,18 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
     go: Actor["go"],
     frames = 1,
     rate = 0,
-  ) =>
-    list.length < ACTORS &&
-    list.push({ kind, size, go, frames, rate, seed: list.length })
+  ) => {
+    const steps = kind >= K.walk && frames > 1
+    if (list.length < ACTORS)
+      list.push({
+        kind,
+        size,
+        go,
+        frames: steps ? 4 : frames,
+        rate: steps ? rate * 1.9 : rate,
+        seed: list.length,
+      })
+  }
   const still = (
     kind: number,
     size: number,
@@ -445,7 +455,7 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
             ? K.brolly
             : life.fans && r > 0.2
               ? K.fan
-              : K.walk + floor(noise(s + 17) * 3) * 2)
+              : K.walk + floor(noise(s + 17) * 3) * 4)
       const v = bike ? 5 : pace
       const go: Actor["go"] = (t, o) => {
         const d = (from + t * v) % (L * 2),
@@ -476,7 +486,7 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
   // State Street: both sidewalks all the way down, and the street itself once
   // the buses have turned off.
   const pavement = (x: number, z: number) => height(x, z) + 0.45
-  const packed = max(0.75, many)
+  const packed = min(1.7, max(0.75, many))
   crowd(stateStreet, round(330 * packed), 8.4, undefined, pavement)
   crowd(
     [
@@ -513,7 +523,7 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
     for (let i = 0; i < round(9 * packed); i++) {
       const a = PI * (0.1 + (i / 9) * 0.8)
       still(
-        K.walk + (i % 3) * 2,
+        K.walk + (i % 3) * 4,
         3,
         x + cos(a) * 3.6,
         z - 1 - sin(a) * 3,
@@ -544,7 +554,7 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
         ],
         round(5 * packed),
         1.2,
-        K.walk + (round(-c) % 3) * 2,
+        K.walk + (round(-c) % 3) * 4,
         pavement,
       )
   // Steel flamingos from the summer of "Flock to State".
@@ -565,7 +575,7 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
     const line = 3 + ((i * 5) % 5)
     for (let j = 0; j < round(line * full); j++)
       still(
-        life.umbrellas ? K.brolly : K.walk + ((i + j) % 3) * 2,
+        life.umbrellas ? K.brolly : K.walk + ((i + j) % 3) * 4,
         3.1,
         x - 0.6 + (j % 2) * 0.5 - j * 0.35,
         z + q * (2.7 + j * 1.15),
@@ -578,11 +588,11 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
       r = 9 + noise(i + 320) * 3
     const x = fountain[0] + cos(a) * r,
       z = fountain[1] + sin(a) * r
-    still(K.walk + (i % 3) * 2, 3, x, z, paved(x, z))
+    still(K.walk + (i % 3) * 4, 3, x, z, paved(x, z))
   }
   for (let i = 0; i < 7; i++)
     still(
-      K.walk + (i % 3) * 2,
+      K.walk + (i % 3) * 4,
       3,
       -1219 + (i % 3) * 1.6,
       -27 + i * 2.4,
@@ -601,7 +611,7 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
     )
   // Frisbee on the hill.
   for (let i = 0; i < 4; i++)
-    still(K.walk + (i % 3) * 2, 3, -1420 - i * 26, -56 - (i % 2) * 26)
+    still(K.walk + (i % 3) * 4, 3, -1420 - i * 26, -56 - (i % 2) * 26)
   crowd(terrace, n(20), 5)
   crowd(lakeshore, n(10), 3)
   crowd(monona, n(12), 4)
@@ -635,7 +645,7 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
       ],
       round(count * busy),
       1.6,
-      theme.life.umbrellas ? K.brolly : K.walk + (round(-x) % 3) * 2,
+      theme.life.umbrellas ? K.brolly : K.walk + (round(-x) % 3) * 4,
       curb,
     )
   // Both bike lanes, each in its own direction.
@@ -665,7 +675,7 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
   for (const x of stopsAt)
     for (let i = 0; i < 9; i++) {
       const u = x - 8 + i * 1.9
-      still(K.walk + (i % 3) * 2, 3.1, u, middle(u) - 10.2 - (i % 2), curb(u))
+      still(K.walk + (i % 3) * 4, 3.1, u, middle(u) - 10.2 - (i % 2), curb(u))
     }
   // Crossing with the light. Whoever is on one side walks to the other.
   crossings.slice(1).forEach(([, x, half], c) => {
@@ -675,7 +685,7 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
           late = noise(i * 3 + c) * 0.1,
           side = i % 2 ? 1 : -1
         add(
-          life.umbrellas ? K.brolly : K.walk + (i % 3) * 2,
+          life.umbrellas ? K.brolly : K.walk + (i % 3) * 4,
           3.1,
           (t, o) => {
             const [p, n] = phaseAt(u, t),
@@ -1108,7 +1118,7 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
 
 // ------------------------------------------------------------ painted sprites
 type Prop = (n: number, draw: (x: number, y: number) => void) => void
-export function paintLife(prop: Prop, box: Box) {
+export function paintLife(prop: Prop, box: Box, fine: Box) {
   const skin = "#ffb284",
     dark = "#18163c"
   const legs = (x: number, y: number, step: number) => {
@@ -1121,36 +1131,127 @@ export function paintLife(prop: Prop, box: Box) {
     box(x - 3, y - 31, 7, 8, skin)
     box(x - 4, y - 33, 9, 4, hat)
   }
-  ;[
-    ["#b8283a", "#fee9bd"],
-    ["#5a62a8", "#302242"],
-    ["#ffc49d", "#8c2f44"],
-  ].forEach(([coat, hat], c) => {
-    for (let f = 0; f < 2; f++)
-      prop(K.walk + c * 2 + f, (x, y) => {
-        legs(x, y, f)
-        body(x, y - f, coat, hat)
-      })
-  })
+  // People are drawn at twice the detail, in key colours. The shader swaps
+  // those for a coat, hair, trousers and skin picked for each person.
+  const coat = ["#ff00ff", "#c800c8", "#960096"],
+    hair = ["#00ffff", "#00bebe"],
+    denim = ["#0000ff", "#0000be"],
+    flesh = ["#00ff00", "#00cd00"]
+  function person(
+    x: number,
+    y: number,
+    f: number,
+    look: "pack" | "long" | "beanie" | "fan" | "cheer",
+  ) {
+    // Half units, measured from the feet up.
+    const u = (dx: number, dy: number, w: number, h: number, c: string) =>
+      fine(x + dx / 2, y - (dy + h) / 2, w / 2, h / 2, c)
+    const swing = [6, 1, -5, 1][f],
+      bob = f % 2,
+      up = look === "cheer"
+    const leg = (dx: number, lift: number, tone: number) => {
+      u(dx, 3 + lift, 7, 24, denim[tone])
+      u(dx - 1, lift, 10, 4, tone ? "#231a37" : "#302242")
+      u(dx - 1, lift, 10, 1, "#d7cfe6")
+    }
+    leg(-4 - swing, f === 1 ? 4 : 0, 1)
+    if (!up) {
+      u(-1 - swing, 30 + bob, 5, 17, coat[2])
+      u(-1 - swing * 1.4, 27 + bob, 5, 4, flesh[1])
+    }
+    leg(-3 + swing, f === 3 ? 4 : 0, 0)
+    const b = bob
+    u(-9, 26 + b, 18, 24, coat[0])
+    u(-9, 26 + b, 5, 24, coat[1])
+    u(-8, 50 + b, 16, 1, coat[0])
+    u(-9, 26 + b, 18, 3, coat[2])
+    u(-3, 50 + b, 7, 4, flesh[1])
+    u(-6, 53 + b, 14, 13, flesh[0])
+    u(-6, 53 + b, 3, 13, flesh[1])
+    u(8, 57 + b, 1, 3, flesh[0])
+    u(4, 58 + b, 2, 3, "#18163c")
+    u(-7, 63 + b, 15, 6, hair[0])
+    u(-8, 56 + b, 5, 11, hair[0])
+    u(-7, 68 + b, 12, 1, hair[1])
+    if (look === "pack") {
+      u(-16, 30 + b, 8, 18, "#2f5a78")
+      u(-16, 30 + b, 8, 6, "#22406a")
+      u(-15, 48 + b, 6, 1, "#5a62a8")
+      u(-5, 38 + b, 2, 12, "#22406a")
+      u(1, 29 + b, 1, 20, coat[2])
+    }
+    if (look === "long") {
+      u(-9, 42 + b, 6, 18, hair[0])
+      u(-9, 42 + b, 2, 18, hair[1])
+      u(-8, 48 + b, 16, 4, "#ffc49d")
+      u(-14, 19, 10, 12, "#fee9bd")
+      u(-14, 19, 10, 2, "#cfb0a1")
+      u(-10, 31, 1, 12, "#cfb0a1")
+    }
+    if (look === "beanie") {
+      u(-8, 62 + b, 16, 8, "#2f5a78")
+      u(-8, 62 + b, 16, 3, "#d7cfe6")
+      u(-2, 70 + b, 5, 4, "#d7cfe6")
+      u(-4, 30 + b, 12, 7, coat[1])
+    }
+    if (look === "fan" || up) {
+      u(-9, 45 + b, 18, 2, "#ffffff")
+      // A block W on the chest.
+      for (const [a, h] of [
+        [-4, 9],
+        [0, 6],
+        [4, 9],
+      ])
+        u(a, 33 + b, 2, h, "#ffffff")
+      u(-4, 32 + b, 10, 2, "#ffffff")
+      u(-8, 62 + b, 16, 8, "#c5203a")
+      u(-8, 62 + b, 16, 3, "#ffffff")
+      u(-2, 70 + b, 5, 4, "#ffffff")
+    }
+    if (up)
+      for (const a of [-14, 9]) {
+        u(a, 44 + b, 5, 22, coat[a < 0 ? 1 : 0])
+        u(a, 66 + b, 5, 5, flesh[0])
+      }
+    else if (look === "beanie") {
+      // One hand around a coffee.
+      u(-1, 37 + b, 12, 5, coat[1])
+      u(10, 37 + b, 4, 5, flesh[0])
+      u(10, 40 + b, 5, 8, "#ffffff")
+      u(10, 42 + b, 5, 3, "#a3676e")
+    } else {
+      u(-4, 37 + b, 6, 12, coat[1])
+      u(-4 + swing * 0.7, 30 + b, 6, 9, coat[1])
+      u(-3 + swing, 26 + b, 5, 5, flesh[0])
+    }
+  }
+  for (let f = 0; f < 4; f++) {
+    ;(["pack", "long", "beanie"] as const).forEach((look, i) =>
+      prop(K.walk + i * 4 + f, (x, y) => person(x, y, f, look)),
+    )
+    prop(K.fan + f, (x, y) => person(x, y, f, "fan"))
+  }
   for (let f = 0; f < 2; f++) {
-    prop(K.bike + f, (x, y) => {
+    prop(K.bike + f, (x, ground) => {
+      const y = ground - 1
       for (const q of [-9, 8]) {
-        box(x + q - 4, y - 9, 8, 1, dark)
-        box(x + q - 4, y - 1, 8, 1, dark)
-        box(x + q - 5, y - 8, 1, 7, dark)
-        box(x + q + 4, y - 8, 1, 7, dark)
+        for (let i = 0; i < 24; i++) {
+          const a = (i / 24) * PI * 2
+          fine(x + q + cos(a) * 4.6 - 0.5, y - 5 + sin(a) * 4.6, 1, 1, dark)
+        }
+        fine(x + q - 0.5, y - 5.5, 1, 1, "#d7cfe6")
       }
       box(x - 8, y - 11, 15, 2, "#e0384a")
       box(x + 6, y - 16, 2, 10, "#e0384a")
       box(x - 2 + f * 2, y - 14, 3, 9, dark)
-      box(x - 4, y - 24, 8, 11, "#7fc0a8")
-      box(x + 1, y - 21, 7, 2, "#7fc0a8")
-      box(x - 1, y - 31, 7, 7, skin)
+      box(x - 4, y - 24, 8, 11, coat[0])
+      box(x - 4, y - 24, 2, 11, coat[1])
+      box(x + 1, y - 21, 7, 2, coat[1])
+      box(x - 1, y - 31, 7, 7, flesh[0])
       box(x - 2, y - 33, 9, 4, "#ffc531")
     })
     prop(K.brolly + f, (x, y) => {
-      legs(x, y, f)
-      body(x, y, "#5a62a8", "#302242")
+      person(x, y, f * 2, "long")
       box(x + 5, y - 32, 1, 16, "#d7cfe6")
       box(x - 9, y - 35, 22, 3, "#e0384a")
       box(x - 6, y - 38, 16, 3, "#ff6d62")
@@ -1164,12 +1265,6 @@ export function paintLife(prop: Prop, box: Box) {
       body(x, y, f ? "#e0384a" : "#b8283a", "#ffffff")
       box(x - 6, y - 24, 12, 3, "#ffc531")
       box(x - 10, y - 23, 5, 2, "#ffc531")
-    })
-    prop(K.fan + f, (x, y) => {
-      legs(x, y, f)
-      body(x, y, "#e0384a", "#ffffff")
-      box(x - 2, y - 20, 4, 5, "#ffffff")
-      if (f) box(x + 5, y - 33, 2, 13, "#e0384a")
     })
     prop(K.gull + f, (x, y) => {
       const v = y - 18
@@ -1466,14 +1561,7 @@ export function paintLife(prop: Prop, box: Box) {
       box(x + 2, y - 27 - f, 11, 3, "#ffc531")
       box(x + 11, y - 30 - f, 3, 9, "#ffd98a")
     })
-    prop(K.cheer + f, (x, y) => {
-      legs(x, y, f)
-      body(x, y, f ? "#e0384a" : "#ffffff", f ? "#ffffff" : "#b8283a")
-      box(x - 8, y - 38 + f * 2, 3, 16, f ? "#e0384a" : "#ffffff")
-      box(x + 6, y - 38 + f * 2, 3, 16, f ? "#e0384a" : "#ffffff")
-      box(x - 8, y - 40 + f * 2, 3, 3, skin)
-      box(x + 6, y - 40 + f * 2, 3, 3, skin)
-    })
+    prop(K.cheer + f, (x, y) => person(x, y - f * 1.5, 1 + f * 2, "cheer"))
   }
   const official = (x: number, y: number, up: boolean) => {
     legs(x, y, 0)
@@ -1492,16 +1580,19 @@ export function paintLife(prop: Prop, box: Box) {
   }
   prop(K.referee, (x, y) => official(x, y, false))
   // Three diners fill the gap, then the official with both arms up.
-  ;["#5a62a8", "#ffc49d", "#b8283a"].forEach((coat, c) =>
+  for (let c = 0; c < 3; c++)
     prop(K.sitting + c, (x, y) => {
-      box(x - 5, y - 11, 11, 4, dark)
-      box(x + 4, y - 11, 3, 11, dark)
-      box(x - 5, y - 25, 10, 14, coat)
-      box(x - 3, y - 33, 7, 8, skin)
-      box(x - 4, y - 35, 9, 4, ["#302242", "#8c2f44", "#fee9bd"][c])
-      box(x + 3, y - 21, 6, 3, coat)
-    }),
-  )
+      box(x - 5, y - 11, 11, 4, denim[0])
+      box(x + 4, y - 11, 3, 11, denim[1])
+      box(x - 5, y - 25, 10, 14, coat[0])
+      box(x - 5, y - 25, 3, 14, coat[1])
+      box(x - 3, y - 33, 7, 8, flesh[0])
+      box(x + 2, y - 30, 1, 2, dark)
+      box(x - 4, y - 35, 8, 4, hair[0])
+      box(x - 4, y - 33, 2, c === 1 ? 10 : 5, hair[0])
+      box(x + 1, y - 21, 7, 3, coat[1])
+      box(x + 8, y - 21, 2, 3, flesh[0])
+    })
   prop(K.referee + 4, (x, y) => official(x, y, true))
   prop(K.lantern, (x, y) => {
     box(x - 1, y - 36, 1, 36, dark)
