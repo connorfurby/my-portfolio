@@ -48,7 +48,7 @@ console.log(
 assert(home.includes("public/imgs/shore.jpg"))
 assert(home.includes("public/imgs/tide.png"))
 assert(home.includes('aria-label="Coast rendering"'))
-assert.equal((home.match(/class="tile tile-/g) || []).length, 6)
+assert.equal((home.match(/class="tile tile-/g) || []).length, 7)
 assert(home.includes('class="locomotive"'))
 const { fireworks } = load("Fireworks")
 const pixels = []
