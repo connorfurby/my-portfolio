@@ -706,7 +706,7 @@ html[data-motion="on"]:not([data-flight="off"]) .leg.take {
 .leg.take .wide {
   transition: opacity 0.3s;
 }
-.leg.take:has(.streetSigns .on) .wide {
+.leg.take.going .wide {
   opacity: 0;
 }
 

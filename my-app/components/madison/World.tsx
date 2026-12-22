@@ -11,6 +11,7 @@ const prints: Record<SceneName, string> = {
   randall: "/imgs/campus/randall.png",
   terrace: "/imgs/campus/terrace.png",
   carillon: "/imgs/campus/carillon.png",
+  morgridge: "/imgs/campus/morgridge.png",
   ice: "/imgs/campus/ice.png",
 }
 export function Vista({ scene, mini }: { scene: SceneName; mini?: boolean }) {

@@ -1,7 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import type { Engine } from "./engine"
-import { screens, takeSigns } from "./places"
+import { screens, views } from "./places"
 import { current } from "./themes"
 
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n))
@@ -81,7 +81,7 @@ export function jump(id: string) {
 }
 export function Leg({ to, skip }: { to: StopName; skip?: string }) {
   const [place, note] = openings[to] ?? [stops[to].place, stops[to].note],
-    signs = takeSigns[to]
+    signs = views[to]
   return (
     <div
       className={"leg leg-" + to + (signs ? " take" : "")}
@@ -108,7 +108,7 @@ export function Leg({ to, skip }: { to: StopName; skip?: string }) {
         </div>
         {signs && (
           <div className="streetSigns" aria-hidden>
-            {signs.map(([name, about]) => (
+            {signs.map(({ name, note: about }) => (
               <p key={name}>
                 <b>{name}</b>
                 <span>{about}</span>
@@ -162,6 +162,7 @@ export default function Flyover() {
         el.dataset.leg!,
         {
           list: Array.from(el.querySelectorAll(".streetSigns p")),
+          leg: el,
           at: -1,
         },
       ]),
@@ -170,6 +171,7 @@ export default function Flyover() {
     const light = (name: string, i: number) => {
       const set = posts.get(name)
       if (!set) return
+      set.leg.classList.toggle("going", i !== -1)
       const at = i === -2 ? set.list.length - 1 : i
       if (at === set.at) return
       set.list[set.at]?.classList.remove("on")
@@ -194,6 +196,7 @@ export default function Flyover() {
     let leg = "home",
       goal = 0,
       now = 0,
+      unit = 1,
       opening: [number, number] = [0, 0],
       px = 0,
       py = 0,
@@ -286,7 +289,11 @@ export default function Flyover() {
         match = [r.left / w, r.top / H, r.width / w, r.height / H]
       }
       // How far the first take scrolls for each length of the hero.
-      const entry = sections[0].offsetHeight + H * 0.1,
+      // Both are read from one scroll position. The canvas is taller than the
+      // window while a phone's browser bar shows, so the take can come into view
+      // before the hero has finished. Measured apart, they would disagree there.
+      const seam = top + h,
+        entry = sections[0].offsetHeight + seam - H * 0.9,
         ratio = length > 40 ? entry / length : 12
       kit?.join(ratio)
       let next = "",
@@ -310,7 +317,9 @@ export default function Flyover() {
           next = el.dataset.leg!
           from = first ? -1 : r.top / H
           to = r.bottom / H
-          progress = clamp((H - r.top) / (r.height + H * 0.1))
+          progress = first
+            ? clamp((seam - r.top) / entry, -1 / ratio)
+            : clamp((H - r.top) / (r.height + H * 0.1))
         }
       if (!next) next = leg
       if (next !== leg) {
@@ -318,14 +327,25 @@ export default function Flyover() {
         if (leg === "home" && next === "work") now = (now - 1) / ratio
         else if (leg === "work" && next === "home") now = 1 + now * ratio
         else now = progress
-        // After a jump the camera is simply there.
-        if (Math.abs(progress - now) > 0.3) now = progress
+        const cut = !(
+          (leg === "home" && next === "work") ||
+          (leg === "work" && next === "home")
+        )
         leg = next
-        if (heavy && engine?.ease())
+        // Resizing shows, so it waits for a real cut.
+        if (cut && heavy && engine?.ease())
           engine.resize(canvas.clientWidth, canvas.clientHeight)
-        heavy = false
+        if (cut) heavy = false
       }
       goal = progress
+      // One unit of progress is a different length of scroll on each flight.
+      unit =
+        leg === "home"
+          ? Math.max(0.4, length / H)
+          : (sections.find((el) => el.dataset.leg === leg)?.offsetHeight ?? H) /
+            H
+      // After a jump the camera is simply there.
+      if (Math.abs(goal - now) * unit > 4) now = goal
       opening = [from, to]
       const size = canvas.clientWidth + ":" + canvas.clientHeight
       if (engine && size !== sized) {
@@ -345,7 +365,7 @@ export default function Flyover() {
       if (dirty) measure()
       const gap = goal - now,
         settling =
-          Math.abs(gap) > 0.0004 ||
+          Math.abs(gap) * unit > 0.0006 ||
           (!!engine && ready < 1) ||
           (free ? mix < 1 : mix > 0)
       if (move && !settling && !flight.held && stamp - last < 31)
@@ -353,7 +373,9 @@ export default function Flyover() {
       last = stamp
       // Native scrolling stays in charge. Only the camera has weight.
       now +=
-        Math.abs(gap) < 0.0002 || !move ? gap : gap * (1 - Math.exp(-dt * 6))
+        Math.abs(gap) * unit < 0.0003 || !move
+          ? gap
+          : gap * (1 - Math.exp(-dt * 6))
       mix = move ? clamp(mix + (free ? dt : -dt) / 1.4) : Number(free)
       if (
         (opening[1] > 0 && (goal > 0.004 || leg !== "home")) ||

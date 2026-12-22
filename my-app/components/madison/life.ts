@@ -716,15 +716,17 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
     pavement,
   )
   // Badger Bash on the Union South plaza: the band in rows, fans all round.
-  for (let i = 0; i < 9; i++)
-    for (let j = 0; j < 7; j++)
-      still(
-        K.band + ((i + j) % 2),
-        3.1,
-        plaza[0] - 14 + i * 1.9,
-        plaza[1] - 2 + j * 1.9,
-        pavement(plaza[0], plaza[1]),
-      )
+  // A second one stands on the corner by the arch, where the line turns in.
+  for (const [bx, bz, wide, deep] of [
+    [plaza[0] - 14, plaza[1] - 2, 9, 7],
+    [-2050, 368, 8, 6],
+  ])
+    for (let i = 0; i < wide; i++)
+      for (let j = 0; j < deep; j++) {
+        const x = bx + i * 1.9,
+          z = bz + j * 1.9
+        still(K.band + ((i + j) % 2), 3.1, x, z, pavement(x, z))
+      }
   for (let i = 0; i < 150; i++) {
     const a = noise(i + 700) * PI * 2,
       r = 14 + noise(i + 900) * 13,

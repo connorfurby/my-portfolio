@@ -9,7 +9,7 @@
 import { rise, LIFT } from "./campus"
 import { march } from "./randall"
 import { stateLine } from "./mall"
-import { takeSigns } from "./places"
+import { views, type View } from "./places"
 const { sin, cos, atan2, exp, max, min, PI, hypot, ceil, round, abs } = Math
 
 type Stop = {
@@ -34,7 +34,7 @@ export type DriveKey = {
   night: number
   fov: number
 }
-export type Take = { keys: DriveKey[]; screens: number }
+export type Take = { keys: DriveKey[]; screens: number; marks: number[][] }
 type P2 = [number, number]
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const ease = (a: number, b: number, v: number) => {
@@ -89,17 +89,49 @@ type Plan = {
   night: Table
   // Places to look at: from, to, x, z, and how firmly.
   gaze?: [number, number, number, number, number][]
+  views: View[]
   ahead?: number
   keys: number
   smooth: number
+  turn: number
   // The take starts already moving.
   rolling?: boolean
   bearing?: number
 }
 function film(p: Plan): Take {
-  const line = p.line.at,
+  const line = p.line.at.map(([x, z]) => [x, z]),
     end = line.length - 1,
     lead = p.ahead ?? 24
+  // Where on the line each subject is watched, worked out from the subject.
+  let after = 0
+  const shots = p.views.map((v) => {
+    let best = after,
+      d = 1e9
+    for (let i = after; i <= end; i++) {
+      const e = hypot(line[i][0] - v.at[0], line[i][1] - v.at[1])
+      if (e < d) {
+        d = e
+        best = i
+      }
+    }
+    const from = max(after, best - v.from),
+      until = max(from + 1, best - v.until)
+    after = until
+    return { ...v, from, until, by: best }
+  })
+  // Drift to the far side of the street for a better angle. Every line that
+  // does this runs west, so aside is simply north or south.
+  const drift = line.map((_, i) => {
+    let sum = 0
+    for (const v of shots)
+      if (v.aside)
+        sum +=
+          v.aside *
+          ease(v.from - 26, v.from + 8, i) *
+          (1 - ease(v.until - 6, v.until + 28, i))
+    return max(-3.2, min(3.2, sum))
+  })
+  drift.forEach((d, i) => (line[i][1] += d))
   let was = p.bearing ?? 0
   const near = (yaw: number) => {
     while (yaw - was > PI) yaw -= 2 * PI
@@ -109,24 +141,39 @@ function film(p: Plan): Take {
   const stops = line.map(([x, z], i): Stop => {
     const [u, v] = line[min(end, i + lead)]
     if (i < end - 4) was = near(atan2(u - x, z - v))
-    let yaw = was
+    let yaw = was,
+      tilt = along(p.tilt, i),
+      pace = along(p.pace, i)
+    const sea = p.sea ? along(p.sea, i) : 0,
+      y = along(p.high, i) + (1 - sea) * floorAt(x, z)
     for (const [a, b, gx, gz, k] of p.gaze ?? []) {
       const span = min(60, (b - a) / 2),
         w = ease(a, a + span, i) * (b >= end ? 1 : 1 - ease(b - span, b, i)) * k
       if (w > 0) yaw = mix(yaw, near(atan2(gx - x, z - gz)), w)
     }
-    const sea = p.sea ? along(p.sea, i) : 0
+    for (const s of shots) {
+      if (i < s.from || i >= s.until) continue
+      const [gx, gz] = s.at,
+        far = hypot(gx - x, gz - z),
+        aim = near(atan2(gx - x, z - gz))
+      yaw = aim
+      tilt = max(
+        -0.8,
+        min(0.42, (floorAt(gx, gz) + s.high * LIFT - y) / max(8, far)),
+      )
+      pace = (s.until - s.from) / (s.hold * 0.86)
+    }
     return {
       x,
       z,
-      y: along(p.high, i) + (1 - sea) * floorAt(x, z),
+      y,
       yaw,
-      tilt: along(p.tilt, i),
+      tilt,
       fov: along(p.lens, i),
       sun: along(p.sun, i),
       low: along(p.low, i),
       night: along(p.night, i),
-      pace: along(p.pace, i),
+      pace,
     }
   })
   const clock = [0]
@@ -157,8 +204,10 @@ function film(p: Plan): Take {
   })
   // Smoothing over time rounds off every change of speed and heading. The
   // finish always eases out. The start does too, unless it is already rolling.
-  const wide = (p.smooth / total) * n,
-    reach = ceil(wide * 3)
+  // The head turns slower than the line does.
+  const wides = fields.map(
+    (f) => ((f === "yaw" || f === "tilt" ? p.turn : p.smooth) / total) * n,
+  )
   const get = (i: number, j: number) =>
     i < 0
       ? p.rolling
@@ -168,6 +217,8 @@ function film(p: Plan): Take {
   const soft = (i: number, j: number) => {
     let sum = 0,
       all = 0
+    const wide = wides[j],
+      reach = ceil(wide * 3)
     for (let d = -reach; d <= reach; d++) {
       const w = exp(-(d * d) / (2 * wide * wide))
       sum += get(i + d, j) * w
@@ -192,7 +243,15 @@ function film(p: Plan): Take {
       fov,
     }
   })
-  return { keys, screens: total }
+  return {
+    keys,
+    screens: total,
+    // A sign comes up as the camera starts to settle on its subject.
+    marks: shots.map((v) => [
+      (clock[v.from] + 0.06) / total,
+      v.until >= end - 60 ? 2 : (clock[v.until] + 0.16) / total,
+    ]),
+  }
 }
 
 // ------------------------------------------------- the Capitol to Camp Randall
@@ -241,7 +300,9 @@ export function town(): Take {
     line: l,
     keys: 300,
     smooth: 0.17,
+    turn: 0.24,
     rolling: true,
+    views: views.work,
     bearing: -PI / 2,
     high: [
       [0, 176],
@@ -259,7 +320,8 @@ export function town(): Take {
       [hall, 14.4],
       [south - 20, 15],
       [south + 90, 13],
-      [west - 10, 10],
+      [west - 60, 13],
+      [west, 9],
       [door + 4, 5.9],
       [door + 30, 6],
       [walk, 15],
@@ -312,24 +374,24 @@ export function town(): Take {
       [pocket, 52],
       [end, 42],
     ],
+    // Between subjects. Each view sets its own pace.
     pace: [
-      [0, 860],
-      [220, 440],
-      [top, 210],
-      [top + 160, 150],
-      [lake - 60, 150],
-      [left - 15, 88],
-      [left + 60, 84],
-      [(left + right) / 2 + 20, 104],
-      [right - 5, 84],
-      [right + 60, 96],
-      [right + 170, 235],
-      [hall + 60, 200],
-      [south - 10, 110],
-      [south + 60, 128],
-      [west, 88],
-      [door + 10, 88],
-      [walk, 150],
+      [0, 520],
+      [260, 400],
+      [top, 280],
+      [top + 160, 260],
+      [lake, 180],
+      [left - 15, 104],
+      [left + 60, 110],
+      [right - 5, 104],
+      [right + 60, 160],
+      [right + 170, 300],
+      [south - 40, 280],
+      [south, 124],
+      [south + 60, 150],
+      [west, 96],
+      [door + 10, 100],
+      [walk, 170],
       [rim - 20, 96],
       [rim + 14, 64],
       [pocket - 12, 48],
@@ -341,12 +403,6 @@ export function town(): Take {
     gaze: [
       // Straight down the street from the very first frame.
       [-200, top + 20, -560, -12, 1],
-      // The fountain, before the left onto East Campus Mall.
-      [left - 70, left + 4, -1212, -90, 0.3],
-      // Morgridge Hall on the way past.
-      [hall + 20, south - 90, -1850, 186, 0.5],
-      // The curve of Union South and its plaza.
-      [south + 90, west - 4, -1952, 366, 0.42],
       // The end zone.
       [rim - 30, end, -2317, 590, 1],
     ],
@@ -408,7 +464,9 @@ export function hill(): Take {
     line: l,
     keys: 220,
     smooth: 0.17,
+    turn: 0.24,
     bearing: -2.2,
+    views: views.skills,
     high: [
       [0, 88],
       [shore - 40, 36],
@@ -457,24 +515,15 @@ export function hill(): Take {
     pace: [
       [0, 260],
       [shore - 20, 150],
-      [shore + 60, 100],
-      [union, 92],
-      [street, 100],
-      [street + 60, 100],
-      [foot, 80],
-      [lincoln - 40, 104],
-      [lincoln + 20, 76],
-      [bells, 84],
-      [ridge - 40, 120],
-      [end, 70],
+      [union, 100],
+      [foot, 90],
+      [lincoln - 40, 120],
+      [bells, 90],
+      [bells + 60, 170],
+      [ridge, 120],
+      [end, 40],
     ],
-    gaze: [
-      [0, shore + 40, -1286, -226, 0.75],
-      [shore + 30, union + 10, -1330, -200, 0.35],
-      [foot + 40, lincoln + 10, -1640, -70, 0.7],
-      [lincoln + 24, bells + 40, -1663, -116, 0.75],
-      [ridge - 60, end, -1997, -164, 1],
-    ],
+    gaze: [[0, shore + 40, -1286, -226, 0.75]],
     sun: [
       [0, 262],
       [union, 268],
@@ -517,17 +566,12 @@ export function when(name: string, x: number, z: number, after = 0) {
   return best
 }
 
-// The sign showing at p: an index into the take's list, or -1 before the first.
-const marks = Object.fromEntries(
-  Object.entries(takeSigns).map(([name, list]) => {
-    let after = 0
-    return [name, list.map(([, , x, z]) => (after = when(name, x, z, after)))]
-  }),
-)
+// The sign showing at p: an index into the take's list, -1 before the first,
+// and -3 between subjects.
 export function passing(name: string, p: number) {
-  const list = marks[name]
-  if (!list) return -1
-  let i = -1
-  while (i < list.length - 1 && p >= list[i + 1]) i++
-  return i
+  const list = takes[name]?.marks ?? []
+  if (!list.length || p < list[0][0]) return -1
+  for (let i = list.length - 1; i >= 0; i--)
+    if (p >= list[i][0]) return p < list[i][1] ? i : -3
+  return -3
 }

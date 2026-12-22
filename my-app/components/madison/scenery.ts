@@ -16,6 +16,7 @@ export const scenes = {
   randall: { depth: [4, 14, 22, 46] },
   terrace: { depth: [4, 10, 17, 30, 58] },
   carillon: { depth: [4, 12, 23, 58] },
+  morgridge: { depth: [4, 12, 22, 58] },
   ice: { depth: [4, 11, 20, 58] },
 }
 export type SceneName = keyof typeof scenes
@@ -403,6 +404,74 @@ export function sceneFrame(
         2,
         i % 2 ? 2 : 1,
         ["#ffb9cf", "#ffd3dc", "#e888a8"][i % 3],
+      )
+    }
+    print(3)
+  }
+  if (scene === "morgridge") {
+    print(1)
+    print(2)
+    for (const x of [331, 471, 611, 751, 911]) glow(x, 268, 14, "#ffdd9a70")
+    glow(640, 262, 70, "#ffc98a30")
+    // A few lights go on and off upstairs.
+    for (let i = 0; i < 9; i++)
+      if (sin(t * 0.5 + i * 2.4) > 0.2)
+        box(
+          551 + floor(random(i) * 28) * 10,
+          68 + floor(random(i + 9) * 7) * 23,
+          7,
+          17,
+          "#ffe9bd",
+        )
+    // Students cross the terrace to class.
+    const student = (x: number, y: number, dir: number, i: number) => {
+      const step = sin(t * 7 + i * 2) * 2
+      box(x - 1 - step, y - 5, 2, 5, "#231a37")
+      box(x + 1 + step, y - 5, 2, 5, "#231a37")
+      box(x - 2, y - 12, 5, 8, ["#c5202e", "#ffdaab", "#5a62a8"][i % 3])
+      box(x - 1, y - 16, 4, 4, "#ffc49d")
+      box(x - 1, y - 17, 4, 2, ["#302242", "#c5202e", "#874a66"][i % 3])
+      box(x - (dir > 0 ? 4 : -3), y - 11, 2, 5, "#2f5a78")
+    }
+    for (let i = 0; i < 16; i++) {
+      const dir = i % 2 ? 1 : -1,
+        x =
+          wrap(random(i) * 1140 + t * dir * (9 + random(i + 5) * 7), 1140) - 30
+      student(x, 304 + (i % 3), dir, i)
+    }
+    // Seen from the north side, the avenue's one-way traffic runs to the right.
+    const bike = wrap(1000 - t * 24, 1200) - 60
+    box(bike - 7, 314, 5, 5, "#231a37")
+    box(bike + 3, 314, 5, 5, "#231a37")
+    box(bike - 5, 311, 10, 2, "#e0384a")
+    student(bike, 312, -1, 3)
+    for (let i = 0; i < 3; i++) {
+      const x = wrap(i * 470 + t * 46, 1500) - 160,
+        tone = ["#8c2f44", "#5a62a8", "#cfb0a1"][i]
+      box(x, 326, 34, 9, tone)
+      box(x + 7, 320, 19, 7, tone)
+      box(x + 9, 321, 7, 5, "#1b2f52")
+      box(x + 18, 321, 7, 5, "#1b2f52")
+      box(x + 32, 328, 2, 3, "#fff2bf")
+      for (const w of [5, 25]) box(x + w, 333, 6, 5, "#151332")
+    }
+    const bus = wrap(300 + t * 34, 1700) - 220
+    box(bus, 312, 118, 30, "#e8e2f0")
+    box(bus, 330, 118, 10, "#26407e")
+    box(bus, 312, 118, 3, "#1d3a40")
+    for (let i = 0; i < 9; i++)
+      box(bus + 5 + i * 12, 318, 10, 9, i === 4 ? "#1b2f52" : "#ffdf9e")
+    box(bus + 113, 317, 5, 13, "#7fb0d8")
+    box(bus + 116, 334, 2, 3, "#fff2bf")
+    for (const w of [14, 54, 94]) box(bus + w, 337, 10, 9, "#151332")
+    for (let i = 0; i < 60; i++) {
+      const p = wrap(t * (0.05 + random(i) * 0.05) + random(i + 20), 1)
+      box(
+        random(i + 3) * 1200 - p * 150 + sin(p * 17 + i) * 11,
+        40 + p * 310,
+        2,
+        i % 2 ? 2 : 1,
+        ["#ffc24a", "#f08a34", "#d8473c"][i % 3],
       )
     }
     print(3)

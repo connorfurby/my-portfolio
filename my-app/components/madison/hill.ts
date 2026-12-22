@@ -39,6 +39,8 @@ const airway: P2[] = [
   [-1988, -176],
 ]
 export function inAirway(x: number, z: number) {
+  // The corner in front of the Memorial Arch stays open too.
+  if (Math.hypot(x + 2036, z - 390) < 15) return true
   for (let i = 1; i < airway.length; i++) {
     const [a, b] = airway[i - 1],
       u = airway[i][0] - a,

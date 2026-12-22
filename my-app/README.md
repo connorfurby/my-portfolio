@@ -24,7 +24,7 @@ One canvas sits behind the page. Two long takes and a short flight over the ice 
 
 ### The two takes
 
-`components/madison/drive.ts` lays each line out like a road, with straights and round corners, then turns distance into time and smooths position, heading, tilt and lens together. Change a corner or a pace there and the rest follows. Signs and scroll lengths live in `places.ts`.
+`components/madison/drive.ts` lays each line out like a road, with straights and round corners, then turns distance into time and smooths position, heading, tilt and lens together. Change a corner or a pace there and the rest follows. What the camera turns to look at lives in `places.ts`: a spot on the map, how far away to start and stop watching it, and how many screens to hold it. The sign for a place shows only while it is being watched.
 
 1. The Capitol, all of State Street, Library Mall, left on East Campus Mall, under the museums' gallery bridge, right on University, left on Randall past Union South, right through the Memorial Arch, over the north gate and down to the field.
 2. The lake, the Terrace, Park Street, Bascom Hill, around Bascom Hall to the Carillon, and Observatory Drive to Washburn Observatory.

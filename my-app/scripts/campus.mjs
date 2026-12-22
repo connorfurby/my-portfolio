@@ -1341,6 +1341,165 @@ scenes.carillon = () => {
     )
   return [S, B, M, N]
 }
+// ------------------------------------- Morgridge Hall on University Avenue
+scenes.morgridge = () => {
+  seed = 1205
+  const S = sky(
+    [
+      [0, "1b1a4a"],
+      [0.34, "44307a"],
+      [0.62, "96508f"],
+      [0.82, "e88a8a"],
+      [0.94, "ffc08a"],
+      [1, "ffe0ae"],
+    ],
+    {
+      x: 420,
+      y: 186,
+      r: 34,
+      a: "fff6d4",
+      b: "ffcf9a",
+      bands: true,
+      warm: 0.16,
+    },
+    150,
+    [
+      [300, 120, 240, "5c3a80", "d98a9c"],
+      [900, 96, 260, "4a3478", "b9709a"],
+      [520, 176, 180, "b4668a", "ffc49d"],
+    ],
+  )
+  const B = layer()
+  B.ground((x) => 238 + 5 * sin(x / 70) + rand() * 3, "7a4a7c")
+  const far = (x, w, h, c = "4f3568") => {
+    B.box(x, 268 - h, w, h, c)
+    B.box(x, 268 - h, w, 2, "c97183")
+    for (let a = x + 5; a < x + w - 5; a += 8)
+      for (let b = 268 - h + 8; b < 258; b += 9)
+        B.box(a, b, 4, 4, rand() > 0.45 ? "ffd79a" : "3a2856")
+  }
+  far(250, 70, 52)
+  far(330, 52, 84, "5a3a70")
+  far(930, 80, 60)
+  far(1006, 74, 96, "46305f")
+  const M = layer()
+  const street = 296
+  // The two-storey wing, then seven floors on tall columns over the corner.
+  const tan = "c98f66",
+    lit = "f0bd8a",
+    dark = "342a52",
+    glass = ["4f86b8", "2f5f96", "7fb0d8", "ffd79a", "ffe9bd"]
+  const left = 548,
+    right = 846,
+    top = 62,
+    under = 226
+  M.box(left - 96, 214, 100, street - 214, "8d5f58")
+  M.box(left - 98, 210, 104, 5, lit)
+  for (let x = left - 90; x < left - 4; x += 9)
+    M.box(x, 224, 6, 62, pick(glass))
+  M.box(left, top, right - left, under - top, dark)
+  for (let f = 0; f < 7; f++) {
+    const y = top + 6 + f * 23
+    for (let x = left + 3, n = 0; x < right - 4; x += 10, n++) {
+      const open = (n * 7 + f * 5) % 11 > 3 || x > right - 74
+      M.box(x, y, 7, 17, open ? pick(glass) : "4a3a66")
+      if (open) M.box(x, y, 7, 1, "bcd6ee")
+      // Fins shift by half a bay from floor to floor.
+      const fin = x + (f % 2 ? 5 : 0) + 2
+      if (fin < right - 4) {
+        M.box(fin, y - 2, 3, 21, tan)
+        M.box(fin, y - 2, 1, 21, lit)
+      }
+    }
+    M.box(left, y - 5, right - left, 3, tan)
+    M.box(left, y - 5, right - left, 1, lit)
+  }
+  M.box(left - 2, top - 4, right - left + 4, 5, lit)
+  M.box(left + 60, top - 16, 120, 12, "5a4468")
+  M.box(left, under, right - left, 5, "e0a878")
+  // The big square window halfway along.
+  M.box(left + 128, top + 74, 40, 41, "ffe9bd")
+  for (const a of [0, 13, 26, 39]) M.box(left + 128 + a, top + 74, 2, 41, dark)
+  M.box(left + 128, top + 93, 40, 2, dark)
+  // Lobby, porch and columns.
+  M.box(left, under + 5, 190, street - under - 5, "5b3f5e")
+  for (let x = left + 4; x < left + 186; x += 11)
+    M.box(
+      x,
+      under + 9,
+      9,
+      street - under - 12,
+      pick(["ffdf9e", "ffcf86", "ffe9bd", "7fb0d8"]),
+    )
+  M.box(left + 190, under + 5, right - left - 190, street - under - 5, "4a3158")
+  for (let x = left + 200; x < right - 8; x += 12)
+    M.box(
+      x,
+      under + 14,
+      8,
+      street - under - 18,
+      pick(["d99a7c", "ffcf86", "6b4a6c"]),
+    )
+  for (const x of [left + 196, left + 228, left + 260, right - 8]) {
+    M.box(x, under + 4, 6, street - under - 2, lit)
+    M.box(x + 4, under + 4, 2, street - under - 2, "8d5f58")
+  }
+  M.box(left + 86, under + 22, 74, 5, lit)
+  // Terrace, lawn edge, then the avenue: lanes read from the far side.
+  M.box(0, street, W, H - street, "8a6f92")
+  M.box(0, street, W, 2, "d9a9ae")
+  for (let x = 0; x < W; x += 16) M.box(x, street + 2, 1, 8, "75597f")
+  M.box(0, street + 10, W, 6, "3c6a50")
+  for (let i = 0; i < 500; i++)
+    M.box(
+      rand() * W,
+      street + 10 + rand() * 6,
+      2,
+      1,
+      pick(["5a8a5e", "ffb060", "2f5444"]),
+    )
+  M.box(0, street + 16, W, 50, "4b3d66")
+  M.box(0, street + 16, W, 2, "a58cb4")
+  M.box(0, street + 19, W, 5, "3f8a66")
+  M.box(0, street + 25, W, 1, "ffd166")
+  for (let x = 8; x < W; x += 44) M.box(x, street + 36, 20, 1, "f4dfd6")
+  const gold = ["7a3b34", "b8562f", "f08a34", "ffc24a", "ffe08a"],
+    red = ["5a2338", "9a2f3a", "d8473c", "ff7d4e"]
+  for (const [x, h, c] of [
+    [120, 96, gold],
+    [200, 84, red],
+    [286, 104, gold],
+    [372, 88, red],
+    [432, 78, gold],
+    [500, 74, gold],
+    [884, 92, red],
+    [954, 104, gold],
+    [1040, 90, red],
+  ])
+    crown(M, x, street + 6, h, c, "3a2440", 1.6)
+  for (const x of [330, 470, 610, 750, 910]) lamp(M, x, street + 8, 34)
+  const N = layer()
+  N.ground((x) => 351 + 2 * sin(x / 60), "221a3a", "6b4a72")
+  crown(
+    N,
+    40,
+    420,
+    320,
+    ["3a2030", "7a3b34", "c8642f", "f0a040"],
+    "1a1430",
+    1.5,
+  )
+  crown(N, 1064, 400, 230, ["35203a", "7c2f3a", "c8473c"], "1a1430", 1.5)
+  for (let i = 0; i < 150; i++)
+    N.box(
+      rand() * W,
+      346 + rand() * 12,
+      2,
+      1,
+      pick(["ffb060", "e0643c", "ffd98a"]),
+    )
+  return [S, B, M, N]
+}
 // ------------------------------------------------- Lady Liberty on the ice
 scenes.ice = () => {
   seed = 1979

@@ -1672,7 +1672,7 @@ void main(){
     blend(time)
     const at = sample(
         leg === "contact" && theme.life.liberty ? "liberty" : leg,
-        leg === "home" ? p : clamp(p),
+        leg === "home" || leg === "work" ? min(1, p) : clamp(p),
       ),
       sun = at[6]
     let [x, y, z, ax, ay, az] = at,
@@ -1721,7 +1721,7 @@ void main(){
       fov += (34 - fov) * k
       dark += (0.22 - dark) * k
     }
-    if (portrait) fov = min(62, fov * 1.55)
+    if (portrait) fov = min(68, fov * 1.55)
     // The flight opens on the exact framing of the painted skyline, wherever the
     // page has put it, so one can fade into the other without a jump.
     uniforms.uDisc.value = theme.disc
@@ -1748,9 +1748,10 @@ void main(){
       dz = az - z,
       len = hypot(dx, dz) || 1,
       sway = min(60, len * 0.035)
-    x += (-dz / len) * px * sway + sin(time * 0.3) * len * 0.0012
+    // The camera breathes a little, by the same amount however far it looks.
+    x += (-dz / len) * px * sway + sin(time * 0.3) * 0.14
     z += (dx / len) * px * sway
-    y = max(10, y - py * sway * 0.4 + sin(time * 0.42) * len * 0.0007)
+    y = max(10, y - py * sway * 0.4 + sin(time * 0.42) * 0.09)
     const rad = (fov * PI) / 180
     uniforms.uTime.value = time
     uniforms.uNight.value = clamp(dark)

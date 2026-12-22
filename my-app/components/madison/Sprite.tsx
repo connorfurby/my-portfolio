@@ -27,6 +27,18 @@ const tiles = {
     ".pccccccccccp.",
     ".pppppppppppp.",
   ],
+  school: [
+    "......yy......",
+    "....yyyyyy....",
+    "..yyyyyyyyyy..",
+    "yyyyyyyyyyyyyy",
+    "..yyyyyyyyyyw.",
+    "...pyyyyyyp.w.",
+    "...ppppyppp.w.",
+    "...ppppppppcw.",
+    "...pppppppp.c.",
+    "....pppppp..c.",
+  ],
   skills: [
     "...a.a.a.a....",
     ".pppppppppppp.",
@@ -126,6 +138,7 @@ export function ChapterTitle({
             {
               work: "state",
               career: "bascom",
+              school: "morgridge",
               skills: "observatory",
               play: "randall",
               mail: "ice",

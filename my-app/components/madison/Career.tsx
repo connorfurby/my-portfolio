@@ -290,9 +290,7 @@ export function School() {
   ]
   return (
     <section id="education" className="chapter">
-      <h2 className="plainTitle">
-        Education<span>.</span>
-      </h2>
+      <ChapterTitle title="Education" tile="school" />
       <div className="school">
         <div>
           <h3>University of Wisconsin–Madison</h3>
