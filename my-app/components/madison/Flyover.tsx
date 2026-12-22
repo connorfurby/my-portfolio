@@ -1,4 +1,5 @@
 "use client"
+import Encore from "./Encore"
 import { useEffect, useRef, useState } from "react"
 import type { Engine } from "./engine"
 import { screens, views } from "./places"
@@ -70,7 +71,7 @@ const openings: Partial<Record<StopName, [string, string]>> = {
   work: ["State Street", "From the Capitol to a night game, in one take."],
   skills: [
     "Langdon Street",
-    "Past the houses to the Terrace, then up the hill, in one take.",
+    "The houses, the Terrace, the hill and the Bakke, in one take.",
   ],
 }
 // The long takes can be skipped. A smooth scroll that far would be a blur, so
@@ -138,6 +139,7 @@ export function Leg({ to, skip }: { to: StopName; skip?: string }) {
             </svg>
           </a>
         )}
+        {to === "skills" && <Encore title="Pick your next ride" />}
       </div>
     </div>
   )
@@ -440,6 +442,13 @@ export default function Flyover() {
         }
       }
       if (kit && !home) light(leg, kit.sign(leg, now))
+      // The last screen and a half of the second ride belongs to the picker.
+      posts
+        .get("skills")
+        ?.leg.classList.toggle(
+          "over",
+          leg === "skills" && (1 - now) * unit < 1.35,
+        )
       engine.draw({
         leg,
         p: now,

@@ -3,11 +3,12 @@
 // University, left on Randall and right through the arch into Camp Randall.
 // The second walks Langdon Street past the fraternity and sorority houses, cuts
 // through Alumni Park to the Terrace, climbs Bascom Hill, and passes the
-// Carillon on the way to the Observatory.
+// Carillon and the Observatory on the way down to the Bakke, and goes inside.
 // Each line is laid out like a road, with straights and round corners. Distance
 // becomes time through a table of paces, in metres of travel per screen of
 // scrolling, and everything is then smoothed together.
 import { rise, LIFT } from "./campus"
+import { drive as observatory } from "./hill"
 import { langdon } from "./langdon"
 import { march } from "./randall"
 import { stateLine } from "./mall"
@@ -110,14 +111,15 @@ function film(p: Plan): Take {
     let best = after,
       d = 1e9
     for (let i = after; i <= end; i++) {
-      const e = hypot(line[i][0] - v.at[0], line[i][1] - v.at[1])
+      const [vx, vz] = v.via ?? v.at,
+        e = hypot(line[i][0] - vx, line[i][1] - vz)
       if (e < d) {
         d = e
         best = i
       }
     }
     const from = max(after, best - v.from),
-      until = max(from + 1, best - v.until)
+      until = min(end, max(from + 1, best - v.until))
     after = until
     return { ...v, from, until, by: best }
   })
@@ -249,9 +251,9 @@ function film(p: Plan): Take {
     keys,
     screens: total,
     // A sign comes up as the camera starts to settle on its subject.
-    marks: shots.map((v) => [
+    marks: shots.map((v, i) => [
       (clock[v.from] + 0.06) / total,
-      v.until >= end - 60 ? 2 : (clock[v.until] + 0.16) / total,
+      i === shots.length - 1 ? 2 : (clock[v.until] + 0.16) / total,
     ]),
   }
 }
@@ -468,12 +470,37 @@ export function hill(): Take {
   const bells = l.length
   l.to(-1760, -143).to(-1840, -146)
   const ridge = l.length
-  l.to(-1900, -160).to(-1932, -196).to(-1944, -226)
+  l.to(-1900, -158).to(-1948, -190).to(-2000, -207)
+  const dome = l.length
+  // Down the far side of the hill and out along Observatory Drive.
+  for (const [x, z] of observatory.slice(7)) if (x > -2900) l.to(x, z)
+  l.to(-2939, -204)
+  const plaza = l.length
+  // Right across the plaza and in through the doors of the Bakke.
+  l.turn(-2939, -230, 26, PI / 2, PI / 2)
+  l.to(-2965, -256)
+  const lobby = l.length
+  // Left into the atrium, once around the stair on the way up.
+  l.turn(-2977, -256, 12, 0, -PI / 2)
+  l.to(-2999, -268)
+  const climb = l.length
+  l.turn(-2999, -277.5, 9.5, PI / 2, PI)
+  l.to(-2965, -287).to(-2938, -295)
+  const courts = l.length
+  // Over the courts, down onto the ice, and through to the pool.
+  l.to(-2868, -296)
+  l.turn(-2868, -284, 12, -PI / 2, PI / 2)
+  l.to(-2856, -272)
+  const ice = l.length
+  l.turn(-2868, -272, 12, 0, PI / 2)
+  l.to(-2906, -260)
+  l.turn(-2906, -272, 12, PI / 2, PI / 2)
+  l.to(-2918, -292)
   const end = l.length,
     corner = 134
   return film({
     line: l,
-    keys: 420,
+    keys: 640,
     smooth: 0.17,
     turn: 0.24,
     bearing: -2.35,
@@ -497,7 +524,21 @@ export function hill(): Take {
       [bells, 14],
       [bells + 90, 15],
       [ridge, 17],
-      [end, 20],
+      [dome, 19],
+      [dome + 150, 14],
+      [dome + 330, 9.5],
+      [plaza - 60, 10],
+      [plaza, 7],
+      [lobby - 18, 1.4],
+      [lobby, 1.4],
+      [climb, 5.6],
+      [climb + 32, 14.4],
+      [climb + 52, 20.4],
+      [courts + 60, 20.4],
+      [ice - 14, 18.6],
+      [ice + 20, 6.4],
+      [end - 26, 2.8],
+      [end, 2.4],
     ],
     sea: [
       [0, 0],
@@ -522,7 +563,15 @@ export function hill(): Take {
       [bells + 10, 0.1],
       [bells + 50, 0.02],
       [ridge, 0.03],
-      [end, 0.05],
+      [dome + 60, -0.02],
+      [dome + 200, 0],
+      [plaza, 0.06],
+      [lobby, 0.04],
+      [climb, 0.08],
+      [courts, -0.1],
+      [ice, -0.2],
+      [end - 30, 0],
+      [end, 0.02],
     ],
     lens: [
       [0, 40],
@@ -534,7 +583,10 @@ export function hill(): Take {
       [lincoln, 52],
       [bells, 50],
       [ridge, 44],
-      [end, 36],
+      [dome, 46],
+      [plaza, 50],
+      [lobby, 58],
+      [end, 58],
     ],
     pace: [
       [0, 130],
@@ -544,13 +596,23 @@ export function hill(): Take {
       [corner + 498, 60],
       [lake, 80],
       [gym, 74],
-      [shore, 78],
+      [shore - 30, 60],
+      [shore + 24, 30],
       [union, 100],
       [foot, 90],
       [lincoln - 40, 120],
       [bells, 90],
       [bells + 60, 170],
       [ridge, 120],
+      [dome, 130],
+      [dome + 200, 260],
+      [plaza - 90, 170],
+      [plaza, 62],
+      [lobby, 26],
+      [climb + 30, 24],
+      [courts, 34],
+      [ice, 34],
+      [end - 18, 46],
       [end, 40],
     ],
     sun: [
@@ -559,7 +621,9 @@ export function hill(): Take {
       [union, 268],
       [lincoln, 268],
       [bells, 262],
-      [end, 250],
+      [ridge, 252],
+      [dome + 300, 262],
+      [end, 262],
     ],
     low: [
       [0, 0.24],
@@ -568,6 +632,7 @@ export function hill(): Take {
       [foot, 0.12],
       [lincoln, 0.04],
       [bells, -0.06],
+      [ridge, -0.24],
       [end, -0.3],
     ],
     night: [
@@ -577,6 +642,7 @@ export function hill(): Take {
       [lincoln, 0.4],
       [bells, 0.56],
       [ridge, 0.76],
+      [dome, 0.88],
       [end, 0.88],
     ],
   })

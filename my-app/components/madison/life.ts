@@ -19,7 +19,9 @@ import { ball, game, man, men } from "./football"
 import { climbs, drive as observatoryDrive, park } from "./hill"
 import { carts, fountain, stateLine } from "./mall"
 import { march, plaza, RANDALL_X } from "./randall"
-import { across, langdon, LONG, spot } from "./langdon"
+import { FLOOR, inside, POOL, RINK, WELL } from "./bakke"
+import { COURTS, GARDEN, TURF } from "./west"
+import { across, at237, langdon, LONG, spot } from "./langdon"
 import { corners, FEET, FRONT, patios } from "./street"
 const { sin, cos, min, max, PI, floor, abs, hypot, round } = Math
 type P2 = [number, number]
@@ -396,7 +398,7 @@ type Actor = {
   // value, when set, picks the picture.
   go: (t: number, o: number[]) => void
 }
-export const ACTORS = 7000
+export const ACTORS = 8400
 export function cast(theme: Theme, height: Height, moored: P2[] = []) {
   const { life } = theme,
     list: Actor[] = []
@@ -536,8 +538,6 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
     [404, 12, 9, K.fan],
     [416, 12, 6, K.walk],
     [452, 14, 7, K.fan],
-    [474, 12.4, 8, K.fan],
-    [480, 11.4, 6, K.cheer],
     [513, -12.6, 5, K.fan],
     [557, -12, 6, K.walk],
     [588, -13, 6, K.walk],
@@ -559,6 +559,75 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
                 : K.walk
       still(pose, 3, x, z, lawn(x, z))
     }
+  // The party at 237. They dance on the lawn, line the walk, lean on the balcony
+  // and spill over the curb. In the snow they do it in coats.
+  const dance = (x: number, z: number, y: number, k = K.cheer) => {
+    const q = noise(x * 3 + z),
+      beat = 2.1
+    add(
+      k,
+      3,
+      (t, o) => {
+        o[0] = x + sin(t * beat + q * 9) * 0.22
+        o[1] = y + abs(sin(t * beat * 1.5 + q * 3)) * 0.34
+        o[2] = z
+        o[3] = q > 0.5 ? 1 : -1
+        o[4] = 0
+      },
+      2,
+      1.5 + q,
+    )
+  }
+  for (const [u0, u1, v0, v1, n, part] of [
+    // In front of the stage, the walk, the heart, the sidewalk and the curb.
+    [8.4, 18, 6.2, 11.6, 60, 0.9],
+    [-6, 5.4, 5.8, 9.8, 34, 0.5],
+    [-15, -7.6, 1.6, 9.4, 32, 0.4],
+    [-14, 19, 9.6, 14.2, 74, 0.6],
+    [18, 27, 2, 10, 24, 0.4],
+  ])
+    for (let i = 0; i < round(n * packed); i++) {
+      const j = i * 7.3 + u0 * 3 + v0,
+        [x, z] = at237(
+          u0 + (u1 - u0) * noise(j),
+          v0 + (v1 - v0) * noise(j + 31),
+        ),
+        y = lawn(x, z)
+      if (noise(j + 5) < part)
+        dance(
+          x,
+          z,
+          y,
+          noise(j + 8) < 0.34
+            ? K.cheer
+            : noise(j + 8) < 0.46
+              ? K.fan
+              : K.walk + (i % 3) * 4,
+        )
+      else
+        still(
+          noise(j + 9) < 0.3 ? K.fan : K.walk + floor(noise(j + 2) * 3) * 4,
+          3,
+          x,
+          z,
+          y,
+        )
+    }
+  {
+    const [hx, hz] = at237(0, 0),
+      base = height(hx, hz) + 0.3
+    // On the steps, along the balcony, and the DJ.
+    for (let i = 0; i < 9; i++) {
+      const [x, z] = at237(-3 + (i % 5) * 0.9, 4.9 - floor(i / 3) * 0.8)
+      still(K.walk + (i % 3) * 4, 3, x, z, base + 0.4 + floor(i / 3) * 0.6)
+    }
+    for (let i = 0; i < 13; i++) {
+      const [x, z] = at237(-6.2 + i * 0.76, 1.9)
+      dance(x, z, base + 6.1 * 1.3, i % 3 ? K.cheer : K.fan)
+    }
+    const [x, z] = at237(13, 2.9)
+    dance(x, z, base + 1.2)
+  }
   // Move-in day never quite ends: a few more strolling the middle blocks.
   crowd(
     [0.4, 0.5, 0.6].map((t): P2 => {
@@ -671,7 +740,7 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
     )
   for (const path of climbs) crowd(path, n(46), 2.6)
   crowd(hill, n(20), 5)
-  crowd(observatoryDrive, n(54), 6.4, undefined, (x, z) => height(x, z) + 0.8)
+  crowd(observatoryDrive, n(96), 6.4, undefined, (x, z) => height(x, z) + 0.8)
   for (const q of [-1, 1])
     crowd(
       park.map(([x, z]): P2 => [x + q * 8, z]),
@@ -872,6 +941,284 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
       fz - 60 - floor(i / 22) * 2,
       turf,
     )
+
+  // --------------------------------------------- Observatory Drive to the Bakke
+  // Pickup soccer under the lights, tennis, and a slow lap of the garden.
+  for (const cx of [-2704, -2588])
+    for (let i = 0; i < 16; i++) {
+      const q = noise(i * 3 + cx),
+        home = [cx - 44 + q * 88, -300 + noise(i + cx) * 72]
+      add(
+        i % 2 ? K.fan : K.walk + (i % 3) * 4,
+        3.1,
+        (t, o) => {
+          const a = t * (0.32 + q * 0.2) + i * 2.1
+          o[0] = max(TURF.x0 + 6, min(TURF.x1 - 6, home[0] + sin(a) * 13))
+          o[2] = home[1] + cos(a * 1.3) * 7
+          o[1] = height(o[0], o[2]) + 0.5
+          o[3] = cos(a)
+          o[4] = -sin(a * 1.3)
+        },
+        4,
+        5,
+      )
+    }
+  for (const cx of [-2704, -2588])
+    add(K.ball, 1.6, (t, o) => {
+      o[0] = cx + sin(t * 0.5) * 34 + sin(t * 1.3) * 7
+      o[2] = -264 + cos(t * 0.62) * 24
+      o[1] = height(o[0], o[2]) + 0.6 + abs(sin(t * 2.2)) * 1.8
+      o[3] = 1
+      o[4] = 0
+    })
+  COURTS.forEach(([x, z], c) => {
+    for (const q of [-1, 1])
+      add(
+        K.walk + ((c + (q > 0 ? 1 : 0)) % 3) * 4,
+        3,
+        (t, o) => {
+          o[0] = x + sin(t * 1.1 + c + q) * 3.6
+          o[2] = z + q * (9.4 + sin(t * 0.7 + c) * 1.4)
+          o[1] = height(x, z) + 0.7
+          o[3] = cos(t * 1.1 + c + q)
+          o[4] = 0
+        },
+        2,
+        4,
+      )
+    add(K.ball, 0.9, (t, o) => {
+      const u = sin(t * 1.9 + c)
+      o[0] = x + sin(t * 1.1 + c) * 2.4
+      o[2] = z + u * 9
+      o[1] = height(x, z) + 1.8 + (1 - u * u) * 2.4
+      o[3] = 1
+      o[4] = 0
+    })
+  })
+  const midGarden = (GARDEN.x0 + GARDEN.x1) / 2
+  crowd(
+    [
+      [midGarden, GARDEN.z1],
+      [midGarden, -252],
+      [GARDEN.x0 + 4, -252],
+      [GARDEN.x0 + 4, -290],
+      [GARDEN.x1 - 4, -290],
+    ],
+    n(26),
+    1,
+    undefined,
+    (x, z) => height(x, z) + 0.6,
+  )
+  crowd(
+    [
+      [-2965, -262],
+      [-2965, -232],
+      [-2950, -216],
+      [-2880, -212],
+    ],
+    n(34),
+    2.6,
+    undefined,
+    (x, z) => (z < -226 ? FLOOR : max(height(x, z) + 0.5, FLOOR - 1.1)),
+  )
+  // Each floor: lifters and spotters, runners and riders, people on the rail.
+  for (const [x, z, level, kind] of [
+    [-2985.6, -254, 0, 0],
+    [-2985.6, -252, 0, 4],
+    [-2985.6, -250, 0, 8],
+    [-2980.6, -253, 0, 4],
+    [-2980.4, -250.4, 0, 0],
+  ])
+    still(K.walk + kind, 2.9, x, z, inside(level))
+  for (let i = 0; i < 54; i++) {
+    const a = noise(i * 5.1) * PI * 2,
+      r = Math.sqrt(noise(i + 60)) * 0.86,
+      x = WELL.x + cos(a) * WELL.w * r,
+      z = WELL.z + sin(a) * WELL.d * r
+    // Clear of the stair and the walk in.
+    if (x > -2992 && z > -283) continue
+    if (i % 3) still(K.walk + (i % 3) * 4, 2.9, x, z, FLOOR)
+    else dance(x, z, FLOOR)
+  }
+  for (let i = 0; i < 11; i++)
+    for (const level of [1, 2]) {
+      const x = -3024 + i * 3.8
+      if (level === 2 && x > -3018 && x < -2990) continue
+      add(
+        K.walk + ((i + level) % 3) * 4,
+        2.9,
+        (t, o) => {
+          o[0] = x
+          o[1] = inside(level) + 0.4 + abs(sin(t * 7 + i)) * 0.16
+          o[2] = -297
+          o[3] = i % 2 ? 1 : -1
+          o[4] = 0
+        },
+        2,
+        6,
+      )
+    }
+  for (let i = 0; i < 34; i++) {
+    const level = 1 + (i % 3),
+      a = noise(i * 2.7 + 9) * PI * 2,
+      s = level === 3 ? 1.36 : 1.1
+    if (a > PI * 1.3 && a < PI * 1.7) continue
+    still(
+      K.walk + (i % 3) * 4,
+      2.9,
+      WELL.x + cos(a) * WELL.w * s,
+      WELL.z + sin(a) * WELL.d * s,
+      inside(level),
+    )
+  }
+  // Up and down the folded stair.
+  for (let i = 0; i < 16; i++) {
+    const from = noise(i + 3) * 40
+    add(
+      K.walk + (i % 3) * 4,
+      2.8,
+      (t, o) => {
+        const u = ((from + t * 0.32) % 12) / 2,
+          d = u > 3 ? 6 - u : u,
+          level = min(2, floor(d)),
+          f = (d - level) * 2,
+          up = f < 1,
+          g = up ? f : f - 1
+        o[0] = up ? -2976 - g * 11 : -2987 + g * 11
+        o[2] = up ? -276.6 : -279.8
+        o[1] = FLOOR + (level * 5 + (up ? 0 : 2.5) + g * 2.5 + 0.1) * 1.3
+        o[3] = (up ? -1 : 1) * (u > 3 ? -1 : 1)
+        o[4] = 0
+      },
+      2,
+      3.2,
+    )
+  }
+  // Laps of the red track, around the well.
+  for (let i = 0; i < 18; i++) {
+    const s = 1.08 + (i % 3) * 0.07,
+      v = 0.075 + noise(i) * 0.05
+    add(
+      K.walk + (i % 3) * 4,
+      2.9,
+      (t, o) => {
+        const a = t * v + i * 1.37
+        o[0] = WELL.x + cos(a) * WELL.w * s
+        o[2] = WELL.z + sin(a) * WELL.d * s
+        // Behind the climbing wall the track is out of sight.
+        o[1] = inside(3) + abs(sin(t * 6 + i)) * 0.2 - (sin(a) < -0.86 ? 60 : 0)
+        o[3] = -sin(a)
+        o[4] = cos(a)
+      },
+      2,
+      6,
+    )
+  }
+  // Climbers inch up, hang, and come back down on the rope.
+  for (let i = 0; i < 7; i++)
+    add(
+      K.cheer,
+      2.8,
+      (t, o) => {
+        const u = (t * 0.05 + noise(i * 9)) % 1,
+          h = u < 0.8 ? floor(u * 20) / 16 : (1 - u) * 5
+        o[0] = -3014.5 + i * 3.2
+        o[1] = inside(2) + 0.8 + h * (i > 3 ? 8.4 : 3.6)
+        o[2] = -294.7 + (i > 3 ? 0.5 : 0)
+        o[3] = i % 2 ? 1 : -1
+        o[4] = 0
+      },
+      2,
+      1.2,
+    )
+  for (let i = 0; i < 5; i++)
+    still(K.walk + (i % 3) * 4, 2.9, -3012 + i * 4.6, -290.8, inside(2) + 0.7)
+  // Eight games going at once.
+  for (let c = 0; c < 8; c++) {
+    const cx = -2924 + (c % 4) * 23,
+      cz = c > 3 ? -298 : -322
+    for (let i = 0; i < 8; i++) {
+      const team = i % 2 ? K.fan : K.walk + (i % 3) * 4,
+        q = noise(c * 11 + i)
+      add(team, 3, (t, o) => {
+        // Everybody runs to one end, then the other.
+        const end = sin(t * 0.42 + c * 1.9),
+          a = t * 0.8 + i * 1.4
+        o[0] = cx + sin(a) * 5 + (q - 0.5) * 6
+        o[2] = cz + max(-1, min(1, end * 1.8)) * 6.4 + cos(a * 0.9) * 2.6
+        o[1] = inside(2)
+        o[3] = cos(a)
+        o[4] = cos(t * 0.42 + c * 1.9)
+        o[5] =
+          abs(end) > 0.8 && i % 4 === 0
+            ? K.cheer + (floor(t * 2 + i) % 2)
+            : team + (floor(t * 7 + i) % 4)
+      })
+    }
+    add(K.ball, 1.5, (t, o) => {
+      const end = max(-1, min(1, sin(t * 0.42 + c * 1.9) * 1.8)),
+        shot = abs(end) >= 1 ? (t * 0.7 + c) % 1 : -1
+      o[0] = cx + sin(t * 0.8) * (shot >= 0 ? 0.4 : 4)
+      o[2] = cz + end * (shot >= 0 ? 5 + shot * 4 : 6)
+      o[1] =
+        inside(2) +
+        (shot >= 0
+          ? 2.4 + sin(shot * PI * 0.8) * 4.4
+          : 0.3 + abs(sin(t * 5)) * 1.5)
+      o[3] = 1
+      o[4] = 0
+    })
+  }
+  // Open skate, all the same way round, and a few along the glass.
+  for (let i = 0; i < 34; i++) {
+    const s = 0.34 + noise(i * 3.3) * 0.5,
+      v = 0.12 + noise(i + 77) * 0.1
+    add(
+      K.skate,
+      3,
+      (t, o) => {
+        const a = t * v + i * 0.77
+        o[0] = RINK.x + cos(a) * RINK.w * s * 1.04
+        o[2] = RINK.z + sin(a) * RINK.d * s
+        o[1] = FLOOR + 0.1
+        o[3] = -sin(a)
+        o[4] = cos(a) * 0.5
+      },
+      2,
+      1.6 + noise(i),
+    )
+  }
+  for (let i = 0; i < 26; i++)
+    still(
+      i % 4 ? K.walk + (i % 3) * 4 : K.cheer,
+      2.9,
+      -2921 + i * 2.1,
+      -244.2 + (i % 3) * 2,
+      FLOOR + (0.5 + (i % 3) * 0.5) * 1.3,
+    )
+  // Swimmers, down to the shoulders, and a lifeguard.
+  for (let i = 0; i < 12; i++) {
+    const lane = i % 8,
+      v = 0.05 + noise(i * 4) * 0.03
+    add(
+      K.cheer,
+      2.6,
+      (t, o) => {
+        const u = (t * v + noise(i)) % 2,
+          d = u > 1 ? 2 - u : u
+        o[0] = POOL.x0 + 0.8 + lane * 2.75 + (u > 1 ? 1.2 : 0)
+        o[2] = POOL.z0 + 1.4 + d * (POOL.z1 - POOL.z0 - 2.8)
+        o[1] = FLOOR - 1.75 + sin(t * 5 + i) * 0.12
+        o[3] = u > 1 ? -1 : 1
+        o[4] = 0
+      },
+      2,
+      2.4,
+    )
+  }
+  still(K.sitting, 2.9, POOL.x1 + 3, POOL.z0 + 9, FLOOR + 3)
+  for (let i = 0; i < 6; i++)
+    still(K.walk + (i % 3) * 4, 2.9, POOL.x0 - 3.4, -304 - i * 3.4, FLOOR)
 
   // ------------------------------------------------------------------ water
   const loop = (

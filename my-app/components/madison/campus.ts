@@ -5,6 +5,8 @@ import { ShapeUtils, Vector2 } from "three"
 import { buildAvenue, EAST_END, middle, WEST_END, type Kit } from "./avenue"
 import { glyphs } from "./glyphs"
 import { buildHill, inAirway } from "./hill"
+import { buildBakke, onBakke } from "./bakke"
+import { buildWest, onWest } from "./west"
 import { buildLangdon, onLangdon, replaced } from "./langdon"
 import { buildMall, onRoute } from "./mall"
 import { buildRandall, onRandall } from "./randall"
@@ -516,12 +518,13 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   const gp: number[] = [],
     gi: number[] = []
   for (let j = 0; j <= nz; j++)
-    for (let i = 0; i <= nx; i++)
-      gp.push(
-        MAP.x0 + i * cell,
-        max(0.3, lift[j * (nx + 1) + i]),
-        MAP.z0 + j * cell,
-      )
+    for (let i = 0; i <= nx; i++) {
+      const x = MAP.x0 + i * cell,
+        z = MAP.z0 + j * cell,
+        // The Bakke's floors sit a little below the slope outside.
+        dug = x > -3045 && x < -2835 && z > -345 && z < -225
+      gp.push(x, min(dug ? 6 : 1e9, max(0.3, lift[j * (nx + 1) + i])), z)
+    }
   for (let j = 0; j < nz; j++)
     for (let i = 0; i < nx; i++) {
       const a = j * (nx + 1) + i,
@@ -618,6 +621,8 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     1352,
     // Langdon Street
     ...replaced,
+    // The Bakke
+    608,
   ]
   const stoneHalls: Record<number, number> = {
     699: 0x7f5767,
@@ -1958,7 +1963,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     )
       continue
     if (onRoute(x, z) || onRandall(x, z) || inAirway(x, z)) continue
-    if (onLangdon(x, z)) continue
+    if (onLangdon(x, z) || onWest(x, z) || onBakke(x, z)) continue
     if (clear.some(([a, b, r]) => hypot(x - a, z - b) < r)) continue
     const pine = view.getUint8(at + 5)
     kept.push(
@@ -2007,6 +2012,8 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   buildRandall(kit, fx0, ground, fz)
   buildHill(kit)
   buildLangdon(kit)
+  buildWest(kit)
+  buildBakke(kit)
   return {
     position: new Float32Array(pos),
     normal: new Int8Array(nor),

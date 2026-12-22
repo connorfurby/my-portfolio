@@ -71,6 +71,9 @@ type Key = {
 }
 // One flight per chapter. Each picks up roughly where the last one landed.
 // Metres from the Capitol. Scroll position chooses the point on the path.
+// Through the doors of the Bakke, and either end of the party at 237.
+const doors = when("skills", -2965, -250),
+  party = [when("skills", -757, -157), when("skills", -795, -124)]
 const dusk = when("skills", -1640, -142)
 const legs: Record<string, Key[]> = {
   work: takes.work.keys,
@@ -592,8 +595,17 @@ void main(){
  float f=pool(dist,vWorld.y);
  if(vFx.x>.5&&vFx.x<1.5){
   // Windows stay a couple of pixels wide at any distance: the grid doubles as it recedes.
-  float px=dist*uPx, k=max(-1.,ceil(log2(max(px*4.2,.01)/3.1))), s=exp2(k);
+  float px=dist*uPx, k=max(0.,ceil(log2(max(px*4.2,.01)/3.1))), s=exp2(k);
   vec2 pane=vec2(3.1,3.7)*s, id=floor(vUvW/pane), q=fract(vUvW/pane);
+  // Up close the wall gets courses, floor bands, frames, sills and glazing bars.
+  float fine=1.-smoothstep(.16,.3,px); vec3 wall=c;
+  if(fine>0.){
+   vec2 course=vec2(vUvW.x*1.1+.5*mod(floor(vUvW.y*2.6),2.),vUvW.y*2.6);
+   c*=1.-fine*.12*step(px,.1)*step(.5,hash(floor(course)+vFx.y));
+   c=mix(c,wall*1.24,fine*step(q.y,.055)); c=mix(c,wall*.74,fine*step(.055,q.y)*step(q.y,.09));
+   c=mix(c,wall*1.34,fine*step(.21,q.x)*step(q.x,.87)*step(.25,q.y)*step(q.y,.8)*step(1.4,vUvW.y));
+   c=mix(c,wall*1.5,fine*step(.17,q.x)*step(q.x,.91)*step(.215,q.y)*step(q.y,.26)*step(1.4,vUvW.y));
+  }
   float r=hash(id+floor(vFx.y+.5)*1.37+k*7.), on=step(.28,q.x)*step(q.x,.8)*step(.3,q.y)*step(q.y,.74)*step(1.4,vUvW.y);
   float glow=step(1.-(1.-mix(.68,.6,uNight))*max(uLamp,uNight),r)*step(.05,fract(r*37.+uTime*.03*step(.88,r)));
   float w=fract(r*19.);
@@ -601,11 +613,18 @@ void main(){
   float g=fract(r*53.); if(g<uFestive) lamp=uLights[int(mod(floor(r*400.),3.))]*(.82+.18*sin(uTime*2.+r*60.));
   // Now and then a television, or somebody walking past the light.
   if(fract(r*71.)>.95) lamp=mix(hex(138.,147.,204.),hex(190.,215.,255.),step(.45,hash(vec2(floor(uTime*3.),r))));
-  c=mix(c,mix(c*1.32,lamp,glow*mix(.92,.55,f)),on);
+  vec3 pale=mix(c*1.32,mix(uHazeC,wall,.55)*.62,fine);
+  // Blinds at different heights, and somebody's plant on the sill.
+  float drawn=fine*step(.74-.3*fract(r*83.),q.y)*step(.45,fract(r*61.)); lamp*=1.-.24*drawn;
+  if(fine>0.&&fract(r*47.)<.16&&q.y<.4&&abs(q.x-.36)<.05) lamp*=.45;
+  c=mix(c,mix(pale,lamp,glow*mix(.92,.55,f)),on);
+  float bar=max(.5*px/3.1,.016); c=mix(c,wall*1.4,fine*on*max(step(abs(q.x-.54),bar),step(abs(q.y-.54),bar)));
  }
- if(vFx.x>2.5) c=mix(c,uSnowC*.86,uSnow*step(.94,hash(floor(vWorld.xz*.9)))*.8);
+ if(vFx.x>2.5&&vFx.x<3.5) c=mix(c,uSnowC*.86,uSnow*step(.94,hash(floor(vWorld.xz*.9)))*.8);
  if(vFx.x>1.5&&vFx.x<2.5) c=vTint.rgb;
  c=mix(c,haze(ray),f*(vFx.x>1.5&&vFx.x<2.5?.6:1.));
+ // Rooms are lit from inside, whatever the hour or the weather.
+ if(vFx.x>3.5) c=vTint.rgb*(n.y>.6?.92:n.y<-.6?.84:abs(n.x)>.7?.8:.96)*mix(vec3(1.),uGain,.12);
  gl_FragColor=vec4(c,1.);
 }`
 const groundVertex = /* glsl */ `varying vec3 vWorld; void main(){ vWorld=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`
@@ -1026,7 +1045,8 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec4 t=texture2D(uSprites,vT);
     }
   }
   // ---------------------------------------------------------- the living city
-  let theme: Theme = current.theme
+  let theme: Theme = current.theme,
+    fallen = 0
   const troupe = sprites(ACTORS, true)
   troupe.kind.setUsage(DynamicDrawUsage)
   await breathe()
@@ -1612,8 +1632,7 @@ void main(){
     const kind = kinds.indexOf(theme.fall)
     fallUniforms.uKind.value = kind
     fallUniforms.uThick.value = theme.thick
-    motes.visible = kind > 0 && kind !== 2
-    drops.visible = kind === 2
+    fallen = kind
   }
   // The old look fades into the new one over about a second.
   function setTheme(next: Theme, instant = false) {
@@ -1805,6 +1824,19 @@ void main(){
       const [sx, sy, sz] = world.stadium
       uniforms.uBurst.value.set(sx + 10, sy, sz + 200, 0.62)
     } else uniforms.uBurst.value.set(...world.stadium, 1)
+    // Nothing falls indoors.
+    const indoors = leg === "skills" && p > doors
+    motes.visible = fallen > 0 && fallen !== 2 && !indoors
+    drops.visible = fallen === 2 && !indoors
+    // The party on Langdon has its own fireworks.
+    if (leg === "skills" && !festival) {
+      const on =
+        clamp((p - party[0]) * 60) * clamp((party[1] - p) * 60) * (1 - freeMix)
+      if (on > 0) {
+        uniforms.uShow.value = on
+        uniforms.uBurst.value.set(-730, 30, -66, 0.3)
+      }
+    }
     const type = leg === "home" ? clamp((p - 0.1) / 0.4) : 1
     const sx = portrait ? 0 : -0.22 * type * (1 - freeMix) - freeMix * 0.24,
       rest = theme.id === "dusk" && !current.print.tones.length ? 0 : 0.34,

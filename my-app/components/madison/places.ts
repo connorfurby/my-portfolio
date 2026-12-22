@@ -13,6 +13,8 @@ export type View = {
   hold: number
   // Metres the line shifts aside to give the subject room. South is positive.
   aside?: number
+  // The spot on the line to measure from, where it passes a subject twice.
+  via?: [x: number, z: number]
 }
 const view = (
   name: string,
@@ -23,7 +25,8 @@ const view = (
   until: number,
   hold: number,
   aside = 0,
-): View => ({ name, note, at, high, from, until, hold, aside })
+  via?: [number, number],
+): View => ({ name, note, at, high, from, until, hold, aside, via })
 export const views: Record<string, View[]> = {
   work: [
     view(
@@ -253,12 +256,12 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Sigma Phi Epsilon",
-      "237 Langdon",
+      "237 Langdon, and everyone is here",
       [-771.5, -121.5],
-      6,
-      36,
-      -2,
-      3,
+      5.5,
+      40,
+      -1,
+      4.6,
       -3.2,
     ),
     view(
@@ -312,13 +315,22 @@ export const views: Record<string, View[]> = {
       2,
     ),
     view(
+      "Library Mall",
+      "The fountain, the food carts and the way to State",
+      [-1212, -88],
+      3,
+      4,
+      -34,
+      2.2,
+    ),
+    view(
       "Memorial Union",
       "Sunburst chairs and live music",
       [-1262, -226],
       5,
-      116,
+      170,
       22,
-      1.5,
+      2.3,
     ),
     view(
       "Science Hall",
@@ -341,24 +353,119 @@ export const views: Record<string, View[]> = {
       1.2,
     ),
     view(
-      "Observatory Drive",
-      "Along the ridge over Lake Mendota",
-      [-1975, -172],
-      8,
-      215,
-      150,
-      0.7,
-    ),
-    view(
       "Washburn Observatory",
       "Looking up since 1881",
       [-1997, -164],
       11,
-      110,
-      -200,
+      76,
+      -14,
+      1.8,
+    ),
+    view(
+      "Allen Centennial Garden",
+      "Flowers around the old dean's house",
+      [-2372, -262],
+      4,
+      96,
+      22,
+      1.2,
+    ),
+    view(
+      "Recreation fields",
+      "Under the lights until late",
+      [-2650, -262],
+      3,
+      116,
+      50,
+      1,
+    ),
+    view(
+      "The Bakke",
+      "Four floors of glass above Willow Creek",
+      [-2958, -240],
+      9,
+      96,
+      20,
       1.6,
+    ),
+    view(
+      "Front desk",
+      "Tap in and head on up",
+      [-2984, -252],
+      3,
+      14,
+      2,
+      0.8,
+      0,
+      [-2965, -252],
+    ),
+    view(
+      "The atrium",
+      "Weights below, treadmills above",
+      [-3012, -281],
+      5,
+      26,
+      8,
+      1.4,
+      0,
+      [-2999, -268],
+    ),
+    view(
+      "Mt. Mendota",
+      "Thirty-two feet of climbing wall",
+      [-3004, -297],
+      14,
+      16,
+      -4,
+      1.6,
+      0,
+      [-3008.5, -277.5],
+    ),
+    view(
+      "Orbit and the track",
+      "Three red lanes around the top floor",
+      [-2950, -278],
+      18.4,
+      38,
+      8,
+      1.2,
+      0,
+      [-2965, -287],
+    ),
+    view(
+      "The courts",
+      "Eight of them, and somebody has next",
+      [-2880, -314],
+      11,
+      56,
+      16,
+      1.5,
+      0,
+      [-2880, -296],
+    ),
+    view(
+      "Sub-Zero Ice Center",
+      "Open skate tonight",
+      [-2926, -259],
+      3,
+      24,
+      -28,
+      1.8,
+      0,
+      [-2868, -260],
+    ),
+    view(
+      "Cove Pool",
+      "Eight lanes and a rippling ceiling",
+      [-2918, -330],
+      1.6,
+      6,
+      -8,
+      2.4,
+      0,
+      [-2918, -284],
     ),
   ],
 }
 // How many screens of scrolling each take lasts.
-export const screens: Record<string, number> = { work: 27, skills: 34 }
+export const screens: Record<string, number> = { work: 27, skills: 55 }

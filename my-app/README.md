@@ -12,7 +12,7 @@ Run from `my-app` with Node 24. The Next.js app uses React, three.js for the fli
 
 ## The flight over Madison
 
-One canvas sits behind the page. Two long takes and a short flight over the ice carry the page. The first runs from the Capitol to a touchdown at Camp Randall. The second runs down Langdon Street to the Terrace and on to Washburn Observatory. Native scroll stays in control and only the camera is smoothed.
+One canvas sits behind the page. Two long takes and a short flight over the ice carry the page. The first runs from the Capitol to a touchdown at Camp Randall. The second runs down Langdon Street to the Terrace, over Bascom Hill and along Observatory Drive into the Bakke. Native scroll stays in control and only the camera is smoothed.
 
 - `public/map` holds the shoreline, roads, 2,588 building footprints and 4,310 trees around the isthmus. Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Keep the credit in the footer. Building heights are estimates.
 - `components/madison/campus.ts` extrudes that map and models the landmarks on top, in metres from the Capitol. Bascom Hill, Memorial Union and Camp Randall follow aerial photos on Wikimedia Commons and the Union’s National Register nomination. No photos ship with the site.
@@ -27,11 +27,11 @@ One canvas sits behind the page. Two long takes and a short flight over the ice 
 `components/madison/drive.ts` lays each line out like a road, with straights and round corners, then turns distance into time and smooths position, heading, tilt and lens together. Change a corner or a pace there and the rest follows. What the camera turns to look at lives in `places.ts`: a spot on the map, how far away to start and stop watching it, and how many screens to hold it. The sign for a place shows only while it is being watched.
 
 1. The Capitol, all of State Street, Library Mall, left on East Campus Mall, under the museums' gallery bridge, right on University, left on Randall past Union South, right through the Memorial Arch, over the north gate and down to the field.
-2. Langdon Street past the fraternity and sorority houses, Alumni Park, the Terrace, Park Street, Bascom Hill, around Bascom Hall to the Carillon, and Observatory Drive to Washburn Observatory.
+2. Langdon Street past the fraternity and sorority houses, Alumni Park, the Terrace, Park Street, Bascom Hill, around Bascom Hall to the Carillon, past Washburn Observatory and down Observatory Drive to the Bakke: lobby, atrium, courts, ice and pool. A picker on the last screen changes the scene and starts either take again.
 
 The hero and the first take share one curve. `join()` in `engine.ts` stretches it to match how far each part scrolls, so the camera never rests at the seam. Links that cross a take jump over it, and each take has a skip button.
 
-`street.ts` holds State Street: shops by block, cross streets, landmarks and the painted blocks. `randall.ts` holds Randall Avenue, Union South and the arch. `langdon.ts` holds Langdon Street, house by house, and Alumni Park; a house whose tenant could not be confirmed has no letters. `hill.ts` holds Park Street, the hill and Observatory Drive. `football.ts` runs the Hail Mary as a function of scroll, so it plays backward too, and `jets.ts` holds the fighters and the touchdown board. Shops that couldn't be confirmed carry a plain word such as "CAFE".
+`street.ts` holds State Street: shops by block, cross streets, landmarks and the painted blocks. `randall.ts` holds Randall Avenue, Union South and the arch. `langdon.ts` holds Langdon Street, house by house, and Alumni Park; a house whose tenant could not be confirmed has no letters. `hill.ts` holds Park Street, the hill and Observatory Drive. `west.ts` holds Observatory Drive past the hill, and `bakke.ts` holds the Bakke, outside and in. `Encore.tsx` is the picker. `football.ts` runs the Hail Mary as a function of scroll, so it plays backward too, and `jets.ts` holds the fighters and the touchdown board. Shops that couldn't be confirmed carry a plain word such as "CAFE".
 
 `components/madison/mall.ts` holds the buildings and everything on the ground: Memorial Library, the Historical Society, Hagenah Fountain, St. Paul's, Pres House, the University Club, the Chazen and Elvehjem buildings with their bridge, Mosse Humanities, the "Both/And" sculpture, food carts, kiosks, planters and bikes. Buses leave State Street at Lake, and the malls carry only walkers and bikes.
 

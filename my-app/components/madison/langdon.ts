@@ -151,6 +151,12 @@ const brick = 0x7a4148,
   iron = 0x2b2440,
   glass = 0x35406a
 export const SIGEP: [number, number] = [-773.4, -119.2]
+const FACING = 2.4
+// A spot at 237, u metres along the front and v metres out from it.
+export const at237 = (u: number, v: number): [number, number] => [
+  SIGEP[0] + u * cos(FACING) - v * sin(FACING),
+  SIGEP[1] + u * sin(FACING) + v * cos(FACING),
+]
 
 export function buildLangdon(k: Kit) {
   const { PLAIN, LIGHT, PAVE, rand, height, quad, box, ring, gable } = k
@@ -2396,6 +2402,197 @@ export function buildLangdon(k: Kit) {
     chair(left + 5, 1.4, 6.05, 0xc01f2c)
   }
   {
+    // Everyone is at 237. Bulbs run out from the balcony, lasers off the roof, a
+    // DJ on a lit stage, a heart as tall as a person, and a truck at the curb.
+    const [x, z] = SIGEP
+    k.place(x, z, FACING, height(x, z) + 0.3)
+    const bulbs = [0xffe5aa, 0xe0304a, 0xa070f0, 0xffd166],
+      glow = (
+        u: number,
+        y: number,
+        v: number,
+        w: number,
+        h: number,
+        d: number,
+        c: number,
+      ) => box(u, y, v, w, h, d, c, c, LIGHT, 1)
+    const string = (
+      a: [number, number, number],
+      b: [number, number, number],
+      sag = 1.1,
+    ) => {
+      const n = round(hypot(b[0] - a[0], b[2] - a[2]) / 0.75)
+      for (let i = 0; i <= n; i++) {
+        const t = i / n
+        glow(
+          a[0] + (b[0] - a[0]) * t,
+          a[1] + (b[1] - a[1]) * t - sin(t * PI) * sag,
+          a[2] + (b[2] - a[2]) * t,
+          0.2,
+          0.24,
+          0.2,
+          bulbs[i % 4],
+        )
+      }
+    }
+    const posts = [-13, -7.4, -1.8, 3.8, 9.4, 15, 20]
+    posts.forEach((u, i) => {
+      box(u, 0, 8.6, 0.16, 4.4, 0.16, iron)
+      string([max(-6.4, min(3.4, u * 0.6)), 8.4, 2.8], [u, 4.4, 8.6])
+      if (i) string([posts[i - 1], 4.4, 8.6], [u, 4.4, 8.6], 0.7)
+    })
+    // Lights along the eaves, the balcony and the arches.
+    for (let u = -7; u < 5; u += 0.5)
+      glow(u, 11.75, 0.75, 0.2, 0.2, 0.2, bulbs[round(u * 2 + 20) % 4])
+    for (let u = -6.6; u < 3.6; u += 0.42)
+      glow(u, 7.02, 2.98, 0.17, 0.17, 0.14, bulbs[round(u * 2.4 + 20) % 4])
+    // Purple and red washes at the foot of the walls.
+    for (const [u, c] of [
+      [-7, 0x8a4af0],
+      [4.4, 0x8a4af0],
+      [6.9, 0xe0304a],
+    ])
+      glow(u, 0, 3.1, 0.5, 0.3, 0.4, c)
+    // Lasers fan out from the corner tower.
+    for (let i = 0; i < 9; i++) {
+      const a = -1.15 + i * 0.29,
+        c = [0xff4a68, 0xb07aff, 0xffd166][i % 3],
+        X = 5,
+        Y = 16.2,
+        L = 74,
+        ex = X + sin(a) * L,
+        ey = Y + cos(a) * L * 0.62,
+        ez = -20 - abs(a) * 8
+      quad(
+        [X - 0.07, Y, 0],
+        [X + 0.07, Y, 0],
+        [ex + 0.3, ey, ez],
+        [ex - 0.3, ey, ez],
+        c,
+        LIGHT,
+        1,
+      )
+    }
+    glow(5, 15.8, -0.4, 1.2, 0.5, 0.8, 0xffffff)
+    // The stage, on the lawn toward 241.
+    box(13, 0, 3.6, 7, 0.9, 4.4, 0x2a2140, 0x3a2f58)
+    for (let i = 0; i < 14; i++)
+      glow(
+        9.75 + i * 0.5,
+        0.1,
+        5.84,
+        0.36,
+        0.6,
+        0.08,
+        i % 2 ? 0x8a4af0 : 0xe0304a,
+      )
+    box(13, 0.9, 1.8, 6.6, 4.2, 0.3, 0x18122c)
+    for (let i = 0; i < 12; i++)
+      for (let j = 0; j < 7; j++) {
+        // A heart in lights behind the decks.
+        const hx = (i - 5.5) / 3.6,
+          hy = (j - 2.7) / 2.5,
+          on = (hx * hx + hy * hy - 1) ** 3 - hx * hx * hy ** 3 < 0
+        glow(
+          10.25 + i * 0.5,
+          1.2 + j * 0.54,
+          1.98,
+          0.4,
+          0.42,
+          0.08,
+          on ? 0xff3a58 : (i + j) % 2 ? 0x4a2a8a : 0x3a2070,
+        )
+      }
+    box(13, 0.9, 3.4, 2.8, 1.1, 0.9, 0x18122c)
+    glow(13, 1.1, 3.9, 2.4, 0.7, 0.06, 0xb07aff)
+    for (const q of [-0.8, 0.8])
+      ring(13 + q, 2, 3.4, 0.36, 0.36, 0.08, 0x4a4468, 0xd8cede, 10)
+    for (const u of [9.2, 16.8]) {
+      for (let j = 0; j < 3; j++) {
+        box(u, 0.1 + j * 1.3, 4, 1.4, 1.25, 1.2, 0x211a36)
+        ring(u, 0.7 + j * 1.3, 4.62, 0.01, 0.01, 0.01, iron)
+        box(u, 0.3 + j * 1.3, 4.62, 0.9, 0.85, 0.06, 0x4a4468)
+      }
+      box(u, 4, 4, 0.14, 2.4, 0.14, iron)
+      for (const q of [-0.5, 0.5])
+        glow(u + q, 6.2, 4.2, 0.5, 0.5, 0.5, q > 0 ? 0xe0304a : 0x8a4af0)
+    }
+    box(13, 6.3, 4, 7.8, 0.16, 0.16, iron)
+    // The heart on the front lawn, for photos.
+    for (let i = -7; i <= 7; i++)
+      for (let j = -6; j <= 7; j++) {
+        const hx = i / 6.2,
+          hy = j / 6
+        if ((hx * hx + hy * hy - 1) ** 3 - hx * hx * hy ** 3 < 0)
+          box(
+            -10.6 + i * 0.27,
+            1.9 + j * 0.27,
+            6.4,
+            0.28,
+            0.28,
+            0.5,
+            abs(i) + abs(j) < 5 ? 0xff6a7e : 0xe0304a,
+            undefined,
+            LIGHT,
+            1,
+          )
+      }
+    box(-10.6, 0, 6.4, 1.4, 0.4, 1, 0xe0b85a)
+    letters(
+      "ΣΦΕ",
+      { x: -13.4, z: 5.2, dx: 1, dz: 0, long: 6 },
+      2.8,
+      4.3,
+      0.95,
+      0xffd166,
+      0.1,
+      0x5a2a8a,
+    )
+    // Tables, coolers, cornhole and the grill.
+    for (const [u, v] of [
+      [-14, 2],
+      [-11, 0.6],
+      [19.6, 5],
+    ]) {
+      box(u, 0.75, v, 2.4, 0.12, 1, 0xc9b9a0)
+      for (const q of [-0.9, 0.9]) {
+        box(u, 0.42, v + q, 2.4, 0.1, 0.36, 0xb8a68c)
+        box(u + q, 0, v, 0.12, 0.8, 1.6, 0x8a7a64)
+      }
+      for (let i = 0; i < 6; i++)
+        box(
+          u - 1 + i * 0.38,
+          0.87,
+          v + (rand() - 0.5) * 0.6,
+          0.14,
+          0.24,
+          0.14,
+          pick([0xd8323a, 0xd8cede]),
+        )
+    }
+    cornhole(18.6, 1.4, 0xb8283a)
+    grill(20.6, 2.4)
+    // A food truck, window open.
+    k.place(
+      ...(spot(499, 4.2).slice(0, 2) as [number, number]),
+      atan2(...(spot(499).slice(2).reverse() as [number, number])),
+      height(...(spot(499, 4.2).slice(0, 2) as [number, number])) + 0.5,
+    )
+    box(0, 0.5, 0, 6.6, 2.7, 2.2, 0xb8283a, 0x8a1f30)
+    box(-3.9, 0.5, 0, 1.4, 1.7, 2.1, 0xd8cede, 0xb8283a)
+    box(-4.4, 1.3, 0, 0.5, 0.8, 1.9, 0x2f3452)
+    for (const u of [-3.4, 2.2])
+      for (const v of [-1, 1]) box(u, 0, v, 0.9, 0.9, 0.3, 0x1f1a30)
+    for (const d of [1, -1]) {
+      box(0.6, 1.5, d * 1.12, 3.4, 1.2, 0.08, 0xffe5aa, 0, LIGHT, 1)
+      box(0.6, 2.8, d * 1.7, 3.8, 0.1, 1.2, 0xffd166)
+      sign("TACOS", 0.6, 3.3, d * 1.1, 0.17, 0xffd166, [d, 0])
+      for (let i = 0; i < 12; i++)
+        glow(-2.9 + i * 0.55, 3.2, d * 1.14, 0.2, 0.2, 0.1, bulbs[i % 4])
+    }
+    k.reset()
+  }
+  {
     // 241 to 259, flats in orange and tan brick.
     const a = house({
       at: [-790.9, -100.6, 2.356, 20.6, 21],
@@ -2708,7 +2905,7 @@ export function buildLangdon(k: Kit) {
     }
   // -------------------------------------------------------------- Alumni Park
   // The walk from Langdon to the lake, its planted beds, the glass lantern and
-  // the badger statue.
+  // a bronze badger.
   k.reset()
   const park = (
     x0: number,
@@ -2763,16 +2960,15 @@ export function buildLangdon(k: Kit) {
   for (let i = 0; i < 6; i++)
     box(0, 0.4 + i, 0, 2.4, 0.86, 2.4, 0xffd9a0, 0xffd9a0, LIGHT, 0.7)
   box(0, 6.4, 0, 2.8, 0.3, 2.8, slate)
-  // The badger, up on its hind legs in a red W sweater.
-  k.place(-1171.6, -218, 0, height(-1171.6, -218) + 0.3)
-  box(0, 0, 0, 2.4, 1.2, 2.4, 0x8a7a74, 0x9a8c98)
-  for (const q of [-0.4, 0.4]) box(q, 1.2, 0, 0.55, 1, 0.7, 0x4a4256)
-  box(0, 2.2, 0, 1.6, 1.7, 1, 0xb8283a, 0xb8283a, PLAIN, 0.4)
-  for (const q of [-1, 1])
-    box(q * 1, 2.5, 0.2, 0.44, 1.2, 0.6, 0xb8283a, 0, PLAIN, 0.4)
-  box(0, 3.9, 0.1, 1.2, 1, 1.1, 0x4a4256)
-  box(0, 3.95, 0.7, 0.4, 0.86, 0.3, white, white, PLAIN, 0.4)
-  for (const q of [-0.45, 0.45]) box(q, 4.9, 0, 0.3, 0.3, 0.3, white)
-  sign("W", 0, 2.5, 0.54, 0.2, 0xfff0dc, [1, 0], PLAIN, 0.7)
+  // A bronze badger on all fours, nose polished by passing hands.
+  k.place(-1171.6, -218, -0.5, height(-1171.6, -218) + 0.3)
+  box(0, 0, 0, 2.2, 1.1, 3.4, 0x8a7a74, 0x9a8c98)
+  const bronze = 0x7a5a3c
+  box(0, 1.6, 0, 1, 0.8, 2.2, bronze, 0x9a7650, PLAIN, 0.3)
+  for (const q of [-0.36, 0.36])
+    for (const z of [-0.8, 0.8]) box(q, 1.1, z, 0.28, 0.6, 0.34, bronze)
+  box(0, 1.8, 1.4, 0.66, 0.6, 0.8, bronze, 0xc8a06a, PLAIN, 0.3)
+  box(0, 1.84, 1.86, 0.34, 0.3, 0.3, 0xe0b85a, 0xe0b85a, PLAIN, 0.6)
+  box(0, 1.9, -1.4, 0.3, 0.3, 0.8, bronze)
   k.reset()
 }

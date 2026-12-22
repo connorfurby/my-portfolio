@@ -3,6 +3,7 @@ import { ChapterTitle } from "./Sprite"
 import { Rink } from "./Stages"
 import { useState } from "react"
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion"
+import Encore from "./Encore"
 import { ArrowUpRight, ArrowUp, Copy, Check, Mail } from "./icons"
 export default function Contact() {
   const [compose, open] = useState(false),
@@ -94,6 +95,7 @@ export default function Contact() {
           </motion.form>
         )}
       </AnimatePresence>
+      <Encore title="One more ride" />
       <div className="end">
         <a href="https://github.com/connorfurby">GitHub ↗</a>
         <a href="https://www.linkedin.com/in/connorfurby/">LinkedIn ↗</a>
