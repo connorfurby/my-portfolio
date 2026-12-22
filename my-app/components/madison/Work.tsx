@@ -1,6 +1,6 @@
 "use client"
 import { ChapterTitle } from "./Sprite"
-import { useState, useRef } from "react"
+import { useEffect, useState, useRef } from "react"
 import {
   AnimatePresence,
   motion,
@@ -164,6 +164,60 @@ function Preview({ id }: { id: number }) {
     </div>
   )
 }
+// The product window floats above its print and leans toward the pointer.
+function Tilt({ children }: { children: React.ReactNode }) {
+  const plane = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = plane.current!,
+      stage = el.parentElement!
+    if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return
+    let frame = 0,
+      x = 0,
+      y = 0,
+      tx = 0,
+      ty = 0
+    function settle() {
+      frame = 0
+      x += (tx - x) * 0.14
+      y += (ty - y) * 0.14
+      el.style.transform =
+        "perspective(1100px) rotateY(" +
+        x.toFixed(2) +
+        "deg) rotateX(" +
+        y.toFixed(2) +
+        "deg)"
+      stage.style.backgroundPosition =
+        (56 - x * 1.1).toFixed(1) + "% " + (60 + y * 2).toFixed(1) + "%"
+      if (Math.abs(tx - x) + Math.abs(ty - y) > 0.02) queue()
+    }
+    function queue() {
+      if (!frame) frame = requestAnimationFrame(settle)
+    }
+    function move(e: PointerEvent) {
+      if (document.documentElement.dataset.motion !== "on") return
+      const r = stage.getBoundingClientRect()
+      tx = ((e.clientX - r.left) / r.width - 0.5) * 15
+      ty = (0.5 - (e.clientY - r.top) / r.height) * 11
+      queue()
+    }
+    function leave() {
+      tx = ty = 0
+      queue()
+    }
+    stage.addEventListener("pointermove", move, { passive: true })
+    stage.addEventListener("pointerleave", leave)
+    return () => {
+      cancelAnimationFrame(frame)
+      stage.removeEventListener("pointermove", move)
+      stage.removeEventListener("pointerleave", leave)
+    }
+  }, [])
+  return (
+    <div className="tilt" ref={plane}>
+      {children}
+    </div>
+  )
+}
 function Feature({ id }: { id: number }) {
   const ref = useRef<HTMLElement>(null),
     seen = useInView(ref, { once: true, margin: "0px 0px -7% 0px" }),
@@ -174,66 +228,119 @@ function Feature({ id }: { id: number }) {
       ref={ref}
       className={"project f" + id + " " + (seen ? "entered" : "")}
     >
-      <div className="projectCopy">
-        <div className="signalLine" aria-hidden>
-          <span>0{id + 1}</span>
-          <svg
-            viewBox="0 0 184 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <path
-              pathLength="1"
-              d={
-                [
-                  "M0 12H32L38 7L44 17L51 2L59 22L65 12H91L97 8L102 15L108 12H183",
-                  "M0 12H33V6H60V18H45V12H79V4H111V20H95V12H183",
-                  "M0 12H26V3H50V21H26V12H69V6H85V18H69V12H102V9H110V15H102V12H183",
-                ][id]
-              }
-            />
-          </svg>
+      <div className="deckCard">
+        <div className="projectCopy">
+          <div className="signalLine" aria-hidden>
+            <span>0{id + 1}</span>
+            <svg
+              viewBox="0 0 184 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path
+                pathLength="1"
+                d={
+                  [
+                    "M0 12H32L38 7L44 17L51 2L59 22L65 12H91L97 8L102 15L108 12H183",
+                    "M0 12H33V6H60V18H45V12H79V4H111V20H95V12H183",
+                    "M0 12H26V3H50V21H26V12H69V6H85V18H69V12H102V9H110V15H102V12H183",
+                  ][id]
+                }
+              />
+            </svg>
+          </div>
+          <h3 style={{ viewTransitionName: s.slug }}>{s.name}</h3>
+          <p>{s.intro}</p>
+          <p className="result">
+            {
+              [
+                "500+ students reached · ~95% faster response",
+                "Six tools deployed · 100+ weekly queries",
+                "Three user roles · Four development sprints",
+              ][id]
+            }
+          </p>
+          <div className="ingredients">{s.stack.slice(0, 4).join("  /  ")}</div>
+          <a className="caseLink" href={"/work/" + s.slug}>
+            View case study <ArrowUpRight size={18} />
+          </a>
         </div>
-        <h3 style={{ viewTransitionName: s.slug }}>{s.name}</h3>
-        <p>{s.intro}</p>
-        <p className="result">
-          {
-            [
-              "500+ students reached · ~95% faster response",
-              "Six tools deployed · 100+ weekly queries",
-              "Three user roles · Four development sprints",
-            ][id]
+        <motion.div
+          className="theater"
+          initial={false}
+          animate={
+            seen && !reduce
+              ? { y: 0, rotateX: 0, scale: 1 }
+              : {
+                  y: reduce ? 0 : 18,
+                  rotateX: reduce ? 0 : 7,
+                  scale: reduce ? 1 : 0.96,
+                }
           }
-        </p>
-        <div className="ingredients">{s.stack.slice(0, 4).join("  /  ")}</div>
-        <a className="caseLink" href={"/work/" + s.slug}>
-          View case study <ArrowUpRight size={18} />
-        </a>
+          transition={{ type: "spring", stiffness: 124, damping: 20 }}
+        >
+          <Tilt>
+            <Preview id={id} />
+          </Tilt>
+          <span className="sampleLabel">Interactive example · sample data</span>
+        </motion.div>
       </div>
-      <motion.div
-        className="theater"
-        initial={false}
-        animate={
-          seen && !reduce
-            ? { y: 0, rotateX: 0, scale: 1 }
-            : {
-                y: reduce ? 0 : 18,
-                rotateX: reduce ? 0 : 7,
-                scale: reduce ? 1 : 0.96,
-              }
-        }
-        transition={{ type: "spring", stiffness: 124, damping: 20 }}
-      >
-        <Preview id={id} />
-        <span className="sampleLabel">Interactive example · sample data</span>
-      </motion.div>
     </article>
   )
 }
 export default function Work() {
+  const section = useRef<HTMLElement>(null)
+  // Projects stack like postcards. CSS pins them and GSAP pushes the covered
+  // card back, so the pile still reads correctly if this never loads.
+  useEffect(() => {
+    let live = true,
+      revert = () => {}
+    Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(
+      ([{ gsap }, { ScrollTrigger }]) => {
+        if (!live) return
+        gsap.registerPlugin(ScrollTrigger)
+        const media = gsap.matchMedia()
+        media.add(
+          "(min-width: 971px) and (min-height: 660px) and (prefers-reduced-motion: no-preference)",
+          () => {
+            const cards = gsap.utils.toArray<HTMLElement>(
+              ".deckCard",
+              section.current,
+            )
+            cards.slice(0, -1).forEach((card, i) => {
+              gsap.to(card, {
+                scale: 0.9 + i * 0.025,
+                rotateX: -5,
+                filter: "brightness(0.42)",
+                ease: "none",
+                scrollTrigger: {
+                  trigger: cards[i + 1],
+                  start: "top bottom",
+                  end: "top 130px",
+                  scrub: 0.4,
+                },
+              })
+            })
+          },
+        )
+        // Everything above can change height, so measure again when it does.
+        const resize = new ResizeObserver(() => ScrollTrigger.refresh())
+        const track = document.querySelector(".heroTrack")
+        if (track) resize.observe(track)
+        revert = () => {
+          resize.disconnect()
+          media.revert()
+        }
+      },
+    )
+    return () => {
+      live = false
+      revert()
+    }
+  }, [])
   return (
-    <section id="work" className="chapter">
+    <section id="work" className="chapter" ref={section}>
       <ChapterTitle title="Selected work" tile="work" />
       {stories.map((s, i) => (
         <Feature key={s.slug} id={i} />

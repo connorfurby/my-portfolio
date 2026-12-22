@@ -224,42 +224,6 @@ html:is([data-sky="Rain"], [data-sky="Snow"]) .projectCopy {
   );
   pointer-events: none;
 }
-.vista-rail {
-  --height: clamp(205px, 19vw, 369px);
-}
-.vista-signal {
-  --height: clamp(222px, 22vw, 406px);
-}
-.vista-arcade {
-  --height: clamp(260px, 27vw, 480px);
-}
-.vista-camp {
-  --height: clamp(225px, 20vw, 376px);
-  margin-block: 42px 0;
-}
-.vista-dawn {
-  --height: clamp(264px, 28vw, 490px);
-}
-.closeTrees {
-  position: absolute;
-  inset: 0 -10%;
-  pointer-events: none;
-  background: linear-gradient(transparent 60%, #09091eff);
-  transform: translate(calc(var(--pan) * -10%), calc(var(--pan) * 6%));
-  clip-path: polygon(
-    0 0,
-    9% 60%,
-    14% 74%,
-    20% 83%,
-    29% 97%,
-    73% 94%,
-    86% 77%,
-    91% 56%,
-    100% 0,
-    100% 100%,
-    0 100%
-  );
-}
 #work,
 .case.f0 {
   --glint: #ffae87;
@@ -474,18 +438,6 @@ html[data-motion="on"] .chapter > h2[aria-label] {
   .case .vista {
     --height: clamp(213px, 58vw, 315px);
   }
-  .vista-rail {
-    --focus: 73%;
-  }
-  .vista-signal {
-    --focus: 70%;
-  }
-  .vista-arcade {
-    --focus: 67%;
-  }
-  .vista-beacon {
-    --focus: 69%;
-  }
   .vista:after {
     background: linear-gradient(
       0deg,
@@ -526,9 +478,6 @@ html[data-motion="on"] .chapter > h2[aria-label] {
   }
   #main .chapter .textControl {
     font-size: 14px;
-  }
-  .vista-camp {
-    margin-top: 18px;
   }
 }
 @media (max-width: 355px) {

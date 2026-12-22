@@ -18,6 +18,7 @@ let css = fs
 css = css
   .replaceAll("/pixel.svg", "public/pixel.svg")
   .replaceAll("/madison.png", scene)
+  .replaceAll("/imgs/campus/", "public/imgs/campus/")
   .replace(
     /\/_next\/static\/media\/([\w.-]+\.woff2?)/g,
     (_, n) =>
@@ -34,6 +35,10 @@ let js =
   read("node_modules/framer-motion/dist/framer-motion.js") +
   ";\n" +
   read("node_modules/lucide-react/dist/umd/lucide-react.min.js") +
+  ";\n" +
+  read("node_modules/gsap/dist/gsap.min.js") +
+  ";\n" +
+  read("node_modules/gsap/dist/ScrollTrigger.min.js") +
   ";\n"
 js += `
 const pages={}, cache={};
@@ -44,6 +49,8 @@ function require(id){
  if(id==='react')return React
  if(id==='lucide-react')return LucideReact
  if(id==='next/image')return {default:({unoptimized,...props})=>React.createElement('img',props)}
+ if(id==='gsap')return {gsap:window.gsap}
+ if(id==='gsap/ScrollTrigger')return {ScrollTrigger:window.ScrollTrigger}
  if(id==='next/navigation')return {usePathname:()=>location.hash.startsWith('#/work/')?location.hash.slice(1):'/',notFound:()=>{throw Error('Missing case study')}}
  if(id==='next/dynamic')return {default:factory=>factory.toString().includes('Blueprint')?require('Blueprint').default:offline}
  if(n==='GitHubDashboard')return {default:offline}

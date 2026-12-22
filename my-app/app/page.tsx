@@ -53,7 +53,7 @@ export default function Home() {
             </div>
             <Photos />
           </div>
-          <Vista scene="camp" />
+          <Vista scene="terrace" />
           <School />
         </section>
         <Tools />

@@ -1,194 +1,572 @@
-// The camera, landmark sprites and weather share one clock per visible print.
-const { sin, cos, PI, round, max, min, abs, floor } = Math
+// Scenes are stacks of transparent layers. Sliding them by different amounts
+// gives the prints depth, and the moving parts are drawn between the layers.
+const { sin, cos, PI, round, max, min, abs, floor, sqrt } = Math
 const tau = PI * 2
 const wrap = (v: number, w: number) => ((v % w) + w) % w
 const random = (i: number) => wrap(sin(i * 173.736) * 34531, 1)
-const ink = "#16112c",
-  sun = "#ffcd86",
-  white = "#fff2bf",
-  coral = "#ff8a82",
-  mint = "#90efd9"
+export const VIEW_W = 960,
+  VIEW_H = 360
+const LAYER_W = 1080,
+  HORIZON = 252
+const white = "#fff2bf"
+export const scenes = {
+  state: { depth: [4, 9, 16, 58] },
+  bascom: { depth: [4, 12, 20, 27, 58] },
+  observatory: { depth: [4, 12, 22, 58] },
+  randall: { depth: [4, 14, 22, 46] },
+  terrace: { depth: [4, 10, 17, 30, 58] },
+  carillon: { depth: [4, 12, 23, 58] },
+  ice: { depth: [4, 11, 20, 58] },
+}
+export type SceneName = keyof typeof scenes
+
 export function sceneFrame(
   c: CanvasRenderingContext2D,
-  scene: string,
+  scene: SceneName,
+  atlas: CanvasImageSource,
   t: number,
   travel: number,
+  pointer: number,
   burst: number,
 ) {
-  c.clearRect(0, 0, 864, 216)
+  const { depth } = scenes[scene]
+  let ox = 0,
+    oy = 0
   function box(x: number, y: number, w: number, h: number, color: string) {
     c.fillStyle = color
-    c.fillRect(round(x), round(y), round(w), round(h))
-  }
-  function pixel(x: number, y: number, color: string) {
-    box(x, y, 1, 1, color)
-  }
-  function line(x: number, y: number, u: number, v: number, color: string) {
-    const steps = max(1, abs(x - u), abs(y - v))
-    for (let i = 0; i <= steps; i++)
-      pixel(x + ((u - x) * i) / steps, y + ((v - y) * i) / steps, color)
+    c.fillRect(round(x + ox), round(y + oy), max(1, round(w)), max(1, round(h)))
   }
   function glow(x: number, y: number, r: number, color: string) {
-    const grad = c.createRadialGradient(x, y, 0, x, y, r)
-    grad.addColorStop(0, color)
-    grad.addColorStop(1, "transparent")
-    c.fillStyle = grad
-    c.fillRect(x - r, y - r, r * 2, r * 2)
+    const gx = round(x + ox),
+      gy = round(y + oy)
+    const g = c.createRadialGradient(gx, gy, 0, gx, gy, r)
+    g.addColorStop(0, color)
+    g.addColorStop(1, "#00000000")
+    // Light adds to whatever is already printed.
+    c.globalCompositeOperation = "lighter"
+    c.fillStyle = g
+    c.fillRect(gx - r, gy - r, r * 2, r * 2)
+    c.globalCompositeOperation = "source-over"
   }
-  const speed = travel * 155
-  for (let i = 0; i < 90; i++) {
-    const x = wrap(random(i) * 864 - speed * 0.09, 864),
-      y = 27 + random(i + 910) * 65
-    c.globalAlpha = 0.22 + 0.2 * sin(i + t * 2)
-    pixel(x, y, white)
-    if (i % 12 === 0) {
-      box(x - 1, y, 3, 1, white)
-      box(x, y - 2, 1, 5, white)
+  function slide(i: number) {
+    ox = round(
+      (VIEW_W - LAYER_W) / 2 -
+        pointer * depth[i] * 0.72 -
+        travel * depth[i] * 0.7,
+    )
+    oy = round((0.12 - travel) * depth[i] * 0.72)
+  }
+  function print(i: number) {
+    slide(i)
+    c.drawImage(atlas, 0, i * VIEW_H, LAYER_W, VIEW_H, ox, oy, LAYER_W, VIEW_H)
+  }
+  // Mirror the finished rows above the waterline, one shaken row at a time.
+  function water(top: number, rows: number, tone: string, x0 = 0, x1 = VIEW_W) {
+    const y0 = HORIZON + oy
+    for (let j = 0; j < rows; j++) {
+      const from = y0 - 1 - floor(j * 1.35)
+      const shake = round(
+        sin(j * 0.9 + t * 2.1) * (0.6 + j * 0.055) +
+          sin(j * 2.7 - t * 1.3) * j * 0.04,
+      )
+      if (from < 0) break
+      c.drawImage(
+        c.canvas,
+        x0,
+        from,
+        x1 - x0,
+        1,
+        x0 + shake,
+        y0 + top + j,
+        x1 - x0,
+        1,
+      )
+    }
+    c.fillStyle = tone
+    c.fillRect(x0, y0 + top, x1 - x0, rows)
+    for (let i = 0; i < 150; i++) {
+      const z = random(i + 40),
+        x = x0 + random(i + 7) * (x1 - x0)
+      const a = sin(t * (1.2 + z) + i * 9)
+      if (a < 0.2) continue
+      c.globalAlpha = a * 0.5
+      c.fillStyle = i % 3 ? "#fff3c8" : "#2c1b4a"
+      c.fillRect(
+        round(x + sin(t + i) * 4),
+        round(y0 + top + z * z * rows),
+        round(2 + z * 15),
+        1,
+      )
+    }
+    c.globalAlpha = 1
+  }
+  function boat(x: number, y: number, s: number, dir: number, sail: string) {
+    box(x - 9 * s, y, 18 * s, 2 * s, "#3a1f45")
+    box(x - 7 * s, y + 2 * s, 14 * s, s, "#2a1636")
+    box(x, y - 21 * s, 1, 21 * s, "#3a1f45")
+    for (let k = 0; k < 18 * s; k++) {
+      box(dir > 0 ? x + 2 : x - 1 - k * 0.55, y - 19 * s + k, k * 0.55, 1, sail)
+      if (k > 5 * s)
+        box(
+          dir > 0 ? x - (k - 5 * s) * 0.5 : x + 2,
+          y - 19 * s + k,
+          (k - 5 * s) * 0.5,
+          1,
+          "#fff6e4",
+        )
+    }
+    for (let k = 0; k < 9; k++) {
+      c.globalAlpha = 0.5 - k * 0.05
+      box(
+        x - 6 * s + sin(k * 2 + t * 3) * 3,
+        y + 4 * s + k * 1.6,
+        (12 - k) * s,
+        1,
+        "#fff0d0",
+      )
+    }
+    c.globalAlpha = 1
+  }
+  function gulls(x: number, y: number, n: number, color: string) {
+    for (let i = 0; i < n; i++) {
+      const a = wrap(x + i * 13 + t * 9, 1100) - 20,
+        b = y + abs(i - n / 2) * 4 + sin(i + t) * 3
+      for (let k = -3; k <= 3; k++)
+        box(a + k, b + abs(k) * (0.5 * sin(t * 5 + i) - 0.4), 1, 1, color)
     }
   }
-  // Reflected light in the foreground.
-  for (let i = 0; i < 200; i++) {
-    const x = 115 + random(i + 721) * 627,
-      y = 156 + random(i + 820) * 37
-    c.globalAlpha = 0.48 * (0.5 + 0.5 * sin(i * 4 + t * 2.8)) ** 3
-    box(x + sin(i + t) * 3, y, 2 + (i % 7), 1, i % 2 ? coral : mint)
+
+  print(0)
+  for (let i = 0; i < 46; i++) {
+    c.globalAlpha = max(0, sin(i * 5 + t * 1.8)) * 0.7
+    box(random(i) * LAYER_W, 8 + random(i + 90) * 110, 1, 1, "#fff6ea")
   }
   c.globalAlpha = 1
-  if (scene === "city") {
+
+  if (scene === "state") {
+    print(1)
+    glow(742, 128, 26, "#ffd98a55")
+    print(2)
+    // Buses and headlights grow as they come down the hill from the square.
     for (let i = 0; i < 3; i++) {
-      const x = wrap(590 + i * 174 + speed + t * (4 + i), 882) - 9,
-        y = 162 + i * 7 + sin(t * 2 + i)
-      box(x - 8, y, 16, 1, ink)
-      box(x - 6, y + 1, 12, 1, ink)
-      box(x, y - 17, 1, 17, ink)
-      for (let k = 0; k < 13; k++) {
-        box(x - k * 0.56 - 1, y - 15 + k, k * 0.56, 1, white)
-        if (k > 4) box(x + 2, y - 15 + k, (k - 4) * 0.64, 1, coral)
+      const p = wrap(t * 0.055 + i / 3 + travel * 0.3, 1),
+        z = 9 * (1 - p) ** 1.7 + 0.62,
+        s = 250 / z,
+        x = 742 + s * 0.3,
+        y = 236 + s * 0.3
+      if (i === 0) {
+        box(x - s * 0.17, y - s * 0.5, s * 0.34, s * 0.48, "#241433")
+        box(x - s * 0.16, y - s * 0.49, s * 0.32, s * 0.4, "#efe7f1")
+        box(x - s * 0.14, y - s * 0.4, s * 0.28, s * 0.16, "#5a4676")
+        box(x - s * 0.14, y - s * 0.4, s * 0.28, s * 0.05, "#8f7cb4")
+        box(x - s * 0.1, y - s * 0.475, s * 0.2, s * 0.045, "#ffb84d")
+        box(x - s * 0.16, y - s * 0.19, s * 0.32, s * 0.06, "#c92f3e")
+      } else {
+        box(
+          x - s * 0.12,
+          y - s * 0.2,
+          s * 0.24,
+          s * 0.18,
+          ["#3f3364", "#7d3148"][i - 1],
+        )
+        box(x - s * 0.09, y - s * 0.27, s * 0.18, s * 0.08, "#8f7cb4")
       }
-      box(x + 1, y - 17, 4, 2, coral)
-      box(x - 7, y + 4, 11, 1, "#ffd49288")
-    }
-    for (let i = 0; i < 7; i++) {
-      const x = wrap(460 + i * 10 + t * 9 + speed * 0.6, 879) - 8,
-        y = 61 + abs(i - 3) * 3 + sin(i + t) * 2
-      for (let k = -3; k <= 3; k++)
-        pixel(x + k, y + abs(k) * (0.48 * sin(t * 5 + i) - 0.41), ink)
-    }
-  }
-  if (scene === "rail") {
-    const start = wrap(137 + t * 23 + travel * 461, 1140) - 252
-    for (let i = 0; i < 4; i++) {
-      const x = start + i * 59
-      box(x, 94, 58, 15, ink)
-      box(x + 2, 92, 54, 3, ink)
-      box(x + 5, 91, 11, 2, ink)
-      box(x + 1, 95, 56, 11, "#866994")
-      box(x + 1, 95, 56, 2, "#e7c7af")
-      box(x + 1, 97, 56, 6, ink)
-      box(x + 1, 104, 56, 2, coral)
-      for (let n = 0; n < 7; n++) {
-        box(x + 3 + n * 8, 98, 6, 4, (n + i) % 4 ? sun : "#a85875")
-        box(x + 5 + n * 8, 99, 2, 3, (n + i) % 3 ? "#c37361" : ink)
-      }
-      box(x + 6, 109, 9, 2, ink)
-      box(x + 43, 109, 9, 2, ink)
-      if (i === 3) {
-        glow(x + 58, 103, 14, "#ffbc718c")
-        box(x + 55, 102, 3, 2, white)
-        for (let j = 0; j < 31; j++) {
-          c.globalAlpha = 0.22 * (1 - j / 31)
-          box(x + 58 + j, 103 - j * 0.18, 1, 2 + j * 0.3, white)
-        }
+      for (const q of [-1, 1]) {
+        glow(x + q * s * 0.1, y - s * 0.1, max(3, s * 0.12), "#ffe9b0b0")
+        c.globalAlpha = 0.3
+        box(x + q * s * 0.1 - s * 0.02, y, s * 0.04, s * 0.24, "#ffe9b0")
         c.globalAlpha = 1
       }
     }
+    for (let i = 0; i < 6; i++)
+      glow(
+        742 + (i % 2 ? 1 : -1) * (170 - i * 18),
+        128 + i * 11,
+        13,
+        "#ffd58a3d",
+      )
+    for (let i = 0; i < 38; i++) {
+      const p = wrap(t * (0.06 + random(i) * 0.05) + random(i + 50), 1)
+      box(
+        random(i + 9) * LAYER_W + sin(p * 14 + i) * 16 - p * 46,
+        p * 350,
+        3,
+        i % 3 ? 2 : 1,
+        ["#e87a45", "#ffb25e", "#b84a41", "#ffd27a"][i % 4],
+      )
+    }
+    print(3)
   }
-  if (scene === "signal") {
-    for (let i = 0; i < 3; i++) {
-      const p = wrap(t * 0.46 + i / 3 + travel, 1)
-      c.globalAlpha = (1 - p) * 0.84
-      for (let j = 0; j < 35; j++) {
-        const a = -1.63 + j / 30
-        pixel(658 + cos(a) * p * 53, 64 + sin(a) * p * 53, mint)
+  if (scene === "bascom") {
+    print(1)
+    print(2)
+    glow(742, 184, 70, "#ffc67a30")
+    print(3)
+    for (const q of [-1, 1])
+      for (let i = 0; i < 4; i++)
+        glow(
+          743 + q * (48 + i * 40),
+          214 + i * 23,
+          15 + sin(t * 3 + i),
+          "#ffdd9a60",
+        )
+    // Trays borrowed from the dining hall.
+    for (let i = 0; i < 6; i++) {
+      const p = wrap(t * (0.13 + random(i) * 0.05) + i / 6, 1),
+        k = p * p,
+        side = i % 2 ? 1 : -1,
+        x = 742 + side * (30 + k * (70 + i * 22)) + sin(p * 9 + i) * 5,
+        y = 226 + k * 108,
+        s = 0.8 + k * 1.1
+      if (p > 0.9) c.globalAlpha = (1 - p) * 10
+      box(x - 6 * s, y, 13 * s, 2 * s, ["#c92f3e", "#2f7f8f", "#e9a545"][i % 3])
+      box(
+        x - 2 * s,
+        y - 6 * s,
+        6 * s,
+        6 * s,
+        ["#d2404a", "#3a2f64", "#fff0e4"][i % 3],
+      )
+      box(x - s, y - 10 * s, 4 * s, 4 * s, "#e8b08a")
+      box(x - s, y - 11 * s, 4 * s, 2 * s, "#c92f3e")
+      box(x + side * -5 * s, y - 7 * s, 4 * s, 2 * s, "#e8b08a")
+      for (let j = 0; j < 7; j++) {
+        c.globalAlpha = 0.7 - j * 0.09
+        box(
+          x - side * (6 + j * 4) * s,
+          y - random(j + floor(t * 9)) * 6 * s,
+          2,
+          2,
+          "#ffffff",
+        )
+      }
+      c.globalAlpha = 1
+    }
+    snow(150)
+    print(4)
+    snow(60, 2)
+  }
+  if (scene === "observatory") {
+    // The aurora: tall curtains that fold along a slow wave.
+    for (let x = 0; x < LAYER_W; x += 3) {
+      const a = sin(x / 84 + t * 0.23) + 0.5 * sin(x / 31 - t * 0.41),
+        y = 128 + a * 25,
+        h = 58 + 26 * sin(x / 19 + t * 0.7),
+        k = 0.16 + 0.13 * sin(x / 47 + t * 0.5)
+      for (let j = 0; j < 5; j++) {
+        c.globalAlpha = max(0, k * (1 - j / 5))
+        box(
+          x,
+          y - (h * (j + 1)) / 5,
+          3,
+          h / 5 + 1,
+          j < 2 ? "#5dffc0" : j < 4 ? "#4fd0d8" : "#9a86f0",
+        )
       }
     }
     c.globalAlpha = 1
-    glow(658, 64, 10 + 5 * sin(t * 4), "#9dfff5b0")
-    for (let i = 0; i < 2; i++) {
-      const x = wrap(t * 26 + i * 402 + speed + 420, 900),
-        y = 83 + sin(i + x / 95) * 31
-      box(x - 5, y - 2, 11, 4, ink)
-      box(x - 2, y - 3, 5, 6, white)
-      box(x - 9, y - 2, 5, 4, "#6cbac5")
-      box(x + 5, y - 2, 5, 4, "#6cbac5")
+    for (let i = 0; i < 3; i++) {
+      const p = wrap(t * 0.19 + i * 0.37, 1) * 3.4
+      if (p > 1) continue
+      const x = 180 + i * 260 + p * 150,
+        y = 24 + i * 16 + p * 62
+      for (let k = 0; k < 34; k++) {
+        c.globalAlpha = (1 - k / 34) * (1 - p)
+        box(x - k * 1.6, y - k * 0.66, 2, 1, "#eafff6")
+      }
+      c.globalAlpha = 1
     }
-  }
-  if (scene === "arcade") {
-    for (let j = 0; j < 280; j++) {
-      const a = (j * tau) / 280
-      pixel(
-        585 + 46 * cos(a),
-        101 + 46 * sin(a),
-        wrap(j + t * 12, 12) < 4 ? white : "#d87590",
-      )
-    }
-    for (let j = 0; j < 14; j++) {
-      const a = (j * tau) / 14 + t * 0.109 + travel * 0.94,
-        x = 585 + 45 * cos(a),
-        y = 101 + 45 * sin(a)
-      line(585, 101, x, y, "#ef9a97")
-      box(x - 4, y, 9, 7, ink)
-      box(x - 3, y + 1, 7, 3, [coral, white, mint][j % 3])
-      box(x - 4, y - 1, 9, 1, white)
-    }
-    glow(585, 101, 12, "#ffc68492")
-    box(582, 98, 7, 7, sun)
-  }
-  if (scene === "camp" || scene === "dawn") {
-    const x = scene === "camp" ? 648 : 687
-    for (let j = 0; j < 15; j++) {
-      const p = wrap(t * 0.28 + j / 15, 1)
-      c.globalAlpha = 0.35 * (1 - p)
+    print(1)
+    slide(1)
+    water(1, 62, "#0b2c4066")
+    print(2)
+    // Starlight falls down the telescope.
+    c.globalAlpha = 0.1 + 0.05 * sin(t * 1.4)
+    for (let k = 0; k < 150; k++)
+      box(781 + k * 0.63, 124 - k * 0.9, 3 + k * 0.14, 1, "#e6fff2")
+    c.globalAlpha = 1
+    glow(756, 178, 38, "#c8fff01f")
+    for (const x of [695, 831]) glow(x, 246, 14 + sin(t * 3 + x), "#ffdd9a70")
+    for (let i = 0; i < 26; i++) {
+      const a = max(0, sin(t * 1.4 + i * 4))
+      c.globalAlpha = a
       box(
-        x + p * 14 + 4 * sin(p * 11 + t),
-        91 - p * 48,
-        2 + p * 7,
-        4,
-        "#fff2dc",
+        420 + random(i) * 560 + sin(t * 0.7 + i) * 9,
+        286 + random(i + 30) * 50,
+        2,
+        2,
+        "#d8ff9a",
       )
     }
     c.globalAlpha = 1
-    glow(x - 44, 139, 19 + 3 * sin(t * 3), "#ffc46569")
-    glow(x - 4, 139, 23, "#ffb35d47")
+    print(3)
   }
-  if (scene === "beacon") {
-    const dx = cos(t * 0.88 + travel * 2.2)
-    for (let j = 0; j < 240; j++) {
-      const alpha = (1 - j / 240) * 0.27
-      c.globalAlpha = alpha
-      box(579 + j * dx, 85 - j * 0.14, max(1, abs(dx)), 2 + j * 0.22, white)
+  if (scene === "randall") {
+    const lights = [432, 562, 886, 1016]
+    slide(1)
+    fireworks(t * 0.8, 5, 470, 500, 60)
+    lights.forEach((x, i) => {
+      const lean = (724 - x) / 330 + sin(t * 0.5 + i) * 0.1
+      for (let k = 0; k < 130; k += 2) {
+        c.globalAlpha = 0.1 * (1 - k / 130)
+        box(x + lean * k - k * 0.25, 62 + k, 6 + k * 0.5, 2, "#fff3dc")
+      }
+    })
+    c.globalAlpha = 1
+    print(1)
+    // The upper deck jumps in time.
+    for (let i = 0; i < 260; i++) {
+      const u = random(i),
+        x = 400 + u * 640,
+        top = 158 + 15 * cos(u * tau) - 10 * sin(u * PI),
+        hop = abs(sin(t * 5.4 + (i % 7) * 0.14)) * 3
+      box(
+        x,
+        top + 1 + floor(random(i + 300) * 11) * 4 - hop,
+        2,
+        3,
+        i % 3 ? "#ff3d4f" : "#fff4e8",
+      )
+    }
+    lights.forEach((x, i) =>
+      glow(x + 2, 52, 46 + sin(t * 6 + i) * 2, "#fff6dc7a"),
+    )
+    print(2)
+    glow(726, 258, 62, "#ffc0733d")
+    print(3)
+  }
+  if (scene === "terrace") {
+    gulls(260 + travel * 60, 96, 6, "#5a2f66")
+    print(1)
+    slide(1)
+    water(1, 68, "#5a2f7a42")
+    slide(2)
+    ;[0.7, 0.95, 1.25].forEach((s, i) =>
+      boat(
+        wrap(410 + i * 260 + t * (3 + i * 2) * (i % 2 ? -1 : 1), 1120) - 20,
+        258 + i * 15 + sin(t * 1.6 + i),
+        s,
+        i % 2 ? -1 : 1,
+        ["#ffd28c", "#ff8f7a", "#d2404a"][i],
+      ),
+    )
+    print(2)
+    print(3)
+    for (let x = 20; x < LAYER_W - 100; x += 152)
+      for (let j = 1; j < 19; j++) {
+        const k = j / 19,
+          px = x + 1 + k * 152,
+          py = 206 + 4 * k * (1 - k) * (20 + sin(t * 0.8 + x) * 1.5)
+        box(px, py - 1, 1, 1, "#4a2a48")
+        if (j % 2) {
+          const on = sin(t * 2.2 + j * 2 + x) > -0.55
+          box(px - 1, py, 3, 3, on ? "#fff0b4" : "#d98a5c")
+          if (on && j % 4 === 1) glow(px, py + 1, 8, "#ffdc8a5c")
+        }
+      }
+    print(4)
+  }
+  if (scene === "carillon") {
+    print(1)
+    print(2)
+    // Three bells, and the notes they throw across campus.
+    glow(728, 118, 44, "#ffd58a4a")
+    for (let i = 0; i < 3; i++) {
+      const swing = sin(t * 2.6 + i * 1.1) * 2.4,
+        x = 712 + i * 16
+      box(x - 1 + swing * 0.3, 101, 2, 3, "#4a2f3c")
+      for (let j = 0; j < 10; j++)
+        box(
+          x - 2 - j * 0.32 + swing * (j / 10),
+          104 + j,
+          4 + j * 0.64,
+          1,
+          j === 9 ? "#ffe9a8" : j < 3 ? "#a8703c" : "#d99a4c",
+        )
+      box(x + swing * 1.4 - 1, 114, 2, 2, "#5a3440")
+    }
+    for (let i = 0; i < 3; i++) {
+      const p = wrap(t * 0.24 + i / 3, 1)
+      c.globalAlpha = (1 - p) * 0.4
+      for (let j = 0; j < 80; j++) {
+        const a = (j / 80) * tau,
+          r = 34 + p * 150
+        if (j % 4 < 2)
+          box(728 + cos(a) * r * 1.2, 116 + sin(a) * r * 0.62, 2, 1, "#d8ecff")
+      }
+    }
+    for (let i = 0; i < 9; i++) {
+      const p = wrap(t * 0.09 + i / 9, 1),
+        q = i % 2 ? 1 : -1,
+        x = 728 + q * (38 + p * 210) + sin(p * 11 + i) * 6,
+        y = 112 - p * 70 + sin(p * 15 + i) * 9
+      c.globalAlpha = sin(p * PI)
+      const tone = ["#ffd98a", "#a9dcff", "#ffb9cf"][i % 3]
+      box(x, y, 5, 4, tone)
+      box(x + 4, y - 11, 2, 12, tone)
+      box(x + 5, y - 11, 5, 2, tone)
+      if (i % 3 === 0) {
+        box(x + 9, y - 11, 2, 11, tone)
+        box(x + 6, y - 1, 5, 4, tone)
+      }
     }
     c.globalAlpha = 1
-    glow(579, 85, 19 + sin(t) * 7, "#fff2a891")
+    for (const x of [677, 785]) glow(x, 268, 15, "#ffdd9a70")
+    for (let i = 0; i < 74; i++) {
+      const p = wrap(t * (0.05 + random(i) * 0.05) + random(i + 20), 1)
+      box(
+        random(i + 3) * 1200 - p * 150 + sin(p * 17 + i) * 11,
+        40 + p * 310,
+        2,
+        i % 2 ? 2 : 1,
+        ["#ffb9cf", "#ffd3dc", "#e888a8"][i % 3],
+      )
+    }
+    print(3)
+  }
+  if (scene === "ice") {
+    gulls(560, 120, 5, "#5e3c8e")
+    print(1)
+    print(2)
+    const flame = 5 * abs(sin(t * 7)) + 3 * sin(t * 13)
+    glow(794, 186, 32 + flame, "#ffd27a80")
+    for (let j = 0; j < 16; j++) {
+      const w = (8 - abs(j - 5)) * 0.9 * (j > 5 ? 1 - (j - 5) / 14 : 1)
+      box(
+        794 - w + sin(t * 8 + j * 0.6) * (j / 7),
+        192 - j - (j > 9 ? flame * 0.4 : 0),
+        max(1, w * 2),
+        1,
+        j < 6 ? "#fff4c0" : j < 11 ? "#ffc65c" : "#ff8a4c",
+      )
+    }
+    // Skaters trace figure eights around the statue.
+    for (let i = 0; i < 8; i++) {
+      const a = t * (0.34 + random(i) * 0.2) * (i % 2 ? 1 : -1) + i * 2,
+        z = 0.5 + 0.5 * sin(a * 2),
+        x = [560, 850, 650, 900, 470, 780, 610, 980][i] + cos(a) * (46 + i * 6),
+        y = 292 + (i % 4) * 11 + z * 13,
+        s = 0.55 + (y - 270) / 74,
+        dir = sin(a) * (i % 2 ? -1 : 1) > 0 ? 1 : -1,
+        kick = sin(t * 4 + i) * 3 * s
+      c.globalAlpha = 0.3
+      for (let k = 2; k < 18; k++) {
+        const b = a - k * 0.05 * (i % 2 ? 1 : -1)
+        box(
+          [560, 850, 650, 900, 470, 780, 610, 980][i] + cos(b) * (46 + i * 6),
+          293 + (i % 4) * 11 + (0.5 + 0.5 * sin(b * 2)) * 13,
+          2,
+          1,
+          "#ffffff",
+        )
+      }
+      box(x - 4 * s, y + 1, 9 * s, 2, "#5a4f9c")
+      c.globalAlpha = 1
+      const coat = ["#c92f3e", "#2f6f8f", "#fff0e4", "#d98a2f", "#7a3f8f"][
+        i % 5
+      ]
+      box(x - 1 * s - dir * abs(kick), y - 6 * s, 2 * s, 6 * s, "#2a1f4a")
+      box(x + 1 * s, y - 6 * s, 2 * s, 6 * s, "#2a1f4a")
+      box(x - 2 * s + dir * s, y - 14 * s, 5 * s, 8 * s, coat)
+      box(x - 1 * s + dir * 2 * s, y - 18 * s, 4 * s, 4 * s, "#e8b08a")
+      box(x - 1 * s + dir * 2 * s, y - 19 * s, 4 * s, 2 * s, "#c92f3e")
+      box(x - dir * 5 * s, y - 13 * s, 4 * s, s, coat)
+      box(x - dir * 6 * s, y - 14 * s - kick * 0.2, 4 * s, 2 * s, "#fff0e4")
+    }
+    for (const [x, y] of [
+      [514, 240],
+      [984, 236],
+    ])
+      for (let j = 0; j < 9; j++) {
+        const p = wrap(t * 0.2 + j / 9, 1)
+        c.globalAlpha = 0.5 * (1 - p)
+        box(
+          x + p * 16 + sin(p * 10 + t) * 3,
+          y - p * 42,
+          2 + p * 7,
+          3,
+          "#fff2ec",
+        )
+      }
+    c.globalAlpha = 1
+    snow(90)
+    print(3)
+  }
+  function snow(n: number, size = 1) {
+    ox = -pointer * 30
+    oy = 0
+    for (let i = 0; i < n; i++) {
+      const d = 1 + (i % 3),
+        x = wrap(
+          random(i + 11) * VIEW_W + sin(t * 0.6 + i) * 9 - t * d * 3,
+          VIEW_W,
+        ),
+        y = wrap(random(i + 71) * VIEW_H + t * d * 11 - travel * d * 90, VIEW_H)
+      c.globalAlpha = 0.4 + d * 0.18
+      box(x, y, (d > 2 ? 2 : 1) * size, (d > 2 ? 2 : 1) * size, "#ffffff")
+    }
+    c.globalAlpha = 1
+  }
+  function fireworks(
+    time: number,
+    count: number,
+    left: number,
+    span: number,
+    high: number,
+  ) {
+    for (let k = 0; k < count; k++) {
+      const clock = time + k * 0.71,
+        life = wrap(clock, 2.8),
+        turn = floor(clock / 2.8) * 17 + k * 5
+      const x = left + random(turn) * span,
+        y = high + random(turn + 1) * 62
+      const tones = [
+        ["#ff4056", "#ffd0c8"],
+        ["#fff4dc", "#ffd27a"],
+        ["#ff9a5c", "#fff0b8"],
+      ][floor(random(turn + 2) * 3)]
+      if (life < 0.5) {
+        for (let j = 0; j < 8; j++)
+          box(x, y + (1 - life / 0.5) * 130 + j * 3, 1, 2, "#ffe9c0")
+        continue
+      }
+      const u = life - 0.5,
+        r = (1 - Math.exp(-u * 2.6)) * (34 + random(turn + 3) * 24)
+      for (let ring = 1; ring <= 3; ring++)
+        for (let j = 0; j < 14 * ring; j++) {
+          const a = (j / (14 * ring)) * tau
+          c.globalAlpha =
+            max(0, 1 - u / 2.1) * (sin(j * 7 + time * 26) > -0.4 ? 1 : 0.35)
+          box(
+            x + (cos(a) * r * ring) / 3,
+            y + (sin(a) * r * ring) / 3 + u * u * 6,
+            2,
+            2,
+            tones[(j + ring) % 2],
+          )
+        }
+    }
+    c.globalAlpha = 1
   }
   if (burst >= 0 && burst < 1.6) {
-    for (let i = 0; i < 54; i++) {
-      const a = (tau * i) / 54,
-        r = (1 - expDecay(burst * 3)) * (i % 2 ? 21 : 35)
-      c.globalAlpha = max(0, 1 - burst * 0.72)
+    ox = oy = 0
+    for (let i = 0; i < 60; i++) {
+      const a = (tau * i) / 60,
+        r =
+          (1 - Math.exp(-burst * 3)) *
+          (i % 2 ? 34 : 56) *
+          sqrt(1 - (i % 5) * 0.06)
+      c.globalAlpha = max(0, 1 - burst * 0.68)
       box(
-        615 + cos(a) * r,
-        74 + sin(a) * r + 22 * burst * burst,
-        2,
-        2,
-        [mint, sun, coral][i % 3],
+        620 + cos(a) * r,
+        92 + sin(a) * r + 26 * burst * burst,
+        3,
+        3,
+        ["#ff4056", white, "#ff9a7c"][i % 3],
       )
     }
     c.globalAlpha = 1
   }
-}
-function expDecay(n: number) {
-  return Math.exp(-n)
 }
 export function skyFrame(
   ctx: CanvasRenderingContext2D,

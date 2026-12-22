@@ -124,12 +124,12 @@ export function ChapterTitle({
         scene={
           (
             {
-              work: "city",
-              career: "rail",
-              skills: "signal",
-              play: "arcade",
-              mail: "dawn",
-              tools: "beacon",
+              work: "state",
+              career: "bascom",
+              skills: "observatory",
+              play: "randall",
+              mail: "ice",
+              tools: "carillon",
             } as const
           )[tile]
         }

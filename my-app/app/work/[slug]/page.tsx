@@ -47,7 +47,7 @@ export default function CaseStudy({ params }: Props) {
         <h2>What I built</h2>
         <p>{s.build}</p>
       </article>
-      <Vista scene={i === 0 ? "city" : i === 1 ? "signal" : "arcade"} />
+      <Vista scene={i === 0 ? "state" : i === 1 ? "observatory" : "carillon"} />
       <Demo project={i} />
       <article>
         <h2>Design tradeoff</h2>

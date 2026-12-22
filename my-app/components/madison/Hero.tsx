@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useState, useRef } from "react"
+import { useCallback, useEffect, useState, useRef } from "react"
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion"
 import {
   ArrowUpRight,
@@ -17,6 +17,7 @@ import {
 } from "lucide-react"
 import dynamic from "next/dynamic"
 import Orbit from "./Orbit"
+import Flight from "./Flight"
 import Fireworks from "./Fireworks"
 import { stories } from "./stories"
 const Blueprint = dynamic(() => import("./Blueprint"))
@@ -63,7 +64,10 @@ export default function Hero() {
     [pick, highlight] = useState(-1),
     [selection, select] = useState(-1),
     [orbit, setOrbit] = useState(false),
-    [lost, lose] = useState(false)
+    [lost, lose] = useState(false),
+    [flat, ground] = useState(false)
+  // Without WebGL the smaller software-rendered city takes over.
+  const fail = useCallback(() => ground(true), [])
   const reduce = useReducedMotion()
   useEffect(() => {
     if (orbit) select(-1)
@@ -166,7 +170,11 @@ export default function Hero() {
   return (
     <div
       id="home"
-      className={running && !studio ? "heroTrack extended" : "heroTrack"}
+      className={
+        "heroTrack" +
+        (running && !studio ? " extended" : "") +
+        (flat ? " flat" : "")
+      }
     >
       <section
         ref={area}
@@ -218,7 +226,7 @@ export default function Hero() {
               </>
             )}
           </div>
-          {!studio && (
+          {!studio && flat && (
             <Orbit
               running={running}
               visible={visible}
@@ -227,6 +235,16 @@ export default function Hero() {
             />
           )}
         </div>
+        {!studio && !flat && (
+          <Flight
+            running={running}
+            visible={visible}
+            active={orbit}
+            night={night}
+            onActive={setOrbit}
+            onFail={fail}
+          />
+        )}
         <AnimatePresence>
           {selection >= 0 && !studio && (
             <motion.div
@@ -261,8 +279,9 @@ export default function Hero() {
                 blocks.
               </p>
               <p>
-                The lake uses a WebGL shader. Tap the water for ripples or the
-                sky for fireworks. Every third launch draws a star.
+                Scroll the homepage to fly over a WebGL model of Madison, generated
+                in code and dithered down to match the pixel art. Tap the water
+                for ripples or the sky for fireworks.
               </p>
               <div className="actions">
                 <button className="primary" onClick={() => shuffle(seed + 137)}>

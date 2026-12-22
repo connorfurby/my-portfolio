@@ -1,22 +1,34 @@
-// A looping elevated train in front of the same skyline as the opening shot.
-function Car({ x }: { x: number }) {
+// The last bus home, crossing the Monona causeway under the opening skyline.
+function Bus({ x }: { x: number }) {
   return (
     <g transform={"translate(" + x + " 0)"}>
-      <path fill="#14112c" d="M0 4h2V2h5V0h59v2h4v2h2v18H0z" />
-      <path fill="#81749b" d="M2 5h68v12H2z" />
-      <path fill="#dad0c4" d="M4 4h64v2H4z" />
-      <path fill="#352952" d="M2 7h68v7H2z" />
-      <path fill="#ff8a72" d="M2 15h68v2H2z" />
-      {[5, 16, 27, 38, 49, 60].map((n, i) => (
-        <g key={n}>
+      {[0, 62].map((n) => (
+        <g key={n} transform={"translate(" + n + " 0)"}>
+          <path fill="#14112c" d="M0 3h2V1h55v2h2v18H0z" />
+          <path fill="#efe6ee" d="M1 4h57v13H1z" />
+          <path fill="#c92f3e" d="M1 14h57v3H1z" />
+          <path fill="#ff7d78" d="M1 14h57v1H1z" />
+          <path fill="#352952" d="M2 6h55v7H2z" />
+          {[3, 12, 21, 30, 39, 48].map((w, i) => (
+            <g key={w}>
+              <path
+                fill={(i + n) % 4 ? "#ffd193" : "#c07983"}
+                d={"M" + w + " 7h8v5h-8z"}
+              />
+              {(i + n) % 3 === 1 && (
+                <path fill="#5a3450" d={"M" + (w + 3) + " 8h2v1h1v3h-4V9h1z"} />
+              )}
+            </g>
+          ))}
           <path
-            fill={i === 2 ? "#c07983" : "#ffc38a"}
-            d={"M" + n + " 8h8v5h-8z"}
+            fill="#080817"
+            d="M8 18h2v-1h4v1h2v4h-2v1h-4v-1H8zM42 18h2v-1h4v1h2v4h-2v1h-4v-1h-2z"
           />
-          <path fill="#37274c" d={"M" + (n + 4) + " 8h1v5h-1z"} />
+          <path fill="#8a7ea0" d="M11 19h2v2h-2zM45 19h2v2h-2z" />
         </g>
       ))}
-      <path fill="#080817" d="M5 19h11v5H5zm51 0h11v5H56zM72 17h2v3h-2z" />
+      <path fill="#231a3c" d="M58 4h5v14h-5zM59 3h1v15h-1zM61 3h1v15h-1z" />
+      <path fill="#ffb84d" d="M106 2h13v2h-13z" />
     </g>
   )
 }
@@ -41,11 +53,15 @@ export default function LastTrain() {
           ))}
         </g>
         <g className="locomotive">
-          {[0, 74, 148, 222].map((x) => (
-            <Car key={x} x={x} />
+          {[0, 172].map((x) => (
+            <g key={x}>
+              <Bus x={x} />
+              <g transform={"translate(" + (x + 121) + " 0)"}>
+                <path d="M-1 13h3v3h-3z" fill="#fffadc" />
+                <path d="M2 13l44 -6v16l-44 -7z" fill="#fff1b7" opacity=".17" />
+              </g>
+            </g>
           ))}
-          <path d="M291 13h4v3h-4z" fill="#fffadc" />
-          <path d="M295 13l44 -6v16l-44 -7z" fill="#fff1b7" opacity=".17" />
         </g>
         <path d="M0 93h720v3H0z" fill="#684770" />
         <path d="M0 96h720v7H0zM0 121h720v7H0z" fill="#0b0b19" />

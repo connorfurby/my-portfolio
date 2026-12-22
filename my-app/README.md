@@ -1,6 +1,6 @@
 # Connor Furby • Madison after dark
 
-Run from `my-app` with Node 24. The Next.js app uses React, WebGL for the lake, a software depth buffer for the pixel city, and SVG for the wireframe. Space Grotesk, Libre Baskerville, Geist and Geist Mono are served locally.
+Run from `my-app` with Node 24. The Next.js app uses React, three.js for the flight over Madison, WebGL for the opening lake, GSAP for the project stack, and SVG for the wireframe. Space Grotesk, Libre Baskerville, Geist and Geist Mono are served locally.
 
 ## Development
 
@@ -10,13 +10,20 @@ Run from `my-app` with Node 24. The Next.js app uses React, WebGL for the lake, 
 - Open `Portfolio.html` beside `public/` to review without a server. This generated file stays local. Use the Next.js app to test live integrations. Keep the preview in the same folder as its media.
 - The optional rendering experiment in `scripts/prepare-skyline.sh` is separate from this implementation.
 
-## Madison in 3D
+## The flight over Madison
 
-Scroll through the first part of the homepage or select **Spin Madison**. Drag horizontally or focus the city and press the left and right arrow keys. **Stop spin** pauses automatic rotation. **Skyline** returns to the original illustration. Reduced motion keeps the skyline still and leaves manual rotation available.
+Scrolling the hero flies over a 3D model of the city: Lake Monona, the Capitol, State Street, the Terrace, Bascom Hill and Camp Randall. Each stop links to part of the portfolio. Native scroll stays in control and only the camera is smoothed.
 
-The model is a stylized interpretation of the isthmus. The renderer projects the Capitol, surrounding blocks and boats into a 480 × 324 pixel canvas. It loads on demand. The camera changes heading and elevation as the page scrolls. The renderer stops when the hero leaves the viewport.
+- `components/madison/campus.ts` builds the model in code. Everything static is merged into one draw call.
+- `components/madison/engine.ts` holds the camera route, shaders, lake reflection, crowd, fireworks and the dithered output. Edit `route` to move the camera.
+- `components/madison/Flight.tsx` maps scroll to the route and holds the captions and map.
+- three.js loads after the page is idle and never blocks the first paint. Resolution drops automatically on a slow GPU.
+- **Spin Madison** opens a free camera. Drag or use the arrow keys.
+- Without WebGL the hero falls back to the smaller software renderer in `isthmus.ts`. Reduced motion or the pause button removes the scroll distance and keeps the painted skyline.
 
-Run `node scripts/orbit-preview.cjs` for a local six-second GIF of the model on a starry background. The website draws the model directly and never loads the GIF.
+## Campus prints
+
+`node scripts/campus.mjs` draws the seven section panoramas and their layers into `public/imgs/campus`. `components/madison/scenery.ts` slides the layers apart and draws the moving parts between them. Projects stack with CSS `position: sticky`, and GSAP ScrollTrigger pushes covered cards back.
 
 ## Interactions
 

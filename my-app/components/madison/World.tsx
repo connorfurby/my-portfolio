@@ -1,15 +1,15 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import Image from "next/image"
-import { sceneFrame, skyFrame } from "./scenery"
-const scenes = {
-  city: "/imgs/route/city.png",
-  rail: "/imgs/route/rail.png",
-  signal: "/imgs/route/signal.png",
-  arcade: "/imgs/route/arcade.png",
-  camp: "/imgs/route/camp.png",
-  beacon: "/imgs/route/beacon.png",
-  dawn: "/imgs/route/dawn.png",
+import { sceneFrame, skyFrame, VIEW_W, VIEW_H, type SceneName } from "./scenery"
+const prints: Record<SceneName, string> = {
+  state: "/imgs/campus/state.png",
+  bascom: "/imgs/campus/bascom.png",
+  observatory: "/imgs/campus/observatory.png",
+  randall: "/imgs/campus/randall.png",
+  terrace: "/imgs/campus/terrace.png",
+  carillon: "/imgs/campus/carillon.png",
+  ice: "/imgs/campus/ice.png",
 }
 const skies = ["Stars", "Rain", "Snow"]
 export function Weather() {
@@ -38,20 +38,19 @@ export function Weather() {
     </div>
   )
 }
-export function Vista({ scene }: { scene: keyof typeof scenes }) {
+export function Vista({ scene }: { scene: SceneName }) {
   return (
     <div className={"vista vista-" + scene} data-scene={scene} aria-hidden>
       <div className="vistaPlate">
         <Image
-          width={864}
-          height={216}
+          width={1080}
+          height={360}
           unoptimized
-          src={scenes[scene]}
+          src={prints[scene]}
           alt=""
         />
-        <canvas width={864} height={216} />
+        <canvas width={VIEW_W} height={VIEW_H} />
       </div>
-      <div className="closeTrees" />
     </div>
   )
 }
@@ -60,6 +59,7 @@ type Layer = {
   ctx: CanvasRenderingContext2D
   travel: number
   burst: number
+  atlas: HTMLImageElement | null
 }
 export default function World({ path }: { path: string }) {
   const field = useRef<HTMLCanvasElement>(null)
@@ -74,7 +74,30 @@ export default function World({ path }: { path: string }) {
       dirty = true,
       elapsed = 0,
       backdrop: CanvasRenderingContext2D | null = null,
-      skyVisible = false
+      skyVisible = false,
+      drift = 0,
+      lean = 0
+    const atlases = new Map<string, HTMLImageElement>()
+    // Layers load when their section is close, then stay for the visit.
+    function fetchLayers(layer: Layer) {
+      const src = prints[layer.view.dataset.scene as SceneName].replace(
+        ".png",
+        "-layers.png",
+      )
+      const image = atlases.get(src) ?? new window.Image()
+      const done = () => {
+        layer.atlas = image
+        layer.view.classList.add("ready")
+        update()
+      }
+      if (atlases.has(src) && image.complete) return done()
+      image.addEventListener("load", done, { once: true })
+      if (!atlases.has(src)) image.src = src
+      atlases.set(src, image)
+    }
+    function point(e: PointerEvent) {
+      if (e.pointerType === "mouse") lean = (e.clientX / innerWidth) * 2 - 1
+    }
     const moving = () => html.dataset.motion === "on"
     function request() {
       if (!frame && !document.hidden) frame = requestAnimationFrame(paint)
@@ -92,11 +115,12 @@ export default function World({ path }: { path: string }) {
       frame = 0
       if (document.hidden) return
       const motion = moving()
-      if (now - last < 39 && !dirty) {
+      if (now - last < 30 && !dirty) {
         request()
         return
       }
       if (motion) elapsed += Math.min(0.09, (now - last) / 1000)
+      drift += (lean - drift) * (motion ? 0.09 : 0)
       last = now
       if (dirty) {
         const positions = Array.from(active.values(), (layer) => ({
@@ -124,15 +148,18 @@ export default function World({ path }: { path: string }) {
             motion ? scrollY / innerHeight : 0,
           )
       } else backdrop?.clearRect(0, 0, sky.width, sky.height)
-      active.forEach(({ view, ctx, travel, burst }) =>
-        sceneFrame(
-          ctx,
-          view.dataset.scene!,
-          elapsed,
-          travel,
-          motion ? elapsed - burst : -1,
-        ),
-      )
+      active.forEach(({ view, ctx, travel, burst, atlas }) => {
+        if (atlas)
+          sceneFrame(
+            ctx,
+            view.dataset.scene as SceneName,
+            atlas,
+            elapsed + 6,
+            travel,
+            motion ? drift : 0,
+            motion ? elapsed - burst : -1,
+          )
+      })
       if (motion && (active.size || skyVisible || weather() !== "Stars"))
         request()
     }
@@ -147,12 +174,16 @@ export default function World({ path }: { path: string }) {
           if (!isIntersecting) active.delete(view)
           else {
             const ctx = view.querySelector("canvas")?.getContext("2d")
-            if (ctx) active.set(view, { view, ctx, travel: 0, burst: -50 })
+            if (ctx) {
+              const layer = { view, ctx, travel: 0, burst: -50, atlas: null }
+              active.set(view, layer)
+              fetchLayers(layer)
+            }
           }
         }
         update()
       },
-      { rootMargin: "50px" },
+      { rootMargin: "240px 0px" },
     )
     const home = document.querySelector("#home")
     skyVisible = !home
@@ -171,6 +202,7 @@ export default function World({ path }: { path: string }) {
     resize?.observe(document.body)
     size()
     window.addEventListener("resize", size)
+    window.addEventListener("pointermove", point, { passive: true })
     window.addEventListener("scroll", update, { passive: true })
     window.addEventListener("scenechange", update)
     document.addEventListener("visibilitychange", update)
@@ -180,6 +212,7 @@ export default function World({ path }: { path: string }) {
       io.disconnect()
       resize?.disconnect()
       window.removeEventListener("resize", size)
+      window.removeEventListener("pointermove", point)
       window.removeEventListener("scroll", update)
       window.removeEventListener("scenechange", update)
       document.removeEventListener("visibilitychange", update)
