@@ -43,31 +43,6 @@ html[data-flight="on"]
 .hero .intro :is(a, button) {
   pointer-events: auto;
 }
-.tourPad {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-}
-.tourPad.live {
-  pointer-events: auto;
-  cursor: grab;
-  touch-action: pan-y pinch-zoom;
-}
-.tourPad.live:active {
-  cursor: grabbing;
-}
-.tourPad:focus-visible {
-  outline: 3px solid #fff699;
-  outline-offset: -5px;
-}
-.hero > .orbitBar {
-  z-index: 3;
-}
-.hero.aloft > .orbitBar {
-  opacity: 0;
-  visibility: hidden;
-}
 /* The controls belong to the opening view, so they leave before it scrolls. */
 .hero:not(.inspecting) .hud {
   opacity: calc(1 - var(--fly, 0) * 3);
@@ -161,66 +136,12 @@ html[data-motion="on"]:not([data-flight="off"]) .leg {
   opacity: 1;
   transition: opacity 0.4s 0.2s;
 }
-/* The map stays in the corner for every flight. */
-.isthmus {
-  position: fixed;
-  right: 5.5vw;
-  bottom: 84px;
-  width: clamp(190px, 17vw, 270px);
-  z-index: 4;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 0.3s,
-    visibility 0s 0.3s;
-}
-.isthmus.shown {
-  opacity: 1;
-  visibility: visible;
-  transition-delay: 0s;
-}
-.isthmus svg {
-  display: block;
-  width: 100%;
-  background: #1b2f52e6;
-  border: 2px solid #ffcead8a;
-}
-.isthmus svg path {
-  fill: #6b3b68;
-}
-.isthmus svg g path {
-  fill: #fff6c7;
-}
-.isthmus a {
-  position: absolute;
-  width: 26px;
-  height: 26px;
-  translate: -50% -50%;
-  display: grid;
-  place-items: center;
-}
-.isthmus a::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  background: #ff7d86;
-  box-shadow: 0 0 0 2px #1a1236;
-  transition: scale 0.16s;
-}
-.isthmus a:is(:hover, :focus-visible, [aria-current])::before {
-  background: #fff6c7;
-  scale: 1.5;
-}
 @media (max-width: 800px), (max-aspect-ratio: 1/1) {
   .heroTrack.extended:not(.flat)::after {
     height: 210svh;
   }
   html[data-motion="on"]:not([data-flight="off"]) .leg {
     height: 175svh;
-  }
-  .hero > .orbitBar {
-    top: 76px;
-    bottom: auto;
   }
   .leg::before {
     background: none;
@@ -246,13 +167,6 @@ html[data-motion="on"]:not([data-flight="off"]) .leg {
   }
   .legPlace {
     font-size: min(10.4vw, 58px);
-  }
-  .isthmus {
-    right: 5vw;
-    bottom: auto;
-    top: 82px;
-    width: 132px;
-    pointer-events: none;
   }
   .hero.aloft .hud,
   .hero.aloft .heroBody {
@@ -703,11 +617,6 @@ html[data-motion="on"]:not([data-flight="off"]) .leg {
   height: auto;
   height: calc(100% - var(--tall) * 0.93);
   pointer-events: none;
-}
-.solid .pilot i {
-  width: 34px;
-  height: 17px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 17' shape-rendering='crispEdges'%3E%3Cpath fill='%2314112c' d='M0 2h34v12H0z'/%3E%3Cpath fill='%23efe6ee' d='M1 3h32v10H1z'/%3E%3Cpath fill='%23c92f3e' d='M1 10h32v3H1z'/%3E%3Cpath fill='%23352952' d='M2 4h30v5H2z'/%3E%3Cpath fill='%23ffd193' d='M3 5h5v3H3zM9 5h5v3H9zM15 5h5v3h-5zM21 5h5v3h-5zM28 5h4v4h-4z'/%3E%3Cpath fill='%23080817' d='M5 12h5v4H5zM24 12h5v4h-5z'/%3E%3Cpath fill='%23fff6c7' d='M33 10h1v2h-1z'/%3E%3C/svg%3E");
 }
 @media (max-width: 800px), (max-aspect-ratio: 1/1) {
   .climb {

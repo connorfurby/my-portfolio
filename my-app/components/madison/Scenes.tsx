@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import { Shuffle, X } from "./icons"
+import { replay } from "./Encore"
 import {
   current,
   goLive,
@@ -219,6 +220,21 @@ export default function Scenes({ close }: { close: () => void }) {
           </div>
         )}
       </div>
+      <footer className="sheetEnd">
+        <button
+          onClick={() => {
+            close()
+            if (location.pathname === "/")
+              replay(current.theme.id, current.print.id)
+            else location.href = "/"
+          }}
+        >
+          <svg viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden>
+            <path d="M1 0h2v1h2v1h2v1h1v1h1v1H8v1H7v1H5v1H3v1H1z" />
+          </svg>
+          Start the ride from the top
+        </button>
+      </footer>
     </div>
   )
 }

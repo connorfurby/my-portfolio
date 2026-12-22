@@ -17,17 +17,16 @@ One canvas sits behind the page. Two long takes and a short flight over the ice 
 - `public/map` holds the shoreline, roads, 2,588 building footprints and 4,310 trees around the isthmus. Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Keep the credit in the footer. Building heights are estimates.
 - `components/madison/campus.ts` extrudes that map and models the landmarks on top, in metres from the Capitol. Bascom Hill, Memorial Union and Camp Randall follow aerial photos on Wikimedia Commons and the Union’s National Register nomination. No photos ship with the site.
 - `components/madison/engine.ts` holds the camera (`legs`), shaders, water, crowds and the final pass that dithers everything into the palette of `public/madison.png`.
-- `components/madison/Flyover.tsx` maps scroll to the flight and draws the small map. Add a stop with `<Leg to="..." />`.
+- `components/madison/Flyover.tsx` maps scroll to the flight. Add a stop with `<Leg to="..." />`.
 - three.js loads after the page is idle and never blocks the first paint. Resolution drops automatically on a slow GPU.
-- **Spin Madison** opens a free camera. Drag or use the arrow keys.
-- Without WebGL the hero falls back to the smaller software renderer in `isthmus.ts` and the flights are skipped. Reduced motion or the pause button does the same with the painted skyline.
+- Without WebGL the hero keeps the painted skyline and the flights are skipped. Reduced motion or the pause button does the same.
 
 ### The two takes
 
 `components/madison/drive.ts` lays each line out like a road, with straights and round corners, then turns distance into time and smooths position, heading, tilt and lens together. Change a corner or a pace there and the rest follows. What the camera turns to look at lives in `places.ts`: a spot on the map, how far away to start and stop watching it, and how many screens to hold it. `spans` in a plan fixes how many screens a stretch takes, which the climb through the atrium needs because it covers little ground. The sign for a place shows only while it is being watched.
 
 1. The Capitol, all of State Street, Library Mall, left on East Campus Mall, under the museums' gallery bridge, right on University, in through the front doors of Morgridge Hall, up the atrium to the seventh floor and back down, out the back onto Orchard, along Johnson past Union South, left on Randall, right through the Memorial Arch, over the north gate and down to the field.
-2. Langdon Street past the fraternity and sorority houses, Alumni Park, the Terrace, Park Street, Bascom Hill, around Bascom Hall to the Carillon, past Washburn Observatory and down Observatory Drive to the Bakke: lobby, atrium, courts, ice and pool. A picker on the last screen changes the scene and starts either take again.
+2. Langdon Street past the fraternity and sorority houses, Alumni Park, the Terrace, Park Street, Bascom Hill, around Bascom Hall to the Carillon, past Washburn Observatory and down Observatory Drive to the Bakke: lobby, atrium, courts, ice and pool. A picker on the last screen changes the scene and starts the page again from the top.
 
 The hero and the first take share one curve. `join()` in `engine.ts` stretches it to match how far each part scrolls, so the camera never rests at the seam. Links that cross a take jump over it, and each take has a skip button.
 

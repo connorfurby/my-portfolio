@@ -6,12 +6,7 @@ import Journey from "./Journey"
 import { useState, useEffect, useRef } from "react"
 import { ArrowUpRight, X } from "./icons"
 import { usePathname } from "next/navigation"
-import {
-  useTransform,
-  motion,
-  useReducedMotion,
-  useScroll,
-} from "framer-motion"
+import { motion, useReducedMotion } from "framer-motion"
 import { Pixel, toolTabs } from "./Pixel"
 import { links, stories, resume } from "./stories"
 const items = [
@@ -24,8 +19,6 @@ const items = [
   ...themes.map((t) => ["Theme: " + t.name, "#theme-" + t.id]),
 ]
 export default function Navigation() {
-  const { scrollYProgress } = useScroll()
-  const distance = useTransform(scrollYProgress, [0, 1], ["0vw", "100vw"])
   const reduce = useReducedMotion()
   const nav = useRef<HTMLElement>(null),
     trigger = useRef<HTMLButtonElement>(null)
@@ -195,17 +188,6 @@ export default function Navigation() {
             </button>
           </div>
         </div>
-        {path === "/" && (
-          <>
-            <motion.div
-              className="journey"
-              style={{ scaleX: scrollYProgress }}
-            />
-            <motion.div className="pilot" aria-hidden style={{ x: distance }}>
-              <i />
-            </motion.div>
-          </>
-        )}
       </header>
       <dialog
         className="palette appearance"

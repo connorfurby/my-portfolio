@@ -2129,9 +2129,9 @@ export function buildLangdon(k: Kit) {
     // limestone, brick and stucco under a clay roof.
     const clayRoof = 0x96463a,
       brown = 0x74464a,
-      stucco = 0x9f8568,
+      stucco = 0x8f7459,
       peach = 0xc08a68,
-      coping = 0x9c8662
+      coping = 0x94805f
     k.reset()
     const [x, z] = SIGEP
     const f = house({
@@ -2148,6 +2148,81 @@ export function buildLangdon(k: Kit) {
       pane: { trim: coping, frame: 0xd8cede },
       skip: () => true,
     })
+    // Mixed brick: burnt and pale ones scattered through the walls.
+    const speckle = (
+      p: Plane,
+      y0: number,
+      y1: number,
+      n: number,
+      off = 0.03,
+      clear?: (m: number, y: number) => boolean,
+    ) => {
+      for (let i = 0; i < n; i++) {
+        const m = 0.2 + rand() * (p.long - 0.9),
+          y = y0 + floor((rand() * (y1 - y0)) / 0.27) * 0.27
+        if (clear && !clear(m, y)) continue
+        on(
+          p,
+          m,
+          m + 0.5,
+          y,
+          y + 0.2,
+          off,
+          pick([0x8d5a55, 0x5c363e, 0x99675a, 0x67404a]),
+          PLAIN,
+          0.12,
+        )
+      }
+    }
+    speckle(f.left, 1.5, 8.4, 330)
+    speckle(f.right, 1.5, 8.4, 200)
+    speckle(f.front, 6, 8.4, 60)
+    for (const p of [f.left, f.right]) rubble(p, 0, p.long, -0.7, 1.4, 0.08)
+    // Clay barrel tiles, rib by rib, with their round ends along the eaves.
+    const tiles = (
+      x: number,
+      y: number,
+      z: number,
+      w: number,
+      h: number,
+      d: number,
+    ) => {
+      const half = min(w, d) / 2,
+        rib = 0.15,
+        up_ = 0.07
+      for (let u = -w / 2 + 0.3; u < w / 2; u += 0.52) {
+        const t = min(1, (w / 2 - abs(u)) / half),
+          e = z + d / 2
+        quad(
+          [x + u - rib, y + up_, e],
+          [x + u + rib, y + up_, e],
+          [x + u + rib, y + up_ + h * t, e - half * t],
+          [x + u - rib, y + up_ + h * t, e - half * t],
+          0xb05a48,
+          PLAIN,
+          0.2,
+        )
+        box(x + u, y - 0.04, e, 0.3, 0.2, 0.12, 0x7d372f)
+      }
+      for (const q of [-1, 1])
+        for (let u = -d / 2 + 0.3; u < d / 2; u += 0.52) {
+          const t = min(1, (d / 2 - abs(u)) / half),
+            e = x + (q * w) / 2,
+            r = -q * half * t,
+            a = z + u - rib * -q,
+            c = z + u + rib * -q
+          quad(
+            [e, y + up_, a],
+            [e, y + up_, c],
+            [e + r, y + up_ + h * t, c],
+            [e + r, y + up_ + h * t, a],
+            0xb05a48,
+            PLAIN,
+            0.2,
+          )
+          box(e, y - 0.04, z + u, 0.12, 0.2, 0.3, 0x7d372f)
+        }
+    }
     // Stucco from the third floor up, on a brick course.
     for (const p of [f.front, f.left, f.right]) {
       on(p, 0, p.long, 8.9, 11.9, 0.03, stucco)
@@ -2174,6 +2249,21 @@ export function buildLangdon(k: Kit) {
           kind === LIGHT ? 0.85 : 0.1,
         )
       }
+    // Panes and a ring of stone round the round window.
+    on(f.front, 2.16, 2.24, 9.92, 10.88, 0.15, white)
+    on(f.front, 1.72, 2.68, 10.36, 10.44, 0.15, white)
+    for (let i = 0; i < 4; i++) {
+      const a = (i * PI) / 2
+      on(
+        f.front,
+        2.2 + cos(a) * 0.74 - 0.14,
+        2.2 + cos(a) * 0.74 + 0.14,
+        10.4 + sin(a) * 0.74 - 0.14,
+        10.4 + sin(a) * 0.74 + 0.14,
+        0.13,
+        coping,
+      )
+    }
     for (const m of [5.2, 8.3])
       pane(f.front, m, 9.5, { w: 1, h: 1.65, trim: peach })
     // The second floor sits behind the balcony.
@@ -2183,8 +2273,21 @@ export function buildLangdon(k: Kit) {
     // A low clay roof with deep white eaves.
     box(-0.8, 11.9, -12.3, 13.4, 0.34, 26.6, white, white, PLAIN, 0.25)
     hip(-0.8, 12.2, -12.3, 13.6, 2.2, 26.8, clayRoof, 0.2)
-    for (let i = 0; i < 9; i++)
-      box(-6.6 + i * 1.3, 12.25, 0.9 - 0.35, 0.16, 0.16, 0.7, 0x7d372f)
+    tiles(-0.8, 12.2, -12.3, 13.6, 2.2, 26.8)
+    // Brackets in the shade of the eaves, gutters and downspouts.
+    for (let u = -6.6; u < 5; u += 0.9)
+      box(u, 11.62, 0.42, 0.16, 0.28, 0.8, peach)
+    for (let v = -24; v < 0; v += 1.2)
+      box(-7.05, 11.62, v, 0.6, 0.28, 0.16, peach)
+    box(-0.8, 12.08, 1.12, 13.8, 0.18, 0.16, 0xd7cfe6, white, PLAIN, 0.3)
+    box(-7.62, 12.08, -12.3, 0.16, 0.18, 26.8, 0xd7cfe6, white, PLAIN, 0.3)
+    for (const [u, v] of [
+      [-6.92, -0.4],
+      [-6.92, -24.6],
+    ]) {
+      box(u, 0.4, v, 0.18, 11.4, 0.18, 0xd7cfe6, white, PLAIN, 0.25)
+      for (const y of [3, 6.4, 9.8]) box(u, y, v, 0.26, 0.12, 0.26, 0xb9adc6)
+    }
     // The corner tower: an oriel, then stucco, then a row of three lights.
     const tw = 3.7,
       tx = 6.8 - tw / 2 + 0.3
@@ -2201,12 +2304,63 @@ export function buildLangdon(k: Kit) {
     }
     box(tx, 4.4, 1.4, 3, 4, 0.9, 0xbfa684)
     const oriel: Plane = { x: tx - 1.5, z: 1.85, dx: 1, dz: 0, long: 3 }
-    pane(oriel, 1.5, 5.2, { w: 1.5, h: 2.4, trim: peach, bars: 2 })
+    pane(oriel, 1.5, 5, {
+      w: 1.5,
+      h: 2.7,
+      trim: peach,
+      bars: 2,
+      arch: true,
+      lit: 1,
+    })
+    for (const m of [0.55, 2.45]) {
+      ring(
+        tx - 1.5 + m,
+        4.95,
+        2.02,
+        0.12,
+        0.1,
+        1.95,
+        0xcdb79f,
+        0,
+        8,
+        PLAIN,
+        0.2,
+      )
+      for (const y of [4.85, 6.86])
+        box(tx - 1.5 + m, y, 2.02, 0.34, 0.14, 0.34, 0xcdb79f)
+    }
+    // Quoins up the bay, and corbels stepping out beneath it.
+    for (let i = 0; i < 7; i++)
+      for (const q of [0, 1]) {
+        const w = i % 2 ? 0.34 : 0.52
+        on(
+          oriel,
+          q ? 3 - w : 0,
+          q ? 3 : w,
+          4.5 + i * 0.54,
+          4.96 + i * 0.54,
+          0.04,
+          0xa68c6a,
+        )
+      }
+    for (let i = 0; i < 3; i++)
+      box(tx, 3.8 - i * 0.26, 1.35 - i * 0.18, 3 - i * 0.4, 0.26, 0.8, coping)
+    speckle(
+      { ...t, z: 1.2 },
+      1,
+      8.3,
+      46,
+      0.03,
+      (m, y) => abs(m - 1.85) > 1 || y > 4.2,
+    )
     box(tx, 4.1, 1.4, 3.3, 0.35, 1.1, peach)
     box(tx, 8.3, 1.4, 3.3, 0.3, 1.1, peach)
     pane(t, 1.85, 1.6, { w: 1.4, h: 2.2, arch: true, trim: coping, lit: 0.9 })
     box(tx, 13.9, -0.8, tw + 1.9, 0.4, 6, white, white, PLAIN, 0.25)
     hip(tx, 14.3, -0.8, tw + 2, 1.7, 6.2, clayRoof, 0.2)
+    tiles(tx, 14.3, -0.8, tw + 2, 1.7, 6.2)
+    for (let u = -2.2; u <= 2.3; u += 0.74)
+      box(tx + u, 13.66, 1.6, 0.16, 0.26, 0.8, peach)
     // The arcade. A tall middle arch over the steps, a lower one each side.
     const az = 2.9,
       left = -6.7,
@@ -2231,6 +2385,32 @@ export function buildLangdon(k: Kit) {
       box(left + m, h - 0.7, 1.6, 0.4, 0.5, 0.4, 0xffe5aa, iron, LIGHT, 1)
     }
     door(f.front, 5.3, 1.4, 0xc01f2c, 2.3, 3, coping)
+    // Panels, brass, a kick plate and a fanlight over the doors.
+    for (const q of [-1, 1]) {
+      const m = 5.3 + q * 0.58
+      for (const [y, h] of [
+        [1.95, 0.85],
+        [4.06, 0.22],
+      ])
+        on(f.front, m - 0.36, m + 0.36, y, y + h, 0.14, 0x8f1420)
+      on(f.front, m - 0.46, m + 0.46, 1.46, 1.68, 0.15, 0xe0b85a, PLAIN, 0.4)
+      on(
+        f.front,
+        5.3 + q * 0.1 - 0.05,
+        5.3 + q * 0.1 + 0.05,
+        2.75,
+        3.2,
+        0.18,
+        0xffd98a,
+        LIGHT,
+        0.9,
+      )
+    }
+    round_({ ...f.front }, 5.3, 4.45, 2.5, 1.34, 0.08, [coping])
+    round_({ ...f.front }, 5.3, 4.5, 2.1, 1.14, 0.12, [0xffdaab, LIGHT, 0.9])
+    for (const m of [4.7, 5.3, 5.9])
+      on(f.front, m - 0.04, m + 0.04, 4.5, 5.35, 0.15, iron)
+    box(left + 5.2, 5.72, 1.4, 10.2, 0.08, 2.6, 0xe0a070, 0xe0a070, LIGHT, 0.55)
     // Piers and the wall over the arches, built up in thin courses so the
     // openings stay open.
     const TOP = 7.2,
@@ -2282,6 +2462,21 @@ export function buildLangdon(k: Kit) {
       }
       run(from, 10.4)
     }
+    speckle(A, 3.7, 7, 210, 0.02, (m, y) =>
+      arches.every(([c, w, h]) => {
+        const r = w / 2 + 0.45,
+          d = abs(m + 0.25 - c)
+        return (
+          d > r + 0.3 || (y > h - w / 2 && hypot(d, y - h + w / 2) > r + 0.25)
+        )
+      }),
+    )
+    // Lanterns on the piers.
+    for (const m of [3.02, 7.4]) {
+      box(left + m, 4.1, az + 0.2, 0.08, 0.1, 0.4, iron)
+      box(left + m, 3.5, az + 0.36, 0.26, 0.5, 0.26, 0xffe5aa, iron, LIGHT, 1)
+      ring(left + m, 4, az + 0.36, 0.24, 0.04, 0.2, iron, 0, 6)
+    }
     // Voussoirs.
     for (const [m, w, h] of arches)
       for (let i = 0; i < 18; i++) {
@@ -2323,7 +2518,29 @@ export function buildLangdon(k: Kit) {
       box(left + (a + b) / 2, TOP - 0.02, az - 0.3, b - a, 0.16, 0.6, coping)
       rail(left + a, left + b, TOP + 0.12, az - 0.3, iron, 0.24, 0.95)
     }
-    for (const m of [1.75, 8.7]) on(A, m - 0.2, m + 0.2, 6, 6.4, 0.06, coping)
+    // Four square stones, and a keystone over each arch.
+    for (const m of [0.6, 2.75, 7.6, 9.8])
+      on(A, m - 0.2, m + 0.2, 6.05, 6.45, 0.06, coping)
+    for (const [m, , h] of arches) {
+      on(A, m - 0.2, m + 0.2, h - 0.05, h + 0.42, 0.1, 0xb8a27c)
+    }
+    // Two small urns of red and purple flowers on the balcony caps.
+    for (const m of [0.55, 9.85]) {
+      ring(left + m, TOP + 1.54, az - 0.3, 0.16, 0.32, 0.34, 0xb8a27c, 0, 8)
+      for (let i = 0; i < 7; i++)
+        box(
+          left + m + (rand() - 0.5) * 0.6,
+          TOP + 1.85 + rand() * 0.25,
+          az - 0.3 + (rand() - 0.5) * 0.5,
+          0.2,
+          0.2,
+          0.2,
+          pick([0xe0384a, 0x8a4af0, 0x3f7a55]),
+          0,
+          PLAIN,
+          0.4,
+        )
+    }
     letters("ΣΦΕ", A, 5.2, 5.98 + 0.08, 1.12, 0xe0202e, 0.16, 0x3a1420)
     // Limestone wings sweep down on both sides.
     for (const q of [-1, 1])
@@ -2374,28 +2591,31 @@ export function buildLangdon(k: Kit) {
         iron,
       )
       box(X + q * 0.6, -0.5, az + 0.7, 1, 2, 1.4, 0xa8957c, coping)
+      box(X + q * 0.6, 1.5, az + 0.7, 1.15, 0.14, 1.55, 0xb8a27c)
+      ring(X + q * 0.6, 1.64, az + 0.8, 0.22, 0.4, 0.42, 0x9a5a48, 0, 8)
+      for (let i = 0; i < 12; i++)
+        box(
+          X + q * 0.6 + (rand() - 0.5) * 0.8,
+          2 + rand() * 0.4,
+          az + 0.8 + (rand() - 0.5) * 0.7,
+          0.2,
+          0.2,
+          0.2,
+          pick([0xe0384a, 0xe0384a, 0x8a4af0, 0x3f7a55]),
+          0,
+          PLAIN,
+          0.4,
+        )
     }
-    box(left - 1.5, 0.3, az + 0.45, 2.2, 1.6, 0.4, coping)
-    sign(
-      "2011",
-      left - 1.5,
-      0.95,
-      az + 0.67,
-      0.13,
-      0x4a2c2c,
-      [1, 0],
-      PLAIN,
-      0.2,
-    )
-    on(
-      { x: left - 2.4, z: az + 0.65, dx: 1, dz: 0, long: 2 },
-      0.1,
-      1.7,
-      0.5,
-      0.75,
-      0.02,
-      0x7a5a48,
-    )
+    // The date stone, cut in three lines.
+    box(left - 1.7, 0.3, az + 0.45, 3.5, 2, 0.4, coping, 0xb8a27c)
+    box(left - 1.7, 2.3, az + 0.45, 3.8, 0.18, 0.55, 0xb8a27c)
+    for (const [text, y, px] of [
+      ["SIGMA PHI EPSILON", 1.86, 0.046],
+      ["2011", 1.02, 0.12],
+      ["ESTABLISHED 1920", 0.6, 0.046],
+    ] as [string, number, number][])
+      sign(text, left - 1.7, y, az + 0.67, px, 0x3a2024, [1, 0], PLAIN, 0.2)
     hedge(left - 2.6, left + 2.4, az + 1.3, 0.6)
     hedge(left + 8, left + 12.6, az + 1.3, 0.6)
     flag(left + 14, 0, az + 2.4, [0xc01f2c, 0x5a2a8a], 6.4)
@@ -2525,11 +2745,11 @@ export function buildLangdon(k: Kit) {
           hy = j / 6
         if ((hx * hx + hy * hy - 1) ** 3 - hx * hx * hy ** 3 < 0)
           box(
-            -10.6 + i * 0.27,
-            1.9 + j * 0.27,
+            -12.4 + i * 0.21,
+            1.6 + j * 0.21,
             6.4,
-            0.28,
-            0.28,
+            0.22,
+            0.22,
             0.5,
             abs(i) + abs(j) < 5 ? 0xff6a7e : 0xe0304a,
             undefined,
@@ -2537,13 +2757,13 @@ export function buildLangdon(k: Kit) {
             1,
           )
       }
-    box(-10.6, 0, 6.4, 1.4, 0.4, 1, 0xe0b85a)
+    box(-12.4, 0, 6.4, 1.4, 0.4, 1, 0xe0b85a)
     letters(
       "ΣΦΕ",
-      { x: -13.4, z: 5.2, dx: 1, dz: 0, long: 6 },
+      { x: -15.2, z: 5.2, dx: 1, dz: 0, long: 6 },
       2.8,
-      4.3,
-      0.95,
+      3.7,
+      0.8,
       0xffd166,
       0.1,
       0x5a2a8a,

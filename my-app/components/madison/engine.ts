@@ -771,8 +771,6 @@ export type Shot = {
   night: number
   px: number
   py: number
-  free?: { angle: number; pitch: number; zoom: number } | null
-  freeMix: number
   // Where the painted skyline sits: left, top, width and height, as shares of
   // the canvas.
   match?: number[] | null
@@ -1528,7 +1526,7 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
       material(
         /* glsl */ `attribute float aSeed; varying vec3 vC; uniform float uTime,uPx,uNight,uCheer; uniform vec3 uEye;
 void main(){ vec3 p=position; p.y+=abs(sin(uTime*5.2+aSeed*1.1+p.z*.03))*mix(1.1,2.8,uCheer)*step(.1,aSeed);
- vC=(aSeed<.6?vec3(.72,.16,.23):aSeed<.68?vec3(.88,.22,.29):aSeed<.88?vec3(1.,.91,.8):aSeed<.95?vec3(1.,.7,.52):vec3(.33,.21,.41))*(.55+.45*uNight);
+ vC=(aSeed<.6?vec3(.72,.16,.23):aSeed<.68?vec3(.88,.22,.29):aSeed<.88?vec3(1.,.91,.8):aSeed<.95?vec3(1.,.7,.52):vec3(.33,.21,.41))*(.94+.06*uNight);
  vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=clamp(1.35/(uPx*-v.z),1.,5.); }`,
         `precision highp float; varying vec3 vC; void main(){ gl_FragColor=vec4(vC*(gl_PointCoord.y>.68?.6:1.),0.); }`,
       ),
@@ -1784,18 +1782,7 @@ void main(){
     uniforms.uShift.value.set(sx, flip ? -sy : sy)
     uniforms.uEye.value.copy(cam.position)
   }
-  function draw({
-    leg,
-    p,
-    time,
-    view,
-    night,
-    px,
-    py,
-    free,
-    freeMix,
-    match,
-  }: Shot) {
+  function draw({ leg, p, time, view, night, px, py, match }: Shot) {
     blend(time)
     const at = sample(
         leg === "contact" && theme.life.liberty ? "liberty" : leg,
@@ -1827,34 +1814,13 @@ void main(){
       flight.rotation.set(-0.03, 0, sin(time * 1.3) * 0.03)
       flight.updateMatrixWorld()
     }
-    if (free && freeMix > 0) {
-      const k = freeMix * freeMix * (3 - 2 * freeMix),
-        r = (portrait ? 4300 : 3000) * free.zoom,
-        e = free.pitch * 0.72
-      const to = [
-        -900 + cos(free.angle) * cos(e) * r,
-        sin(e) * r,
-        60 + sin(free.angle) * cos(e) * r,
-        -900,
-        20,
-        60,
-      ]
-      x += (to[0] - x) * k
-      y += (to[1] - y) * k + sin(k * PI) * 160
-      z += (to[2] - z) * k
-      ax += (to[3] - ax) * k
-      ay += (to[4] - ay) * k
-      az += (to[5] - az) * k
-      fov += (34 - fov) * k
-      dark += (0.22 - dark) * k
-    }
     if (portrait) fov = min(68, fov * 1.55)
     // The flight opens on the exact framing of the painted skyline, wherever the
     // page has put it, so one can fade into the other without a jump.
     uniforms.uDisc.value = theme.disc
     if (leg === "home" && match) {
       const k = 1 - clamp((p - 0.1) / 0.36),
-        e = k * k * (3 - 2 * k) * (1 - freeMix),
+        e = k * k * (3 - 2 * k),
         [left, top, w, h] = match,
         scale = (FIT.tall * h) / FIT.angle,
         pitch = FIT.base + (top + FIT.y * h - 0.5) / scale,
@@ -1895,7 +1861,9 @@ void main(){
     const festival = theme.id === "fireworks",
       away = play < 0.4
     uniforms.uShow.value = away
-      ? max(freeMix * 0.6, festival ? 1 : 0)
+      ? festival
+        ? 1
+        : 0
       : max(roar, festival ? 1 : 0)
     if (away && festival) {
       const k = 330 / (hypot(ax - x, az - z) || 1)
@@ -1918,18 +1886,17 @@ void main(){
     drops.visible = fallen === 2 && !indoors
     // The party on Langdon has its own fireworks.
     if (leg === "skills" && !festival) {
-      const on =
-        clamp((p - party[0]) * 60) * clamp((party[1] - p) * 60) * (1 - freeMix)
+      const on = clamp((p - party[0]) * 60) * clamp((party[1] - p) * 60)
       if (on > 0) {
         uniforms.uShow.value = on
         uniforms.uBurst.value.set(-730, 30, -66, 0.3)
       }
     }
     const type = leg === "home" ? clamp((p - 0.1) / 0.4) : 1
-    const sx = portrait ? 0 : -0.22 * type * (1 - freeMix) - freeMix * 0.24,
+    const sx = portrait ? 0 : -0.22 * type,
       rest = theme.id === "dusk" && !current.print.tones.length ? 0 : 0.34,
       // On a phone the live opening view sits above the words.
-      sy = portrait ? -0.16 * type - rest * (1 - type) * (1 - freeMix) : 0
+      sy = portrait ? -0.16 * type - rest * (1 - type) : 0
     for (const cam of [lens, mirror]) {
       cam.fov = fov
       cam.aspect = width / tall

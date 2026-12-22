@@ -5,6 +5,7 @@
 // green walls, and a skylight of triangles seven floors up. The openings are
 // lined up a little better than the real ones, so a camera can rise through
 // all of them.
+import { letterW } from "./glyphs"
 import { middle, SLOPE, tools, type Cell, type Kit } from "./avenue"
 const { sin, cos, max, min, PI, hypot, round, abs, atan2, floor } = Math
 type P2 = [number, number]
@@ -699,15 +700,15 @@ export function buildMorgridge(k: Kit) {
     }
   }
   // A crest for the wall of plants.
-  ;["1000001", "1001001", "1001001", "1011101", "0110110"].forEach((row, j) =>
+  letterW.forEach((row, j) =>
     row.split("").forEach((on, i) => {
       if (on === "0") return
-      const q = (i - 3) * 0.42
+      const q = (i - 5.5) * 0.28
       wall(
-        [28.5 + 0.946 * (q - 0.21), 52.1 + 0.32 * (q - 0.21)],
-        [28.5 + 0.946 * (q + 0.21), 52.1 + 0.32 * (q + 0.21)],
-        10.2 - j * 0.5,
-        10.7 - j * 0.5,
+        [28.5 + 0.946 * (q - 0.14), 52.1 + 0.32 * (q - 0.14)],
+        [28.5 + 0.946 * (q + 0.14), 52.1 + 0.32 * (q + 0.14)],
+        10.4 - j * 0.38,
+        10.78 - j * 0.38,
         0xfff6ee,
         LIGHT,
         1,
@@ -1350,9 +1351,20 @@ export function buildOrchard(k: Kit) {
   // Red banners between the windows, umbrellas on the terrace.
   for (const u of [-24, -17, 17, 24]) {
     box(u, 5, -3.2, 1.8, 7, 0.16, 0xb8283a, 0xb8283a, PLAIN, 0.55)
-    for (const q of [-0.4, 0, 0.4])
-      box(u + q, 8.6, -3.32, 0.2, 1.2, 0.08, 0xffffff, 0xffffff, PLAIN, 0.8)
-    box(u, 8.4, -3.32, 1, 0.24, 0.08, 0xffffff, 0xffffff, PLAIN, 0.8)
+    letterW.forEach((row, j) =>
+      row.split("").forEach((on, i) => {
+        if (on === "1")
+          k.quad(
+            [u + 0.78 - i * 0.13, 9.7 - j * 0.2, -3.32],
+            [u + 0.65 - i * 0.13, 9.7 - j * 0.2, -3.32],
+            [u + 0.65 - i * 0.13, 9.9 - j * 0.2, -3.32],
+            [u + 0.78 - i * 0.13, 9.9 - j * 0.2, -3.32],
+            0xffffff,
+            PLAIN,
+            0.8,
+          )
+      }),
+    )
   }
   for (const u of [-20, -14.4, 13.6, 19.4]) {
     ring(u, 0, -4.6, 0.8, 0.8, 0.8, 0xd7cfe6, 0xd7cfe6, 8)

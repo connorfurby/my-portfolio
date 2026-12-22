@@ -180,8 +180,6 @@ html[data-motion="off"]
 .resume:hover {
   background: none;
 }
-.actions .talk::after,
-.resume::after,
 .caseLink::after,
 .textControl::after,
 .inlineLink::after,
@@ -314,20 +312,6 @@ html[data-motion="off"]
   pointer-events: none;
   transform-origin: 50% 80%;
 }
-.pilot {
-  position: absolute;
-  left: -12px;
-  bottom: -8px;
-  pointer-events: none;
-  display: none;
-}
-.solid .pilot i {
-  display: block;
-  background: url(/pixel.svg) center/contain no-repeat;
-  width: 23px;
-  height: 20px;
-  filter: drop-shadow(0 2px 0 #16092f);
-}
 @media (max-width: 600px) {
   .chapter > h2 {
     font-size: clamp(28px, 8.3vw, 42px);
@@ -380,10 +364,6 @@ html[data-motion="off"]
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-motion="on"] .solid .pilot {
-    display: block;
-  }
-  .solid .pilot i,
   .hero.playing .drop {
     animation: tapDown 1.1s steps(3) infinite;
   }
@@ -431,12 +411,10 @@ html[data-motion="off"]
   html[data-motion="on"] .f1 .productWindow {
     rotate: calc(var(--inlet, 0) * 6deg);
   }
-  html[data-motion="on"] .roleInfo,
-  html[data-motion="on"] .school > div:first-child {
+  html[data-motion="on"] .roleInfo {
     translate: calc(var(--inlet, 0) * -5vw) 0;
   }
   html[data-motion="on"] .roleBullets,
-  html[data-motion="on"] .school > div + div,
   html[data-motion="on"] .archiveCopy {
     translate: 0 calc(var(--inlet, 0) * 70px);
   }

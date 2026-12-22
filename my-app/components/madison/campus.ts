@@ -3,7 +3,7 @@
 // The Capitol is the origin. x runs east, z runs south.
 import { ShapeUtils, Vector2 } from "three"
 import { buildAvenue, EAST_END, middle, WEST_END, type Kit } from "./avenue"
-import { glyphs } from "./glyphs"
+import { glyphs, spell } from "./glyphs"
 import { buildHill, inAirway } from "./hill"
 import { buildBakke, onBakke } from "./bakke"
 import { buildMorgridge, buildOrchard, inMorgridge } from "./morgridge"
@@ -479,33 +479,89 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     })
   }
 
-  // The university's W, wide in the shoulders with serifs on top.
-  const crest = [
-    "111011101110",
-    "011001100110",
-    "011001100110",
-    "001101101100",
-    "001111111100",
-    "000110011000",
-  ]
-  function motionW(
+  // Bold lettering that faces north, or lies on the ground when flat is 1 or -1.
+  function bold(
+    text: string,
     x: number,
     y: number,
     z: number,
     px: number,
+    tall: number,
+    rgb: number,
+    flat = 0,
+    glow = 0.95,
+  ) {
+    spell(text, (at, row, run) => {
+      const a = x - at * px * (flat || 1),
+        b = x - (at + run) * px * (flat || 1),
+        v = (3 - row - 0.5) * tall,
+        t = v + tall
+      if (flat)
+        quad(
+          [min(a, b), y, z + min(v * flat, t * flat)],
+          [max(a, b), y, z + min(v * flat, t * flat)],
+          [max(a, b), y, z + max(v * flat, t * flat)],
+          [min(a, b), y, z + max(v * flat, t * flat)],
+          rgb,
+          PLAIN,
+          glow,
+        )
+      else
+        quad(
+          [a, y + v, z],
+          [b, y + v, z],
+          [b, y + t, z],
+          [a, y + t, z],
+          rgb,
+          PLAIN,
+          glow,
+        )
+    })
+  }
+  // A plain W in four straight strokes. It faces north, or lies on the field.
+  function bigW(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
     rgb: number,
     flat = false,
+    fat = 0.1,
   ) {
-    crest.forEach((row, j) =>
-      row.split("").forEach((on, i) => {
-        if (on === "0") return
-        const u = (5.5 - i) * px,
-          v = (2.5 - j) * px * 1.25
-        if (flat)
-          box(x + u, y, z + v, px, 0.25, px * 1.25, rgb, rgb, PLAIN, 0.95)
-        else box(x + u, y + v, z, px, px * 1.25, 0.4, rgb, rgb, PLAIN, 0.95)
-      }),
-    )
+    for (const [top, foot, high] of [
+      [-0.4, -0.21, 0.5],
+      [0, -0.21, 0.34],
+      [0, 0.21, 0.34],
+      [0.4, 0.21, 0.5],
+    ]) {
+      const t = fat * w,
+        grow = (fat - 0.1) * w * 0.8,
+        a = x + foot * w,
+        b = x + top * w,
+        lo = -h / 2 - grow,
+        hi = high * h + grow
+      if (flat)
+        quad(
+          [a - t, y, z + lo],
+          [a + t, y, z + lo],
+          [b + t, y, z + hi],
+          [b - t, y, z + hi],
+          rgb,
+          PLAIN,
+          0.95,
+        )
+      else
+        quad(
+          [a + t, y + lo, z],
+          [a - t, y + lo, z],
+          [b - t, y + hi, z],
+          [b + t, y + hi, z],
+          rgb,
+          PLAIN,
+          0.95,
+        )
+    }
   }
 
   // Ground. The mask texture cuts the exact shoreline in the shader.
@@ -523,8 +579,17 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       const x = MAP.x0 + i * cell,
         z = MAP.z0 + j * cell,
         // The Bakke's floors sit a little below the slope outside.
-        dug = x > -3045 && x < -2835 && z > -345 && z < -225
-      gp.push(x, min(dug ? 6 : 1e9, max(0.3, lift[j * (nx + 1) + i])), z)
+        dug = x > -3045 && x < -2835 && z > -345 && z < -225,
+        // So does the ground around the football field.
+        bowl = abs(x + 2322) < 72 && abs(z - 521) < 96
+      gp.push(
+        x,
+        min(
+          dug ? 6 : bowl ? height(-2322, 521) - 2.4 : 1e9,
+          max(0.3, lift[j * (nx + 1) + i]),
+        ),
+        z,
+      )
     }
   for (let j = 0; j < nz; j++)
     for (let i = 0; i < nx; i++) {
@@ -1474,17 +1539,58 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     )
   for (let i = 0; i <= 10; i++)
     box(0, 0.5, -45.7 + i * 9.14, 48, 0.2, 0.7, 0xfee9bd, 0xfee9bd, PLAIN, 0.95)
+  // A wide white border runs all the way round.
   for (const q of [-1, 1]) {
-    box(0, 0.5, q * 50.4, 48, 0.2, 9.2, crimson, crimson, PLAIN, 0.75)
-    letters("WISCONSIN", 0, 0.65, q * 50.4, 1.22, 0xfff0dc, q, PLAIN)
-    box(q * 24.2, 0.5, 0, 1.1, 0.25, 110, 0xfee9bd, 0xfee9bd, PLAIN, 0.95)
-    box(0, 0.5, q * 55.4, 49, 0.25, 1.1, 0xfee9bd, 0xfee9bd, PLAIN, 0.95)
-    box(0, 0.5, q * 57, 0.6, 3.4, 0.6, 0xffce5c, 0xffce5c, LIGHT, 1)
-    box(0, 3.9, q * 57, 6.6, 0.5, 0.5, 0xffce5c, 0xffce5c, LIGHT, 1)
-    for (const p of [-1, 1])
-      box(p * 3.1, 4.2, q * 57, 0.45, 8, 0.45, 0xffce5c, 0xffce5c, LIGHT, 1)
+    box(q * 25.3, 0.4, 0, 2.4, 0.3, 115, 0xfee9bd, 0xfee9bd, PLAIN, 0.92)
+    box(0, 0.4, q * 56.4, 53, 0.3, 2.2, 0xfee9bd, 0xfee9bd, PLAIN, 0.92)
+    box(0, 0.45, q * 50.5, 48.2, 0.2, 9.6, crimson, crimson, PLAIN, 0.75)
+    bold("WISCONSIN", 0, 0.72, q * 50.5, 0.86, 1.06, 0xfff0dc, q)
+    // One bent post holds up each goal.
+    box(0, 0.4, q * 59, 1, 1.9, 1, crimson, crimson, PLAIN, 0.6)
+    for (const [y, z, h, d] of [
+      [2, 59, 1.1, 0.45],
+      [2.7, 58.5, 0.5, 1.2],
+      [3, 57.7, 0.45, 1],
+      [3.2, 56.8, 0.45, 1.4],
+    ])
+      box(0, y, q * z, 0.45, h, d, 0xffce5c, 0xffce5c, LIGHT, 1)
+    box(0, 3.3, q * 56.2, 6.2, 0.4, 0.4, 0xffce5c, 0xffce5c, LIGHT, 1)
+    for (const p of [-1, 1]) {
+      box(
+        p * 2.95,
+        3.6,
+        q * 56.2,
+        0.34,
+        8.4,
+        0.34,
+        0xffce5c,
+        0xffce5c,
+        LIGHT,
+        1,
+      )
+      box(
+        p * 2.95 + 0.5,
+        11.5,
+        q * 56.2,
+        0.9,
+        0.28,
+        0.08,
+        0xff8a3c,
+        0xff8a3c,
+        LIGHT,
+        1,
+      )
+    }
+    // Kicking nets, and white tents for the medics and the replay crew.
+    for (const z of [-33, 33]) {
+      for (const a of [-1.3, 1.3])
+        for (const b of [-1.3, 1.3])
+          box(q * 31.4 + a, 0.2, z + b, 0.14, 2.2, 0.14, 0xd7cfe6)
+      ring(q * 31.4, 2.4, z, 2.2, 0, 1.2, 0xe4dcea, 0, 4, PLAIN, 0.4)
+    }
   }
-  motionW(0, 0.7, 0, 1.5, crimson, true)
+  bigW(0, 0.72, 0, 15, 11.6, 0xfff3dc, true, 0.135)
+  bigW(0, 0.76, 0, 15, 11.6, crimson, true)
 
   const crowd: number[] = []
   // Seats follow a rounded rectangle. r counts rows out from the field and a
@@ -1499,7 +1605,8 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     ]
   }
   type Rim = (a: number) => number
-  const concrete = [0x4a2c52, 0x533569]
+  // Bleachers striped in red and gray.
+  const concrete = [0x7a2a40, 0x6c5672]
   function stand(
     from: number,
     to: number,
@@ -1536,6 +1643,28 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
         )
       }
     }
+    // Pale steps in the aisles.
+    for (let k = Math.ceil((from * 7.5) / PI); (k * PI) / 7.5 < to; k++) {
+      const a = (k * PI) / 7.5,
+        [x, z] = lap(20, a - 0.01),
+        [u, v] = lap(20, a + 0.01),
+        w = (0.55 * 0.02) / hypot(u - x, v - z)
+      for (let r = inner; r < outer(a) - 1; r += 1) {
+        const at = (r: number, a: number, y = rise(r)): V => {
+          const [x, z] = lap(r, a)
+          return [x, y + 0.16, z]
+        }
+        quad(
+          at(r, a - w),
+          at(r + 0.6, a - w),
+          at(r + 0.6, a + w),
+          at(r, a + w),
+          0xa79cb2,
+          PLAIN,
+          0.34,
+        )
+      }
+    }
     for (let r = inner; r < far; r++) {
       const count = floor((to - from) * (30 + r * 1.05))
       for (let i = 0; i < count; i++) {
@@ -1543,7 +1672,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
         if (r + 0.5 > outer(a) || rand() > fans) continue
         const [x, z] = lap(r + 0.5, a)
         // Aisles stay clear.
-        if (abs(((a * 7.5) / PI) % 1) < 0.07) continue
+        if (abs((((a * 7.5) / PI + 0.5) % 1) - 0.5) < 0.05) continue
         crowd.push(
           fx0 + x,
           ground + (rise(r + 0.5) + 0.9) * LIFT,
@@ -1621,6 +1750,27 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     }
   }
   const flat = (n: number) => () => n
+  // Lettering that follows the rim, read from inside the bowl.
+  function around(
+    text: string,
+    a: number,
+    r: number,
+    y: number,
+    px: number,
+    rgb: number,
+  ) {
+    const [x, z] = lap(r, a),
+      [u, v] = lap(r, a + 0.02),
+      per = 0.02 / hypot(u - x, v - z)
+    spell(text, (at, row, run) => {
+      const b = a + at * px * per,
+        c = a + (at + run) * px * per,
+        t = y + (3.5 - row) * px,
+        [x, z] = lap(r, b),
+        [u, v] = lap(r, c)
+      quad([x, t - px, z], [u, t - px, v], [u, t, v], [x, t, z], rgb, LIGHT, 1)
+    })
+  }
   const quarter = PI / 2,
     north = PI * 1.5
   // Lower bowl. It is shallower behind the north goal and open to the south.
@@ -1633,9 +1783,20 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     flat(0),
     flat(0),
     flat(1.6),
-    0x603c5b,
+    0xa82438,
     PLAIN,
-    0.4,
+    0.55,
+    true,
+  )
+  shell(
+    quarter + 0.52,
+    quarter + tau - 0.52,
+    flat(-0.05),
+    flat(1.5),
+    flat(1.85),
+    0xe4dcea,
+    PLAIN,
+    0.6,
     true,
   )
   shell(
@@ -1649,37 +1810,83 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     0.24,
   )
 
-  // East: seven levels of suites on a pale curved tower.
+  // East: a long curve of suites, glass inside and blank pale concrete outside.
   const e0 = tau - quarter + 0.52,
-    e1 = tau + quarter - 0.56
-  shell(e0, e1, flat(28), flat(18), flat(33), 0x72455f, PLAIN, 0.4, true)
-  for (const y of [20, 24.4, 28.8])
+    e1 = tau + quarter - 0.56,
+    plaster = 0x978a94
+  shell(e0, e1, flat(28), flat(18), flat(33), 0x5f4a62, PLAIN, 0.36, true)
+  for (const y of [20.2, 24.5, 28.8]) {
+    const n = 40
+    for (let i = 0; i < n; i++) {
+      const a = e0 + 0.03 + ((e1 - e0 - 0.06) * i) / n,
+        b = a + ((e1 - e0 - 0.06) / n) * 0.86,
+        t = rand()
+      shell(
+        a,
+        b,
+        flat(27.8),
+        flat(y),
+        flat(y + 2.3),
+        t < 0.6 ? 0xffb27a : t < 0.86 ? 0x4f7fae : 0x39406a,
+        LIGHT,
+        t < 0.6 ? 0.8 : 0.6,
+        true,
+      )
+      if (t < 0.7) {
+        const [x, z] = lap(26.9, (a + b) / 2)
+        crowd.push(fx0 + x, ground + (y + 0.4) * LIFT, fz + z, rand())
+      }
+    }
+  }
+  for (const y of [22.8, 27.1, 31.4])
     shell(
-      e0 + 0.03,
-      e1 - 0.03,
-      flat(27.8),
+      e0,
+      e1,
+      flat(27.4),
       flat(y),
-      flat(y + 2.5),
-      0xffb27a,
-      LIGHT,
-      0.75,
+      flat(y + 1.2),
+      0xc2a58e,
+      PLAIN,
+      0.62,
       true,
     )
-  for (const y of [23, 27.4, 31.8])
-    shell(e0, e1, flat(27.6), flat(y), flat(y + 0.8), cream, PLAIN, 0.8, true)
-  shell(e0, e1, flat(36), flat(-3), flat(34), 0xb57272, PLAIN, 0.44)
-  shell(e0, e1, flat(36.1), flat(24), flat(27), 0x935d6b, WINDOWS, 0.4)
+  lid(e0, e1, flat(27.4), flat(28), 24, 0xc2a58e, 0.4)
+  // The red ribbon under the glass and the name along the top.
+  shell(e0, e1, flat(27.3), flat(17.8), flat(19.8), 0x9c1f33, LIGHT, 0.85, true)
+  for (const a of [tau - 0.62, tau, tau + 0.62])
+    around("WISCONSIN", a, 27.1, 18.8, 0.2, 0xfff0dc)
+  shell(e0, e1, flat(27.8), flat(33), flat(36.4), 0xc2a58e, PLAIN, 0.6, true)
+  around("CAMP RANDALL STADIUM", tau, 27.6, 34.7, 0.36, 0x8c1f30)
+  shell(e0, e1, flat(36), flat(-3), flat(34), plaster, PLAIN, 0.34)
+  for (const y of [7, 15.6, 24.6])
+    for (let i = 1; i < 26; i++) {
+      if (i % 5 === 0) continue
+      const a = e0 + ((e1 - e0) * i) / 26
+      shell(
+        a,
+        a + 0.03,
+        flat(36.1),
+        flat(y),
+        flat(y + 1.5),
+        i % 4 ? 0x3f4a70 : 0xffc49d,
+        LIGHT,
+        0.6,
+      )
+    }
+  shell(e0, e1, flat(36.1), flat(20.6), flat(21), 0x7f7280, PLAIN, 0.3)
   lid(e0, e1, flat(28), flat(36), 34, 0x2a2350, 0.24)
-  shell(e0, e1, flat(27.8), flat(33), flat(34.4), cream, PLAIN, 0.7, true)
   for (const a of [e0, e1]) {
     const [x, z] = lap(28, a),
       [u, v] = lap(36, a)
-    quad([x, -3, z], [u, -3, v], [u, 34, v], [x, 34, z], 0xb57272, PLAIN, 0.4)
+    quad([x, -3, z], [u, -3, v], [u, 34, v], [x, 34, z], plaster, PLAIN, 0.34)
+    quad([u, -3, v], [x, -3, z], [x, 34, z], [u, 34, v], plaster, PLAIN, 0.34)
   }
-  // Stair towers break up the outside wall.
-  for (const a of [e0 + 0.1, tau, e1 - 0.12]) {
+  // Square stair towers break up the outside wall.
+  for (const a of [e0 + 0.42, tau, e1 - 0.3]) {
     const [x, z] = lap(36, a)
-    box(x, -3, z, 9, 40, 11, 0xa3676e, 0x2a2350, PLAIN, 0.4)
+    box(x, -3, z, 7, 39, 9, 0x8a7d8a, 0x2a2350, PLAIN, 0.34)
+    for (let y = 3; y < 32; y += 5.4)
+      box(x + 3.5, y, z, 0.3, 2.6, 1.3, 0xffc49d, 0xffc49d, LIGHT, 0.7)
   }
 
   // West: the upper deck, a crescent carried on ribs above the lower seats.
@@ -1691,7 +1898,19 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   }
   const upper = (r: number) => 19 + (r - 22) * 1.06
   stand(w0, w1, 22, brow, upper)
-  shell(w0, w1, flat(22), flat(16.6), flat(19.4), tan, PLAIN, 0.5, true)
+  // A red ribbon board runs along its front edge.
+  shell(w0, w1, flat(22), flat(16), flat(17), 0xc2a58e, PLAIN, 0.5, true)
+  shell(w0, w1, flat(21.9), flat(17), flat(19.3), 0x9c1f33, LIGHT, 0.85, true)
+  shell(w0, w1, flat(21.9), flat(19.3), flat(19.7), 0xe4dcea, PLAIN, 0.6, true)
+  for (let i = -2; i <= 2; i++)
+    around(
+      i % 2 ? "BADGERS" : "WISCONSIN",
+      (w0 + w1) / 2 + i * 0.36,
+      21.7,
+      18.15,
+      0.24,
+      0xfff0dc,
+    )
   shell(
     w0,
     w1,
@@ -1736,12 +1955,19 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     lid(PI - 0.6, PI + 0.85, flat(28), flat(35), k * 4 + 1.7, 0x603c5b, 0.24)
   }
   // Press box, south of midfield.
+  const pressed = (): [number, number, number, number] => {
+    const c = rand() < 0.62 ? 0xffc49d : 0x4f7fae
+    return [c, c, LIGHT, c === 0x4f7fae ? 0.6 : 0.9]
+  }
   box(-103, 32, 22, 12, 18, 58, 0x7f5767, 0x2a2350, WINDOWS, 0.4)
   for (let i = 0; i < 3; i++) {
-    box(-96.6, 38.6 + i * 3.9, 22, 0.5, 2.3, 55, 0xffc49d, 0xffc49d, LIGHT, 0.9)
-    box(-96.4, 41.1 + i * 3.9, 22, 1, 0.9, 58, cream, cream, PLAIN, 0.75)
+    for (let j = 0; j < 18; j++)
+      box(-96.6, 38.6 + i * 3.9, -4 + j * 3.06, 0.5, 2.3, 2.6, ...pressed())
+    box(-96.4, 41.1 + i * 3.9, 22, 1.2, 0.9, 58, 0xc2a58e, 0xc2a58e, PLAIN, 0.6)
   }
   box(-104, 50, 20, 8, 3, 30, 0x603c5b, 0x2a2350)
+  for (const z of [6, 14, 30]) box(-104, 53, z, 1.4, 3, 1.4, 0x4a4468, 0x4a4468)
+  box(-104, 53, 22, 0.24, 9, 0.24, 0xd7cfe6, 0xd7cfe6)
 
   // North: a brick arcade with nine arches under the big board.
   const n0 = north - 0.5,
@@ -1780,93 +2006,225 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       box(x + way[0] * k, 0, z - 0.9, 0.5, 9, 0.4, 0x412c4c, 0x412c4c)
     box(x, 5, z - 0.9, 6.6, 0.5, 0.4, 0x412c4c, 0x412c4c)
   }
-  for (let i = 0; i < 9; i++) {
-    const t = i / 4 - 1
-    box(
-      t * 30.5,
-      14,
-      -87 + t * t * 5,
-      7.8,
-      17,
-      2.6,
-      0x9c6f86,
-      0x603c5b,
-      PLAIN,
-      0.42,
-    )
-    box(
-      t * 30.5,
-      30.4,
-      -87 + t * t * 5,
-      7.8,
-      1,
-      3,
-      0x603c5b,
+  // One long curved board stands on the arcade. The street side carries the
+  // name and the field side the big screen.
+  const back = (x: number) => -88 + (x / 33) ** 2 * 5
+  const panel = (
+    x0: number,
+    x1: number,
+    y0: number,
+    y1: number,
+    out: number,
+    rgb: number,
+    kind = PLAIN,
+    glow = 0.4,
+  ) => {
+    const n = Math.ceil((x1 - x0) / 5.5)
+    for (let i = 0; i < n; i++) {
+      const a = x0 + ((x1 - x0) * i) / n,
+        b = x0 + ((x1 - x0) * (i + 1)) / n,
+        p = back(a) + out,
+        q = back(b) + out
+      if (out < 0)
+        quad([b, y0, q], [a, y0, p], [a, y1, p], [b, y1, q], rgb, kind, glow)
+      else quad([a, y0, p], [b, y0, q], [b, y1, q], [a, y1, p], rgb, kind, glow)
+    }
+  }
+  panel(-33, 33, 14.4, 32, -1.4, 0x8d8798, PLAIN, 0.42)
+  panel(-33, 33, 14.4, 15, -1.5, 0x5f5870, PLAIN, 0.3)
+  panel(-33, 33, 31.4, 32, -1.5, 0xc4bccb, PLAIN, 0.5)
+  panel(-33, 33, 14.4, 32, 1.4, 0x211a38, PLAIN, 0.3)
+  for (let i = 0; i < 12; i++) {
+    const a = -33 + i * 5.5,
+      b = a + 5.5
+    quad(
+      [a, 32, back(a) - 1.4],
+      [b, 32, back(b) - 1.4],
+      [b, 32, back(b) + 1.4],
+      [a, 32, back(a) + 1.4],
       0x2a2350,
       PLAIN,
       0.3,
     )
-    box(
-      t * 30.5,
-      17,
-      -85.4 + t * t * 5,
-      7.7,
-      11,
-      0.3,
-      0x8c2f44,
-      0x8c2f44,
-      LIGHT,
-      0.8,
-    )
-    box(t * 30.5, 11.6, -87, 1, 3, 1, 0x412c4c)
+    box(a + 2.75, 11.6, back(a + 2.75), 1, 3, 1, 0x412c4c)
   }
-  box(0, 31, -87, 15, 3.4, 2.4, 0x9c6f86, 0x603c5b, PLAIN, 0.42)
-  letters("CAMP RANDALL", 0, 26.6, -89.2, 0.62, 0xfff0dc, 0, PLAIN)
-  letters("HOME OF THE BADGERS", 0, 19.4, -89.2, 0.66, 0xffe5a2, 0, PLAIN)
+  for (const q of [-1, 1]) {
+    const z = back(33)
+    if (q > 0)
+      quad(
+        [33, 14.4, z + 1.4],
+        [33, 14.4, z - 1.4],
+        [33, 32, z - 1.4],
+        [33, 32, z + 1.4],
+        0x7d7688,
+        PLAIN,
+        0.36,
+      )
+    else
+      quad(
+        [-33, 14.4, z - 1.4],
+        [-33, 14.4, z + 1.4],
+        [-33, 32, z + 1.4],
+        [-33, 32, z - 1.4],
+        0x7d7688,
+        PLAIN,
+        0.36,
+      )
+  }
+  const boarded = (
+    text: string,
+    y: number,
+    px: number,
+    tall: number,
+    rgb: number,
+    side: number,
+    kind = PLAIN,
+  ) =>
+    spell(text, (at, row, run) => {
+      const a = at * px * side,
+        b = (at + run) * px * side,
+        t = y + (3.5 - row) * tall
+      panel(min(a, b), max(a, b), t - tall, t, side * 1.6, rgb, kind, 0.95)
+    })
+  boarded("HOME OF THE", 26.4, 0.4, 0.5, 0x46203a, -1)
+  boarded("WISCONSIN BADGERS", 20, 0.55, 0.85, 0x46203a, -1)
+  box(0, 31, -88, 9, 5.4, 2.4, 0x8d8798, 0x2a2350, PLAIN, 0.42)
+  bigW(0, 33.7, -89.4, 5, 3.6, crimson)
+  panel(-25, 25, 16.6, 30, 1.5, 0x8c2f44, LIGHT, 0.85)
+  panel(-32, -26, 16.6, 30, 1.5, 0x3f5a94, LIGHT, 0.8)
+  panel(26, 32, 16.6, 30, 1.5, 0x3f5a94, LIGHT, 0.8)
+  boarded("ON WISCONSIN", 23.3, 0.62, 1.1, 0xfff0dc, 1, LIGHT)
 
-  // South: a straight bank of seats running up to the Field House.
-  for (let r = 0; r < 20; r += 2) {
-    const y = 1.6 + r * 0.66,
-      z = 70 + r * 2.2
+  // South end, rebuilt in 2022: a padded wall with the players' tunnel through
+  // it, loge boxes, two ribbons and a glass club under the Field House gable.
+  const fan = (x: number, y: number, z: number) =>
+    crowd.push(fx0 + x, ground + y * LIFT, fz + z, rand())
+  for (const q of [-1, 1]) {
+    box(q * 18.6, 0, 68.8, 24, 2.7, 0.8, 0xa82438, 0xe4dcea, PLAIN, 0.58)
+    bold(
+      q > 0 ? "WISCONSIN" : "BADGERS",
+      q * 18.6,
+      1.4,
+      68.3,
+      0.28,
+      0.27,
+      0xfff0dc,
+    )
+    // Loge boxes with wooden fronts.
+    for (let r = 0; r < 3; r++) {
+      const y = 2.6 + r * 1.05,
+        z = 70 + r * 2.7
+      box(q * 18.6, -1, z + 1.2, 24, y + 1, 2.7, 0x4a3350, 0x6c5672, PLAIN, 0.3)
+      box(q * 18.6, y, z, 24, 0.95, 0.3, 0x9a6a48, 0xc2a58e, PLAIN, 0.42)
+      for (let i = 0; i <= 8; i++)
+        box(
+          q * 18.6 - 12 + i * 3,
+          y,
+          z + 1.2,
+          0.2,
+          1.2,
+          2.5,
+          0x7a4f3a,
+          0x9a6a48,
+          PLAIN,
+          0.4,
+        )
+      for (let i = 0; i < 26; i++)
+        if (rand() < 0.7)
+          fan(q * 18.6 - 11.6 + i * 0.92, y + 1.3, z + 1.2 + rand())
+    }
+    // Stone piers either side of the tunnel.
+    box(q * 5.4, 0, 70, 2.4, 6.4, 5, 0xb49a80, 0xc2ab92, PLAIN, 0.42)
+    box(q * 5.4, 6.4, 70, 2.8, 0.5, 5.4, 0xd3c0aa, 0xd3c0aa, PLAIN, 0.5)
+    // Banks of rows shown from the side.
+    const side: V[] = [
+      [q * 30.6, -2, 69],
+      [q * 30.6, -2, 97],
+      [q * 30.6, 13, 97],
+      [q * 30.6, 2.6, 69],
+    ]
+    if (q > 0) side.reverse()
+    quad(side[0], side[1], side[2], side[3], sand, PLAIN, 0.36)
+  }
+  box(0, 4.5, 70, 8.4, 2, 5, 0xb49a80, 0xc2ab92, PLAIN, 0.42)
+  bold("VICTORY HALL", 0, 5.5, 67.4, 0.115, 0.15, 0xffe3b0)
+  box(0, 0, 72.4, 8.4, 4.5, 0.4, 0x2b1d38)
+  box(0, 0.4, 72.1, 3.4, 3.2, 0.2, 0xffb27a, 0xffb27a, LIGHT, 0.8)
+  for (const u of [-3.4, 3.4])
+    box(u, 0.6, 72, 0.5, 3, 0.2, 0xe0384a, 0xe0384a, LIGHT, 0.9)
+  const ribbon = (y: number, z: number, h: number, x = 0, w = 61.4) => {
+    box(x, y, z, w, h, 0.5, 0x9c1f33, 0xe4dcea, LIGHT, 0.88)
+    box(x, y + h, z, w, 0.22, 0.6, 0xe4dcea, 0xe4dcea, PLAIN, 0.6)
+  }
+  ribbon(5.7, 78.6, 1.8)
+  for (const u of [-20, 0, 20])
+    bold(u ? "WISCONSIN" : "ON WISCONSIN", u, 6.6, 78.3, 0.2, 0.18, 0xfff0dc)
+  const bank = (z: number) => 7.4 + (z - 79) * 0.31
+  for (let r = 0; r < 9; r++) {
+    const z = 79 + r * 2
     quad(
-      [-30, y, z],
-      [-30, y + 1.32, z + 4.4],
-      [30, y + 1.32, z + 4.4],
-      [30, y, z],
-      concrete[(r / 2) % 2],
+      [-30.6, bank(z), z],
+      [-30.6, bank(z + 2), z + 2],
+      [30.6, bank(z + 2), z + 2],
+      [30.6, bank(z), z],
+      concrete[r % 2],
       PLAIN,
       0.26,
     )
-    for (let i = 0; i < 64; i++)
-      if (rand() < 0.8)
-        for (const k of [0, 2.2])
-          crowd.push(
-            fx0 - 30 + (i + rand() * 0.7) * 0.94,
-            ground + (y + k * 0.3 + 1) * LIFT,
-            fz + z + k,
-            rand(),
-          )
+    for (const k of [0, 1])
+      for (let i = 0; i < 66; i++) {
+        const u = -30.3 + (i + rand() * 0.6) * 0.92
+        if (abs(((u + 45) % 10) - 5) < 0.6 || rand() > 0.88) continue
+        fan(u, bank(z + k) + 0.9, z + k)
+      }
   }
-  for (const q of [-1, 1]) {
-    quad(
-      [q * 30, -2, 68],
-      [q * 30, -2, 114],
-      [q * 30, 15, 114],
-      [q * 30, 1.6, 70],
-      sand,
-      PLAIN,
-      0.36,
+  for (let u = -30; u <= 30; u += 10)
+    for (let z = 79; z < 97; z += 1)
+      quad(
+        [u - 0.5, bank(z) + 0.16, z],
+        [u - 0.5, bank(z) + 0.16, z + 0.6],
+        [u + 0.5, bank(z) + 0.16, z + 0.6],
+        [u + 0.5, bank(z) + 0.16, z],
+        0xa79cb2,
+        PLAIN,
+        0.34,
+      )
+  // The club, its terrace and the second ribbon.
+  box(0, -2, 104, 61.4, 16.9, 14, sand, 0x4a3350, PLAIN, 0.38)
+  for (let i = 0; i < 20; i++) {
+    const u = -29 + i * 3.05
+    box(
+      u,
+      13.1,
+      96.9,
+      2.7,
+      1.8,
+      0.2,
+      i % 4 === 2 ? 0x4f7fae : 0xffb27a,
+      0,
+      LIGHT,
+      i % 4 === 2 ? 0.6 : 0.85,
     )
-    box(q * 8, 7, 88, 3.4, 2.6, 2, 0x201a41)
+    box(u + 1.5, 13, 96.8, 0.3, 4.2, 0.4, 0xc2a58e, 0xc2a58e, PLAIN, 0.5)
+    for (let j = 0; j < 4; j++)
+      if (rand() < 0.75) fan(u - 1.2 + j * 0.8, 16, 98 + rand() * 2)
   }
-  // The renovated club seats at the back, and the corner entrances.
-  box(0, 13.4, 115, 60, 3.6, 5, 0x412c4c, sand, PLAIN, 0.4)
-  box(0, 14.2, 112.3, 57, 2, 0.4, 0xffb27a, 0xffb27a, LIGHT, 0.85)
+  box(0, 14.9, 98, 61.4, 0.5, 3, 0xc2a58e, 0xc2a58e, PLAIN, 0.5)
+  box(0, 15, 103.6, 61.4, 2.4, 0.3, 0xe0985e, 0, LIGHT, 0.5)
+  box(0, 17.2, 101, 61.4, 0.5, 8.6, 0x412c4c, 0x4a4468, PLAIN, 0.34)
+  for (const q of [-1, 1]) {
+    ribbon(17.2, 96.6, 1.5, q * 18.2, 25)
+    bold("WISCONSIN", q * 18.2, 17.95, 96.3, 0.2, 0.16, 0xfff0dc)
+  }
+  box(0, 16.6, 96.7, 10.4, 3, 0.8, 0x211a38)
+  box(0, 16.9, 96.2, 9.6, 2.4, 0.2, 0x3a2350, 0x3a2350, LIGHT, 0.7)
+  bold("BADGERS", 0, 18.1, 96, 0.2, 0.22, 0xffe3b0)
   box(41, -2, 96, 18, 9, 30, sand, 0x412c4c, WINDOWS, 0.36)
   box(-41, -2, 96, 18, 7, 26, sand, 0x412c4c, WINDOWS, 0.36)
   // The video board stands where the suites meet the Field House.
   place(fx0 + 47, fz + 104, -0.44, ground)
-  box(0, -2, 0, 38, 30, 7, 0xb57272, 0x2a2350, PLAIN, 0.42)
+  box(0, -2, 0, 38, 30, 7, 0x3a2f4e, 0x2a2350, PLAIN, 0.34)
+  for (let y = 1; y < 14; y += 3) box(0, y, -3.6, 38, 0.4, 0.3, 0x5a4a66)
   box(0, 14, -3.8, 32, 12.4, 0.6, 0x201a41)
   box(0, 14.6, -4.2, 30.6, 11.2, 0.3, 0x8c2f44, 0x8c2f44, LIGHT, 0.8)
   letters("JUMP", 0, 22.7, -4.6, 0.72, 0xfff0dc)
@@ -1874,9 +2232,25 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
 
   // Wisconsin Field House: tawny brick under a great red gable.
   place(fx0, 672, 0, ground)
-  box(0, -2, 0, 58, 17, 68, sand, slate, PLAIN, 0.42)
-  gable(0, 15, 0, 64, 13, 71, 0xb0483f, false, tan, 0.55, 0.62)
-  box(0, 14.4, 0, 61, 1, 70, cream, 0xa84a48, PLAIN, 0.7)
+  box(0, -2, 0, 58, 19, 68, sand, slate, PLAIN, 0.42)
+  gable(0, 17, 0, 64, 15.4, 71, 0xb0483f, false, 0xa87a5c, 0.42, 0.62)
+  box(0, 16.4, 0, 61, 1, 70, 0xcdb79f, 0xa84a48, PLAIN, 0.55)
+  // Stone coping steps up the gable, over recessed brick panels.
+  for (const q of [-1, 1])
+    for (let i = 0; i < 16; i++) {
+      const x = q * (31 - i * 2),
+        y = 17 + ((32 - abs(x)) / 32) * 15.4
+      box(x, y - 0.7, -35.7, 2.1, 1.3, 0.7, 0xcdb79f, 0xd8c6b0, PLAIN, 0.55)
+    }
+  for (const [u, h] of [
+    [-19, 3],
+    [-14.4, 5.2],
+    [14.4, 5.2],
+    [19, 3],
+  ]) {
+    box(u, 18.2, -35.7, 3.4, h, 0.2, 0x7d5544, 0x7d5544, PLAIN, 0.34)
+    box(u, 18, -35.8, 3.8, 0.3, 0.4, 0xcdb79f, 0xcdb79f, PLAIN, 0.5)
+  }
   for (let i = -3; i <= 3; i++) {
     arch(i * 7.6, 3, -34.3, 4.4, 10.4, NORTH)
     for (const [x, way] of [
@@ -1885,11 +2259,25 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     ] as [number, number[]][])
       arch(x, 2, i * 9, 4.8, 11, way)
   }
-  for (const q of [-9, 9]) arch(q, 16.6, -35.8, 2.6, 4.6, NORTH)
-  box(0, 17.8, -35.9, 7.6, 5.6, 0.5, cream, cream, PLAIN, 0.95)
-  motionW(0, 20.6, -36.4, 0.5, crimson)
+  for (const q of [-8.8, 8.8]) arch(q, 18.4, -35.8, 2.6, 5.4, NORTH)
+  // The lit medallion.
+  for (const [r, h, rgb, z] of [
+    [4.5, 4, 0xcdb79f, -35.8],
+    [4, 3.5, 0xfff0dc, -36],
+  ])
+    face(
+      Array.from({ length: 20 }, (_, i) =>
+        move([-cos((i / 20) * tau) * r, 24 + sin((i / 20) * tau) * h, z]),
+      ),
+      rgb,
+      LIGHT,
+      0.95,
+      [],
+      0,
+    )
+  bigW(0, 24, -36.2, 6, 4.4, crimson)
   for (let i = -2; i <= 2; i++)
-    box(0, 27.2, i * 14, 3, 2, 5, 0x603c5b, 0x412c4c)
+    box(0, 31.4, i * 14, 3, 2, 5, 0x603c5b, 0x412c4c)
 
   // McClain Center's pale barrel roof.
   place(fx0 + 88, fz - 101, 0, ground)

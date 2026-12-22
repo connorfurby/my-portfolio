@@ -15,6 +15,7 @@ import {
   streetLevel,
   WEST_END,
 } from "./avenue"
+import { letterW } from "./glyphs"
 import { critters } from "./critters"
 import { ball, game, man, men } from "./football"
 import { climbs, drive as observatoryDrive, park } from "./hill"
@@ -1963,13 +1964,11 @@ export function paintLife(prop: Prop, box: Box, fine: Box) {
     if (look === "fan" || up) {
       u(-9, 45 + b, 18, 2, "#ffffff")
       // A block W on the chest.
-      for (const [a, h] of [
-        [-4, 9],
-        [0, 6],
-        [4, 9],
-      ])
-        u(a, 33 + b, 2, h, "#ffffff")
-      u(-4, 32 + b, 10, 2, "#ffffff")
+      letterW.forEach((row, j) =>
+        row.split("").forEach((on, i) => {
+          if (on === "1") u(-6 + i, 40 + b - j, 1, 1, "#ffffff")
+        }),
+      )
       u(-8, 62 + b, 16, 8, "#c5203a")
       u(-8, 62 + b, 16, 3, "#ffffff")
       u(-2, 70 + b, 5, 4, "#ffffff")
@@ -2255,9 +2254,11 @@ export function paintLife(prop: Prop, box: Box, fine: Box) {
     }
     box(x - 16, y - 28, 4, 4, "#b8283a")
     box(x - 16, y - 19, 4, 4, "#b8283a")
-    // A small motion W.
-    for (const q of [-4, 0, 4]) box(x + q - 1, y - 24, 2, 5, "#ffffff")
-    box(x - 4, y - 20, 9, 1, "#ffffff")
+    letterW.forEach((row, j) =>
+      row.split("").forEach((on, i) => {
+        if (on === "1") box(x - 6 + i, y - 27 + j, 1, 1, "#ffffff")
+      }),
+    )
     box(x - 4, y - 15, 9, 3, "#302242")
     box(x - 3, y - 14, 2, 1, "#ffdaab")
     box(x + 1, y - 14, 2, 1, "#ffdaab")
@@ -2308,33 +2309,63 @@ export function paintLife(prop: Prop, box: Box, fine: Box) {
   ].forEach(([at, shirt, helmet, trim]) => {
     for (let f = 0; f < 4; f++)
       prop(Number(at) + f, (x, y) => {
-        const low = f === 0 ? 5 : 0,
-          pants = shirt === "#ffffff" ? "#ffc531" : "#ffffff"
-        if (f === 1 || f === 3) {
-          box(x - 6, y - 10, 4, 7, pants)
-          box(x + 2, y - 10, 4, 7, pants)
-          box(x - 7, y - 3, 4, 3, dark)
-          box(x + 3, y - 3, 4, 3, dark)
-        } else {
-          box(x - 4, y - 10, 4, 7, pants)
-          box(x + 1, y - 10, 4, 7, pants)
-          box(x - 4, y - 3, 4, 3, dark)
-          box(x + 1, y - 3, 4, 3, dark)
+        const light = shirt === "#ffffff",
+          low = f === 0 ? 9 : 0,
+          dim = light ? "#d7cfe6" : "#8c1f30",
+          pants = light ? "#ffc531" : "#ffffff",
+          shade = light ? "#cc9175" : "#d7cfe6"
+        const u = (a: number, b: number, w: number, h: number, c: string) =>
+          fine(x + a / 2, y - (b + h) / 2, w / 2, h / 2, c)
+        const step = f === 1 ? 7 : f === 2 ? -4 : f ? 4 : 3
+        // Far leg, near leg: cleats, socks, pants with a stripe.
+        for (const [d, back] of [
+          [-step - 5, 1],
+          [step, 0],
+        ]) {
+          u(d - 1, 0, 10, 4, dark)
+          u(d, 4, 7, 6, String(trim))
+          u(d, 10, 8, 14 - low, back ? shade : pants)
+          if (!back)
+            u(d + 3, 10, 1, 14 - low, String(shirt === pants ? trim : shirt))
         }
-        box(x - 6, y - 24 + low, 13, 14, String(shirt))
-        box(x - 8, y - 25 + low, 17, 6, String(shirt))
-        box(x - 2, y - 20 + low, 5, 5, String(trim))
-        box(x - 4, y - 34 + low, 9, 9, String(helmet))
-        box(x - 1, y - 34 + low, 2, 9, String(trim))
-        box(x + 3, y - 30 + low, 3, 4, dark)
-        if (f === 3) {
-          box(x - 9, y - 37, 3, 14, String(shirt))
-          box(x + 7, y - 37, 3, 14, String(shirt))
-          box(x - 9, y - 39, 3, 3, skin)
-          box(x + 7, y - 39, 3, 3, skin)
-        } else {
-          box(x - 9, y - 21 + low, 3, 9 - (f % 2) * 2, skin)
-          box(x + 7, y - 21 + low, 3, 7 + (f % 2) * 3, skin)
+        const b = 24 - low
+        u(-9, b, 18, 4, shade)
+        u(-9, b + 3, 19, 17, String(shirt))
+        u(-9, b + 3, 4, 17, dim)
+        // Shoulder pads and sleeve stripes.
+        u(-13, b + 15, 27, 9, String(shirt))
+        u(-13, b + 15, 5, 9, dim)
+        u(-12, b + 23, 25, 1, String(shirt))
+        // A number.
+        u(-3, b + 13, 7, 2, String(trim))
+        u(2, b + 5, 2, 8, String(trim))
+        u(-3, b + 5, 2, 8, String(trim))
+        u(-3, b + 5, 7, 2, String(trim))
+        // Helmet, stripe, ear hole and cage.
+        const h = b + 23
+        u(-6, h, 14, 4, skin)
+        u(-8, h + 3, 16, 11, String(helmet))
+        u(-7, h + 14, 14, 2, String(helmet))
+        u(-8, h + 3, 3, 11, light ? "#cc9175" : "#d7cfe6")
+        u(-3, h + 15, 6, 1, light ? "#26407e" : "#c5203a")
+        u(-2, h + 6, 2, 2, dark)
+        u(4, h + 5, 5, 5, dark)
+        u(5, h + 7, 2, 3, skin)
+        u(4, h + 4, 7, 1, light ? "#26407e" : "#c5203a")
+        u(7, h + 7, 4, 1, light ? "#26407e" : "#c5203a")
+        u(10, h + 4, 1, 6, light ? "#26407e" : "#c5203a")
+        if (f === 3)
+          for (const a of [-15, 10]) {
+            u(a, b + 20, 6, 8, String(shirt))
+            u(a, b + 28, 5, 13, skin)
+            u(a, b + 41, 6, 5, "#ffffff")
+          }
+        else {
+          u(-15, b + 9 + (f % 2) * 3, 6, 8, dim)
+          u(-15, b + 1 + (f % 2) * 4, 5, 9, skin)
+          u(10, b + 10, 6, 7, String(shirt))
+          u(11, b + 3 + (f % 2) * 5, 9, 5, skin)
+          u(19, b + 3 + (f % 2) * 5, 4, 5, "#ffffff")
         }
       })
   })

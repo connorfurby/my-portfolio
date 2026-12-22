@@ -70,8 +70,6 @@ body {
 }
 .hero .intro .primary,
 .inspect,
-.orbitSwitch,
-.orbitBar button,
 .primary,
 .simulate,
 .caseLink,
@@ -84,12 +82,10 @@ body {
   letter-spacing: 0;
   font-size: 15px;
 }
-.orbitBar button,
 .resume,
 .inspect {
   font-size: 14px;
 }
-.orbitBar button,
 .inspect {
   border-radius: 0;
   box-shadow: 0 3px #100e2c;
@@ -120,14 +116,11 @@ body {
 .hero .sceneFrame:after {
   pointer-events: none;
 }
-.sceneFrame .orbitBar {
-  z-index: 5;
-}
 @media (min-width: 801px) and (min-aspect-ratio: 1/1) {
   .hero:not(.inspecting) .heroBody {
     padding: 100px 0 104px;
   }
-  .hero:not(.inspecting):not(.orbital):after {
+  .hero:not(.inspecting):after {
     background:
       linear-gradient(0deg, #0b0b1c, transparent 18%),
       linear-gradient(90deg, #090920f5, #100f2cb3 28%, transparent 58%);
@@ -388,8 +381,7 @@ html[data-motion="on"] .chapter > h2[aria-label] {
     font-size: 14px;
     gap: 6px;
   }
-  .hero .inspect,
-  .hero .orbitBar button {
+  .hero .inspect {
     font-size: 12px;
   }
   .chapter > .vista,

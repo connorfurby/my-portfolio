@@ -4,35 +4,40 @@ import Image from "next/image"
 import { Shuffle } from "./icons"
 import { current, prints, setPrint, setTheme, themes } from "./themes"
 
-const routes = [
-  ["work", "State Street", "Capitol to Camp Randall"],
-  ["skills", "Langdon", "The houses to the Bakke"],
-] as const
-type Route = (typeof routes)[number][0]
-
-// Closes on a pixel iris, changes the city while nobody can see, and opens on
-// the first frame of the chosen ride.
-function replay(route: Route, theme: string, ink: string) {
-  const html = document.documentElement,
-    start = document.querySelector<HTMLElement>(".leg-" + route)
+// Closes on a pixel iris, changes the city while nobody can see, and opens at
+// the very top of the page on the new one.
+export function replay(theme: string, ink: string) {
+  const html = document.documentElement
+  const top = () => scrollTo({ top: 0, behavior: "instant" })
   const go = () => {
     if (theme !== current.theme.id) setTheme(theme)
     if (ink !== current.print.id) setPrint(ink)
-    if (html.dataset.motion === "on" && start?.offsetHeight)
-      scrollTo({
-        top: start.getBoundingClientRect().top + scrollY,
-        behavior: "instant",
-      })
-    else scrollTo({ top: 0, behavior: "instant" })
+    if (location.hash) history.replaceState(history.state, "", "/")
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    top()
   }
   if (html.dataset.motion !== "on") return go()
   const iris = document.createElement("div")
   iris.className = "iris"
   iris.setAttribute("aria-hidden", "true")
   document.body.append(iris)
-  setTimeout(go, 620)
-  setTimeout(() => iris.classList.add("open"), 1050)
-  setTimeout(() => iris.remove(), 1750)
+  // A phone still coasting from a flick would drift off the top again, so the
+  // page is held there and fresh scrolling waits until the city is back.
+  const still = (e: Event) => e.preventDefault(),
+    moves = ["wheel", "touchmove"]
+  moves.forEach((m) => addEventListener(m, still, { passive: false }))
+  let hold = 0
+  setTimeout(() => {
+    go()
+    hold = window.setInterval(top, 40)
+  }, 620)
+  setTimeout(() => iris.classList.add("open"), 1120)
+  setTimeout(() => {
+    iris.remove()
+    clearInterval(hold)
+    top()
+    moves.forEach((m) => removeEventListener(m, still))
+  }, 1820)
 }
 const cards = (el: HTMLElement) =>
   Array.from(el.querySelectorAll<HTMLElement>("button"))
@@ -48,12 +53,11 @@ function center(
       behavior,
     })
 }
-// The end of the line: a rack of city prints, two rides, and a way back to the
-// start. The middle print is the one that is picked.
+// The end of the line: a rack of city prints and a way back to the top of the
+// page. The middle print is the one that is picked.
 export default function Encore({ title }: { title: string }) {
   const rack = useRef<HTMLDivElement>(null),
     [at, move] = useState(0),
-    [route, take] = useState<Route>("skills"),
     [ink, dip] = useState("color")
   useEffect(() => {
     const el = rack.current!
@@ -152,16 +156,8 @@ export default function Encore({ title }: { title: string }) {
           </button>
         ))}
       </div>
-      <div className="rides" role="group" aria-label="Ride">
-        {routes.map(([id, name, note]) => (
-          <button key={id} aria-pressed={route === id} onClick={() => take(id)}>
-            <b>{name}</b>
-            <span>{note}</span>
-          </button>
-        ))}
-      </div>
       <div className="rollRow">
-        <button className="roll" onClick={() => replay(route, scene.id, ink)}>
+        <button className="roll" onClick={() => replay(scene.id, ink)}>
           <svg viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden>
             <path d="M1 0h2v1h2v1h2v1h1v1h1v1H8v1H7v1H5v1H3v1H1z" />
           </svg>

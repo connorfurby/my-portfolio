@@ -16,7 +16,6 @@ import {
   Mail,
 } from "./icons"
 import dynamic from "next/dynamic"
-import Orbit from "./Orbit"
 import { flight } from "./Flyover"
 import Fireworks from "./Fireworks"
 import { stories } from "./stories"
@@ -53,133 +52,6 @@ function regatta(reverse: boolean) {
     </svg>
   )
 }
-// Steers the same model that flies behind the page.
-function Tour({
-  active,
-  running,
-  onActive,
-}: {
-  active: boolean
-  running: boolean
-  onActive: (active: boolean) => void
-}) {
-  const pad = useRef<HTMLDivElement>(null),
-    grip = useRef({ id: -1, x: 0, y: 0, stamp: 0 })
-  const [auto, spin] = useState(true)
-  const pause = () => {
-    flight.rest = performance.now() + 2200
-    flight.wake()
-  }
-  return (
-    <>
-      <div
-        ref={pad}
-        className={"tourPad" + (active ? " live" : "")}
-        tabIndex={active ? 0 : -1}
-        aria-hidden={!active}
-        role={active ? "group" : undefined}
-        aria-label={
-          active
-            ? "Madison in 3D. Drag or use the arrow keys to look around."
-            : undefined
-        }
-        onPointerDown={(e) => {
-          if (!active || !e.isPrimary || e.button !== 0) return
-          e.currentTarget.setPointerCapture(e.pointerId)
-          grip.current = {
-            id: e.pointerId,
-            x: e.clientX,
-            y: e.clientY,
-            stamp: e.timeStamp,
-          }
-          flight.held = true
-          flight.speed = 0
-        }}
-        onPointerMove={(e) => {
-          const g = grip.current
-          if (g.id !== e.pointerId) return
-          const turn = ((e.clientX - g.x) * 4) / e.currentTarget.clientWidth
-          flight.angle += turn
-          if (e.pointerType === "mouse")
-            flight.pitch = Math.min(
-              1.3,
-              Math.max(0.16, flight.pitch + (e.clientY - g.y) * 0.003),
-            )
-          flight.speed = Math.max(
-            -3,
-            Math.min(3, (turn * 1000) / Math.max(10, e.timeStamp - g.stamp)),
-          )
-          Object.assign(g, { x: e.clientX, y: e.clientY, stamp: e.timeStamp })
-          flight.wake()
-        }}
-        onLostPointerCapture={(e) => {
-          if (e.timeStamp - grip.current.stamp > 90) flight.speed = 0
-          grip.current.id = -1
-          flight.held = false
-          pause()
-        }}
-        onKeyDown={(e) => {
-          const move = {
-            ArrowLeft: [-0.2, 0],
-            ArrowRight: [0.2, 0],
-            ArrowUp: [0, 0.1],
-            ArrowDown: [0, -0.1],
-          }[e.key]
-          if (!active || !move) return
-          e.preventDefault()
-          flight.angle += move[0]
-          flight.pitch = Math.min(1.3, Math.max(0.16, flight.pitch + move[1]))
-          pause()
-        }}
-      />
-      <div className="orbitBar">
-        {active && (
-          <span aria-hidden className="dragHint">
-            ↔ Drag to turn
-          </span>
-        )}
-        {active && running && (
-          <button
-            aria-pressed={auto}
-            onClick={() => {
-              flight.spin = !auto
-              flight.speed = 0
-              flight.rest = 0
-              spin(!auto)
-            }}
-          >
-            {auto ? "Stop spin" : "Spin"}
-          </button>
-        )}
-        <button
-          className="orbitSwitch"
-          aria-pressed={active}
-          onClick={(e) => {
-            if (!active && e.detail === 0)
-              requestAnimationFrame(() =>
-                pad.current?.focus({ preventScroll: true }),
-              )
-            onActive(!active)
-          }}
-        >
-          <svg
-            width="23"
-            height="20"
-            viewBox="0 0 24 20"
-            aria-hidden
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          >
-            <path d="M12 2l6 3v8l-6 3-6-3V5zM6 5l6 3 6-3M12 8v8" />
-            <path d="M3 9c-6 7 18 10 20 2M20 10l3 1-1 3" />
-          </svg>
-          {active ? "Skyline" : "Spin Madison"}
-        </button>
-      </div>
-    </>
-  )
-}
 export default function Hero() {
   const canvas = useRef<HTMLCanvasElement>(null),
     area = useRef<HTMLElement>(null)
@@ -192,28 +64,20 @@ export default function Hero() {
     [outside, feel] = useState<Report | null>(null),
     [pick, highlight] = useState(-1),
     [selection, select] = useState(-1),
-    [orbit, setOrbit] = useState(false),
     [lost, lose] = useState(false),
     [flat, ground] = useState(false)
-  // Without WebGL the smaller software-rendered city takes over.
+  // Without WebGL the painted skyline stays put.
   useEffect(() => {
-    const fail = () => {
-      setOrbit(false)
-      ground(true)
-    }
+    const fail = () => ground(true)
     if (document.documentElement.dataset.flight === "off") fail()
     window.addEventListener("flightless", fail)
     return () => window.removeEventListener("flightless", fail)
   }, [])
   useEffect(() => {
-    flight.free = orbit && !studio && !flat
     flight.night = night
     flight.wake()
-  }, [orbit, studio, flat, night])
+  }, [night])
   const reduce = useReducedMotion()
-  useEffect(() => {
-    if (orbit) select(-1)
-  }, [orbit])
   useEffect(() => {
     const mq = matchMedia("(prefers-reduced-motion: reduce)")
     const change = () => play(!mq.matches && pref("motion") !== "off")
@@ -224,7 +88,6 @@ export default function Hero() {
     function check() {
       const open = location.hash === "#studio"
       inspect(open)
-      if (open) setOrbit(false)
       select(-1)
       if (open) {
         window.scrollTo(0, 0)
@@ -309,7 +172,7 @@ export default function Hero() {
     }
   }, [])
   useEffect(() => {
-    if (!running || !visible || studio || lost || orbit) return
+    if (!running || !visible || studio || lost) return
     let dispose: (() => void) | undefined,
       live = true
     const pic = new Image()
@@ -323,7 +186,7 @@ export default function Hero() {
       live = false
       dispose?.()
     }
-  }, [running, visible, studio, lost, orbit])
+  }, [running, visible, studio, lost])
   useEffect(() => {
     document.documentElement.dataset.motion = running ? "on" : "off"
     window.dispatchEvent(new window.Event("scenechange"))
@@ -342,7 +205,6 @@ export default function Hero() {
         ref={area}
         className={
           "hero " +
-          (orbit && !studio ? "orbital " : "") +
           (night ? "night " : "") +
           (studio ? "inspecting " : "") +
           (running && visible ? "playing" : "")
@@ -354,14 +216,14 @@ export default function Hero() {
               ref={canvas}
               width={960}
               height={540}
-              aria-hidden={!running || studio || orbit}
-              role={running && !studio && !orbit ? "button" : undefined}
-              tabIndex={running && !studio && !orbit ? 0 : -1}
+              aria-hidden={!running || studio}
+              role={running && !studio ? "button" : undefined}
+              tabIndex={running && !studio ? 0 : -1}
               aria-label="Launch fireworks over Madison"
               data-pick={locations[pin]?.[0] || 0}
               onClick={() => select(-1)}
             />
-            {!studio && !orbit && (
+            {!studio && (
               <>
                 {running && visible && <Fireworks source={canvas.current} />}
                 <i className="meteor" />
@@ -388,18 +250,7 @@ export default function Hero() {
               </>
             )}
           </div>
-          {!studio && flat && (
-            <Orbit
-              running={running}
-              visible={visible}
-              active={orbit}
-              onActive={setOrbit}
-            />
-          )}
         </div>
-        {!studio && !flat && (
-          <Tour active={orbit} running={running} onActive={setOrbit} />
-        )}
         <AnimatePresence>
           {selection >= 0 && !studio && (
             <motion.div
@@ -429,9 +280,8 @@ export default function Hero() {
               <h1>Under the hood</h1>
               <p>
                 My first skyline was a Java project. I built this version around
-                the Capitol. On the homepage, drag the 3D city or use the arrow
-                keys to orbit it. Here you can change the seed to redraw the
-                blocks.
+                the Capitol. Turn it with the slider, or change the seed to
+                redraw the blocks.
               </p>
               <p>
                 The flight between sections uses real building footprints from
