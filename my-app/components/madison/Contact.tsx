@@ -100,6 +100,7 @@ export default function Contact() {
         <a href="https://www.openstreetmap.org/copyright">
           Map © OpenStreetMap contributors
         </a>
+        <a href="https://open-meteo.com/">Weather by Open-Meteo</a>
         <a href="#home">
           Back to top <ArrowUp size={16} />
         </a>

@@ -17,42 +17,9 @@ body {
   pointer-events: none;
   image-rendering: pixelated;
 }
-html:is([data-sky="Rain"], [data-sky="Snow"]) .worldSky {
-  z-index: 3;
-}
-html:is([data-sky="Rain"], [data-sky="Snow"]) .hero .intro,
-html:is([data-sky="Rain"], [data-sky="Snow"]) .projectCopy {
-  isolation: isolate;
-}
-.palette .weatherChoice {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 6px 15px;
-  border-bottom: 1px solid var(--rule);
-  margin-bottom: 8px;
-}
-.palette .weatherChoice button {
-  position: static;
-  flex: 1;
-  min-height: 44px;
-  font:
-    15px var(--font-shore),
-    monospace;
-  color: var(--soft);
-}
-.palette .weatherChoice [aria-pressed="true"] {
-  background: var(--iris);
-  color: var(--ink);
-  box-shadow: inset 0 -4px #2a1a4d44;
-}
 .appearance h2 {
   font: 24px var(--font-shore);
   letter-spacing: 0;
-}
-.appearance .swatch i {
-  border-radius: 0;
-  box-shadow: inset 0 -4px #14122d55;
 }
 .hero .intro:not(.studio) h1,
 .chapter > h2[aria-label],

@@ -68,8 +68,16 @@ html[data-flight="on"]
   opacity: 0;
   visibility: hidden;
 }
-.hero.aloft .hud .inspect {
-  background: #110f29e6;
+/* The controls belong to the opening view, so they leave before it scrolls. */
+.hero:not(.inspecting) .hud {
+  opacity: calc(1 - var(--fly, 0) * 3);
+}
+.hero.aloft:not(.inspecting) .hud {
+  visibility: hidden;
+}
+/* Fades the picture into the page color, whatever size the browser bar is. */
+.flightShade {
+  display: none;
 }
 /* Chromium clips a WebGL canvas upside down behind a fully opaque strip. */
 .postcard {
@@ -218,8 +226,23 @@ html[data-motion="on"]:not([data-flight="off"]) .leg {
     background: none;
   }
   .legStage {
-    padding-bottom: 12svh;
-    background: linear-gradient(0deg, #0b0b1cb8, transparent 38%);
+    height: 100lvh;
+    padding-bottom: calc(100lvh - 100svh + 12svh);
+  }
+  .flightShade {
+    display: block;
+    position: fixed;
+    inset: auto 0 0;
+    height: 40svh;
+    z-index: -1;
+    pointer-events: none;
+    background-image: linear-gradient(0deg, var(--ink), transparent);
+    background-image: linear-gradient(
+      0deg,
+      var(--ink) 1%,
+      color-mix(in srgb, var(--ink) 62%, transparent) 34%,
+      transparent
+    );
   }
   .legPlace {
     font-size: min(12.4vw, 68px);
@@ -741,4 +764,187 @@ html[data-motion] #projects .project {
 }
 .galleryTop {
   scroll-margin-top: 84px;
+}
+
+/* ------------------------------------------------------------------ Themes */
+.vista:not(.ready) .vistaPlate {
+  filter: var(--plate, none);
+}
+html:not([data-flight="on"]) .landscape {
+  filter: var(--plate, none);
+}
+html[data-print]:not([data-print="color"]):not([data-flight="on"]) .landscape {
+  filter: url(#print);
+}
+.printFilter {
+  position: absolute;
+}
+.hud em {
+  font-style: normal;
+}
+dialog.appearance {
+  width: min(94vw, 760px);
+  max-height: 78svh;
+  margin: auto auto 4svh;
+  overscroll-behavior: contain;
+}
+dialog.appearance::backdrop {
+  background: linear-gradient(#06051a00, #06051ab0 60%);
+  backdrop-filter: none;
+}
+.scenes button {
+  position: static;
+  color: #ece8f7;
+  text-align: left;
+}
+.scenes h3 {
+  margin: 22px 8px 10px;
+  font: 20px var(--font-shore), monospace;
+  color: #fff0d9;
+}
+.sceneTop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 6px 14px;
+}
+.sceneTop button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 8px 14px;
+  border: 2px solid #4a4170;
+  background: #201b36;
+}
+.sceneLive {
+  flex: 1 1 260px;
+}
+.sceneShuffle {
+  flex: 1 0 auto;
+  justify-content: center;
+}
+.scenes small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #c2c1d4;
+}
+.sceneLive i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: #75669a;
+}
+.sceneLive[aria-pressed="true"] i {
+  background: #7fe0a0;
+}
+.sceneGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  padding: 0 6px;
+}
+.sceneGrid button {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 5px 5px 9px;
+  border: 2px solid transparent;
+  background: #201b36;
+}
+.sceneGrid img {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+.sceneGrid b {
+  display: block;
+  margin: 8px 5px 2px;
+  font: 400 16px/1.2 var(--font-shore), monospace;
+}
+.sceneGrid small {
+  margin: 0 5px;
+}
+.inkRow,
+.accentRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 6px 8px;
+}
+.inkRow button,
+.accentRow button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 2px solid transparent;
+  background: #201b36;
+  font-size: 15px;
+}
+.inkRow span {
+  display: flex;
+}
+.inkRow i {
+  width: 7px;
+  height: 20px;
+}
+.accentRow i {
+  width: 18px;
+  height: 18px;
+}
+.scenes button:hover {
+  border-color: #75669a;
+}
+.scenes button[aria-pressed="true"] {
+  border-color: var(--iris);
+  background: #2e2749;
+}
+.scenes button:focus-visible {
+  outline: 3px solid #fff699;
+  outline-offset: 2px;
+}
+@media (max-width: 800px), (max-aspect-ratio: 1/1) {
+  dialog.appearance {
+    width: 100%;
+    max-width: none;
+    max-height: 64svh;
+    margin: auto 0 0;
+  }
+  .sceneGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .hud em {
+    display: none;
+  }
+}
+@media (max-width: 800px), (max-aspect-ratio: 1/1) {
+  /* The live city fills the whole opening screen, so the words get a soft floor. */
+  html[data-themed="true"] .hero:not(.inspecting) .heroBody {
+    background: none;
+    box-shadow: none;
+  }
+  html[data-themed="true"] .hero:not(.inspecting) .sceneFrame::after {
+    display: none;
+  }
+  html[data-themed="true"] .hero:not(.inspecting)::after {
+    display: block;
+    z-index: 1;
+    background: linear-gradient(
+      0deg,
+      var(--ink) 28%,
+      color-mix(in srgb, var(--ink) 78%, transparent) 39%,
+      transparent 54%
+    );
+  }
+}
+.end {
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+.end a {
+  white-space: nowrap;
 }

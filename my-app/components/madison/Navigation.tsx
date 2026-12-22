@@ -1,8 +1,10 @@
 "use client"
-import World, { Weather } from "./World"
+import World from "./World"
+import Scenes, { PrintFilter } from "./Scenes"
+import { setTheme, themes } from "./themes"
 import Journey from "./Journey"
 import { useState, useEffect, useRef } from "react"
-import { ArrowUpRight, X, Check } from "lucide-react"
+import { ArrowUpRight, X } from "lucide-react"
 import { usePathname } from "next/navigation"
 import {
   useTransform,
@@ -12,13 +14,6 @@ import {
 } from "framer-motion"
 import { Pixel, toolTabs } from "./Pixel"
 import { links, stories, resume } from "./stories"
-const palettes = [
-  ["Wisteria", "#c8b3ff", 0],
-  ["Coral", "#ffb297", 35],
-  ["Glacier", "#99dffa", -55],
-  ["Mint", "#8de9cb", -100],
-  ["Rose", "#ffaccd", 12],
-] as const
 const items = [
   ...links.map(([a, b]) => [a, "/#" + b]),
   ...toolTabs.map(([key, name]) => [name + " · Live tools", "/#tools-" + key]),
@@ -26,6 +21,7 @@ const items = [
   ["Résumé", resume],
   ["How it’s built", "/#studio"],
   ["GitHub", "https://github.com/connorfurby"],
+  ...themes.map((t) => ["Theme: " + t.name, "#theme-" + t.id]),
 ]
 export default function Navigation() {
   const { scrollYProgress } = useScroll()
@@ -39,22 +35,6 @@ export default function Navigation() {
     [query, set] = useState(""),
     [active, select] = useState("")
   const appearance = useRef<HTMLDialogElement>(null)
-  const [tone, setTone] = useState(0)
-  function apply(i: number) {
-    const [, color, angle] = palettes[i]
-    document.documentElement.style.setProperty("--iris", color)
-    document.documentElement.style.setProperty("--tint-angle", angle + "deg")
-    setTone(i)
-    try {
-      localStorage.setItem("madison-tone", String(i))
-    } catch {}
-  }
-  useEffect(() => {
-    try {
-      const i = Number(localStorage.getItem("madison-tone"))
-      if (palettes[i]) apply(i)
-    } catch {}
-  }, [])
   const box = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     if (!menu) return
@@ -130,6 +110,7 @@ export default function Navigation() {
     <>
       <Journey path={path} />
       <World path={path} />
+      <PrintFilter />
       <header
         className={"mast " + (menu || scrolled || path !== "/" ? "solid" : "")}
       >
@@ -181,8 +162,8 @@ export default function Navigation() {
             </button>
             <button
               className="tone"
-              aria-label="Appearance"
-              title="Appearance"
+              aria-label="Change the city theme"
+              title="Change the city theme"
               onClick={() => {
                 open(false)
                 appearance.current?.showModal()
@@ -225,32 +206,20 @@ export default function Navigation() {
       <dialog
         className="palette appearance"
         ref={appearance}
-        aria-label="Appearance"
+        aria-label="City theme"
         onClick={(e) => {
           if (e.currentTarget === e.target) appearance.current?.close()
         }}
       >
         <div>
-          <h2>Appearance</h2>
+          <h2>Pick a Madison</h2>
           <button
-            aria-label="Close appearance"
+            aria-label="Close themes"
             onClick={() => appearance.current?.close()}
           >
             <X />
           </button>
-          <Weather />
-          {palettes.map(([label, color], i) => (
-            <button
-              key={label}
-              className="swatch"
-              aria-pressed={tone === i}
-              onClick={() => apply(i)}
-            >
-              <i style={{ background: color }} />
-              {label}
-              {tone === i && <Check size={19} />}
-            </button>
-          ))}
+          <Scenes />
         </div>
       </dialog>
       <dialog
@@ -275,8 +244,13 @@ export default function Navigation() {
             <X />
           </button>
           {choices.map(([n, url]) => (
-            <a key={n} onClick={() => {
+            <a key={n} onClick={(e) => {
               box.current?.close()
+              if (url.startsWith("#theme-")) {
+                e.preventDefault()
+                setTheme(url.slice(7))
+                return
+              }
               if (url.startsWith("/#tools-") && location.pathname === "/" && url === "/" + location.hash) {
                 document.getElementById("tools")?.scrollIntoView()
               }

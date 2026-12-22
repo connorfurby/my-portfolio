@@ -2113,28 +2113,6 @@ footer.chapter {
   letter-spacing: -0.04em;
   margin: 7px 10px 17px;
 }
-.palette button.swatch {
-  position: relative;
-  inset: auto;
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  padding: 13px;
-  width: 100%;
-  border-radius: 10px;
-}
-.swatch i {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-}
-.swatch svg {
-  margin-left: auto;
-}
-.swatch:hover,
-.swatch[aria-pressed="true"] {
-  background: #ffffff12;
-}
 .landscape {
   filter: hue-rotate(var(--tint-angle, 0deg));
 }

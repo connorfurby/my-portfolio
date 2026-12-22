@@ -22,6 +22,16 @@ One canvas sits behind the page. Between chapters the page opens up and the came
 - **Spin Madison** opens a free camera. Drag or use the arrow keys.
 - Without WebGL the hero falls back to the smaller software renderer in `isthmus.ts` and the flights are skipped. Reduced motion or the pause button does the same with the painted skyline.
 
+## Themes and city life
+
+The color button opens the theme panel. Each theme changes the light, weather, trees, water and what people are doing, all in the same 3D city. Any theme but the skyline is also drawn live in the hero.
+
+- `components/madison/themes.ts` lists the themes and prints. To add a theme, copy an entry, change its colors and `life`, and add a 416×234 picture to `public/imgs/themes`.
+- `components/madison/life.ts` holds traffic, buses, people, boats, birds, props, string lights and Lady Liberty. `cast` decides who is out for a theme.
+- Share a look with `/?scene=winter`. The ids are in `themes.ts`.
+- **Match Madison right now** reads `app/api/weather/route.ts`, which caches current conditions from [Open-Meteo](https://open-meteo.com/) for ten minutes. Keep the credit in the footer. If the weather is unavailable, the panel says so and nothing changes.
+- Prints swap the final palette for a handful of tones. Painted section headers are recolored once per change by `dye`.
+
 ## Chapter scenes
 
 `components/madison/Stages.tsx` draws the interactive parts: the climb up Bascom Hill in Experience, the skill constellations, the crowd under the Projects scoreboard, the Terrace chair tabs and the skater in Contact.

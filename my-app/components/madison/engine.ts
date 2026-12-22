@@ -3,6 +3,7 @@
 // into flat layers, and every colour snaps to the skyline's own palette.
 import {
   AdditiveBlending,
+  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
@@ -15,6 +16,7 @@ import {
   InstancedBufferGeometry,
   LinearFilter,
   LinearSRGBColorSpace,
+  LineSegments,
   Mesh,
   NearestFilter,
   NoBlending,
@@ -30,10 +32,21 @@ import {
   UnsignedByteType,
   Vector2,
   Vector3,
+  Vector4,
   WebGLRenderer,
   WebGLRenderTarget,
 } from "three"
 import { buildCampus, LIFT, MAP } from "./campus"
+import {
+  ACTORS,
+  buildLiberty,
+  cast,
+  garland,
+  paintLife,
+  ROWS,
+  traffic,
+} from "./life"
+import { current, prints, type Theme } from "./themes"
 
 const { sin, cos, min, max, PI, round, floor, abs, hypot } = Math
 const clamp = (v: number, a = 0, b = 1) => min(b, max(a, v))
@@ -286,6 +299,36 @@ const legs: Record<string, Key[]> = {
       fov: 30,
     },
   ],
+  // On the ice the last flight goes out to meet Lady Liberty.
+  liberty: [
+    {
+      at: 0,
+      pos: [-1440, 74, -640],
+      aim: [-860, 26, -330],
+      sun: 122,
+      low: 0.2,
+      night: 0.3,
+      fov: 34,
+    },
+    {
+      at: 0.5,
+      pos: [-1222, 13, -506],
+      aim: [-1086, 21, -446],
+      sun: 118,
+      low: 0.2,
+      night: 0.12,
+      fov: 32,
+    },
+    {
+      at: 1,
+      pos: [-1300, 34, -544],
+      aim: [-1040, 25, -430],
+      sun: 116,
+      low: 0.2,
+      night: 0.02,
+      fov: 22,
+    },
+  ],
   contact: [
     {
       at: 0,
@@ -432,7 +475,7 @@ function paintSky() {
 const TILE_W = 64,
   TILE_H = 80
 function paintSprites() {
-  const { canvas, c, box, rand } = painter(TILE_W * 8, TILE_H * 3, 77)
+  const { canvas, c, box, rand } = painter(TILE_W * 8, TILE_H * ROWS, 77)
   const tile = (n: number, draw: (x: number, y: number) => void) =>
     draw((n % 8) * TILE_W + TILE_W / 2, floor(n / 8) * TILE_H + TILE_H)
   for (let n = 0; n < 3; n++)
@@ -546,19 +589,72 @@ function paintSprites() {
       box(x - 14, y - 5, 28, 2, "#151332")
       box(x - 11, y - 3, 22, 2, "#11102a")
     })
-  void c
+  paintLife(prop, box)
   return pixels(canvas)
 }
-function paletteCube() {
+// Every tone the theme can reach, plus the skyline's own inks in its light.
+function inks(theme: Theme) {
+  if (theme.id === "dusk") return palette.map(rgb)
+  const mix = (a: number[], b: number[], k: number) =>
+      a.map((v, i) => v + (b[i] - v) * k),
+    lit = (c: number[], k = 1) =>
+      c.map((v, i) => min(255, v * theme.gain[i] * k)),
+    list = palette.map(rgb),
+    grad = theme.grad.map(rgb)
+  grad.forEach((c, i) => {
+    list.push(c)
+    if (i) for (const k of [0.25, 0.5, 0.75]) list.push(mix(grad[i - 1], c, k))
+  })
+  for (const h of palette.slice(0, 40)) list.push(lit(rgb(h)))
+  const { leafA, leafB, waterA, waterB, snowC, haze, earth, grass, road } =
+    theme
+  for (const h of [
+    leafA,
+    leafB,
+    waterA,
+    waterB,
+    snowC,
+    haze,
+    earth,
+    grass,
+    road,
+  ])
+    for (const k of [0.62, 0.82, 1, 1.18])
+      list.push(rgb(h).map((v) => min(255, v * k)))
+  for (const [a, b] of [
+    [waterA, waterB],
+    [leafA, leafB],
+    [theme.cloudA, theme.cloudB],
+  ])
+    for (const k of [0, 0.33, 0.66, 1]) list.push(mix(rgb(a), rgb(b), k))
+  for (const h of [
+    theme.glint,
+    theme.rim,
+    theme.sunA,
+    theme.sunB,
+    ...theme.lights,
+  ])
+    list.push(rgb(h))
+  return list
+}
+function paletteCube(theme: Theme, tones: string[]) {
   const N = 32,
     data = new Uint8Array(N * N * N * 4),
-    list = palette.map(rgb)
+    list = inks(theme),
+    ramp = tones.map(rgb)
   for (let b = 0, i = 0; b < N; b++)
     for (let g = 0; g < N; g++)
       for (let r = 0; r < N; r++, i += 4) {
         const R = (r * 255) / 31,
           G = (g * 255) / 31,
           B = (b * 255) / 31
+        if (ramp.length) {
+          // A print keeps only how light each thing is.
+          const v = (0.34 * R + 0.5 * G + 0.16 * B) / 255,
+            c = ramp[min(ramp.length - 1, floor(v ** 0.72 * ramp.length))]
+          data.set([c[0], c[1], c[2], 255], i)
+          continue
+        }
         let best = 1e9
         for (const p of list) {
           const dr = R - p[0],
@@ -587,22 +683,27 @@ function paletteCube() {
 const common = /* glsl */ `
 precision highp float;
 uniform vec3 uEye,uSun; uniform float uNight,uTime,uZoom,uDisc,uPx; uniform sampler2D uSky;
+uniform vec3 uGrad[7],uGlowC,uEdge,uHazeC,uSunA,uSunB,uGain,uEarth,uGrass,uRoad,uWaterA,uWaterB,uGlint,uRim,uLeafA,uLeafB,uCloudA,uCloudB,uSnowC,uLights[3];
+uniform float uBands,uStars,uOver,uCloud,uLamp,uLeaf,uSnow,uIce,uMist,uFestive,uFlash;
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 vec3 hex(float r,float g,float b){ return vec3(r,g,b)/255.; }
+float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.)),f.x),f.y); }
 vec3 dusk(float y){
- vec3 c=mix(hex(11.,12.,35.),hex(33.,30.,81.),smoothstep(0.,96.,y));
- c=mix(c,hex(69.,53.,129.),smoothstep(96.,180.,y)); c=mix(c,hex(147.,82.,158.),smoothstep(180.,247.,y));
- c=mix(c,hex(245.,126.,145.),smoothstep(247.,303.,y)); c=mix(c,hex(255.,180.,126.),smoothstep(303.,360.,y));
- return mix(c,hex(255.,202.,137.),smoothstep(360.,378.,y)); }
+ vec3 c=mix(uGrad[0],uGrad[1],smoothstep(0.,96.,y));
+ c=mix(c,uGrad[2],smoothstep(96.,180.,y)); c=mix(c,uGrad[3],smoothstep(180.,247.,y));
+ c=mix(c,uGrad[4],smoothstep(247.,303.,y)); c=mix(c,uGrad[5],smoothstep(303.,360.,y));
+ return mix(c,uGrad[6],smoothstep(360.,378.,y)); }
 vec3 grade(vec3 c){ float l=dot(c,vec3(.3,.55,.15)); vec3 n=mix(vec3(l),c,.62)*vec3(.42,.46,.74); return mix(c,n,uNight); }
 // x and y are pixels in the print: the sun sits at x=0, the horizon at y=378.
 vec3 air(vec2 p){ vec3 c=dusk(p.y); float sy=378.-uSun.y;
- c=mix(c,hex(255.,153.,104.),exp(-(p.x*p.x+(p.y-sy)*(p.y-sy))/24000.)*.85*(1.-uNight*.6));
- return mix(hex(16.,15.,44.),c,.34+.66*clamp((620.-abs(p.x))/500.,0.,1.)); }
+ c=mix(c,uGlowC,exp(-(p.x*p.x+(p.y-sy)*(p.y-sy))/24000.)*.85*(1.-uNight*.6));
+ return mix(uEdge,c,.34+.66*clamp((620.-abs(p.x))/500.,0.,1.)); }
 vec2 onPrint(vec3 d){ float az=atan(d.x,-d.z)-uSun.x; az=mod(az+3.14159265,6.2831853)-3.14159265;
  return vec2(az,-asin(clamp(d.y,-1.,1.)))*uZoom*818.+vec2(0.,378.); }
-vec3 haze(vec3 ray){ vec2 p=onPrint(normalize(ray)); vec3 c=mix(air(vec2(p.x,322.)),hex(146.,79.,123.),.45); return grade(c); }
-float fog(float d){ return 1.-exp(-pow(d/3300.,1.5)); }
+vec3 haze(vec3 ray){ vec2 p=onPrint(normalize(ray)); vec3 c=mix(air(vec2(p.x,322.)),uHazeC,.45); return grade(c)*(1.+uFlash*.5); }
+float fog(float d){ return 1.-exp(-pow(d/3300.,1.5)*uMist); }
+// Mist pools near the ground.
+float pool(float d,float y){ return 1.-exp(-pow(d/3300.,1.5)*uMist*(1.+(uMist-1.)*1.6*exp(-max(y,0.)/22.))); }
 `
 const landVertex = /* glsl */ `
 attribute vec4 tint; attribute vec2 fx; varying vec3 vWorld,vN; varying vec4 vTint; varying vec2 vUvW,vFx;
@@ -618,18 +719,23 @@ void main(){
  float lit=.5+.5*dot(n,side);
  // Walls come in two flat tones, as in the print.
  vec3 c=vTint.rgb*(n.y>.6?.86:lit>.62?1.18:lit>.3?.92:.72);
- c=mix(c,vTint.rgb,vTint.a);
+ c=mix(c,vTint.rgb,vTint.a)*mix(uGain,vec3(1.),vTint.a*.6);
+ c*=1.+uFlash*max(.25,lit);
+ if(uSnow>0.&&vFx.x<1.5) c=mix(c,uSnowC*(.8+.24*lit),uSnow*smoothstep(.32,.6,n.y)*(1.-vTint.a*.75)*(hash(floor(vWorld.xz*.8))<.06?.72:1.));
  c+=vTint.rgb*max(0.,exp(-dot(vWorld-uStadium,vWorld-uStadium)/52000.))*uNight*.8;
  c=mix(grade(c),c*mix(1.,.94,uNight),clamp(vTint.a*1.25,0.,1.));
- float f=fog(dist);
+ float f=pool(dist,vWorld.y);
  if(vFx.x>.5&&vFx.x<1.5){
   // Windows stay a couple of pixels wide at any distance: the grid doubles as it recedes.
   float px=dist*uPx, k=max(-1.,ceil(log2(max(px*4.2,.01)/3.1))), s=exp2(k);
   vec2 pane=vec2(3.1,3.7)*s, id=floor(vUvW/pane), q=fract(vUvW/pane);
   float r=hash(id+floor(vFx.y+.5)*1.37+k*7.), on=step(.28,q.x)*step(q.x,.8)*step(.3,q.y)*step(q.y,.74)*step(1.4,vUvW.y);
-  float glow=step(mix(.68,.6,uNight),r)*step(.05,fract(r*37.+uTime*.011*step(.95,r)));
+  float glow=step(1.-(1.-mix(.68,.6,uNight))*max(uLamp,uNight),r)*step(.05,fract(r*37.+uTime*.03*step(.88,r)));
   float w=fract(r*19.);
   vec3 lamp=w<.34?hex(255.,183.,111.):w<.6?hex(255.,229.,170.):w<.78?hex(253.,140.,110.):w<.9?hex(237.,130.,150.):hex(185.,164.,251.);
+  float g=fract(r*53.); if(g<uFestive) lamp=uLights[int(mod(floor(r*400.),3.))]*(.82+.18*sin(uTime*2.+r*60.));
+  // Now and then a television, or somebody walking past the light.
+  if(fract(r*71.)>.95) lamp=mix(hex(138.,147.,204.),hex(190.,215.,255.),step(.45,hash(vec2(floor(uTime*3.),r))));
   c=mix(c,mix(c*1.32,lamp,glow*mix(.92,.55,f)),on);
  }
  if(vFx.x>1.5) c=vTint.rgb;
@@ -645,42 +751,58 @@ void main(){
  vec4 m=map(vWorld.xz); if(m.r<.5||(uMirror>.5&&vWorld.y<.3)) discard;
  vec3 ray=vWorld-uEye; float dist=length(ray), px=dist*uPx;
  float park=step(.25,m.b)*step(m.b,.75), road=smoothstep(.76,.9,m.b);
- vec3 c=mix(hex(42.,33.,83.),hex(29.,58.,64.),park*.8);
+ vec3 c=mix(uEarth,uGrass,park*.8);
  float speck=hash(floor(vWorld.xz/max(.9,px*2.)));
  c*=.84+.3*step(.7,speck)+.1*step(.93,speck);
- c=mix(c,hex(83.,53.,105.),road*.75);
+ c=mix(c,uSnowC*(.86+.14*speck),uSnow*(1.-road*.82)*step(.06,hash(floor(vWorld.xz/max(1.7,px*2.)))));
+ c=mix(c,uRoad,road*.75);
  c=mix(c,hex(163.,103.,110.),step(m.g*255.,5.)*.7);
  c+=c*max(0.,exp(-dot(vWorld-uStadium,vWorld-uStadium)/52000.))*uNight;
- c=grade(c);
+ c=grade(c)*(1.+uFlash*.6);
  // Streetlights: sampled where the map has pavement, always about a pixel wide.
  float s=exp2(max(0.,ceil(log2(px*7./26.)))), step_=26.*s; vec2 id=floor(vWorld.xz/step_);
  vec2 o=(id+.25+.5*vec2(hash(id),hash(id+9.)))*step_; vec2 d=abs(vWorld.xz-o);
  float foot=max(1.,abs(ray.y)/dist*0.+1.);
- if(map(o).b>.82&&d.x<px*.8*foot&&d.y<px*1.6*foot) c=mix(hex(255.,183.,111.),hex(255.,229.,170.),step(.6,hash(id+3.)));
- c=mix(c,haze(ray),fog(dist));
+ if(max(uLamp,uNight)>.3&&map(o).b>.82&&d.x<px*.8*foot&&d.y<px*1.6*foot) c=mix(hex(255.,183.,111.),hex(255.,229.,170.),step(.6,hash(id+3.)));
+ // Wet pavement throws the lamps back.
+ if(uOver>.5&&road>.5&&hash(floor(vec2(vWorld.x/max(1.,px*1.5),vWorld.z/max(1.,px*1.5)+floor(uTime*4.))))>.975) c=mix(c,uGlint,.55);
+ c=mix(c,haze(ray),pool(dist,vWorld.y));
  gl_FragColor=vec4(c,.3);
 }`
 const screenVertex = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,1.,1.); }`
 const skyFragment = /* glsl */ `
 ${common}
-varying vec2 vUv; uniform vec3 uRight,uUp,uFront; uniform vec2 uLens,uShift; uniform float uAurora;
+varying vec2 vUv; uniform vec3 uRight,uUp,uFront; uniform vec2 uLens,uShift; uniform float uAurora; uniform vec4 uBolt;
 void main(){ vec2 q=vUv*2.-1.+uShift; vec3 d=normalize(uFront+uRight*q.x*uLens.x+uUp*q.y*uLens.y);
  vec2 p=onPrint(d); vec3 c=air(vec2(p.x,min(p.y,378.)));
  vec4 t=texture2D(uSky,vec2(fract((p.x+1024.)/2048.),1.-clamp(p.y,1.,398.)/400.));
- float r=length(vec2(p.x,p.y-(378.-uSun.y))), R=mix(87.,40.,smoothstep(.55,.75,uNight)), y=p.y-(378.-uSun.y);
- bool band=y>5.*R/87.&&mod(y+3.,11.)<ceil((y-4.)/18.)&&uNight<.6;
+ float r=length(vec2(p.x,p.y-(378.-uSun.y))), R=mix(87.,40.,smoothstep(.55,.75,uNight))*uDisc, y=p.y-(378.-uSun.y);
+ bool band=y>5.*R/87.&&mod(y+3.,11.)<ceil((y-4.)/18.)&&uNight<.6&&uBands>.5;
  bool star=t.r>.98&&t.g>.88;
- if(r<R&&!band) c=mix(hex(255.,246.,198.),hex(255.,146.,115.),clamp((y+R)/(R*1.84),0.,1.));
- else if(star) c=mix(c,vec3(1.,.93,.96),t.a*(.55+.45*sin(uTime*1.6+floor(p.x)*3.1)));
- else c=mix(c,t.rgb,t.a);
+ if(r<R&&!band) c=mix(uSunA,uSunB,clamp((y+R)/(R*1.84),0.,1.));
+ else if(star) c=mix(c,vec3(1.,.93,.96),min(1.,t.a*max(uStars,uNight*step(uOver,.5)))*(.55+.45*sin(uTime*1.6+floor(p.x)*3.1)));
+ else c=mix(c,mix(t.rgb,mix(uCloudA,uCloudB,smoothstep(.18,.62,dot(t.rgb,vec3(.3,.55,.15)))),uCloud),t.a);
  c=(r<R&&!band)?mix(c,vec3(.93,.9,1.),smoothstep(.5,.8,uNight)):star?c:grade(c);
+ c*=1.+uFlash*.35;
+ if(uOver>.01){ vec2 u=p*vec2(.0085,.024)+vec2(uTime*.05,0.); float n=noise(u)*.55+noise(u*2.3+4.)*.3+noise(u*5.1+uTime*.03)*.15;
+  float deck=smoothstep(.2,.62,n+(1.-p.y/378.)*.3)*uOver; c=mix(c,grade(mix(uCloudA,uCloudB,floor(n*7.)/6.))*(1.+uFlash*(.5+n)),deck*.94); }
+ if(uBolt.y>.01&&p.y<377.){ float q=p.y/16., row=floor(q), k=fract(q);
+  float at=uBolt.x+mix(hash(vec2(row,uBolt.z)),hash(vec2(row+1.,uBolt.z)),k)*26.-13.+(noise(vec2(p.y*.02,uBolt.z))-.5)*90.*(1.-p.y/378.);
+  float side=at+(p.y-uBolt.w)*.55*sign(hash(vec2(uBolt.z,2.))-.5)+(hash(vec2(row,uBolt.z+5.))-.5)*14.;
+  if(abs(p.x-at)<1.6||(p.y>uBolt.w&&p.y<uBolt.w+90.&&abs(p.x-side)<.8)) c=mix(c,vec3(1.,.98,1.),uBolt.y); else c+=vec3(.34,.38,.6)*uBolt.y*exp(-abs(p.x-at)/26.); }
+ // The odd shooting star.
+ { float beat=floor(uTime/5.5), u=fract(uTime/5.5)*9.; vec2 a=vec2((hash(vec2(beat,1.))-.5)*700.,40.+hash(vec2(beat,2.))*130.), v=p-a-vec2(u*110.,u*42.); float w=dot(v,vec2(-.934,-.357)), h=abs(dot(v,vec2(-.357,.934)));
+  if(u<1.6&&w>0.&&w<46.&&h<.8) c=mix(c,vec3(1.,.95,.98),(1.-w/46.)*min(1.,max(uStars-.6,uNight*step(uOver,.5)))); }
  if(uAurora>.01){ float w=sin(p.x*.011+uTime*.22)+.5*sin(p.x*.031-uTime*.37), base=262.+w*26., h=70.+26.*sin(p.x*.05+uTime*.6);
   float q=(base-p.y)/h, ray2=.55+.45*sin(p.x*.17+sin(p.x*.04+uTime*.5)*3.);
-  if(q>0.&&q<1.) c=mix(c,mix(hex(127.,192.,168.),hex(90.,98.,168.),floor(q*4.)/3.),uAurora*(1.-q)*ray2*.72); }
+  if(q>0.&&q<1.) c=mix(c,mix(hex(127.,192.,168.),hex(90.,98.,168.),floor(q*4.)/3.),uAurora*(1.-q)*ray2*.72);
+  // On a big night there is a second, taller curtain with a violet hem.
+  float w2=sin(p.x*.007-uTime*.15)+.6*sin(p.x*.019+uTime*.21), b2=196.+w2*34., q2=(b2-p.y)/(120.+30.*sin(p.x*.03-uTime*.4)), r2=.5+.5*sin(p.x*.11+sin(p.x*.03-uTime*.4)*4.);
+  if(uAurora>1.&&q2>0.&&q2<1.) c=mix(c,q2<.1?hex(201.,113.,200.):mix(hex(120.,240.,170.),hex(110.,80.,190.),floor(q2*5.)/4.),(uAurora-1.)*(1.-q2)*(.3+.7*r2)*.75); }
  // Far shore, two thin layers of trees.
  float h=6.+5.*sin(p.x*.018)+3.*sin(p.x*.053)+3.*hash(vec2(floor(p.x),1.));
  if(p.y>378.-h*1.6) c=mix(haze(d),c,.2);
- if(p.y>378.-h*.8) c=mix(haze(d),grade(hex(42.,33.,83.)),.5);
+ if(p.y>378.-h*.8) c=mix(haze(d),grade(mix(uEarth,uSnowC,uSnow*.4)*mix(vec3(1.),uGain,.5)),.5);
  gl_FragColor=vec4(c,0.); }`
 const waterVertex = /* glsl */ `varying vec3 vWorld; varying vec4 vClip; void main(){ vec4 w=modelMatrix*vec4(position,1.); vWorld=w.xyz; vClip=projectionMatrix*viewMatrix*w; gl_Position=vClip; }`
 const waterFragment = /* glsl */ `
@@ -692,13 +814,29 @@ void main(){
  // Rows shift sideways in short runs, further apart toward the viewer.
  float run=floor((px.x+hash(vec2(px.y,3.))*40.)/(4.+j*.05));
  float shift=floor((hash(vec2(run,px.y+floor(beat*.5+hash(vec2(run,px.y))*4.)))-.5)*(5.+j*.32));
+ if(uIce>.5){
+  // A lid of ice: wind-packed snow, dark clear patches, and long pressure cracks.
+  float dist=length(ray), wide=max(1.2,dist*uPx*2.); vec2 g=floor(vWorld.xz/wide)*wide;
+  float drift=noise(g*vec2(.011,.03)+7.)*.6+noise(g*.05)*.4, speck=hash(floor(vWorld.xz/wide));
+  vec3 c=mix(uWaterB,uWaterA,smoothstep(.34,.6,drift)); c=mix(c,uSnowC,smoothstep(.52,.72,drift+speck*.08));
+  vec3 mirror=texture2D(uReflection,vec2((px.x+floor((hash(vec2(px.y,2.))-.5)*6.)+.5)/uSize.x,1.-uv.y)).rgb;
+  c=mix(c,mirror,(1.-smoothstep(.4,.66,drift))*.42);
+  float crack=abs(noise(g*.013+noise(g*.05)*.5)-.5); c=mix(c,uSnowC*1.05,step(crack,.006+.004*wide/dist*100.)*.8);
+  // Skates have been here.
+  vec2 rink=min(abs(vWorld.xz-vec2(-1206.,-304.)),abs(vWorld.xz-vec2(-1206.,-304.))); float oval=length(rink/vec2(38.,24.));
+  if(oval<1.) c=mix(uWaterB*1.12,uSnowC,step(.86,noise(vec2(atan(vWorld.z+304.,vWorld.x+1206.)*3.,oval*26.)))*.6); else if(oval<1.12) c=uSnowC*1.04;
+  if(speck>.985&&hash(vec2(speck,floor(uTime*2.+speck*300.)))>.6) c=uGlint;
+  c=grade(c)*(1.+uFlash*.5); c=mix(c,haze(ray),pool(dist,0.)*.8); gl_FragColor=vec4(c,0.); return; }
  vec3 r=texture2D(uReflection,vec2((px.x+shift+.5)/uSize.x,1.-uv.y+shift*.3/uSize.y)).rgb;
- vec3 c=mix(grade(mix(hex(131.,69.,131.),hex(16.,16.,46.),clamp(j/170.,0.,1.))),r,clamp(.9-j/420.,.46,.9));
+ vec3 c=mix(grade(mix(uWaterA,uWaterB,clamp(j/170.,0.,1.))),r,clamp(.9-j/420.,.46,.9));
  vec2 p=onPrint(normalize(vec3(ray.x,0.,ray.z))); float hot=step(abs(p.x),130.*hash(vec2(px.y,floor(uTime*.7)))+18.);
  for(int i=0;i<3;i++){ float fi=float(i), len=4.+hash(vec2(px.y,fi+20.))*18.;
   float cell=floor((px.x+hash(vec2(px.y,fi))*60.+uTime*(fi-1.)*2.)/len), h=hash(vec2(cell,px.y+fi*31.+floor(uTime*1.4+hash(vec2(cell,fi))*9.)));
-  if(h<(hot>.5?.16:.075)) c=mix(c,h<.032?hex(20.,20.,46.):grade(hot>.5?hex(255.,176.,116.):hex(188.,123.,203.)),(hot>.5?.8:.42)*fract(h*97.)); }
- c=mix(c,haze(ray),fog(length(ray))*.35);
+  if(h<(hot>.5?.16:.075)) c=mix(c,h<.032?mix(hex(20.,20.,46.),uWaterB*.8,.6):grade(hot>.5?uGlint:mix(uWaterA,uGlint,.35)+.06),(hot>.5?.8:.42)*fract(h*97.)); }
+ // Rain rings.
+ if(uOver>.5){ vec2 cell=floor(vWorld.xz/7.); float seed=hash(cell), age=fract(uTime*.9+seed*7.), d=length(fract(vWorld.xz/7.)-.5); if(length(ray)<420.&&abs(d-age*.42)<.05) c=mix(c,uGlint,(1.-age)*.4); }
+ c*=1.+uFlash*.6;
+ c=mix(c,haze(ray),fog(length(ray))*.35+(pool(length(ray),0.)-fog(length(ray)))*.8);
  gl_FragColor=vec4(c,0.); }`
 
 export type Shot = {
@@ -739,31 +877,52 @@ async function loadMap(root: string) {
     },
   }
 }
-// Traffic on John Nolen Drive, East Washington and University Avenue.
-const roads: [number, number][][] = [
-  [
-    [-183, 990],
-    [-101, 815],
-    [-40, 694],
-    [108, 507],
-    [207, 420],
-    [349, 277],
-    [525, 81],
-    [624, -40],
-    [700, -170],
-  ],
-  [
-    [97, -89],
-    [459, -446],
-    [1100, -1060],
-  ],
-  [
-    [-2300, 128],
-    [-1700, 152],
-    [-1000, 158],
-    [-800, 160],
-  ],
-]
+// Theme fields and the uniforms they drive.
+const tints = {
+  glow: "uGlowC",
+  edge: "uEdge",
+  haze: "uHazeC",
+  sunA: "uSunA",
+  sunB: "uSunB",
+  earth: "uEarth",
+  grass: "uGrass",
+  road: "uRoad",
+  waterA: "uWaterA",
+  waterB: "uWaterB",
+  glint: "uGlint",
+  rim: "uRim",
+  leafA: "uLeafA",
+  leafB: "uLeafB",
+  cloudA: "uCloudA",
+  cloudB: "uCloudB",
+  snowC: "uSnowC",
+} as const
+const dials = {
+  bands: "uBands",
+  stars: "uStars",
+  over: "uOver",
+  cloudMix: "uCloud",
+  lamp: "uLamp",
+  leaf: "uLeaf",
+  snow: "uSnow",
+  ice: "uIce",
+  mist: "uMist",
+  festive: "uFestive",
+  disc: "uDisc",
+} as const
+const loose = ["dark", "rise", "aurora", "show", "garland", "steam"] as const
+// A theme as one flat row of numbers, so two of them can be blended.
+function flatten(t: Theme) {
+  const ink = (h: string) => rgb(h).map((v) => v / 255)
+  return [
+    ...t.grad.flatMap(ink),
+    ...t.lights.flatMap(ink),
+    ...t.gain,
+    ...(Object.keys(tints) as (keyof typeof tints)[]).flatMap((k) => ink(t[k])),
+    ...(Object.keys(dials) as (keyof typeof dials)[]).map((k) => t[k]),
+    ...loose.map((k) => t[k]),
+  ]
+}
 export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
   ColorManagement.enabled = false
   const gl = new WebGLRenderer({
@@ -832,7 +991,17 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     uFront: { value: new Vector3() },
     uLens: { value: new Vector2() },
     uShift: { value: new Vector2() },
-  }
+    uGrad: { value: Array.from({ length: 7 }, () => new Vector3()) },
+    uLights: { value: Array.from({ length: 3 }, () => new Vector3()) },
+    uFlash: { value: 0 },
+    uBolt: { value: new Vector4() },
+    uBurst: { value: new Vector4(...world.stadium, 1) },
+    ...Object.fromEntries(
+      Object.values(tints).map((u) => [u, { value: new Vector3() }]),
+    ),
+    uGain: { value: new Vector3(1, 1, 1) },
+    ...Object.fromEntries(Object.values(dials).map((u) => [u, { value: 0 }])),
+  } as Record<string, { value: any }> // eslint-disable-line @typescript-eslint/no-explicit-any
   const material = (vertexShader: string, fragmentShader: string, extra = {}) =>
     keep(
       new ShaderMaterial({ uniforms, vertexShader, fragmentShader, ...extra }),
@@ -907,23 +1076,31 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     g.setAttribute("aSpot", spot)
     g.setAttribute("aKind", kind)
     g.instanceCount = count
-    add(solid, new Mesh(g, spriteInk))
-    return { spot, kind }
+    const mesh = add(
+      solid,
+      new Mesh(g, spriteInk),
+    ) as Mesh<InstancedBufferGeometry>
+    return { spot, kind, mesh }
   }
   const spriteInk = material(
     /* glsl */ `
-attribute vec4 aSpot; attribute vec2 aKind; varying vec2 vT; varying vec3 vWorld; varying float vGlow; uniform vec3 uEye; uniform float uTime;
+attribute vec4 aSpot; attribute vec2 aKind; varying vec2 vT; varying vec3 vWorld; varying float vGlow,vKind,vHigh; uniform vec3 uEye; uniform float uTime;
 void main(){ vec2 d=normalize(aSpot.xz-uEye.xz); vec3 r=vec3(-d.y,0.,d.x)*aKind.y; vec3 p=aSpot.xyz+r*position.x*aSpot.w+vec3(0.,position.y*aSpot.w,0.);
  if(aKind.x<7.5) p+=r*sin(uTime*1.1+aSpot.x)*.022*aSpot.w*position.y;
- vec2 t=vec2(mod(aKind.x,8.),floor(aKind.x/8.)); vT=vec2((t.x+position.x/.8+.5)/8.,1.-(t.y+1.-position.y)/3.); vWorld=p; vGlow=step(7.5,aKind.x);
+ vec2 t=vec2(mod(aKind.x,8.),floor(aKind.x/8.)); vT=vec2((t.x+position.x/.8+.5)/8.,1.-(t.y+1.-position.y)/${ROWS}.); vKind=aKind.x; vHigh=position.y; vWorld=p; vGlow=step(7.5,aKind.x);
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
     /* glsl */ `
 ${common}
-varying vec2 vT; varying vec3 vWorld; varying float vGlow; uniform sampler2D uSprites; uniform float uMirror; uniform vec3 uStadium;
+varying vec2 vT; varying vec3 vWorld; varying float vGlow,vKind,vHigh; uniform sampler2D uSprites; uniform float uMirror; uniform vec3 uStadium;
 void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec4 t=texture2D(uSprites,vT); if(t.a<.5) discard;
- vec3 ray=vWorld-uEye, c=t.rgb; c=mix(grade(c),c*mix(1.,.82,uNight),vGlow);
+ vec3 ray=vWorld-uEye, c=t.rgb; float lum=dot(c,vec3(.3,.55,.15)), bit=hash(floor(vT*vec2(256.,320.)));
+ if(vKind<2.5){ c=mix(c*uGain,uSnowC,uSnow*step(.5,bit)*step(.15,vHigh)*.9); }
+ else if(vKind<7.5){ if(vHigh>.38) c=mix(c,mix(uLeafA,uLeafB,smoothstep(.1,.52,lum+(bit-.5)*.12)),uLeaf); }
+ else c*=mix(vec3(1.),uGain,.22);
+ c*=1.+uFlash*.5;
+ c=mix(grade(c),c*mix(1.,.82,uNight),vGlow);
  c+=c*exp(-dot(vWorld-uStadium,vWorld-uStadium)/52000.)*uNight*.7;
- gl_FragColor=vec4(mix(c,haze(ray),fog(length(ray))),.6); }`,
+ gl_FragColor=vec4(mix(c,haze(ray),pool(length(ray),vWorld.y)*(vGlow>.5?.8:1.)),.6); }`,
     { side: DoubleSide },
   )
   {
@@ -934,92 +1111,333 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec4 t=texture2D(uSprites,vT);
       kind.array.set([world.sprites[i * 5 + 4], i % 2 ? 1 : -1], i * 2)
     }
   }
-  const boats: [number, number, number][] = [
-    [330, 980, 1],
-    [470, 860, 0],
-    [600, 1040, 0],
-    [250, 760, 1],
-    [700, 700, 1],
-    [120, 1180, 0],
-    [420, 1250, 1],
-    [-1080, -400, 0],
-    [-1340, -470, 1],
-    [-1210, -560, 0],
-    [-900, -640, 1],
-    [-1520, -620, 0],
-    [-1700, -520, 1],
-    [-1000, -900, 0],
-    [-700, -760, 1],
-    [-1450, -900, 1],
-    [-1290, -330, 0],
-    [-1410, -318, 1],
-  ]
-  const fleet = sprites(boats.length, true)
-  boats.forEach(([, , t], i) =>
-    fleet.kind.array.set([16 + t, i % 2 ? 1 : -1], i * 2),
-  )
-  function sail(t: number) {
-    boats.forEach(([x, z], i) => {
-      const a = t * 0.045 * (i % 2 ? 1 : -1) + i * 2
-      fleet.spot.array.set(
-        [
-          x + sin(a) * 34,
-          sin(t * 1.3 + i) * 0.25 - 0.4,
-          z + cos(a) * 12,
-          17 + (i % 3) * 3,
-        ],
-        i * 4,
-      )
-    })
-    fleet.spot.needsUpdate = true
+  // ---------------------------------------------------------- the living city
+  let theme: Theme = current.theme
+  const troupe = sprites(ACTORS, true)
+  troupe.kind.setUsage(DynamicDrawUsage)
+  let actors = cast(theme, world.height)
+  const streets = traffic(world.height),
+    RIDES = streets.rides.length
+  // Two boxes make a car, or one long bus.
+  const body = keep(new InstancedBufferGeometry())
+  {
+    const p: number[] = [],
+      n: number[] = [],
+      top: number[] = [],
+      idx: number[] = []
+    for (const part of [0, 1]) {
+      const b = new BoxGeometry(1, 1, 1),
+        k = p.length / 3
+      p.push(...Array.from(b.attributes.position.array))
+      n.push(...Array.from(b.attributes.normal.array))
+      for (let i = 0; i < 24; i++) top.push(part)
+      for (const i of Array.from(b.index!.array)) idx.push(i + k)
+      b.dispose()
+    }
+    body.setAttribute("position", new BufferAttribute(new Float32Array(p), 3))
+    body.setAttribute("normal", new BufferAttribute(new Float32Array(n), 3))
+    body.setAttribute("aTop", new BufferAttribute(new Float32Array(top), 1))
+    body.setIndex(idx)
   }
-  // Lights that move: cars, then the crowd, then fireworks.
+  const ridePlace = new InstancedBufferAttribute(
+      new Float32Array(RIDES * 3),
+      3,
+    ),
+    rideTurn = new InstancedBufferAttribute(new Float32Array(RIDES * 2), 2),
+    ridePaint = new InstancedBufferAttribute(
+      new Float32Array(
+        streets.rides.flatMap((r) => [...r.tint, r.bus ? 1 : 0]),
+      ),
+      4,
+    )
+  ridePlace.setUsage(DynamicDrawUsage)
+  rideTurn.setUsage(DynamicDrawUsage)
+  body.setAttribute("aPlace", ridePlace)
+  body.setAttribute("aTurn", rideTurn)
+  body.setAttribute("aPaint", ridePaint)
+  body.instanceCount = RIDES
+  add(
+    solid,
+    new Mesh(
+      body,
+      material(
+        /* glsl */ `attribute float aTop; attribute vec3 aPlace; attribute vec2 aTurn; attribute vec4 aPaint; varying vec3 vWorld,vN,vP; varying vec4 vPaint; varying float vTop;
+void main(){ float bus=aPaint.a; vec3 size=mix(aTop<.5?vec3(5.6,1.5,2.5):vec3(3.2,1.3,2.2),aTop<.5?vec3(14.4,1.7,3.2):vec3(14.4,2.5,3.2),bus);
+ vec3 p=position*size; p.y+=size.y*.5+(aTop>.5?mix(1.5,1.7,bus):0.)+.35; p.x-=aTop*(1.-bus)*.4;
+ vec3 f=vec3(aTurn.x,0.,aTurn.y), s=vec3(-f.z,0.,f.x); vWorld=aPlace+f*p.x+s*p.z+vec3(0.,p.y,0.); vN=f*normal.x+s*normal.z+vec3(0.,normal.y,0.); vP=vec3(position.x*size.x,position.y,normal.y); vPaint=aPaint; vTop=aTop;
+ gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.); }`,
+        /* glsl */ `
+${common}
+varying vec3 vWorld,vN,vP; varying vec4 vPaint; varying float vTop; uniform float uMirror;
+void main(){ if(uMirror>.5) discard; vec3 ray=vWorld-uEye; float lit=.62+.38*step(.5,vN.y)+.2*vN.x; vec3 c=vPaint.rgb*lit*mix(vec3(.62),uGain*.72,.6);
+ if(vPaint.a>.5&&vTop<.5&&vP.y>.05&&vP.y<.4) c=hex(200.,40.,58.)*lit;
+ c=grade(c);
+ if(vTop>.5&&vP.z<.5&&vP.y>-.28&&vP.y<.34){ float pane=step(.24,fract(vP.x*mix(.6,.48,vPaint.a)+.1)); c=mix(c,vPaint.a>.5&&uLamp>.3?hex(255.,219.,150.):hex(24.,22.,60.),pane); }
+ if(vP.z>.5&&vTop>.5) c=mix(c,uSnowC,uSnow*.75);
+ gl_FragColor=vec4(mix(c*(1.+uFlash*.5),haze(ray),pool(length(ray),vWorld.y)),.6); }`,
+        { side: DoubleSide },
+      ),
+    ),
+  )
   const cars = keep(new BufferGeometry()),
-    CARS = 130
-  const carSpot = new BufferAttribute(new Float32Array(CARS * 3), 3)
+    carSpot = new BufferAttribute(new Float32Array(RIDES * 6), 3)
   carSpot.setUsage(DynamicDrawUsage)
   cars.setAttribute("position", carSpot)
   cars.setAttribute(
     "aTone",
     new BufferAttribute(
-      new Float32Array(CARS).map((_, i) => i % 2),
+      new Float32Array(RIDES * 2).map((_, i) => 1 - (i % 2)),
       1,
     ),
   )
-  const lengths = roads.map((r) =>
-    r.slice(1).map(([x, z], i) => hypot(x - r[i][0], z - r[i][1])),
-  )
-  function drive(t: number) {
-    for (let i = 0; i < CARS; i++) {
-      const r = i % 5 < 3 ? 0 : i % 5 === 3 ? 1 : 2,
-        path = roads[r],
-        total = lengths[r].reduce((a, b) => a + b, 0),
-        way = i % 2 ? 1 : -1
-      let d =
-          (((i * 137.5 + t * way * (13 + (i % 4))) % total) + total) % total,
-        k = 0
-      while (k < lengths[r].length - 1 && d > lengths[r][k])
-        d -= lengths[r][k++]
-      const [x, z] = path[k],
-        [u, v] = path[k + 1],
-        q = d / lengths[r][k],
-        off = (way * 5) / lengths[r][k]
-      const X = x + (u - x) * q - (v - z) * off,
-        Z = z + (v - z) * q + (u - x) * off
-      carSpot.setXYZ(i, X, world.height(X, Z) + 2.2, Z)
-    }
-    carSpot.needsUpdate = true
-  }
   add(
     sparks,
     new Points(
       cars,
       material(
-        `attribute float aTone; varying float vTone; varying float vD; uniform vec3 uEye; void main(){ vTone=aTone; vD=distance(position,uEye); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); gl_PointSize=vD<500.?3.:2.; }`,
-        `${common} varying float vTone,vD; void main(){ if(gl_PointCoord.y>.5&&vD>500.) discard; gl_FragColor=vec4(mix(vTone>.5?hex(255.,229.,170.):hex(255.,109.,98.),haze(vec3(1.,0.,1.)),fog(vD)*.5),0.); }`,
+        `attribute float aTone; varying float vTone,vD; uniform vec3 uEye; uniform float uLamp,uNight; void main(){ vTone=aTone; vD=distance(position,uEye); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); gl_PointSize=max(uLamp,uNight)<.3?0.:vD<180.?3.:vD<900.?2.:1.; }`,
+        `${common} varying float vTone,vD; void main(){ gl_FragColor=vec4(mix(vTone>.5?hex(255.,229.,170.):hex(255.,109.,98.),haze(vec3(1.,0.,1.)),fog(vD)*.5),0.); }`,
       ),
     ),
   )
+  // Strings of bulbs, beacons on the tall things, aircraft, and heat.
+  const bulbs = keep(new BufferGeometry())
+  bulbs.setAttribute(
+    "position4",
+    new BufferAttribute(new Float32Array(garland(world.height)), 4),
+  )
+  bulbs.setAttribute(
+    "position",
+    new BufferAttribute(
+      new Float32Array((bulbs.attributes.position4.count ?? 0) * 3),
+      3,
+    ),
+  )
+  const strung = add(
+    sparks,
+    new Points(
+      bulbs,
+      material(
+        /* glsl */ `attribute vec4 position4; varying vec3 vC; uniform vec3 uLights[3],uEye; uniform float uTime,uGarland;
+void main(){ vec3 p=position4.xyz; float i=position4.w, k=mod(i,3.), d=distance(p,uEye); vC=k<.5?uLights[0]:k<1.5?uLights[1]:uLights[2];
+ vC*=.62+.38*step(.35,fract(uTime*.55+i*.31)); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=uGarland<.2||(d>620.&&mod(i,2.)>.5)?0.:d<210.?3.:2.; }`,
+        `precision highp float; varying vec3 vC; void main(){ gl_FragColor=vec4(vC,0.); }`,
+      ),
+    ),
+  )
+  const masts: number[] = [],
+    roofs: number[] = []
+  {
+    const p = world.position
+    for (let i = 0; i < p.length; i += 3) {
+      const x = p[i],
+        y = p[i + 1],
+        z = p[i + 2],
+        up = y - world.height(x, z)
+      if (hypot(x, z) < 70 || hypot(x + 2322, z - 521) < 190) continue
+      const far = (list: number[], gap: number) => {
+        for (let j = 0; j < list.length; j += 4)
+          if (hypot(list[j] - x, list[j + 2] - z) < gap) return false
+        return true
+      }
+      if (up > 66 && masts.length < 72 && far(masts, 90))
+        masts.push(x, y + 3, z, 0)
+      else if (
+        up > 13 &&
+        up < 60 &&
+        i % 7 === 0 &&
+        roofs.length < 480 &&
+        far(roofs, 74)
+      )
+        roofs.push(x, y + 1, z, i % 17)
+    }
+    // Three flights in and out of the airport.
+    for (let i = 0; i < 3; i++) for (const q of [1, 2]) masts.push(i, 0, 0, q)
+  }
+  const beacons = keep(new BufferGeometry())
+  beacons.setAttribute("aAt", new BufferAttribute(new Float32Array(masts), 4))
+  beacons.setAttribute(
+    "position",
+    new BufferAttribute(new Float32Array((masts.length / 4) * 3), 3),
+  )
+  add(
+    sparks,
+    new Points(
+      beacons,
+      material(
+        /* glsl */ `attribute vec4 aAt; varying vec4 vC; uniform float uTime,uLamp,uNight;
+void main(){ vec3 p=aAt.xyz; float on=step(.55,fract(uTime*.6+aAt.x*.013)); vC=vec4(1.,.25,.3,on);
+ if(aAt.w>.5){ float i=aAt.x, d=mod(uTime*46.+i*2600.,8400.)-4200.; p=vec3(d*(mod(i,2.)<.5?1.:-1.)-600.,560.+i*110.,-1500.+i*1300.+d*.32); vC=aAt.w<1.5?vec4(1.,.96,.85,1.):vec4(1.,.3,.32,step(.7,fract(uTime*1.4+i*.3))); if(aAt.w>1.5) p.x-=7.; }
+ gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=vC.a*max(uLamp,uNight)<.3?0.:2.; }`,
+        `precision highp float; varying vec4 vC; void main(){ gl_FragColor=vec4(vC.rgb,0.); }`,
+      ),
+    ),
+  )
+  // Steam from the heating plant all year, and from the rooftops in the cold.
+  const steam = keep(new BufferGeometry())
+  {
+    const src: number[] = [],
+      seed: number[] = []
+    const stack = (x: number, y: number, z: number, n: number, big: number) => {
+      for (let i = 0; i < n; i++) {
+        src.push(x, y, z)
+        seed.push(i / n, big)
+      }
+    }
+    stack(-1716, 64, 262, 34, 3)
+    stack(-1702, 62, 268, 30, 2.6)
+    stack(690, 52, -86, 30, 2.6)
+    for (let i = 0; i < roofs.length; i += 4)
+      stack(roofs[i], roofs[i + 1], roofs[i + 2], 9, 1)
+    steam.setAttribute(
+      "position",
+      new BufferAttribute(new Float32Array(src), 3),
+    )
+    steam.setAttribute("aSeed", new BufferAttribute(new Float32Array(seed), 2))
+  }
+  add(
+    solid,
+    new Points(
+      steam,
+      material(
+        /* glsl */ `attribute vec2 aSeed; varying vec3 vWorld; varying float vA; uniform vec3 uEye; uniform float uTime,uPx,uSteam;
+void main(){ float big=aSeed.y, a=fract(aSeed.x+uTime*(.055+.02*fract(position.x*.37))), s=fract(sin(aSeed.x*91.7+position.x)*4375.5);
+ vec3 p=position+vec3(a*a*34.+sin(a*9.+uTime*.7+position.x)*2.,a*20.,a*9.+(s-.5)*5.*a)*big; vWorld=p; vA=a; vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v;
+ gl_PointSize=big<1.5&&uSteam<.5?0.:clamp((1.1+a*5.)*big*(.6+.6*s)/(uPx*-v.z),0.,16.); }`,
+        /* glsl */ `
+${common}
+varying vec3 vWorld; varying float vA; uniform float uMirror;
+void main(){ vec2 q=floor(gl_FragCoord.xy); if(uMirror>.5||hash(q+floor(uTime*3.))<vA*1.02) discard; vec3 ray=vWorld-uEye; vec3 c=mix(grade(mix(uHazeC,vec3(1.,.95,.96),.55)),haze(ray),.25+.5*fog(length(ray))); gl_FragColor=vec4(c,.3); }`,
+      ),
+    ),
+  )
+  const statue = buildLiberty(),
+    lady = keep(new BufferGeometry())
+  lady.setAttribute("position", new BufferAttribute(statue.position, 3))
+  lady.setAttribute("normal", new BufferAttribute(statue.normal, 3))
+  lady.setAttribute("tint", new BufferAttribute(statue.tint, 4))
+  lady.setAttribute(
+    "uv",
+    new BufferAttribute(new Float32Array((statue.position.length / 3) * 2), 2),
+  )
+  lady.setAttribute(
+    "fx",
+    new BufferAttribute(new Float32Array((statue.position.length / 3) * 2), 2),
+  )
+  lady.setIndex(new BufferAttribute(statue.index, 1))
+  const monument = add(
+    solid,
+    new Mesh(lady, material(landVertex, landFragment, { side: DoubleSide })),
+  )
+  // Whatever is falling fills a box of air that travels with the camera.
+  const FLAKES = 6000,
+    air = keep(new BufferGeometry())
+  {
+    const p = new Float32Array(FLAKES * 6),
+      e = new Float32Array(FLAKES * 2)
+    for (let i = 0; i < FLAKES; i++) {
+      const a = [0, 1, 2].map((k) => {
+        const v = sin(i * 12.9898 + k * 78.233) * 43758.5453
+        return v - floor(v)
+      })
+      p.set([...a, ...a], i * 6)
+      e.set([0, 1], i * 2)
+    }
+    air.setAttribute("position", new BufferAttribute(p, 3))
+    air.setAttribute("aEnd", new BufferAttribute(e, 1))
+  }
+  const fallUniforms = { uKind: { value: 0 }, uThick: { value: 0 } }
+  const fallVertex = /* glsl */ `attribute float aEnd; varying vec3 vC; uniform float uTime,uKind,uThick,uPx; uniform vec3 uEye,uLeafB,uLights[3];
+void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 box=mix(vec3(170.,90.,170.),vec3(56.,38.,56.),near);
+ vec3 v=uKind<1.5?vec3(4.,-7.,2.)*(.6+s*.7):uKind<2.5?vec3(-16.,-74.,6.):uKind<5.5?vec3(7.,-5.5,3.)*(.6+s*.8):uKind<6.5?vec3(2.,6.,1.)*(.5+s):vec3(.6,.3,.4);
+ vec3 p=q*box+v*uTime*(near>.5?.6:1.); if(uKind<1.5||uKind>2.5) p+=vec3(sin(uTime*.9+s*40.),sin(uTime*.7+s*20.)*.4,cos(uTime*.8+s*30.))*(uKind>6.5?6.:2.4);
+ p=mod(p-uEye,box)-box*.5+uEye; if(uKind>1.5&&uKind<2.5) p+=v*aEnd*(near>.5?.016:.032);
+ vec4 w=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*w; float d=-w.z;
+ float size=uKind<1.5?.34:uKind<5.5?.6:.45; gl_PointSize=(fract(s*7.7)>uThick||d<3.)?0.:clamp(size/(uPx*d),1.,3.);
+ float r=fract(s*31.);
+ vC=uKind<1.5?vec3(.97,.98,1.):uKind<2.5?vec3(.66,.76,.9):uKind<3.5?mix(vec3(.72,.29,.25),uLeafB,r):uKind<4.5?mix(vec3(1.,.72,.82),vec3(1.,.93,.95),r):uKind<5.5?(r<.45?vec3(.88,.22,.29):r<.8?vec3(1.):vec3(1.,.77,.2)):uKind<6.5?mix(vec3(1.,.5,.16),vec3(1.,.8,.4),r):vec3(.85,1.,.55)*step(.35,sin(uTime*2.1+s*50.));
+ if(uKind>2.5&&uKind<5.5) vC*=.72+.28*step(.5,fract(uTime*2.4+s*9.));
+ if(uKind>6.5&&(vC.g<.1||p.y>uEye.y+8.)) gl_PointSize=0.;
+ if(p.y<.4) gl_Position=vec4(2.,2.,2.,1.); }`
+  const fallInk = keep(
+    new ShaderMaterial({
+      uniforms: { ...uniforms, ...fallUniforms },
+      vertexShader: fallVertex,
+      fragmentShader: `precision highp float; varying vec3 vC; uniform float uNight; void main(){ gl_FragColor=vec4(vC*(1.-uNight*.25),0.); }`,
+    }),
+  )
+  const flakes = keep(new BufferGeometry())
+  {
+    // Points only need one end of each streak.
+    const p = air.attributes.position.array as Float32Array,
+      one = new Float32Array(FLAKES * 3)
+    for (let i = 0; i < FLAKES; i++)
+      one.set(p.subarray(i * 6, i * 6 + 3), i * 3)
+    flakes.setAttribute("position", new BufferAttribute(one, 3))
+    flakes.setAttribute(
+      "aEnd",
+      new BufferAttribute(new Float32Array(FLAKES), 1),
+    )
+  }
+  const drops = new LineSegments(air, fallInk),
+    motes = add(sparks, new Points(flakes, fallInk))
+  drops.frustumCulled = false
+  sparks.add(drops)
+
+  const seat: number[] = []
+  function live(t: number, fx: number, fz: number) {
+    streets.move(
+      t,
+      ridePlace.array as Float32Array,
+      rideTurn.array as Float32Array,
+      carSpot.array as Float32Array,
+    )
+    ridePlace.needsUpdate = rideTurn.needsUpdate = carSpot.needsUpdate = true
+    const spot = troupe.spot.array as Float32Array,
+      kind = troupe.kind.array as Float32Array
+    actors.forEach((a, i) => {
+      a.go(t, seat)
+      spot[i * 4] = seat[0]
+      spot[i * 4 + 1] = seat[1]
+      spot[i * 4 + 2] = seat[2]
+      spot[i * 4 + 3] = a.size
+      kind[i * 2] =
+        a.kind +
+        (a.frames > 1 ? floor(t * a.rate + a.seed * 0.37) % a.frames : 0)
+      // Faces the way it is going, as seen from here.
+      kind[i * 2 + 1] = seat[3] * -fz + seat[4] * fx >= 0 ? 1 : -1
+    })
+    troupe.mesh.geometry.instanceCount = actors.length
+    troupe.spot.needsUpdate = troupe.kind.needsUpdate = true
+  }
+  // Lightning: a flicker, a strike, and now and then the Capitol takes one.
+  function strike(t: number, x: number, z: number) {
+    if (!theme.bolt) {
+      uniforms.uFlash.value = uniforms.uBolt.value.y = 0
+      return
+    }
+    const beat = floor(t / 3.7),
+      r = abs(sin(beat * 91.7) * 4375.5) % 1,
+      q = abs(sin(beat * 37.1) * 9731.3) % 1,
+      u = (t % 3.7) - r * 2
+    const on =
+      u < 0 || r > 0.78
+        ? 0
+        : u < 0.09
+          ? 1
+          : u < 0.16
+            ? 0.25
+            : u < 0.26
+              ? 0.9
+              : max(0, 0.7 - (u - 0.26) * 2.2)
+    uniforms.uFlash.value = on * 0.95
+    let at = (q - 0.5) * 420
+    if (q > 0.55) {
+      const az = Math.atan2(-x, z) - uniforms.uSun.value.x
+      at = Math.atan2(sin(az), cos(az)) * uniforms.uZoom.value * 818
+    }
+    uniforms.uBolt.value.set(at, on, beat % 97, 90 + r * 150)
+  }
   const people = keep(new BufferGeometry())
   {
     const n = world.crowd.length / 4,
@@ -1047,17 +1465,19 @@ void main(){ vec3 p=position; p.y+=abs(sin(uTime*5.2+aSeed*1.1+p.z*.03))*1.5*ste
   )
   const shells = keep(new BufferGeometry())
   {
-    const bursts = 9,
-      each = 130,
+    const bursts = 14,
+      each = 390,
       p = new Float32Array(bursts * each * 3),
       d = new Float32Array(bursts * each * 3)
     for (let i = 0; i < bursts; i++)
       for (let j = 0; j < each; j++) {
         const k = i * each + j,
-          y = 1 - (2 * (j + 0.5)) / each,
+          ray = floor(j / 3),
+          y = 1 - (2 * (ray + 0.5)) / 130,
           r = Math.sqrt(1 - y * y),
-          a = j * 2.39996
-        p.set([i, j / each, 0], k * 3)
+          a = ray * 2.39996
+        // Two fainter sparks chase every bright one.
+        p.set([i, ray / 130, j % 3], k * 3)
         d.set([cos(a) * r, y, sin(a) * r], k * 3)
       }
     shells.setAttribute("position", new BufferAttribute(p, 3))
@@ -1067,19 +1487,20 @@ void main(){ vec3 p=position; p.y+=abs(sin(uTime*5.2+aSeed*1.1+p.z*.03))*1.5*ste
     transparent: true,
     depthWrite: false,
     blending: AdditiveBlending,
+    premultipliedAlpha: true,
   }
   add(
     sparks,
     new Points(
       shells,
       material(
-        /* glsl */ `attribute vec3 aDir; varying vec4 vC; uniform float uTime,uShow; uniform vec3 uStadium;
+        /* glsl */ `attribute vec3 aDir; varying vec4 vC; uniform float uTime,uShow; uniform vec4 uBurst;
 float h(float n){ return fract(sin(n)*43758.5453); }
 void main(){ float id=position.x,span=2.7,clock=uTime+id*.83,cycle=floor(clock/span),t=mod(clock,span),r=h(id*7.1+cycle*3.7),q=h(id*2.3+cycle*9.1);
- vec3 o=uStadium+vec3((r-.5)*260.,110.+q*70.,120.+(q-.5)*160.); float fuse=.55; vec3 p; float a;
- if(t<fuse){ p=mix(vec3(o.x,30.,o.z),o,1.-pow(1.-t/fuse,2.)); p.y-=position.y*14.; a=step(position.y,.12); }
- else { float u=t-fuse; p=o+aDir*(1.-exp(-u*2.7))*(38.+24.*r); p.y-=u*u*8.; a=max(0.,1.-u/2.); a*=a*(.7+.3*sin(uTime*30.+position.y*400.)); }
- vC=vec4(r<.45?vec3(1.,.24,.3):r<.75?vec3(1.,.91,.8):vec3(1.,.72,.4),a*uShow); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=a*uShow<.03?0.:2.; }`,
+ vec3 o=uBurst.xyz+vec3((r-.5)*(uBurst.w>1.05?170.:260.),110.+q*70.,120.+(q-.5)*160.)*uBurst.w; float fuse=.55; vec3 p; float a;
+ if(t<fuse){ p=mix(vec3(o.x,max(3.,uBurst.y+8.),o.z),o,1.-pow(1.-t/fuse,2.)); p.y-=position.y*14.; a=step(position.y,.12); }
+ else { float u=max(0.,t-fuse-position.z*.075); p=o+aDir*(1.-exp(-u*2.7))*(38.+24.*r)*uBurst.w; p.y-=u*u*8.; a=max(0.,1.-u/2.); a*=a*(1.-position.z*.3)*(.7+.3*sin(uTime*30.+position.y*400.)); }
+ vC=vec4(r<.4?vec3(1.,.24,.3):r<.6?vec3(1.,.91,.8):r<.8||uBurst.w<1.05?vec3(1.,.72,.4):r<.9?vec3(.5,.85,1.):vec3(.75,.55,1.),a*uShow); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=a*uShow<.03?0.:uBurst.w>1.05&&t<fuse+.9?3.:2.; }`,
         `precision highp float; varying vec4 vC; void main(){ gl_FragColor=vec4(vC.rgb*vC.a,0.); }`,
         light,
       ),
@@ -1144,7 +1565,9 @@ void main(){ gl_FragColor=vec4(tap(0.)*.27+(tap(1.)+tap(-1.))*.22+(tap(2.2)+tap(
     uColor: { value: scene.texture },
     uDepth: { value: scene.depthTexture },
     uGlow: { value: glowA.texture },
-    uCube: { value: keep(paletteCube()) },
+    uCube: { value: null as Data3DTexture | null },
+    uGrain: { value: 0.03 },
+    uBloom: { value: 1 },
     uView: { value: new Vector2(0, 1) },
   }
   const finish = keep(
@@ -1156,7 +1579,7 @@ void main(){ gl_FragColor=vec4(tap(0.)*.27+(tap(1.)+tap(-1.))*.22+(tap(2.2)+tap(
       blending: NoBlending,
       fragmentShader: /* glsl */ `
 precision highp float; precision highp sampler3D;
-varying vec2 vUv; uniform sampler2D uColor,uDepth,uGlow; uniform sampler3D uCube; uniform vec2 uSize; uniform vec2 uView; uniform float uNight;
+varying vec2 vUv; uniform sampler2D uColor,uDepth,uGlow; uniform sampler3D uCube; uniform vec2 uSize; uniform vec2 uView; uniform float uNight,uGrain,uBloom; uniform vec3 uRim;
 float far(vec2 uv){ float z=texture2D(uDepth,uv).r*2.-1.; return 2.*4.*12000./(12004.-z*11996.); }
 float dither(vec2 p){ int x=int(mod(p.x,4.)),y=int(mod(p.y,4.)),i=x+y*4;
  float m[16]; m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
@@ -1168,13 +1591,85 @@ void main(){
  vec4 s=texture2D(uColor,vUv); vec3 c=s.rgb;
  // One bright pixel along every roofline.
  if(s.a>.9){ float z=far(vUv), up=far(vUv+vec2(0.,1./uSize.y));
-  if(up>z*1.03+3.) c=mix(c,mix(vec3(.765,.404,.506),vec3(.42,.26,.52),uNight*.8),.82*(1.-smoothstep(1500.,5200.,z))); }
- c+=texture2D(uGlow,vUv).rgb*mix(.2,.3,uNight);
- c+=(d-.5)*.03;
+  if(up>z*1.03+3.) c=mix(c,mix(uRim,uRim*vec3(.55,.64,1.),uNight*.8),.82*(1.-smoothstep(1500.,5200.,z))); }
+ c+=texture2D(uGlow,vUv).rgb*mix(.2,.3,uNight)*uBloom*(1.-c*(1.-uBloom));
+ c+=(d-.5)*uGrain;
  gl_FragColor=vec4(texture(uCube,(clamp(c,0.,1.)*31.+.5)/32.).rgb,1.);
 }`,
     }),
   )
+  // ------------------------------------------------------------------- themes
+  const cubes = new Map<string, Data3DTexture>(),
+    mood = { dark: 1, rise: 0, aurora: 0, show: 0, garland: 0, steam: 0 },
+    kinds = [
+      "none",
+      "snow",
+      "rain",
+      "leaves",
+      "petals",
+      "confetti",
+      "embers",
+      "fireflies",
+    ]
+  uniforms.uGarland = { value: 0 }
+  uniforms.uSteam = { value: 0 }
+  const bulbInk = strung.material as ShaderMaterial
+  bulbInk.uniforms.uGarland = uniforms.uGarland
+  for (const m of solid.children as Points[])
+    (m.material as ShaderMaterial).uniforms.uSteam = uniforms.uSteam
+  let from = flatten(theme),
+    goal = from,
+    shown = from,
+    since = -1
+  function apply(row: number[]) {
+    let i = 0
+    const vec = (v: Vector3) => v.set(row[i++], row[i++], row[i++])
+    uniforms.uGrad.value.forEach(vec)
+    uniforms.uLights.value.forEach(vec)
+    vec(uniforms.uGain.value)
+    for (const u of Object.values(tints)) vec(uniforms[u].value)
+    for (const u of Object.values(dials)) uniforms[u].value = row[i++]
+    for (const k of loose) mood[k] = row[i++]
+    uniforms.uGarland.value = mood.garland
+    uniforms.uSteam.value = mood.steam
+  }
+  function dress() {
+    const { print } = current,
+      key = theme.id + print.id
+    if (!cubes.has(key)) cubes.set(key, paletteCube(theme, print.tones))
+    finishUniforms.uCube.value = cubes.get(key)!
+    finishUniforms.uGrain.value = print === prints[0] ? 0.03 : 0.13
+    finishUniforms.uBloom.value = theme.lamp < 0.9 ? 0.35 : 1
+    actors = cast(theme, world.height)
+    monument.visible = !!theme.life.liberty
+    strung.visible = theme.garland > 0
+    const kind = kinds.indexOf(theme.fall)
+    fallUniforms.uKind.value = kind
+    fallUniforms.uThick.value = theme.thick
+    motes.visible = kind > 0 && kind !== 2
+    drops.visible = kind === 2
+  }
+  // The old look fades into the new one over about a second.
+  function setTheme(next: Theme, instant = false) {
+    const changed = next !== theme
+    theme = next
+    dress()
+    if (!changed) return
+    from = shown
+    goal = flatten(next)
+    since = instant ? -1 : -2
+    if (instant) apply((shown = goal))
+  }
+  function blend(time: number) {
+    if (since === -1) return
+    if (since === -2) since = time
+    const k = clamp((time - since) / 0.9),
+      e = k * k * (3 - 2 * k)
+    apply((shown = goal.map((v, i) => from[i] + (v - from[i]) * e)))
+    if (k === 1) since = -1
+  }
+  apply(from)
+  dress()
   const screen = add(post, new Mesh(plate, finish)) as Mesh
   function pass(m: ShaderMaterial, to: WebGLRenderTarget | null) {
     screen.material = m
@@ -1217,11 +1712,15 @@ void main(){
     uniforms.uEye.value.copy(cam.position)
   }
   function draw({ leg, p, time, view, night, px, py, free, freeMix }: Shot) {
-    const at = sample(leg, clamp(p)),
+    blend(time)
+    const at = sample(
+        leg === "contact" && theme.life.liberty ? "liberty" : leg,
+        clamp(p),
+      ),
       sun = at[6],
       low = at[7]
     let [x, y, z, ax, ay, az] = at,
-      dark = at[8],
+      dark = at[8] * mood.dark,
       fov = at[9]
     const portrait = width < tall
     // A phone sees less of the shore, so keep the Union itself in frame.
@@ -1269,19 +1768,34 @@ void main(){
     uniforms.uTime.value = time
     uniforms.uNight.value = clamp(dark)
     uniforms.uZoom.value = 0.66 / rad
-    uniforms.uSun.value.set((sun * PI) / 180, low * 540, 0)
+    uniforms.uSun.value.set((sun * PI) / 180, (low + mood.rise) * 540, 0)
     uniforms.uPx.value = (2 * Math.tan(rad / 2)) / tall
-    uniforms.uAurora.value = leg === "skills" ? clamp(p * 2.4) : 0
-    uniforms.uShow.value = leg === "projects" ? 1 : freeMix * 0.6
+    const starry = leg === "skills" ? clamp(p * 2.4) * (theme.over ? 0 : 1) : 0
+    uniforms.uAurora.value = max(starry, mood.aurora * 2)
+    // Shells go up over the stadium, or out over whichever lake is in view.
+    const festival = theme.id === "fireworks",
+      away = leg !== "projects"
+    uniforms.uShow.value = away ? max(freeMix * 0.6, festival ? 1 : 0) : 1
+    if (away && festival) {
+      const k = 330 / (hypot(ax - x, az - z) || 1)
+      uniforms.uBurst.value.set(
+        x + (ax - x) * k * 1.5,
+        y - 150 + Math.tan((fov * PI) / 360) * 495 * 0.42,
+        z + (az - z) * k * 1.5 - 60,
+        1.25,
+      )
+    } else uniforms.uBurst.value.set(...world.stadium, 1)
     const type = leg === "home" ? clamp((p - 0.1) / 0.4) : 1
     const sx = portrait ? 0 : -0.22 * type * (1 - freeMix) - freeMix * 0.24,
-      sy = portrait ? -0.16 * type : 0
+      rest = theme.id === "dusk" && !current.print.tones.length ? 0 : 0.34,
+      // On a phone the live opening view sits above the words.
+      sy = portrait ? -0.16 * type - rest * (1 - type) * (1 - freeMix) : 0
     for (const cam of [lens, mirror]) {
       cam.fov = fov
       cam.aspect = width / tall
     }
-    sail(time)
-    drive(time)
+    live(time, dx / len, dz / len)
+    strike(time, x, z)
     mirror.position.set(x, -y, z)
     look.set(ax, -ay, az)
     mirror.lookAt(look)
@@ -1324,12 +1838,14 @@ void main(){
   return {
     resize,
     draw,
+    setTheme,
     ease() {
       if (detail < 0.62) return false
       detail *= 0.82
       return true
     },
     dispose() {
+      cubes.forEach((c) => c.dispose())
       trash.reverse().forEach((t) => t.dispose())
       gl.dispose()
     },

@@ -1,7 +1,8 @@
 "use client"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef } from "react"
 import Image from "next/image"
 import { season, type Season } from "./Stages"
+import { current as look, dye, restoreTheme, type Fall } from "./themes"
 import { sceneFrame, skyFrame, VIEW_W, VIEW_H, type SceneName } from "./scenery"
 const prints: Record<SceneName, string> = {
   state: "/imgs/campus/state.png",
@@ -11,33 +12,6 @@ const prints: Record<SceneName, string> = {
   terrace: "/imgs/campus/terrace.png",
   carillon: "/imgs/campus/carillon.png",
   ice: "/imgs/campus/ice.png",
-}
-const skies = ["Stars", "Rain", "Snow"]
-export function Weather() {
-  const [sky, set] = useState("Stars")
-  function apply(s: string) {
-    set(s)
-    document.documentElement.dataset.sky = s
-    try {
-      localStorage.setItem("shoreline-sky", s)
-    } catch {}
-    window.dispatchEvent(new window.Event("scenechange"))
-  }
-  useEffect(() => {
-    try {
-      const s = localStorage.getItem("shoreline-sky")
-      if (s && skies.includes(s)) apply(s)
-    } catch {}
-  }, [])
-  return (
-    <div className="weatherChoice" role="group" aria-label="Weather">
-      {skies.map((s) => (
-        <button key={s} aria-pressed={sky === s} onClick={() => apply(s)}>
-          {s}
-        </button>
-      ))}
-    </div>
-  )
 }
 export function Vista({ scene, mini }: { scene: SceneName; mini?: boolean }) {
   return (
@@ -69,21 +43,32 @@ const seasons: [string, Season][] = [
   ["tools", "petals"],
   ["contact", "snow"],
 ]
+const drifts: Record<Fall, Season> = {
+  none: "none",
+  rain: "none",
+  snow: "snow",
+  leaves: "leaves",
+  petals: "petals",
+  confetti: "confetti",
+  embers: "embers",
+  fireflies: "fireflies",
+}
 type Layer = {
   view: HTMLElement
   ctx: CanvasRenderingContext2D
   travel: number
   burst: number
-  atlas: HTMLImageElement | null
+  art: HTMLImageElement | null
+  atlas: CanvasImageSource | null
 }
 export default function World({ path }: { path: string }) {
   const field = useRef<HTMLCanvasElement>(null)
+  useEffect(restoreTheme, [])
   useEffect(() => {
     if (!document.querySelector("main")) return
     const sky = field.current!,
       html = document.documentElement
     const active = new Map<HTMLElement, Layer>()
-    const weather = () => html.dataset.sky || "Stars"
     let frame = 0,
       last = 0,
       dirty = true,
@@ -104,7 +89,8 @@ export default function World({ path }: { path: string }) {
       )
       const image = atlases.get(src) ?? new window.Image()
       const done = () => {
-        layer.atlas = image
+        layer.art = image
+        layer.atlas = dye(image)
         layer.view.classList.add("ready")
         update()
       }
@@ -152,11 +138,15 @@ export default function World({ path }: { path: string }) {
           layer.view.style.setProperty("--pan", layer.travel.toFixed(4))
         }
         coming = "none"
-        for (const [id, kind] of seasons) {
-          const el = document.getElementById(id)
-          if (el && el.getBoundingClientRect().top < innerHeight * 0.55)
-            coming = kind
-        }
+        // A theme brings its own weather. The skyline keeps the changing seasons.
+        const own = look.theme.id !== "dusk"
+        if (own) coming = drifts[look.theme.fall]
+        else
+          for (const [id, kind] of seasons) {
+            const el = document.getElementById(id)
+            if (el && el.getBoundingClientRect().top < innerHeight * 0.55)
+              coming = kind
+          }
         dirty = false
       }
       if (coming !== current) {
@@ -166,7 +156,7 @@ export default function World({ path }: { path: string }) {
           strength = 0
         }
       } else strength = Math.min(1, strength + 0.03)
-      if (skyVisible || weather() !== "Stars") {
+      if (skyVisible) {
         backdrop ??= sky.getContext("2d")
         if (backdrop)
           skyFrame(
@@ -175,10 +165,10 @@ export default function World({ path }: { path: string }) {
             sky.height,
             elapsed,
             motion ? scrollY : 0,
-            weather(),
+            look.theme.fall === "rain" ? "Rain" : "Stars",
             motion ? scrollY / innerHeight : 0,
           )
-        if (backdrop && motion && weather() === "Stars")
+        if (backdrop && motion && current !== "none")
           season(
             backdrop,
             current,
@@ -186,7 +176,7 @@ export default function World({ path }: { path: string }) {
             sky.height,
             elapsed,
             scrollY,
-            strength * 0.6,
+            strength * (look.theme.id === "dusk" ? 0.6 : 0.95),
           )
       } else backdrop?.clearRect(0, 0, sky.width, sky.height)
       active.forEach(({ view, ctx, travel, burst, atlas }) => {
@@ -201,8 +191,7 @@ export default function World({ path }: { path: string }) {
             motion ? elapsed - burst : -1,
           )
       })
-      if (motion && (active.size || skyVisible || weather() !== "Stars"))
-        request()
+      if (motion && (active.size || skyVisible)) request()
     }
     const io = new IntersectionObserver(
       (records) => {
@@ -216,7 +205,14 @@ export default function World({ path }: { path: string }) {
           else {
             const ctx = view.querySelector("canvas")?.getContext("2d")
             if (ctx) {
-              const layer = { view, ctx, travel: 0, burst: -50, atlas: null }
+              const layer = {
+                view,
+                ctx,
+                travel: 0,
+                burst: -50,
+                art: null,
+                atlas: null,
+              }
               active.set(view, layer)
               fetchLayers(layer)
             }
@@ -245,6 +241,12 @@ export default function World({ path }: { path: string }) {
     window.addEventListener("resize", size)
     window.addEventListener("pointermove", point, { passive: true })
     window.addEventListener("scroll", update, { passive: true })
+    const restyle = () => {
+      for (const layer of Array.from(active.values()))
+        if (layer.art) layer.atlas = dye(layer.art)
+      update()
+    }
+    window.addEventListener("themechange", restyle)
     window.addEventListener("scenechange", update)
     document.addEventListener("visibilitychange", update)
     document.addEventListener("click", click)
@@ -255,6 +257,7 @@ export default function World({ path }: { path: string }) {
       window.removeEventListener("resize", size)
       window.removeEventListener("pointermove", point)
       window.removeEventListener("scroll", update)
+      window.removeEventListener("themechange", restyle)
       window.removeEventListener("scenechange", update)
       document.removeEventListener("visibilitychange", update)
       document.removeEventListener("click", click)

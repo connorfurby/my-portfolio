@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react"
 import type { Engine } from "./engine"
 import type { sample as Sample } from "./engine"
+import { current } from "./themes"
 
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n))
 const ease = (a: number, b: number, v: number) => {
@@ -126,8 +127,13 @@ export default function Flyover() {
       level = -1,
       shown: string | null = "-",
       slow = 0,
-      count = 0
+      count = 0,
+      veil = 0
     const running = () => html.dataset.motion === "on"
+    // Anything but the original skyline is drawn live, from the hero down.
+    const themed = () =>
+      (current.theme.id !== "dusk" || current.print.id !== "color") &&
+      !hero.classList.contains("inspecting")
     const request = () => {
       if (alive && !frame && !document.hidden)
         frame = requestAnimationFrame(tick)
@@ -154,6 +160,7 @@ export default function Flyover() {
           const built = await m.createEngine(canvas)
           if (!alive) return built.dispose()
           engine = built
+          engine.setTheme(current.theme, true)
           sample = m.sample
           html.dataset.flight = "on"
           update()
@@ -248,10 +255,19 @@ export default function Flyover() {
       now +=
         Math.abs(gap) < 0.0002 || !move ? gap : gap * (1 - Math.exp(-dt * 6))
       mix = move ? clamp(mix + (free ? dt : -dt) / 1.4) : Number(free)
-      if ((opening[1] > 0 && (goal > 0.004 || leg !== "home")) || free) load()
+      if (
+        (opening[1] > 0 && (goal > 0.004 || leg !== "home")) ||
+        free ||
+        themed()
+      )
+        load()
       const home = leg === "home",
         fly = home && engine ? ease(0.02, 0.15, now) : 0
-      const uncover = engine ? Math.max(fly, home ? mix : 0) : 0
+      const cover = engine && themed() ? 1 : 0
+      veil = move ? veil + clamp(cover - veil, -dt * 3, dt * 3) : cover
+      const real = String(!!cover)
+      if (html.dataset.themed !== real) html.dataset.themed = real
+      const uncover = engine ? Math.max(fly, home ? Math.max(mix, veil) : 0) : 0
       dissolve(home ? 1 - uncover : engine ? 0 : 1)
       const f = (home ? fly : engine ? 1 : 0).toFixed(2)
       if (hero!.style.getPropertyValue("--fly") !== f) {
@@ -274,7 +290,7 @@ export default function Flyover() {
       }
       canvas.style.visibility = visible ? "visible" : "hidden"
       if (!visible || !engine) {
-        if (settling && move) request()
+        if ((settling || (home && themed())) && move) request()
         return
       }
       if (move) {
@@ -319,6 +335,10 @@ export default function Flyover() {
         request()
       }
     }
+    function restyle() {
+      engine?.setTheme(current.theme, !running())
+      update()
+    }
     function point(e: PointerEvent) {
       if (e.pointerType !== "mouse") return
       tx = (e.clientX / innerWidth) * 2 - 1
@@ -331,7 +351,7 @@ export default function Flyover() {
     const saver = (navigator as { connection?: { saveData?: boolean } })
       .connection?.saveData
     const idle = window.setTimeout(() => {
-      if (running() && !saver) load()
+      if ((running() && !saver) || themed()) load()
     }, 1200)
     // Flights add height after the page opens, so keep a deep link in place
     // until the layout settles or the visitor takes over.
@@ -360,6 +380,7 @@ export default function Flyover() {
     window.addEventListener("scroll", update, { passive: true })
     window.addEventListener("resize", update)
     window.addEventListener("scenechange", update)
+    window.addEventListener("themechange", restyle)
     window.addEventListener("pointermove", point, { passive: true })
     document.addEventListener("visibilitychange", update)
     canvas.addEventListener("webglcontextlost", lost)
@@ -377,6 +398,7 @@ export default function Flyover() {
       window.removeEventListener("scroll", update)
       window.removeEventListener("resize", update)
       window.removeEventListener("scenechange", update)
+      window.removeEventListener("themechange", restyle)
       window.removeEventListener("pointermove", point)
       document.removeEventListener("visibilitychange", update)
       canvas.removeEventListener("webglcontextlost", lost)
@@ -386,6 +408,7 @@ export default function Flyover() {
   return (
     <>
       <canvas className="flyover" ref={view} aria-hidden />
+      <div className="flightShade" aria-hidden />
       <nav
         className={"isthmus" + (near ? " shown" : "")}
         aria-label="Map of the flight"

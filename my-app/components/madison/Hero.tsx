@@ -20,6 +20,7 @@ import Orbit from "./Orbit"
 import { flight } from "./Flyover"
 import Fireworks from "./Fireworks"
 import { stories } from "./stories"
+import { current, type Report } from "./themes"
 const Blueprint = dynamic(() => import("./Blueprint"))
 function pref(key: string, value?: string) {
   try {
@@ -188,6 +189,7 @@ export default function Hero() {
     [studio, inspect] = useState(false),
     [seed, shuffle] = useState(42),
     [clock, tick] = useState(""),
+    [outside, feel] = useState<Report | null>(null),
     [pick, highlight] = useState(-1),
     [selection, select] = useState(-1),
     [orbit, setOrbit] = useState(false),
@@ -262,9 +264,27 @@ export default function Hero() {
           hourCycle: "h23",
         }).format(now),
       )
-      darken(pref("sky") ? pref("sky") === "night" : h >= 21 || h < 6)
+      darken(
+        pref("sky")
+          ? pref("sky") === "night"
+          : current.theme.id === "dusk" && (h >= 21 || h < 6),
+      )
+    }
+    // A newly picked theme starts at its own time of day.
+    const themed = (e: Event) => {
+      if ((e as CustomEvent).detail)
+        try {
+          localStorage.removeItem("sky")
+        } catch {}
+      time()
     }
     time()
+    window.addEventListener("themechange", themed)
+    const leaving = new AbortController()
+    fetch("/api/weather", { signal: leaving.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((w) => w && feel(w))
+      .catch(() => {})
     const interval = setInterval(time, 15000)
     const c = canvas.current!
     function loss(e: Event) {
@@ -278,6 +298,8 @@ export default function Hero() {
     c.addEventListener("webglcontextrestored", revive)
     return () => {
       clearInterval(interval)
+      leaving.abort()
+      window.removeEventListener("themechange", themed)
       watch.disconnect()
       mq.removeEventListener("change", change)
       window.removeEventListener("hashchange", check)
@@ -499,6 +521,12 @@ export default function Hero() {
           <span>
             <MapPin size={15} /> Madison, WI <i />
             {clock}
+            {outside && (
+              <>
+                <i />
+                {outside.temp}° <em>{outside.sky}</em>
+              </>
+            )}
           </span>
           <div>
             {!studio && (

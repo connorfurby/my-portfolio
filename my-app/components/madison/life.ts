@@ -1,0 +1,1284 @@
+// Everyone and everything that moves through the city: traffic, buses, people,
+// boats, birds, and the things each theme brings out.
+import type { Theme } from "./themes"
+const { sin, cos, min, max, PI, floor, abs, hypot, round } = Math
+type P2 = [number, number]
+type Height = (x: number, z: number) => number
+type Box = (x: number, y: number, w: number, h: number, color: string) => void
+
+// Straight runs of pavement, traced from the same map as the ground.
+const traced = [
+  -785, 290, 1370, -1790, -805, 175, 1045, -1610, -2670, 135, -790, 165, -2835,
+  765, -1355, 775, -1165, 1095, -160, 160, 80, -80, 1020, -970, -2030, 400,
+  -765, 420, -570, 1015, 320, 140, -1385, 995, -1335, -235, -775, -325, 70, 550,
+  -1960, 270, -805, 300, -840, 990, -60, 235, -2700, 1095, -1970, 460, -2020,
+  1095, -2020, 140, -1630, 155, -1615, 1095, 50, 565, 635, -20, 810, -185, 1400,
+  -755, -845, 625, -255, 55, 175, 5, 725, -525, -3315, -200, -2570, -205, -960,
+  180, -440, -330, -805, 235, -300, 740, -2425, 845, -2420, 140, -1760, 145,
+  -1755, 790, -2660, 950, -2650, 315, -1885, 380, -1880, 1010, -520, 825, -70,
+  385, -705, 50, -280, 475, -1490, 510, -1485, 1095, -65, 380, 350, -25, 260,
+  210, 675, -190, -785, 430, -400, 60, -400, 370, -40, 730, 5, -320, 360, 35,
+  -1080, 225, -1070, -245, -2405, 75, -1985, 215, -2355, -40, -1995, -60,
+]
+const nolen: P2[] = [
+  [-183, 990],
+  [-101, 815],
+  [-40, 694],
+  [108, 507],
+  [207, 420],
+  [349, 277],
+  [525, 81],
+  [624, -40],
+  [700, -170],
+]
+export const stateStreet: P2[] = [
+  [-150, -7],
+  [-520, -12],
+  [-905, -17],
+]
+const square: P2[] = [
+  [0, -126],
+  [126, 0],
+  [0, 126],
+  [-126, 0],
+  [0, -126],
+]
+const hill: P2[] = [
+  [-1262, -84],
+  [-1400, -92],
+  [-1540, -84],
+]
+const mall: P2[] = [
+  [-905, -17],
+  [-1010, -40],
+  [-1080, -30],
+  [-1160, -70],
+  [-1250, -80],
+]
+const terrace: P2[] = [
+  [-1180, -226],
+  [-1246, -232],
+  [-1330, -236],
+]
+const lakeshore: P2[] = [
+  [-1390, -248],
+  [-1560, -262],
+  [-1760, -300],
+]
+const monona: P2[] = [
+  [40, 560],
+  [190, 410],
+  [330, 270],
+]
+const breese: P2[] = [
+  [-2195, 250],
+  [-2200, 420],
+  [-2198, 640],
+]
+class Path {
+  cut: number[] = [0]
+  constructor(public pts: P2[]) {
+    for (let i = 1; i < pts.length; i++)
+      this.cut.push(
+        this.cut[i - 1] +
+          hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]),
+      )
+  }
+  get length() {
+    return this.cut[this.cut.length - 1]
+  }
+  // Position and heading at a distance along the path, offset to one side.
+  at(d: number, side: number, out: number[]) {
+    let k = 1
+    while (k < this.cut.length - 1 && d > this.cut[k]) k++
+    const [x, z] = this.pts[k - 1],
+      [u, v] = this.pts[k],
+      n = this.cut[k] - this.cut[k - 1],
+      q = (d - this.cut[k - 1]) / n,
+      dx = (u - x) / n,
+      dz = (v - z) / n
+    out[0] = x + (u - x) * q - dz * side
+    out[1] = z + (v - z) * q + dx * side
+    out[2] = dx
+    out[3] = dz
+  }
+}
+const noise = (n: number) => {
+  const v = sin(n * 127.1 + 3.7) * 43758.5453
+  return v - floor(v)
+}
+
+// ------------------------------------------------------------------ vehicles
+type Ride = {
+  path: Path
+  start: number
+  speed: number
+  way: number
+  bus: boolean
+  tint: number[]
+  high: Float32Array
+}
+const paints = [
+  [0.54, 0.5, 0.62],
+  [0.2, 0.18, 0.33],
+  [0.72, 0.16, 0.23],
+  [0.95, 0.85, 0.74],
+  [0.23, 0.35, 0.56],
+  [0.4, 0.38, 0.48],
+  [0.91, 0.48, 0.27],
+]
+export function traffic(height: Height) {
+  const rides: Ride[] = [],
+    paths = [new Path(nolen), new Path(stateStreet)]
+  for (let i = 0; i < traced.length; i += 4)
+    paths.push(
+      new Path([
+        [traced[i], traced[i + 1]],
+        [traced[i + 2], traced[i + 3]],
+      ]),
+    )
+  paths.forEach((path, p) => {
+    const steps = max(2, floor(path.length / 14)),
+      high = new Float32Array(steps + 1),
+      o: number[] = []
+    for (let i = 0; i <= steps; i++) {
+      path.at((i / steps) * path.length, 0, o)
+      high[i] = max(1.5, height(o[0], o[1]))
+    }
+    // State Street only carries buses.
+    const n = p === 0 ? 54 : p === 1 ? 5 : max(2, floor(path.length / 125))
+    for (let i = 0; i < n; i++) {
+      const s = rides.length,
+        bus = p === 1 || (p > 1 && s % 13 === 0)
+      rides.push({
+        path,
+        high,
+        start: ((i + noise(s) * 0.7) / n) * path.length,
+        speed: bus ? 6 : p === 0 ? 14 + noise(s + 5) * 4 : 8 + noise(s + 5) * 4,
+        way: i % 2 ? 1 : -1,
+        bus,
+        tint: bus ? [0.94, 0.9, 0.93] : paints[floor(noise(s + 9) * 7)],
+      })
+    }
+  })
+  const o: number[] = []
+  // Writes x y z, heading, then the same car's lights at both ends.
+  function move(
+    t: number,
+    place: Float32Array,
+    turn: Float32Array,
+    lights: Float32Array,
+  ) {
+    rides.forEach((r, i) => {
+      const L = r.path.length
+      let d = (r.start + t * r.speed * r.way) % L
+      if (d < 0) d += L
+      // Traffic bunches a little, as if there were lights ahead.
+      d = min(L, max(0, d + sin(d * 0.021 + i) * 9))
+      r.path.at(d, r.way * (r.bus ? 3.2 : 3.4), o)
+      const f = (d / L) * (r.high.length - 1),
+        k = min(r.high.length - 2, floor(f)),
+        y = r.high[k] + (r.high[k + 1] - r.high[k]) * (f - k) + 0.3
+      const dx = o[2] * r.way,
+        dz = o[3] * r.way,
+        half = r.bus ? 7.4 : 2.9
+      place.set([o[0], y, o[1]], i * 3)
+      turn.set([dx, dz], i * 2)
+      lights.set(
+        [
+          o[0] + dx * half,
+          y + 1,
+          o[1] + dz * half,
+          o[0] - dx * half,
+          y + 1.1,
+          o[1] - dz * half,
+        ],
+        i * 6,
+      )
+    })
+  }
+  return { rides, move }
+}
+
+// -------------------------------------------------------------------- actors
+export const ROWS = 8
+const K = {
+  walk: 24,
+  bike: 30,
+  brolly: 32,
+  skate: 34,
+  fisher: 36,
+  hockey: 37,
+  snowman: 38,
+  shanty: 39,
+  iceboat: 40,
+  eight: 41,
+  kayak: 42,
+  flamingo: 43,
+  pumpkin: 44,
+  fir: 45,
+  tentRed: 47,
+  tentBlue: 48,
+  gull: 49,
+  bat: 51,
+  balloon: 53,
+  blimp: 55,
+  kite: 56,
+  dog: 57,
+  fan: 58,
+  cart: 60,
+  sup: 61,
+  lantern: 62,
+  sail: 16,
+}
+type Actor = {
+  kind: number
+  frames: number
+  rate: number
+  size: number
+  seed: number
+  // Fills x, y, z and the heading used to decide which way it faces.
+  go: (t: number, o: number[]) => void
+}
+export const ACTORS = 1100
+export function cast(theme: Theme, height: Height, moored: P2[] = []) {
+  const { life } = theme,
+    list: Actor[] = []
+  const add = (
+    kind: number,
+    size: number,
+    go: Actor["go"],
+    frames = 1,
+    rate = 0,
+  ) =>
+    list.length < ACTORS &&
+    list.push({ kind, size, go, frames, rate, seed: list.length })
+  const still = (
+    kind: number,
+    size: number,
+    x: number,
+    z: number,
+    y?: number,
+  ) => {
+    const h = y ?? max(0.25, height(x, z)),
+      face = noise(x + z) > 0.5 ? 1 : -1
+    add(kind, size, (_, o) => {
+      o[0] = x
+      o[1] = h
+      o[2] = z
+      o[3] = face
+      o[4] = 0
+    })
+  }
+  // People stroll one way, turn around, and stroll back.
+  function crowd(pts: P2[], n: number, spread: number, pick?: number) {
+    const path = new Path(pts),
+      L = path.length
+    for (let i = 0; i < n; i++) {
+      const s = list.length + 1,
+        r = noise(s),
+        side = (r > 0.5 ? 1 : -1) * (spread * (0.45 + 0.55 * noise(s + 40)))
+      const pace = 1.1 + noise(s + 3) * 0.8,
+        from = noise(s + 8) * L * 2
+      const bike = !pick && !theme.snow && i % 9 === 4,
+        dog = !pick && i % 11 === 6
+      const kind =
+        pick ??
+        (bike
+          ? K.bike
+          : life.umbrellas && r > 0.25
+            ? K.brolly
+            : life.fans && r > 0.2
+              ? K.fan
+              : K.walk + floor(noise(s + 17) * 3) * 2)
+      const v = bike ? 5 : pace
+      const go: Actor["go"] = (t, o) => {
+        const d = (from + t * v) % (L * 2),
+          back = d > L
+        path.at(back ? L * 2 - d : d, side, o)
+        const z = o[1],
+          dx = o[2],
+          dz = o[3]
+        o[1] = max(0.3, height(o[0], z))
+        o[2] = z
+        o[3] = back ? -dx : dx
+        o[4] = back ? -dz : dz
+      }
+      add(kind, 3.1, go, 2, bike ? 5 : 3.2)
+      if (dog)
+        add(
+          K.dog,
+          2.6,
+          (t, o) => {
+            go(t + 1.6, o)
+          },
+          1,
+        )
+    }
+  }
+  const many = life.people ?? 1,
+    n = (v: number) => round(v * many)
+  crowd(stateStreet, n(74), 8.5)
+  crowd(square, n(24), 9)
+  crowd(mall, n(26), 11)
+  crowd(hill, n(20), 5)
+  crowd(terrace, n(20), 5)
+  crowd(lakeshore, n(10), 3)
+  crowd(monona, n(12), 4)
+  crowd(breese, n(life.fans ? 46 : 8), 12)
+
+  // ------------------------------------------------------------------ water
+  const loop = (
+    kind: number,
+    size: number,
+    x: number,
+    z: number,
+    a: number,
+    b: number,
+    speed: number,
+    phase: number,
+    y = -0.4,
+    frames = 1,
+    rate = 0,
+  ) =>
+    add(
+      kind,
+      size,
+      (t, o) => {
+        const q = t * speed + phase
+        o[0] = x + sin(q) * a
+        o[1] = y + sin(t * 1.3 + phase) * 0.22 * Number(y < 0)
+        o[2] = z + cos(q * 0.9) * b
+        o[3] = cos(q) * a * Math.sign(speed)
+        o[4] = -sin(q * 0.9) * b * Math.sign(speed)
+      },
+      frames,
+      rate,
+    )
+  const berths: P2[] = [
+    [330, 980],
+    [470, 860],
+    [600, 1040],
+    [250, 760],
+    [700, 700],
+    [120, 1180],
+    [420, 1250],
+    [-1080, -400],
+    [-1340, -470],
+    [-1210, -560],
+    [-900, -640],
+    [-1520, -620],
+    [-1700, -520],
+    [-1000, -900],
+    [-700, -760],
+    [-1450, -900],
+    [-1290, -330],
+    [-1410, -318],
+    ...moored,
+  ]
+  if (life.boats !== "ice") {
+    const share = life.boats === "few" ? 5 : 1
+    berths.forEach(([x, z], i) => {
+      if (i % share) return
+      loop(
+        K.sail + (i % 2),
+        17 + (i % 3) * 3,
+        x,
+        z,
+        34,
+        12,
+        i % 2 ? 0.045 : -0.045,
+        i * 2,
+      )
+    })
+    if (life.boats === "busy" || life.boats === "lit")
+      for (let i = 0; i < 34; i++) {
+        const east = i % 2,
+          x = east ? 60 + noise(i) * 900 : -1800 + noise(i) * 1300,
+          z = east
+            ? 1500 - (x - 60) * 0.9 - noise(i + 7) * 420
+            : -420 - noise(i + 7) * 700
+        loop(
+          i % 5 === 3 ? K.kayak : i % 5 === 4 ? K.sup : K.sail + (i % 2),
+          i % 5 > 2 ? 4.4 : 14 + noise(i + 3) * 9,
+          x,
+          z,
+          50,
+          16,
+          (i % 2 ? 1 : -1) * 0.05,
+          i,
+        )
+      }
+    if (life.rowers)
+      for (let i = 0; i < 5; i++) {
+        // Crews work the shoreline off the boathouse.
+        const lane = i * 34
+        const from = i < 3 ? [-2100, -470 - lane] : [20, 1380 - lane * 2]
+        const to = i < 3 ? [-820, -560 - lane] : [560, 780 - lane * 2]
+        add(
+          K.eight,
+          13,
+          (t, o) => {
+            const L = 1400,
+              d = ((t * 5.2 + i * 310) % (L * 2)) / L,
+              q = d > 1 ? 2 - d : d,
+              s = d > 1 ? -1 : 1
+            o[0] = from[0] + (to[0] - from[0]) * q
+            o[1] = -0.6
+            o[2] = from[1] + (to[1] - from[1]) * q
+            o[3] = (to[0] - from[0]) * s
+            o[4] = (to[1] - from[1]) * s
+          },
+          1,
+        )
+      }
+  } else {
+    // Hard water: ice boats, shanties, tip-ups and a pond hockey game.
+    for (let i = 0; i < 12; i++) {
+      const east = i % 2
+      loop(
+        K.iceboat,
+        15,
+        east ? 390 + (i - 6) * 34 : -1350 + i * 60,
+        east ? 990 + (i % 3) * 90 : -640 - (i % 3) * 130,
+        220,
+        70,
+        (i % 4 < 2 ? 1 : -1) * 0.17,
+        i * 1.7,
+        0.2,
+      )
+    }
+    for (let i = 0; i < 40; i++) {
+      const east = i % 2,
+        x = east ? 120 + noise(i + 2) * 640 : -1720 + noise(i + 2) * 960,
+        z = east
+          ? 1370 - (x - 60) * 0.94 - noise(i + 70) * 330
+          : -430 - noise(i + 70) * 420
+      if (height(x, z) > 0) continue
+      still(i % 5 === 0 ? K.shanty : K.fisher, i % 5 === 0 ? 8 : 3, x, z, 0.2)
+      if (i % 5 === 0) still(K.fisher, 3, x + 8, z + 3, 0.2)
+    }
+  }
+  if (life.rink) {
+    const rinks: P2[] = [
+      [-1206, -304],
+      [-1096, -404],
+      [250, 640],
+    ]
+    rinks.forEach(([x, z], r) => {
+      for (let i = 0; i < 16; i++) {
+        const q = noise(i + r * 30),
+          hockey = r === 1 && i < 10
+        loop(
+          hockey ? K.hockey : K.skate,
+          3.1,
+          x,
+          z,
+          9 + q * 24,
+          6 + q * 13,
+          (hockey && i % 2 ? -1 : 1) * (0.32 + q * 0.3),
+          i * 1.4,
+          0.2,
+          hockey ? 1 : 2,
+          2.4,
+        )
+      }
+    })
+  }
+  if (life.snowmen)
+    for (const [x, z] of [
+      [-1310, -66],
+      [-1352, -108],
+      [-1420, -58],
+      [-1210, -242],
+      [-1286, -248],
+      [96, -40],
+      [-76, 74],
+      [-1010, -58],
+      [214, 366],
+      [-1480, -110],
+    ])
+      still(K.snowman, 4, x, z)
+  if (life.tree) {
+    still(K.fir, 34, -118, -4)
+    still(K.fir, 20, -1060, -52)
+    still(K.fir, 22, 134, 6)
+    for (let i = 0; i < 26; i++)
+      still(K.fir, 7, -170 - i * 28, -7 - i * 0.38 + (i % 2 ? -8 : 8))
+  }
+  if (life.market)
+    for (let i = 0; i < 72; i++) {
+      const side = floor(i / 18),
+        q = (i % 18) / 18 + 0.03,
+        [a, b] = [square[side], square[side + 1]],
+        k = 1.24
+      still(
+        i % 2 ? K.tentRed : K.tentBlue,
+        9,
+        (a[0] + (b[0] - a[0]) * q) * k,
+        (a[1] + (b[1] - a[1]) * q) * k,
+      )
+    }
+  if (life.fans)
+    for (let i = 0; i < 18; i++)
+      still(
+        i % 3 ? K.tentRed : K.cart,
+        i % 3 ? 6 : 4.4,
+        -2226 + (i % 2) * 40,
+        290 + i * 20,
+      )
+  // In 1979 there really were a thousand and eight of them.
+  if (life.flamingos)
+    for (let i = 0; i < 230; i++) {
+      const x = -1300 - noise(i) * 240,
+        z = -70 + (noise(i + 300) - 0.5) * 92
+      if (abs(z + 71) > 7) still(K.flamingo, 4.4, x, z)
+    }
+  if (life.pumpkins) {
+    for (let i = 0; i < 64; i++)
+      still(
+        i % 4 ? K.pumpkin : K.lantern,
+        i % 4 ? 2.3 : 5,
+        -160 - i * 11.6,
+        (i % 2 ? 7.6 : -7.6) - 7 - i * 0.157,
+      )
+    for (let i = 0; i < 34; i++)
+      still(
+        K.pumpkin,
+        3.4,
+        -1310 - noise(i) * 220,
+        -70 + (i % 2 ? 1 : -1) * (12 + noise(i + 60) * 26),
+      )
+    for (let i = 0; i < 20; i++) still(K.pumpkin, 2.2, -1190 - i * 7, -230)
+  }
+  if (life.kites)
+    for (let i = 0; i < 9; i++) {
+      const [x, z] =
+        i % 3 ? [230 + i * 42, 700 - i * 20] : [-1240 + i * 24, -400]
+      add(K.kite, 8, (t, o) => {
+        const a = t * 0.7 + i * 2
+        o[0] = x + sin(a) * 9
+        o[1] = 34 + i * 5 + sin(a * 2.1) * 4
+        o[2] = z + cos(a * 0.7) * 5
+        o[3] = 1
+        o[4] = 0
+      })
+    }
+  const sky = [
+    [-420, 150, 260],
+    [180, 190, -420],
+    [-1500, 170, 420],
+    [-1900, 210, -620],
+    [-760, 230, -760],
+  ]
+  for (let i = 0; i < (life.balloons ?? 0); i++) {
+    const [x, y, z] = sky[i]
+    add(K.balloon + (i % 2), 46, (t, o) => {
+      o[0] = x + sin(t * 0.02 + i) * 90
+      o[1] = y + sin(t * 0.11 + i * 2) * 9
+      o[2] = z + cos(t * 0.017 + i) * 60
+      o[3] = 1
+      o[4] = 0
+    })
+  }
+  if (life.blimp)
+    for (const [x, z, r] of [
+      [-2320, 560, 190],
+      [-120, 120, 300],
+    ])
+      add(K.blimp, 62, (t, o) => {
+        const a = t * 0.05
+        o[0] = x + cos(a) * r
+        o[1] = 176 + sin(t * 0.3) * 3
+        o[2] = z + sin(a) * r * 0.8
+        o[3] = -sin(a)
+        o[4] = cos(a)
+      })
+  if (life.birds) {
+    const bats = life.birds === "bats",
+      geese = life.birds === "geese",
+      flocks: [number, number, number][] = [
+        [330, 74, 900],
+        [-160, 120, 40],
+        [-640, 74, -40],
+        [-1240, 46, -390],
+        [-1420, 74, -100],
+        [-2260, 118, 430],
+      ]
+    flocks.forEach(([x, y, z], f) => {
+      const n = bats ? 15 : geese ? 11 : 7
+      for (let i = 0; i < n; i++) {
+        const wing = (i + 1) >> 1,
+          side = i % 2 ? 1 : -1
+        add(
+          bats ? K.bat : K.gull,
+          bats ? 5 : geese ? 6.4 : 4.6,
+          geese
+            ? (t, o) => {
+                // A V, crossing overhead and coming round again.
+                const d = ((t * 15 + f * 130) % 1100) - 550
+                o[0] = x + d * 0.6 - wing * 5 + side * wing * 3
+                o[1] = y + 34 + sin(t + i) * 0.8
+                o[2] = z + d * 0.8 - wing * 6 - side * wing * 3
+                o[3] = 0.6
+                o[4] = 0.8
+              }
+            : (t, o) => {
+                const a = t * (bats ? 0.62 : 0.24) + f + i * (bats ? 2.4 : 0.32)
+                const r = 34 + noise(i + f * 9) * (bats ? 90 : 46)
+                o[0] = x + cos(a) * r
+                o[1] = y + sin(t * 0.8 + i * 2) * (bats ? 13 : 5) + i * 1.5
+                o[2] = z + sin(a) * r * 0.7
+                o[3] = -sin(a)
+                o[4] = cos(a)
+              },
+          2,
+          bats ? 9 : 4 + (i % 3),
+        )
+      }
+    })
+  }
+  return list
+}
+
+// ------------------------------------------------------------ painted sprites
+type Prop = (n: number, draw: (x: number, y: number) => void) => void
+export function paintLife(prop: Prop, box: Box) {
+  const skin = "#ffb284",
+    dark = "#18163c"
+  const legs = (x: number, y: number, step: number) => {
+    box(x - (step ? 5 : 3), y - 9, 3, 9, dark)
+    box(x + (step ? 3 : 0), y - 9, 3, 9, dark)
+  }
+  const body = (x: number, y: number, coat: string, hat: string) => {
+    box(x - 5, y - 23, 10, 14, coat)
+    box(x + 3, y - 21, 3, 9, coat)
+    box(x - 3, y - 31, 7, 8, skin)
+    box(x - 4, y - 33, 9, 4, hat)
+  }
+  ;[
+    ["#b8283a", "#fee9bd"],
+    ["#5a62a8", "#302242"],
+    ["#ffc49d", "#8c2f44"],
+  ].forEach(([coat, hat], c) => {
+    for (let f = 0; f < 2; f++)
+      prop(K.walk + c * 2 + f, (x, y) => {
+        legs(x, y, f)
+        body(x, y - f, coat, hat)
+      })
+  })
+  for (let f = 0; f < 2; f++) {
+    prop(K.bike + f, (x, y) => {
+      for (const q of [-9, 8]) {
+        box(x + q - 4, y - 9, 8, 1, dark)
+        box(x + q - 4, y - 1, 8, 1, dark)
+        box(x + q - 5, y - 8, 1, 7, dark)
+        box(x + q + 4, y - 8, 1, 7, dark)
+      }
+      box(x - 8, y - 11, 15, 2, "#e0384a")
+      box(x + 6, y - 16, 2, 10, "#e0384a")
+      box(x - 2 + f * 2, y - 14, 3, 9, dark)
+      box(x - 4, y - 24, 8, 11, "#7fc0a8")
+      box(x + 1, y - 21, 7, 2, "#7fc0a8")
+      box(x - 1, y - 31, 7, 7, skin)
+      box(x - 2, y - 33, 9, 4, "#ffc531")
+    })
+    prop(K.brolly + f, (x, y) => {
+      legs(x, y, f)
+      body(x, y, "#5a62a8", "#302242")
+      box(x + 5, y - 32, 1, 16, "#d7cfe6")
+      box(x - 9, y - 35, 22, 3, "#e0384a")
+      box(x - 6, y - 38, 16, 3, "#ff6d62")
+      box(x - 1, y - 40, 6, 2, "#ff6d62")
+    })
+    prop(K.skate + f, (x, y) => {
+      box(x - (f ? 8 : 3), y - 9, 3, 8, dark)
+      box(x + (f ? 4 : 1), y - 9, 3, 8, dark)
+      box(x - (f ? 10 : 5), y - 1, 6, 1, "#ffffff")
+      box(x + (f ? 3 : 0), y - 1, 6, 1, "#ffffff")
+      body(x, y, f ? "#e0384a" : "#b8283a", "#ffffff")
+      box(x - 6, y - 24, 12, 3, "#ffc531")
+      box(x - 10, y - 23, 5, 2, "#ffc531")
+    })
+    prop(K.fan + f, (x, y) => {
+      legs(x, y, f)
+      body(x, y, "#e0384a", "#ffffff")
+      box(x - 2, y - 20, 4, 5, "#ffffff")
+      if (f) box(x + 5, y - 33, 2, 13, "#e0384a")
+    })
+    prop(K.gull + f, (x, y) => {
+      const v = y - 18
+      box(x - 3, v, 8, 3, "#fee9bd")
+      box(x + 5, v, 3, 2, "#e87a45")
+      box(x - 13, v - (f ? 7 : -2), 8, 2, "#d7cfe6")
+      box(x - 7, v - (f ? 4 : 0), 6, 3, "#fee9bd")
+      box(x + 6, v - (f ? 7 : -2), 8, 2, "#d7cfe6")
+      box(x + 2, v - (f ? 4 : 0), 6, 3, "#fee9bd")
+    })
+    prop(K.bat + f, (x, y) => {
+      const v = y - 18
+      box(x - 2, v - 2, 5, 6, "#11102a")
+      box(x - 2, v - 4, 1, 2, "#11102a")
+      box(x + 2, v - 4, 1, 2, "#11102a")
+      for (const s of [-1, 1]) {
+        box(x + (s < 0 ? -9 : 3), v - (f ? 4 : -1), 7, 3, "#11102a")
+        box(x + (s < 0 ? -14 : 9), v - (f ? 7 : -3), 6, 4, "#11102a")
+      }
+    })
+    prop(K.fir + f, (x, y) => {
+      box(x - 1, y - 4, 3, 4, "#302242")
+      for (let j = 0; j < 32; j++) {
+        const w = (j * 0.34 + 1) * (j % 8 < 2 ? 0.75 : 1)
+        box(x - w, y - 36 + j, 2 * w + 1, 1, j % 8 > 5 ? "#14302f" : "#2a5046")
+        if ((j * 7 + f * 3) % 5 < 2)
+          box(
+            x - w + ((j * 13 + f * 9) % max(1, 2 * w)),
+            y - 36 + j,
+            2,
+            1,
+            ["#ff6d62", "#ffc531", "#7fc0a8", "#fff6c6"][(j + f) % 4],
+          )
+      }
+      box(x - 1, y - 39, 3, 3, "#fff6c6")
+      box(x - 2, y - 38, 5, 1, "#fff6c6")
+    })
+  }
+  prop(K.fisher, (x, y) => {
+    box(x - 9, y - 7, 11, 7, "#e87a45")
+    box(x - 6, y - 18, 9, 11, "#22406a")
+    box(x - 4, y - 25, 7, 7, skin)
+    box(x - 5, y - 28, 9, 4, "#e0384a")
+    box(x + 1, y - 13, 6, 2, "#22406a")
+    box(x + 6, y - 15, 1, 4, dark)
+    box(x + 8, y - 17, 1, 3, dark)
+    box(x + 10, y - 15, 1, 14, "#8a93cc")
+    box(x + 8, y - 1, 6, 1, "#16213f")
+  })
+  prop(K.hockey, (x, y) => {
+    legs(x, y, 1)
+    box(x - 6, y - 1, 6, 1, "#ffffff")
+    box(x + 2, y - 1, 6, 1, "#ffffff")
+    body(x, y, "#ffffff", "#e0384a")
+    box(x - 5, y - 16, 10, 3, "#e0384a")
+    box(x + 6, y - 17, 2, 14, "#cc9175")
+    box(x + 7, y - 3, 7, 2, "#cc9175")
+  })
+  prop(K.snowman, (x, y) => {
+    box(x - 8, y - 13, 16, 13, "#ffffff")
+    box(x - 10, y - 10, 20, 8, "#ffffff")
+    box(x - 6, y - 23, 12, 10, "#ffffff")
+    box(x - 4, y - 31, 9, 8, "#ffffff")
+    box(x + 5, y - 13, 4, 11, "#8a93cc")
+    box(x - 6, y - 24, 12, 3, "#e0384a")
+    box(x + 4, y - 24, 3, 9, "#e0384a")
+    box(x - 5, y - 33, 11, 2, dark)
+    box(x - 3, y - 39, 7, 6, dark)
+    box(x - 2, y - 29, 2, 2, dark)
+    box(x + 2, y - 29, 2, 2, dark)
+    box(x + 1, y - 27, 6, 1, "#f9772f")
+  })
+  prop(K.shanty, (x, y) => {
+    box(x - 11, y - 24, 22, 22, "#b8283a")
+    box(x + 4, y - 24, 7, 22, "#8c2f44")
+    box(x - 13, y - 28, 26, 4, "#ffffff")
+    box(x - 7, y - 16, 7, 14, "#ffc49d")
+    box(x + 5, y - 18, 4, 5, "#fff6c6")
+    box(x + 5, y - 36, 3, 8, dark)
+    box(x - 12, y - 2, 24, 2, dark)
+  })
+  prop(K.iceboat, (x, y) => {
+    box(x - 15, y - 5, 28, 3, "#e0384a")
+    box(x - 10, y - 1, 5, 1, "#16213f")
+    box(x + 7, y - 1, 5, 1, "#16213f")
+    box(x - 9, y - 2, 1, 2, dark)
+    box(x + 10, y - 2, 1, 2, dark)
+    box(x + 2, y - 38, 1, 34, dark)
+    for (let k = 0; k < 30; k++)
+      box(
+        x + 1 - k * 0.42,
+        y - 37 + k,
+        k * 0.42,
+        1,
+        k % 9 < 1 ? "#8a93cc" : "#ffffff",
+      )
+    box(x - 7, y - 9, 5, 4, "#ffc531")
+  })
+  prop(K.eight, (x, y) => {
+    box(x - 16, y - 3, 32, 2, "#fee9bd")
+    box(x - 13, y - 1, 26, 1, "#8c2f44")
+    for (let i = 0; i < 8; i++) {
+      box(x - 13 + i * 3.2, y - 7, 2, 4, "#e0384a")
+      box(x - 13 + i * 3.2, y - 9, 2, 2, skin)
+      if (i % 2) box(x - 15 + i * 3.2, y - 2, 4, 1, "#d7cfe6")
+    }
+  })
+  prop(K.kayak, (x, y) => {
+    box(x - 15, y - 5, 30, 4, "#f9772f")
+    box(x - 10, y - 1, 20, 1, "#b84a41")
+    box(x - 4, y - 15, 8, 10, "#ffc531")
+    box(x - 3, y - 22, 6, 7, skin)
+    box(x - 13, y - 14, 26, 1, dark)
+    box(x - 15, y - 16, 4, 4, "#ffffff")
+    box(x + 11, y - 14, 4, 4, "#ffffff")
+  })
+  prop(K.sup, (x, y) => {
+    box(x - 14, y - 2, 28, 2, "#7fc0a8")
+    box(x - 3, y - 12, 3, 10, skin)
+    box(x + 1, y - 12, 3, 10, skin)
+    box(x - 4, y - 24, 9, 12, "#e97b8a")
+    box(x - 2, y - 31, 6, 7, skin)
+    box(x + 8, y - 30, 1, 29, dark)
+  })
+  prop(K.flamingo, (x, y) => {
+    box(x - 1, y - 13, 1, 13, "#2a2153")
+    box(x + 3, y - 13, 1, 13, "#2a2153")
+    box(x - 9, y - 22, 16, 9, "#e97b8a")
+    box(x - 12, y - 20, 5, 4, "#ff6d62")
+    box(x - 6, y - 23, 10, 2, "#ffb4c0")
+    box(x + 5, y - 33, 3, 13, "#e97b8a")
+    box(x + 5, y - 36, 7, 4, "#e97b8a")
+    box(x + 11, y - 34, 3, 3, "#18163c")
+  })
+  prop(K.pumpkin, (x, y) => {
+    box(x - 11, y - 17, 22, 16, "#f9772f")
+    box(x - 13, y - 14, 26, 10, "#f9772f")
+    box(x - 4, y - 17, 1, 16, "#b84a41")
+    box(x + 6, y - 17, 1, 16, "#b84a41")
+    box(x - 1, y - 21, 3, 5, "#3f8a5e")
+    box(x - 8, y - 13, 4, 4, "#fff6c6")
+    box(x + 3, y - 13, 4, 4, "#fff6c6")
+    box(x - 8, y - 6, 15, 2, "#fff6c6")
+    box(x - 5, y - 8, 2, 2, "#fff6c6")
+    box(x + 2, y - 8, 2, 2, "#fff6c6")
+  })
+  ;[
+    ["#e0384a", "#ffffff"],
+    ["#5a62a8", "#ffdaab"],
+  ].forEach(([a, b], n) =>
+    prop(K.tentRed + n, (x, y) => {
+      box(x - 12, y - 20, 2, 20, "#d7cfe6")
+      box(x + 11, y - 20, 2, 20, "#d7cfe6")
+      for (let j = 0; j < 13; j++)
+        for (let i = 0; i < 6; i++) {
+          const w = 5 + j * 0.76
+          box(x - w + (i * w) / 3, y - 34 + j, w / 3 + 0.5, 1, i % 2 ? b : a)
+        }
+      box(x - 14, y - 21, 28, 3, a)
+      box(x - 11, y - 9, 22, 9, "#603c5b")
+      for (let i = 0; i < 7; i++)
+        box(
+          x - 10 + i * 3,
+          y - 12,
+          2,
+          3,
+          ["#5fae72", "#ffc531", "#e0384a", "#f9772f"][(i + n) % 4],
+        )
+    }),
+  )
+  ;[
+    ["#e0384a", "#fee9bd", "#ffc531"],
+    ["#5a62a8", "#7fc0a8", "#ffb284"],
+  ].forEach((c, n) =>
+    prop(K.balloon + n, (x, y) => {
+      for (let j = 0; j < 28; j++) {
+        const q = j / 27,
+          w =
+            q < 0.5
+              ? 12.5 * Math.sqrt(1 - (1 - q * 2) ** 2)
+              : 12.5 * cos((q - 0.5) * 2.5)
+        for (let i = 0; i < 6; i++)
+          box(x - w + (i * w) / 3, y - 40 + j, w / 3 + 0.6, 1, c[i % 3])
+      }
+      box(x - 3, y - 12, 1, 6, dark)
+      box(x + 3, y - 12, 1, 6, dark)
+      box(x - 3, y - 6, 7, 5, "#a3676e")
+    }),
+  )
+  prop(K.blimp, (x, y) => {
+    for (let j = 0; j < 13; j++) {
+      const w = 15 * Math.sqrt(max(0, 1 - ((j - 6) / 6.6) ** 2))
+      box(
+        x - w,
+        y - 28 + j,
+        w * 2,
+        1,
+        j > 4 && j < 9 ? "#e0384a" : j > 9 ? "#d7cfe6" : "#ffffff",
+      )
+    }
+    box(x - 16, y - 28, 4, 4, "#b8283a")
+    box(x - 16, y - 19, 4, 4, "#b8283a")
+    // A small motion W.
+    for (const q of [-4, 0, 4]) box(x + q - 1, y - 24, 2, 5, "#ffffff")
+    box(x - 4, y - 20, 9, 1, "#ffffff")
+    box(x - 4, y - 15, 9, 3, "#302242")
+    box(x - 3, y - 14, 2, 1, "#ffdaab")
+    box(x + 1, y - 14, 2, 1, "#ffdaab")
+  })
+  prop(K.kite, (x, y) => {
+    for (let j = 0; j < 20; j++) {
+      const w = j < 8 ? j : (20 - j) * 0.66
+      box(x - w, y - 38 + j, w, 1, "#ffc531")
+      box(x, y - 38 + j, w, 1, "#e0384a")
+    }
+    for (let j = 0; j < 18; j++)
+      box(
+        x + round(sin(j * 0.8) * 3),
+        y - 18 + j,
+        j % 5 === 2 ? 4 : 1,
+        1,
+        "#ff6d62",
+      )
+  })
+  prop(K.dog, (x, y) => {
+    box(x - 7, y - 10, 13, 6, "#cc9175")
+    box(x + 4, y - 15, 7, 6, "#cc9175")
+    box(x + 4, y - 16, 2, 4, "#72455f")
+    box(x + 10, y - 12, 2, 2, dark)
+    box(x - 9, y - 14, 2, 5, "#cc9175")
+    box(x - 6, y - 4, 2, 4, "#a3676e")
+    box(x + 3, y - 4, 2, 4, "#a3676e")
+  })
+  prop(K.cart, (x, y) => {
+    box(x - 11, y - 17, 22, 13, "#b8283a")
+    box(x - 13, y - 30, 26, 4, "#ffc531")
+    box(x - 9, y - 26, 1, 9, dark)
+    box(x + 9, y - 26, 1, 9, dark)
+    box(x - 8, y - 14, 16, 3, "#ffffff")
+    box(x - 7, y - 5, 5, 5, dark)
+    box(x + 4, y - 5, 5, 5, dark)
+  })
+  prop(K.lantern, (x, y) => {
+    box(x - 1, y - 36, 1, 36, dark)
+    box(x - 1, y - 36, 9, 1, dark)
+    box(x + 3, y - 33, 9, 10, "#f9772f")
+    box(x + 5, y - 30, 2, 2, "#fff6c6")
+    box(x + 9, y - 30, 2, 2, "#fff6c6")
+    box(x + 5, y - 26, 6, 1, "#fff6c6")
+  })
+}
+
+// ------------------------------------------------------------- Lady Liberty
+// In February 1979 her crown and torch appeared to break through the ice.
+export const liberty: [number, number, number] = [-1085, 0.1, -440]
+export function buildLiberty() {
+  const pos: number[] = [],
+    nor: number[] = [],
+    tint: number[] = [],
+    idx: number[] = []
+  type V = [number, number, number]
+  const turn = Math.atan2(-0.6, -0.8), // she looks north-west, over the lake
+    c = cos(turn),
+    s = sin(turn),
+    S = 1.7
+  const green = [0.5, 0.75, 0.66],
+    shade = [0.25, 0.54, 0.44],
+    deep = [0.16, 0.31, 0.27],
+    gold = [1, 0.77, 0.3],
+    flame = [1, 0.96, 0.78]
+  // Her own axes: x to her left, y up, z the way she faces.
+  const out = ([x, y, z]: V): V => [
+    liberty[0] + (x * c + z * s) * S,
+    liberty[1] + y * S,
+    liberty[2] + (-x * s + z * c) * S,
+  ]
+  function face(a: V, b: V, d: V, e: V, color: number[], glow = 0) {
+    const [p, q, r, u] = [a, b, d, e].map(out)
+    const x1 = q[0] - p[0],
+      y1 = q[1] - p[1],
+      z1 = q[2] - p[2],
+      x2 = r[0] - p[0],
+      y2 = r[1] - p[1],
+      z2 = r[2] - p[2]
+    const n = [y1 * z2 - z1 * y2, z1 * x2 - x1 * z2, x1 * y2 - y1 * x2],
+      l = hypot(n[0], n[1], n[2]) || 1,
+      k = pos.length / 3
+    for (const v of [p, q, r, u]) {
+      pos.push(...v)
+      nor.push(n[0] / l, n[1] / l, n[2] / l)
+      tint.push(...color, glow)
+    }
+    idx.push(k, k + 1, k + 2, k, k + 2, k + 3)
+  }
+  // A stack of ellipses.
+  function lathe(
+    rings: [number, number, number, number?, number?][],
+    color: (a: number, i: number) => number[],
+    sides = 12,
+    glow = 0,
+  ) {
+    for (let i = 0; i < rings.length - 1; i++)
+      for (let j = 0; j < sides; j++) {
+        const at = (r: (typeof rings)[number], a: number): V => [
+          (r[3] ?? 0) + sin(a) * r[1],
+          r[0],
+          (r[4] ?? 0) + cos(a) * r[2],
+        ]
+        const a = (j / sides) * PI * 2,
+          b = ((j + 1) / sides) * PI * 2
+        face(
+          at(rings[i], a),
+          at(rings[i], b),
+          at(rings[i + 1], b),
+          at(rings[i + 1], a),
+          color((a + b) / 2, i),
+          glow,
+        )
+      }
+  }
+  function block(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    color: number[],
+  ) {
+    const X = w / 2,
+      Z = d / 2
+    face(
+      [x - X, y, z + Z],
+      [x + X, y, z + Z],
+      [x + X, y + h, z + Z],
+      [x - X, y + h, z + Z],
+      color,
+    )
+    face(
+      [x + X, y, z + Z],
+      [x + X, y, z - Z],
+      [x + X, y + h, z - Z],
+      [x + X, y + h, z + Z],
+      color,
+    )
+    face(
+      [x - X, y, z - Z],
+      [x - X, y, z + Z],
+      [x - X, y + h, z + Z],
+      [x - X, y + h, z - Z],
+      color,
+    )
+    face(
+      [x - X, y + h, z + Z],
+      [x + X, y + h, z + Z],
+      [x + X, y + h, z - Z],
+      [x - X, y + h, z - Z],
+      color,
+    )
+  }
+  // Broken ice around her, then the face from the cheekbones up.
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * PI * 2,
+      r = 5.6 + noise(i) * 2
+    block(
+      sin(a) * r,
+      0,
+      cos(a) * r,
+      1.8,
+      0.4 + noise(i + 4) * 1.1,
+      1.5,
+      [0.86, 0.92, 1],
+    )
+  }
+  // Hair parts in waves around a smooth oval face.
+  const front = (a: number) => cos(a) > 0.42
+  lathe(
+    [
+      [0, 2.7, 3],
+      [1.4, 2.95, 3.35],
+      [3.2, 3.05, 3.5],
+      [5, 3, 3.45],
+      [6.5, 2.9, 3.2],
+    ],
+    () => green,
+    20,
+  )
+  lathe(
+    [
+      [0, 3.3, 3],
+      [1.3, 3.75, 3.2, 0, -0.5],
+      [2.6, 3.5, 3.2, 0, -0.5],
+      [3.9, 3.8, 3.3, 0, -0.5],
+      [5.2, 3.5, 3.2, 0, -0.4],
+      [6.5, 3.6, 3.5, 0, -0.1],
+    ],
+    (a, i) => (front(a) ? shade : (i + round(a * 4)) % 3 ? shade : deep),
+    22,
+  )
+  // Brow, eyes, a long straight nose and the mouth just above the ice.
+  const slab = (pts: V[], color: number[]) =>
+    face(pts[0], pts[1], pts[2], pts[3], color)
+  for (const q of [-1, 1]) {
+    slab(
+      [
+        [q * 0.5, 4.5, 3.75],
+        [q * 2, 4.55, 3],
+        [q * 2, 4.95, 3],
+        [q * 0.5, 4.95, 3.8],
+      ],
+      shade,
+    )
+    slab(
+      [
+        [q * 0.62, 3.95, 3.62],
+        [q * 1.75, 4, 3.05],
+        [q * 1.75, 4.45, 3.05],
+        [q * 0.62, 4.45, 3.62],
+      ],
+      deep,
+    )
+    slab(
+      [
+        [q * 0.62, 3.72, 3.7],
+        [q * 1.7, 3.78, 3.12],
+        [q * 1.75, 4, 3.05],
+        [q * 0.62, 3.95, 3.62],
+      ],
+      shade,
+    )
+    slab(
+      [
+        [0, 4.8, 3.75],
+        [q * 0.42, 4.8, 3.5],
+        [q * 0.62, 2.3, 3.45],
+        [0, 2.3, 4.35],
+      ],
+      q > 0 ? green : shade,
+    )
+  }
+  slab(
+    [
+      [-0.62, 2.3, 3.45],
+      [0.62, 2.3, 3.45],
+      [0, 2.3, 4.35],
+      [0, 2.3, 4.35],
+    ],
+    deep,
+  )
+  slab(
+    [
+      [-0.95, 1.25, 3.35],
+      [0.95, 1.25, 3.35],
+      [0.7, 1.62, 3.55],
+      [-0.7, 1.62, 3.55],
+    ],
+    deep,
+  )
+  slab(
+    [
+      [-0.7, 0.9, 3.4],
+      [0.7, 0.9, 3.4],
+      [0.95, 1.25, 3.42],
+      [-0.95, 1.25, 3.42],
+    ],
+    shade,
+  )
+  // Diadem with its windows, and seven rays.
+  lathe(
+    [
+      [6.2, 3.5, 3.9],
+      [8, 3.8, 4.2],
+      [8.1, 2.8, 3.1],
+    ],
+    (a, i) => (i ? shade : cos(a) > -0.2 && floor(a * 5) % 2 ? gold : green),
+    26,
+  )
+  for (let i = 0; i < 7; i++) {
+    const a = ((i - 3) / 3) * 1.32,
+      dx = sin(a),
+      up = cos(a) * 0.86 + 0.32
+    const root: V = [dx * 3.3, 7.9, 1.2],
+      tip: V = [dx * 8.2, 7.9 + up * 4.9, 1.6]
+    face(
+      [root[0] - 0.42, root[1], 1.6],
+      [root[0] + 0.42, root[1], 1.6],
+      tip,
+      tip,
+      green,
+    )
+    face([root[0], root[1], 0.8], [root[0], root[1], 2.2], tip, tip, shade)
+  }
+  lathe(
+    [
+      [7.2, 2.8, 3],
+      [8.6, 2.2, 2.4, 0, -0.4],
+      [9.2, 0.6, 0.7, 0, -0.6],
+    ],
+    (a, i) => ((i + round(a * 3)) % 2 ? shade : deep),
+    12,
+  )
+  // The raised arm, well clear of the crown.
+  const ax = -10.5
+  lathe(
+    [
+      [0, 1.5, 1.5, ax + 0.6, 0],
+      [5, 1.2, 1.2, ax + 0.2, 0],
+      [8.6, 0.95, 0.95, ax, 0],
+      [9.8, 1.3, 1.3, ax, 0],
+      [10.6, 1.2, 1.2, ax, 0],
+    ],
+    (a) => (cos(a) > 0 ? green : shade),
+    8,
+  )
+  lathe(
+    [
+      [10.2, 0.6, 0.6, ax, 0],
+      [12.4, 0.9, 0.9, ax, 0],
+      [12.6, 2.1, 2.1, ax, 0],
+      [13.4, 2.1, 2.1, ax, 0],
+      [13.5, 1, 1, ax, 0],
+    ],
+    (a, i) => (i === 2 ? (floor(a * 4) % 2 ? shade : green) : deep),
+    10,
+  )
+  lathe(
+    [
+      [13.4, 1, 1, ax, 0],
+      [14.6, 1.45, 1.45, ax, 0],
+      [16, 0.9, 0.9, ax, 0.2],
+      [17.6, 0.05, 0.05, ax + 0.3, 0.2],
+    ],
+    (_, i) => (i ? flame : gold),
+    7,
+    1,
+  )
+  return {
+    position: new Float32Array(pos),
+    normal: new Float32Array(nor),
+    tint: new Float32Array(tint),
+    index: new Uint16Array(idx),
+    torch: out([ax, 15, 0]),
+  }
+}
+
+// Bulbs strung along State Street, around the square and down the Terrace.
+export function garland(height: Height) {
+  const p: number[] = [],
+    o: number[] = []
+  const string = (
+    pts: P2[],
+    side: number,
+    gap: number,
+    y: number,
+    sag: number,
+  ) => {
+    const path = new Path(pts)
+    for (let d = 0, i = 0; d < path.length; d += gap, i++) {
+      path.at(d, side, o)
+      const q = (i % 8) / 8
+      p.push(o[0], height(o[0], o[1]) + y - sin(q * PI) * sag, o[1], i)
+    }
+  }
+  for (const s of [-10, 10]) string(stateStreet, s, 2.4, 9, 2.4)
+  // Lines across the street.
+  for (let x = -190; x > -900; x -= 44)
+    for (let i = 0; i <= 10; i++) {
+      const z = -5 + 0.0135 * x + (i - 5) * 2.1
+      p.push(x, height(x, z) + 11 - sin((i / 10) * PI) * 3, z, i)
+    }
+  for (const s of [-13, 13]) string(square, s, 3, 7, 1.6)
+  string(terrace, 9, 2, 7, 2)
+  string(terrace, -5, 2, 7, 2)
+  string(hill, 7, 5, 4, 1)
+  string(hill, -7, 5, 4, 1)
+  return p
+}

@@ -606,7 +606,7 @@ export function Rink() {
 
 // ------------------------------------------------------ Drifting seasons
 export type Season =
-  "leaves" | "snow" | "fireflies" | "confetti" | "petals" | "none"
+  "leaves" | "snow" | "fireflies" | "confetti" | "petals" | "embers" | "none"
 export function season(
   c: CanvasRenderingContext2D,
   kind: Season,
@@ -632,6 +632,12 @@ export function season(
       a = amount * max(0, sin(t * 1.3 + i * 4)) * 0.85
       color = "#d8ff9a"
       s = 2
+    } else if (kind === "embers") {
+      x += sin(t * 0.6 + i) * 18
+      y = wrap(y - t * 11 * (0.5 + d * 0.3) - scroll * 0.03 * d, h)
+      a *= 0.6 + 0.4 * sin(t * 3 + i * 5)
+      color = i % 4 ? "#ff9b3d" : "#a66bff"
+      s = d > 2 ? 2 : 1
     } else {
       const fall = kind === "snow" ? 9 : kind === "petals" ? 13 : 17
       x += sin(t * 0.7 + i) * 12 - (kind === "snow" ? 0 : t * 6 * d)
