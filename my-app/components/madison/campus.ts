@@ -22,6 +22,7 @@ import { buildKohl, onKohl } from "./kohl"
 import { buildBakke, onBakke } from "./bakke"
 import { buildMorgridge, buildOrchard, inMorgridge } from "./morgridge"
 import { buildDetails } from "./details"
+import { buildEntries } from "./entries"
 import { buildDorm, lakeshoreStone, onDorm, rebuilt } from "./dorm"
 import { buildGarden } from "./garden"
 import { buildHalls, buildOld, clad, hallIds } from "./halls"
@@ -2554,6 +2555,7 @@ export function buildCampus(
   buildMorgridge(kit)
   buildOrchard(kit)
   buildDetails(kit)
+  buildEntries(kit)
   // Drop whatever a neighbor hides, and brick up the windows it cuts through.
   // A list made for another version of the city is left alone.
   if (tidy && tidy[0] === corners) {

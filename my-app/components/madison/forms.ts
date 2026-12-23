@@ -2390,7 +2390,7 @@ const parasol = one(
         const a = ((j + 0.5) / 8) * PI * 2
         return [
           sin(a) * r * 0.62,
-          3.2 + i * 0.24,
+          3.2 + i * 0.24 + (j % 2) * 0.03,
           cos(a) * r * 0.62,
           r * 0.82,
           0.25,

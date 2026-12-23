@@ -7,6 +7,7 @@ import {
   type Room,
   type Spot,
 } from "./rooms"
+import * as big from "./museums"
 import { at237 } from "./spots"
 import { shops } from "./street"
 
@@ -54,11 +55,15 @@ type Fit = {
   folk?: Folk[]
   // Leave out the ceiling's own lamps.
   dark?: boolean
+  // How far to one side of the door you come in.
+  aside?: number
+  // How big a floor tile is.
+  tile?: number
 }
-const fit = (f: Fit): Room => {
+export const fit = (f: Fit): Room => {
   const { w, l, h } = f,
-    nx = Math.round(w / 2),
-    nz = Math.round(l / 2),
+    nx = Math.round(w / (f.tile ?? 2)),
+    nz = Math.round(l / (f.tile ?? 2)),
     solid = (x: number, z: number, room: number) =>
       f.solids.some(
         ([a, b, c, d]) =>
@@ -70,7 +75,7 @@ const fit = (f: Fit): Room => {
     door: f.door,
     label: f.label,
     out: f.out,
-    start: [0, -l / 2 + 4.6, 0],
+    start: [f.aside ?? 0, -l / 2 + 4.6, 0],
     lid: h - 0.5,
     words: f.words,
     folk: f.folk,
@@ -146,7 +151,7 @@ const fit = (f: Fit): Room => {
   }
 }
 // Writing on a sheet the walls can carry.
-const sheet =
+export const sheet =
   (
     w: number,
     h: number,
@@ -165,7 +170,7 @@ const sheet =
       c.fillText(text, x, y)
     })
   }
-const table = (x: number, z: number, top: number, seats = 4): Bit[] => [
+export const table = (x: number, z: number, top: number, seats = 4): Bit[] => [
   [x, 1.2, z, 1.7, 0.16, 1.7, top],
   [x, 0, z, 0.24, 1.2, 0.24, ink],
   [x, 0, z, 0.9, 0.1, 0.9, ink],
@@ -192,12 +197,17 @@ const table = (x: number, z: number, top: number, seats = 4): Bit[] => [
       ],
     ]),
 ]
-const plant = (x: number, z: number, tall = 1): Bit[] => [
+export const plant = (x: number, z: number, tall = 1): Bit[] => [
   [x, 0, z, 0.7, 0.7, 0.7, 0xa65a3c],
   [x, 0.7, z, 0.9 * tall, 0.9 * tall, 0.9 * tall, leaf],
   [x + 0.2, 0.7 + 0.7 * tall, z - 0.1, 0.6, 0.8 * tall, 0.6, 0x4f9e68],
 ]
-const pendant = (x: number, z: number, h: number, shade: number): Bit[] => [
+export const pendant = (
+  x: number,
+  z: number,
+  h: number,
+  shade: number,
+): Bit[] => [
   [x, 3.6, z, 0.06, h - 3.6, 0.06, ink],
   [x, 3.2, z, 0.9, 0.44, 0.9, shade, 0.2],
   [x, 3.1, z, 0.6, 0.12, 0.6, lamp, 1],
@@ -1645,6 +1655,12 @@ export const doors = (): Door[] =>
     own(chazen, "Four of my projects, framed and lit."),
     own(lecture, "Back row of a lecture hall. My skills are on the board."),
     own(bowling, "Seven lanes. One of them is yours."),
+    own(big.geology, "A mastodon, a duck-billed dinosaur and rocks that glow."),
+    own(big.babcock, "About twenty flavors, all made down the hall."),
+    own(big.kohl, "Center court, and somebody left a ball out."),
+    own(big.field, "The Barn, since 1930. Volleyball lives here."),
+    own(big.veterans, "Three aircraft hang from the ceiling."),
+    own(big.discovery, "A garden from the age of dinosaurs, indoors."),
     by("dome", "The 1881 telescope still works."),
     ...shops.map((s, i): Door => {
       const x = (s.from + s.to) / 2,

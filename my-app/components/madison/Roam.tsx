@@ -280,7 +280,8 @@ export default function Roam({
       props = new Map<string, Prop>(),
       beats = new Map<string, number>(),
       spots = pois(),
-      things = spots.filter((p) => p.kind === "do")
+      things = spots.filter((p) => p.kind === "do"),
+      plaques = spots.filter((p) => p.tell)
     const dressUp = () => {
       body?.drop()
       body = null
@@ -344,7 +345,7 @@ export default function Roam({
         const g = ground
         let best = -1,
           to: [number, number] | null = null
-        for (const r of p.kind === "see" ? [26, 19, 13, 8] : [6, 3.6])
+        for (const r of p.kind === "see" ? [26, 19, 13, 8] : [4.6, 3.2])
           for (let i = 0; i < 20; i++) {
             const a = (i / 20) * PI * 2,
               u = at[0] + cos(a) * r,
@@ -954,8 +955,14 @@ export default function Roam({
         room: inside,
         away: !!room,
       }
-      if (room) flight.free.night = 0.5
-      else town.last = { x: me.x, y: me.y, z: me.z, yaw }
+      if (room) {
+        flight.free.night = 0.5
+        if (town.last)
+          town.last = {
+            ...town.last,
+            room: { id: room.id, x: me.x, z: me.z, yaw },
+          }
+      } else town.last = { x: me.x, y: me.y, z: me.z, yaw }
       // Up close it is the camera's own body, so it gets out of the way.
       town.me = me
       town.solid.clear()
@@ -1238,6 +1245,18 @@ export default function Roam({
                 return toast(`You got ${what}. It’s on me.`)
               }
               if (s.act === "bowl") return play()
+              if (s.act.startsWith("say:")) {
+                flight.sfx("chalk")
+                return toast(s.act.slice(4))
+              }
+              if (s.act.startsWith("game:")) return launch(s.act)
+              if (s.act === "cone" || s.act === "coffee") {
+                const [what, bits] =
+                  buys[s.act === "cone" ? "sweet" : "coffee"][0]
+                hold(bits)
+                flight.sfx("coin")
+                return toast(`You got ${what}. It’s on me.`)
+              }
               if (/^(leadership|projects|education|skills|honors)$/.test(s.act))
                 return openPanel(sectionOf(s.act))
               toast("Ninety years of wet mittens have dried right here.")
@@ -1263,6 +1282,20 @@ export default function Roam({
               act: () => {
                 find(p.id)
                 launch(p.go!)
+              },
+            })
+        })
+        plaques.forEach((p) => {
+          const d = hypot(me.x - p.at[0], me.z - p.at[1])
+          if (d < 6)
+            offer(d, 5, {
+              key: "tell-" + p.id,
+              label:
+                "Read about " +
+                p.name.replace(/^(The|End) /, (v) => v.toLowerCase()),
+              act: () => {
+                find(p.id)
+                toast(p.tell!)
               },
             })
         })
@@ -1822,7 +1855,17 @@ export default function Roam({
         // The map can beat the city here on a first visit.
         const up = () => {
           if (!alive) return
-          if (html.dataset.flight === "on") return set("ready")
+          if (html.dataset.flight === "on" && (engine || !put?.room)) {
+            // Back indoors, if that's where they left from.
+            const was = put?.room,
+              door = was && doorOf(was.id)
+            if (was && door) {
+              enter(door.room())
+              land(was.x, was.z, PLACE[1] + 1.2)
+              turn(me.x + sin(was.yaw), me.z + cos(was.yaw))
+            }
+            return set("ready")
+          }
           if (html.dataset.flight === "off") return out.current()
           setTimeout(up, 100)
         }

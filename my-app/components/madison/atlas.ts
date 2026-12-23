@@ -20,6 +20,8 @@ export type Poi = {
   // What to open from here, and the button that does it.
   go?: string
   label?: string
+  // More about it, for somebody who walks up and asks.
+  tell?: string
   // Where to be set down, if that isn't the spot itself.
   stand?: P2
   y?: number
@@ -144,6 +146,24 @@ const things: Poi[] = [
     line: "Dodge everything on Lake Mendota.",
     go: "game:sail",
     label: "Take out an ice boat",
+  },
+  {
+    id: "pier",
+    name: "Off the pier",
+    kind: "do",
+    at: [-1240, -254.5],
+    line: "Bluegill, walleye, and one very old muskie.",
+    go: "game:fish",
+    label: "Cast a line",
+  },
+  {
+    id: "crew",
+    name: "Porter Boathouse",
+    kind: "do",
+    at: [-2414, -358],
+    line: "Eight oars and 2,000 meters of flat water.",
+    go: "game:row",
+    label: "Row with the crew",
   },
   {
     id: "race",
@@ -272,6 +292,7 @@ const sights: Poi[] = [
     kind: "see",
     at: [-1586, -70],
     line: "Rub his left foot before an exam.",
+    tell: "Adolph Weinman’s bronze, unveiled in 1909. The other casting is in Hodgenville, Kentucky, where Lincoln was born.",
   },
   {
     id: "sciencehall",
@@ -279,6 +300,7 @@ const sights: Poi[] = [
     kind: "see",
     at: [-1372, -118],
     line: "Red brick, turrets, and at least one ghost story.",
+    tell: "The first one burned in 1884. This one went up in brick, stone and steel, so it wouldn’t.",
   },
   {
     id: "redgym",
@@ -286,6 +308,7 @@ const sights: Poi[] = [
     kind: "see",
     at: [-1144, -196],
     line: "A castle, built in 1894 as an armory.",
+    tell: "The basketball team played upstairs until the Field House opened in 1930. It held about 2,200.",
   },
   {
     id: "fountain",
@@ -300,6 +323,7 @@ const sights: Poi[] = [
     kind: "see",
     at: [-1246, -262],
     line: "The best sunset in the state, most nights.",
+    tell: "In February 1979 students stood the Statue of Liberty’s head and torch on the ice out there. It still comes back some winters.",
   },
   {
     id: "garden",
@@ -307,13 +331,7 @@ const sights: Poi[] = [
     kind: "see",
     at: [-2310, -236],
     line: "Two and a half acres, and a Victorian house in the middle.",
-  },
-  {
-    id: "kohl",
-    name: "Kohl Center",
-    kind: "see",
-    at: [-1030, 470],
-    line: "Basketball and hockey, under one very large lid.",
+    tell: "The house went up in 1896 for the dean of agriculture. Four deans lived in it.",
   },
   {
     id: "labahn",
@@ -328,6 +346,7 @@ const sights: Poi[] = [
     kind: "see",
     at: [-120, 30],
     line: "The only granite dome in the country, and a farmers’ market around it.",
+    tell: "284 feet to the top of the statue. The one in Washington is about three feet taller.",
   },
   {
     id: "picnic",

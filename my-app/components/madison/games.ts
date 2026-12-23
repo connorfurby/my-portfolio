@@ -5,6 +5,8 @@ export const W = 320,
 export type Game = {
   tap(x: number, y: number): void
   move(x: number, y: number, down: boolean): void
+  // Let go, for the games that care.
+  up?(): void
   key(k: string, down: boolean): void
   step(dt: number): void
   draw(c: CanvasRenderingContext2D, t: number): void

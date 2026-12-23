@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react"
 import { flight } from "./flight"
 import { H, kick, sail, W, wall, type Game } from "./games"
+import { dig, fish, hoops, row, scoop, serve } from "./sports"
 import { RotateCcw, X } from "./icons"
 import { count } from "./count"
 
@@ -26,6 +27,48 @@ export const cabinets = {
     how: "Tap a lit hold to grab it. Green ones rest your grip. Orange ones crumble.",
     make: wall,
     unit: "feet",
+  },
+  hoops: {
+    name: "Shoot around",
+    where: "The Kohl Center",
+    how: "Drag down from the ball and let go, like a slingshot. A clean one is worth three.",
+    make: hoops,
+    unit: "points",
+  },
+  serve: {
+    name: "Keep it up",
+    where: "The Field House",
+    how: "Move to get under the ball. Tap as it reaches you to send it high.",
+    make: serve,
+    unit: "points",
+  },
+  scoop: {
+    name: "The scoop line",
+    where: "Babcock Dairy Store",
+    how: "Stack the scoops from the bottom up, just as they’re drawn, then hand it over.",
+    make: scoop,
+    unit: "points",
+  },
+  dig: {
+    name: "Bone dig",
+    where: "The Geology Museum",
+    how: "Brush sand off the bone. The hammer breaks rock, and bone too, so mind it.",
+    make: dig,
+    unit: "points",
+  },
+  fish: {
+    name: "Off the pier",
+    where: "The Terrace",
+    how: "Hold to drop the line. Tap when something bites, then hold and let go to stay in the green.",
+    make: fish,
+    unit: "points",
+  },
+  row: {
+    name: "Crew at dawn",
+    where: "Porter Boathouse",
+    how: "Tap each time the marker crosses the green. Eight oars, one beat, 2,000 meters.",
+    make: row,
+    unit: "points",
   },
 } as const
 export type Cabinet = keyof typeof cabinets
@@ -123,6 +166,9 @@ export default function Arcade({
     const move = (e: PointerEvent) => {
       if (on) game.move(...spot(e), e.pointerType === "mouse" || e.buttons > 0)
     }
+    const up = () => {
+      if (on) game.up?.()
+    }
     const keys = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase()
       if (k === "escape" || k === "tab") return
@@ -139,12 +185,16 @@ export default function Arcade({
     const dialog = box.current!
     el.addEventListener("pointerdown", down)
     el.addEventListener("pointermove", move)
+    el.addEventListener("pointerup", up)
+    el.addEventListener("pointercancel", up)
     dialog.addEventListener("keydown", keys)
     dialog.addEventListener("keyup", keys)
     return () => {
       cancelAnimationFrame(frame)
       el.removeEventListener("pointerdown", down)
       el.removeEventListener("pointermove", move)
+      el.removeEventListener("pointerup", up)
+      el.removeEventListener("pointercancel", up)
       dialog.removeEventListener("keydown", keys)
       dialog.removeEventListener("keyup", keys)
       dialog.close()

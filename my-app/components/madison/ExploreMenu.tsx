@@ -98,7 +98,7 @@ const shelves: { name: string; items: Item[] }[] = [
       {
         id: "roam",
         name: "Free roam",
-        line: "Walk or bike the whole city. Over ninety doors open.",
+        line: "Walk or bike the whole city. Ninety-nine doors open.",
         go: "roam",
       },
       {
@@ -155,11 +155,17 @@ const shelves: { name: string; items: Item[] }[] = [
       {
         id: "game",
         name: "Arcade",
-        line: "One at the stadium, one on the lake, one on the wall.",
+        line: "Nine games, each at the place it belongs.",
         more: [
           ["game:kick", "Field goal"],
           ["game:sail", "Dodge on ice"],
           ["game:wall", "Mt. Mendota"],
+          ["game:hoops", "Shoot around"],
+          ["game:serve", "Keep it up"],
+          ["game:scoop", "The scoop line"],
+          ["game:dig", "Bone dig"],
+          ["game:fish", "Off the pier"],
+          ["game:row", "Crew at dawn"],
         ],
       },
     ],

@@ -1,5 +1,13 @@
 import type { Guest } from "./engine"
 
+// Where somebody was standing, and in which room if they were indoors.
+export type Footprint = {
+  x: number
+  z: number
+  yaw: number
+  y?: number
+  room?: { id: string; x: number; z: number; yaw: number }
+}
 // Who is out on foot: the person on this page, if they are walking around, and
 // anyone else who has the city open right now.
 export const looks = [
@@ -73,9 +81,9 @@ export const town = {
   extra: [] as Guest[],
   only: null as Guest[] | null,
   // Where to set somebody down when they step off something.
-  put: null as { x: number; z: number; yaw: number; y?: number } | null,
+  put: null as Footprint | null,
   // Where somebody last was, for getting on and off things.
-  last: null as { x: number; z: number; yaw: number; y?: number } | null,
+  last: null as Footprint | null,
 }
 export function dressed(w: Walker, time: number): Guest {
   const look = looks[w.look] ?? looks[0],

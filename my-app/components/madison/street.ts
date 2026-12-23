@@ -1,3 +1,4 @@
+import { boardOf, emblem } from "./signboards"
 // State Street from the Capitol to Lake Street, shop by shop. Order, widths and
 // addresses follow the map, and the notable fronts follow photos.
 // Positions are metres from the Capitol, x east and z south.
@@ -905,15 +906,106 @@ export function buildStreet(k: Kit) {
             LIGHT,
             1,
           )
-    } else if (rand() < 0.7) {
-      // A blade sign on a bracket, hung above the lettering so it never
-      // stands in front of it.
-      const v = top + 0.25,
-        u = R - out * 0.32
-      box(u, v + 1.15, out * 0.75, 0.08, 0.08, 1.5, 0x2b2440)
-      box(u, v, out * 0.85, 0.16, 1.1, 1.1, s.band, s.band, PLAIN, 0.6)
-      box(u, v + 0.3, out * 0.85, 0.22, 0.5, 0.76, s.ink, 0, LIGHT, 0.9)
     }
+    // Every shop hangs its own picture out over the sidewalk, on a scrolled iron
+    // bracket above the lettering, so it never stands in front of it.
+    {
+      const dark = [0x2a2040, 0x1b3a40, 0x43202f, 0x1f2f58, 0x26402c],
+        tone =
+          boardOf(s.name) > 0x808080
+            ? 0xf6e6c8
+            : dark[(s.name.length * 7 + s.floors + s.name.charCodeAt(1)) % 5],
+        frame = s.neon ?? (tone > 0x808080 ? s.band : 0xe8c87a),
+        cut = shops.indexOf(s) % 4,
+        v = top + 0.2,
+        u = s.neon === undefined ? R - out * 0.5 : L + out * 0.5,
+        px = 0.145,
+        mid = out * 1.12,
+        iron = 0x2b2440
+      box(u, v + 1.98, out * 0.95, 0.08, 0.08, 1.9, iron)
+      box(u, v + 1.5, out * 0.1, 0.08, 1, 0.08, iron)
+      box(u, v + 2.06, out * 0.42, 0.06, 0.3, 0.3, iron)
+      for (const q of [-0.5, 0.5])
+        box(u, v + 1.7, mid + q, 0.05, 0.3, 0.05, iron)
+      // Square, round, a shield, or a plaque.
+      const slabs = [
+        [[0, 1.68, 1.68]],
+        [
+          [0, 1.68, 1.04],
+          [0.16, 1.36, 1.44],
+          [0.32, 1.04, 1.68],
+        ],
+        [
+          [0.42, 1.26, 1.6],
+          [0.18, 0.3, 1.24],
+          [0, 0.2, 0.7],
+        ],
+        [
+          [0.12, 1.44, 1.72],
+          [0, 1.68, 1.4],
+        ],
+      ][cut]
+      slabs.forEach(([y, h, w], i) => {
+        box(u, v + y, mid, 0.1 + i * 0.012, h, w, frame, frame, PLAIN, 0.5)
+        box(
+          u,
+          v + y + 0.07,
+          mid,
+          0.14 + i * 0.012,
+          h - 0.14,
+          w - 0.14,
+          tone,
+          tone,
+          PLAIN,
+          0.35,
+        )
+      })
+      const show = (
+        at: number,
+        y: number,
+        z: number,
+        px: number,
+        [dx, dz]: number[],
+        kind = PLAIN,
+        glow = 0.75,
+      ) =>
+        emblem(s.name).forEach(([row, from, long, rgb]) => {
+          const a = (from - 4.5) * px,
+            b = a + long * px,
+            t = y + (9 - row) * px
+          quad(
+            [at + dx * a, t - px, z + dz * a],
+            [at + dx * b, t - px, z + dz * b],
+            [at + dx * b, t, z + dz * b],
+            [at + dx * a, t, z + dz * a],
+            rgb,
+            kind,
+            glow,
+          )
+        })
+      const small = px * (cut === 2 ? 0.88 : 0.98)
+      for (const q of [-1, 1])
+        show(
+          u + q * 0.1,
+          v + (cut === 2 ? 0.3 : 0.2),
+          mid,
+          small,
+          [0, -q],
+          s.neon === undefined ? PLAIN : LIGHT,
+        )
+      // The same thing painted on the glass by the door, and a lit OPEN sign.
+      const by_ = L + out * (0.4 + bw * (door ? door - 0.5 : 1.5))
+      if (bw > 1.6) show(by_, 1.35, out * 0.115, 0.115, dir)
+      if (w > 11) {
+        const m = L + out * (0.4 + bw * (door + 1.5))
+        box(m, 1.95, out * 0.1, 1.5, 0.56, 0.05, 0x1c1630, 0x1c1630)
+        sign("OPEN", m, 1.96, out * 0.14, 0.082, s.neon ?? 0xff5a5a, dir)
+      }
+    }
+    // Bars get a line of tube along the top and bottom of the name.
+    if (s.neon !== undefined)
+      for (const y of [by - 0.02, by + bh - 0.08])
+        box(0, y, out * 0.52, w - 0.3, 0.1, 0.08, s.neon, s.neon, LIGHT, 1)
     if (s.patio !== undefined) {
       // Railings with colored canvas, tables, and an umbrella or two.
       for (let u = 0.6; u < w - 0.8; u += 2) {
