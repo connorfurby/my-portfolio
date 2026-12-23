@@ -8,6 +8,9 @@
   pointer-events: none;
   visibility: hidden;
   image-rendering: pixelated;
+}
+/* A filter over the whole city costs every frame, so only when it does something. */
+html[data-tint] .flyover {
   filter: hue-rotate(var(--tint-angle, 0deg));
 }
 .heroTrack.extended:not(.flat)::after {

@@ -469,17 +469,24 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
     spread: number,
     pick?: number,
     floorAt = (x: number, z: number) => max(0.3, height(x, z)),
+    // Where a road runs down the middle: how far out its kerb is. Walkers keep
+    // to the sidewalk and bikes ride near the edge of the road.
+    kerb = 0,
   ) {
     const path = new Path(pts),
       L = path.length
     for (let i = 0; i < n; i++) {
       const s = list.length + 1,
         r = noise(s),
-        side = (r > 0.5 ? 1 : -1) * (spread * (0.45 + 0.55 * noise(s + 40)))
+        way = r > 0.5 ? 1 : -1,
+        bike = !pick && !theme.snow && i % 9 === 4,
+        near = kerb || spread * 0.45,
+        side =
+          way *
+          (kerb && bike ? kerb * 0.6 : near + (spread - near) * noise(s + 40))
       const pace = 1.1 + noise(s + 3) * 0.8,
         from = noise(s + 8) * L * 2
-      const bike = !pick && !theme.snow && i % 9 === 4,
-        dog = !pick && i % 11 === 6
+      const dog = !pick && i % 11 === 6
       const kind =
         pick ??
         (bike
@@ -522,7 +529,7 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
   // the buses have turned off.
   const pavement = (x: number, z: number) => height(x, z) + 0.45
   const packed = min(1.7, max(0.75, many))
-  crowd(stateStreet, round(330 * packed), 8.4, undefined, pavement)
+  crowd(stateStreet, round(330 * packed), 8.6, undefined, pavement, 5.2)
   crowd(
     [
       [FEET - 8, stateLine(FEET - 8)],
@@ -536,7 +543,7 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
   )
   // Langdon Street: both sidewalks, the corners, and everyone out on the lawns.
   const lawn = (x: number, z: number) => height(x, z) + 0.4
-  crowd(langdon, round(210 * packed), 9.4, undefined, lawn)
+  crowd(langdon, round(210 * packed), 9.8, undefined, lawn, 7.7)
   for (const [, c, w] of across)
     for (const q of [-1, 1])
       crowd(
@@ -767,7 +774,14 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
     )
   for (const path of climbs) crowd(path, n(46), 2.6)
   crowd(hill, n(20), 5)
-  crowd(observatoryDrive, n(96), 6.4, undefined, (x, z) => height(x, z) + 0.8)
+  crowd(
+    observatoryDrive,
+    n(96),
+    7.6,
+    undefined,
+    (x, z) => height(x, z) + 0.8,
+    5,
+  )
   for (const q of [-1, 1])
     crowd(
       park.map(([x, z]): P2 => [x + q * 8, z]),
@@ -782,7 +796,7 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
   crowd(terrace, n(20), 5)
   crowd(lakeshore, n(10), 3)
   crowd(monona, n(12), 4)
-  crowd(breese, n(life.fans ? 46 : 8), 12)
+  crowd(breese, n(life.fans ? 46 : 8), 12, undefined, undefined, 7.4)
 
   // --------------------------------------------------- class change, University
   const level = streetLevel(height),
@@ -1025,7 +1039,7 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
   // Lakeshore: runners on the path, and people between the halls.
   const ground = (x: number, z: number) => max(0.6, height(x, z)) + 0.5
   crowd(lakePath, n(46), 2.2, undefined, ground)
-  crowd(willow, n(26), 6.4, undefined, ground)
+  crowd(willow, n(26), 5.4, undefined, ground, 4.3)
   crowd(
     [[-2471.6, -200], ...homeward.map(([x, z]): P2 => [x, z])],
     n(18),

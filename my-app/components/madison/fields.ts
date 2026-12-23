@@ -253,6 +253,11 @@ export function buildFields(k: Kit) {
   k.place(-2655, -312, 0, base)
   box(1.6, -1.5, 0, 5, 20.6, 15, pale, 0x3a3448)
   box(1.6, 19, 0, 8.4, 0.5, 19, bronze, 0x3a3448)
+  // Joints between the stone panels.
+  for (let j = 0; j < 11; j++)
+    box(1.6, 0.6 + j * 1.7, 0, 5.08, 0.09, 15.08, 0x7f746c)
+  for (const u of [-0.1, 1.6, 3.3])
+    for (const q of [-1, 1]) box(u, -1.5, q * 7.5, 0.09, 20.5, 0.08, 0x7f746c)
   for (let j = 0; j < 5; j++) {
     window([4.1, -2.4], [4.1, -7.3], 1 + j * 3.6, 2.7, 0.75)
     window([4.1, 6], [4.1, 3.2], 1 + j * 3.6, 2.7, 0.6)

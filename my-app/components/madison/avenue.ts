@@ -28,7 +28,7 @@ export const crossings: [string, number, number][] = [
   ["Park", -1345, 11],
   ["Brooks", -1489, 6],
   ["Mills", -1627, 7],
-  ["Charter", -1780, 17],
+  ["Charter", -1773, 23],
   ["Orchard", -1890, 6],
   ["Randall", -2024, 8],
 ]
@@ -391,8 +391,13 @@ export function buildAvenue(k: Kit) {
       half2 = name === "Charter" ? 5.6 : half
     k.place(x, middle(x), SLOPE, y)
     for (const [u, v, from, to] of [
-      [name === "Charter" ? -10.5 : 0, name === "Charter" ? -10.5 : 0, -8, -18],
-      [name === "Charter" ? 9.5 : 0, name === "Charter" ? 14 : 0, 12.4, 22],
+      [
+        name === "Charter" ? -17.5 : 0,
+        name === "Charter" ? -17.5 : 0,
+        -8,
+        -11.4,
+      ],
+      [name === "Charter" ? 5 : 0, name === "Charter" ? 7 : 0, 12.4, 15.4],
     ]) {
       const drop = (q: number) =>
         (k.height(x + v + q, middle(x + v) + to) + 0.07 - y) / LIFT

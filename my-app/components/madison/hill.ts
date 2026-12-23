@@ -5,7 +5,7 @@ const { sin, cos, max, PI, floor, hypot } = Math
 type P2 = [number, number]
 
 // Cuts the corners off a line but keeps its ends, so a road bends.
-const bend = (pts: P2[], times = 2): P2[] => {
+export const bend = (pts: P2[], times = 2): P2[] => {
   for (; times > 0; times--)
     pts = pts.flatMap(([a, b], i): P2[] => {
       if (!i) return [[a, b]]

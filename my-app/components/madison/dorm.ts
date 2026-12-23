@@ -5,6 +5,7 @@
 // follows Connor's own pictures. It is drawn a third larger than life, as the
 // people are. Posters and logos in it are invented.
 import { tools, type Kit } from "./avenue"
+import { bend } from "./hill"
 import { letterW } from "./glyphs"
 const { sin, cos, PI, floor, min, max, abs, hypot, round } = Math
 type P2 = [number, number]
@@ -55,16 +56,20 @@ export const lakePath: P2[] = [
   [-2827, -477.7],
   [-2851, -448],
 ]
-export const willow: P2[] = [
-  [-2851, -446],
-  [-2826, -433],
-  [-2807, -420],
-  [-2813, -392],
-  [-2820, -364],
-  [-2806, -320],
-  [-2795, -286],
+// The drive ends in a turnaround by the lake. A footpath goes the last stretch.
+export const willow = bend([
+  [-2805, -424],
+  [-2811, -394],
+  [-2816, -362],
+  [-2805, -320],
+  [-2795, -284],
   [-2795, -198],
-]
+])
+const shortcut = bend([
+  [-2851, -447],
+  [-2828, -436],
+  [-2806, -430],
+])
 const near = (list: P2[], x: number, z: number, r: number) =>
   list.some(([a, b], i) => {
     if (!i) return false
@@ -1973,7 +1978,26 @@ export function buildDorm(k: Kit) {
   // The lakeshore path is packed gravel.
   for (let i = 1; i < lakePath.length; i++)
     walk(lakePath[i - 1], lakePath[i], 2, 0xa08c70, 0.4, PAVE, 0.2)
+  for (let i = 1; i < shortcut.length; i++)
+    walk(shortcut[i - 1], shortcut[i], 2, 0xa08c70, 0.38, PAVE, 0.2)
   // Willow Drive.
+  {
+    const [cx, cz] = willow[0]
+    for (const [r, rgb, lift] of [
+      [10.4, 0x85799c, 0.28],
+      [8.6, 0x54476e, 0.42],
+    ])
+      for (let i = 0; i < 12; i++) {
+        const p = (t: number, q: number): P3 => {
+          const x = cx + cos(t) * q,
+            z = cz + sin(t) * q
+          return [x, up(x, z) + lift, z]
+        }
+        const a = (i / 12) * PI * 2,
+          b = ((i + 1) / 12) * PI * 2
+        quad(p(a, r), p(a, 0), p(b, 0), p(b, r), rgb, PAVE, 0.1)
+      }
+  }
   for (let i = 1; i < willow.length; i++) {
     walk(willow[i - 1], willow[i], 5.6, 0x85799c, 0.3)
     walk(willow[i - 1], willow[i], 3.8, 0x54476e, 0.44)

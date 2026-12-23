@@ -37,6 +37,7 @@ export default function Scenes({ close }: { close: () => void }) {
     if (hex) html.style.setProperty("--iris", hex)
     else html.style.setProperty("--iris", "var(--theme-iris, #c8b3ff)")
     html.style.setProperty("--tint-angle", angle + "deg")
+    html.toggleAttribute("data-tint", !!angle)
     tint(i)
     try {
       localStorage.setItem("madison-accent", String(i))

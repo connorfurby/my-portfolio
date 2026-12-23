@@ -470,9 +470,9 @@ export function buildMorgridge(k: Kit) {
 
   // Ghost Forest: pale trunks by the northeast doors.
   for (let i = 0; i < 13; i++) {
-    const u = 86 + (i % 5) * 1.9 + rand(),
-      v = 5 + floor(i / 5) * 2.4 + rand(),
-      h = 5 + rand() * 4.4
+    const u = 89 + (i % 5) * 1.9 + rand(),
+      v = 9 + floor(i / 5) * 2.4 + rand(),
+      h = 3 + rand() * 3
     for (let j = 0; j < 7; j++)
       box(
         u + sin(j * 0.9 + i) * 0.16,
@@ -505,7 +505,7 @@ export function buildMorgridge(k: Kit) {
       )
     }
   for (const [u, v, w, d] of [
-    [91, 14, 5, 12],
+    [98, 23, 5, 11],
     [55, 0.4, 9, 1.6],
     [24, 0.4, 22, 1.6],
   ]) {

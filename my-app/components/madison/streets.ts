@@ -12,6 +12,19 @@ export const COLS = 2120,
 const { abs, hypot, max, min, floor, ceil } = Math
 
 export type Street = { half: number; kind: number; line: [number, number][] }
+const curve = (pts: [number, number][]) => {
+  for (let k = 0; k < 2; k++)
+    pts = pts.flatMap(([a, b], i): [number, number][] => {
+      if (!i) return [[a, b]]
+      const [c, d] = pts[i - 1],
+        cut: [number, number][] = [
+          [c * 0.75 + a * 0.25, d * 0.75 + b * 0.25],
+          [c * 0.25 + a * 0.75, d * 0.25 + b * 0.75],
+        ]
+      return i === pts.length - 1 ? [...cut, [a, b]] : cut
+    })
+  return pts
+}
 export function readStreets(data: ArrayBuffer) {
   const v = new DataView(data),
     out: Street[] = []
@@ -48,6 +61,8 @@ export function paintGround(streets: Street[], cover: MapData) {
       max(0, floor((a - from) / STEP - 0.5)),
       min(most - 1, ceil((b - from) / STEP - 0.5)),
     ] as const
+  // Streets bend rather than fold, but still meet at the same corners.
+  streets = streets.map((s) => ({ ...s, line: curve(s.line) }))
   const ends = new Map<string, { n: number; half: number; at: number[] }>()
   for (const { half, kind, line } of streets) {
     const foot = kind > 2,
@@ -93,7 +108,25 @@ export function paintGround(streets: Street[], cover: MapData) {
     }
   }
   ends.forEach(({ n, half, at: [x, z] }) => {
-    if (n < 3) return
+    // A street that runs into the side of another makes a corner too.
+    if (n < 3) {
+      let into = 0
+      for (const s of streets) {
+        if (s.kind > 2 || s.half < 3.7) continue
+        for (let i = 0; i + 1 < s.line.length; i++) {
+          const [a, b] = s.line[i],
+            u = s.line[i + 1][0] - a,
+            v = s.line[i + 1][1] - b,
+            t = ((x - a) * u + (z - b) * v) / (u * u + v * v || 1)
+          if (t < 0.001 && !i) continue
+          if (t > 0.999 && i + 2 === s.line.length) continue
+          const k = max(0, min(1, t))
+          if (hypot(x - a - u * k, z - b - v * k) < 7) into = max(into, s.half)
+        }
+      }
+      if (!into) return
+      half = max(half, into)
+    }
     const [i0, i1] = reach(x - 60, x + 60, X0, COLS),
       [j0, j1] = reach(z - 60, z + 60, Z0, LINES)
     for (let j = j0; j <= j1; j++)

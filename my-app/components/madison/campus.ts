@@ -416,6 +416,25 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     for (let i = 0; i <= 8; i++)
       at((cos((i * PI) / 8) * w) / 2, h - w / 2 + (sin((i * PI) / 8) * w) / 2)
     face(p.map(move), rgb, kind, glow, [], 0)
+    // A lit window that size has bars across it, whichever side you see.
+    if (kind !== LIGHT || w < 2.2 || w > 7) return
+    const bar = (u0: number, u1: number, v0: number, v1: number) => {
+      for (const q of [-0.05, 0.05]) {
+        const b = (u: number, v: number): V => [
+          x + dx * u - dz * q,
+          y + v,
+          z + dz * u + dx * q,
+        ]
+        quad(b(u0, v0), b(u1, v0), b(u1, v1), b(u0, v1), 0x4a3a56, PLAIN, 0.1)
+      }
+    }
+    for (const u of w > 4 ? [-w / 4, 0, w / 4] : [0]) {
+      const r = w / 2,
+        top = h - r + Math.sqrt(max(0, r * r - u * u))
+      bar(u - 0.09, u + 0.09, 0, top)
+    }
+    for (let v = 1.7; v < h - w / 2 + 0.2; v += 1.7)
+      bar(-w / 2, w / 2, v - 0.07, v + 0.07)
   }
   // Walls and a flat roof on any convex plan, listed like the sides of a box.
   function prism(
@@ -2495,7 +2514,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   const position = new Float32Array(pos),
     kinds = pad(fx, 2, new Uint8Array(fx.length * 2)),
     ground3 = new Float32Array(gp),
-    land = sortCells(position, new Uint32Array(idx), kinds, 60, true),
+    land = sortCells(position, new Uint32Array(idx), kinds, 30, true),
     soil = sortCells(ground3, new Uint32Array(gi), null, 240),
     [wide, tall] = [fits.wide, fits.tall].map((f) =>
       sortCells(position, new Uint32Array(f), kinds, 60),
@@ -2508,6 +2527,8 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     fx: kinds,
     index: land.index,
     cells: land.cells,
+    keys: land.keys,
+    corners: position.length / 3,
     wideIndex: wide.index,
     wideCells: wide.cells,
     tallIndex: tall.index,

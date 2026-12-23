@@ -125,6 +125,8 @@ type House = {
   tall?: number
   roof?: "gable" | "hip" | "flat" | "cross" | "mansard" | "none"
   pitch?: number
+  // The front wall rises past the roof, so the roof stops behind it.
+  parapet?: boolean
   tile?: number
   cols?: number
   pane?: Pane
@@ -540,7 +542,18 @@ export function buildLangdon(k: Kit) {
       mid = -d / 2
     if (roof === "hip") hip(0, top, mid, W, pitch, D, tile, 0.16)
     if (roof === "gable") gable(0, top, mid, W, pitch, D, tile, true, wall)
-    if (roof === "cross") gable(0, top, mid, W, pitch, D, tile, false, wall)
+    if (roof === "cross")
+      gable(
+        0,
+        top,
+        h.parapet ? mid - 0.45 : mid,
+        W,
+        pitch,
+        h.parapet ? d + 0.5 : D,
+        tile,
+        false,
+        wall,
+      )
     if (roof === "flat") {
       box(0, top, 0, w + 0.7, 0.7, 0.5, trim)
       for (const q of [-1, 1])
@@ -1126,6 +1139,7 @@ export function buildLangdon(k: Kit) {
       wall: stone,
       stone: 0x8a7c74,
       roof: "cross",
+      parapet: true,
       pitch: 7.6,
       tile: 0x5a4658,
       cols: 5,
@@ -1759,6 +1773,7 @@ export function buildLangdon(k: Kit) {
       wall: 0x8c4644,
       trim: cream,
       roof: "cross",
+      parapet: true,
       pitch: 4.6,
       cols: 4,
       lawn: 5,
@@ -1836,7 +1851,7 @@ export function buildLangdon(k: Kit) {
     const f = house({
       at: [-603.6, -286.7, 2.366, 11.6, 18.5],
       floors: 2,
-      wall: 0x6a7a78,
+      wall: 0x927c6c,
       roof: "cross",
       pitch: 6,
       cols: 3,
@@ -1857,7 +1872,7 @@ export function buildLangdon(k: Kit) {
         0.4,
       )
     }
-    ring(3.4, 3.6, 0, 1.9, 1.9, 3.7, 0x7a8a86, 0, 8)
+    ring(3.4, 3.6, 0, 1.9, 1.9, 3.7, 0x9c8a7a, 0, 8)
     ring(3.4, 7.3, 0, 2.2, 0.1, 3, 0x4a3f5a, 0, 8)
     pane({ x: 2.6, z: 1.85, dx: 1, dz: 0, long: 1.6 }, 0.8, 4.4, {
       w: 1.1,
@@ -2815,7 +2830,7 @@ export function buildLangdon(k: Kit) {
     const c = house({
       at: [-832.6, -97.5, -3.127, 14.8, 21],
       floors: 3,
-      wall: 0x74808a,
+      wall: 0x86788c,
       roof: "cross",
       pitch: 5,
       cols: 5,

@@ -56,6 +56,7 @@ import {
   traffic,
 } from "./life"
 import { room } from "./morgridge"
+import { loadSight, sightlines } from "./sight"
 import { buildRegion, REACH } from "./region"
 import { COLS, LINES, paintGround, readStreets } from "./streets"
 import { ENTRY, WINDOW } from "./dorm"
@@ -521,7 +522,7 @@ const common = /* glsl */ `
 precision highp float;
 uniform vec3 uEye,uSun; uniform float uNight,uTime,uZoom,uDisc,uPx; uniform sampler2D uSky;
 uniform vec3 uGrad[7],uGlowC,uEdge,uHazeC,uSunA,uSunB,uGain,uEarth,uGrass,uRoad,uWaterA,uWaterB,uGlint,uRim,uLeafA,uLeafB,uCloudA,uCloudB,uSnowC,uLights[3];
-uniform float uBands,uStars,uOver,uCloud,uLamp,uLeaf,uSnow,uIce,uMist,uFestive,uFlash;
+uniform float uDot,uBands,uStars,uOver,uCloud,uLamp,uLeaf,uSnow,uIce,uMist,uFestive,uFlash;
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 vec3 hex(float r,float g,float b){ return vec3(r,g,b)/255.; }
 float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.)),f.x),f.y); }
@@ -553,8 +554,14 @@ ${common}
 varying vec3 vWorld,vN; varying vec4 vTint; varying vec2 vUvW,vFx; uniform float uMirror; uniform vec3 uStadium;
 void main(){
  // Party lasers, which would be stray dots from across town.
- if(vFx.x>7.5){ if(length(vWorld-uEye)>210.) discard; gl_FragColor=vec4(vTint.rgb,.6); return; }
+ if(vFx.x>7.5){
+ #ifdef HOLED
+  if(length(vWorld-uEye)>210.) discard;
+ #endif
+  gl_FragColor=vec4(vTint.rgb,.6); return; }
+ #ifdef HOLED
  if(uMirror>.5&&vWorld.y<.3) discard;
+ #endif
  vec3 n=normalize(vN), ray=vWorld-uEye; float dist=length(ray);
  vec3 side=vec3(sin(uSun.x+1.1),.0,-cos(uSun.x+1.1));
  if(vFx.x>2.5&&vFx.x<3.5) n.y=abs(n.y);
@@ -566,8 +573,10 @@ void main(){
  float ink_=dot(vTint.rgb,vec3(.3,.55,.15)), day=smoothstep(1.15,1.7,uGain.g);
  if(vFx.x>.5&&vFx.x<1.5&&vTint.a<.1) c*=1.+day*1.15*(1.-smoothstep(.2,.34,ink_));
  // Evening indigo turns to tar and slate, and the Capitol to white granite.
- else if(vFx.x<.5&&vTint.b>vTint.r*.98&&ink_<.26&&vTint.b>vTint.g*1.2) c=mix(c,vec3(1.08,1.,1.06)*dot(c,vec3(.3,.55,.15))*1.45,day*.8);
+ else if(vFx.x<.5&&vTint.b>vTint.r*.98&&vTint.b<.45&&ink_<.26&&vTint.b>vTint.g*1.2) c=mix(c,vec3(1.08,1.,1.06)*dot(c,vec3(.3,.55,.15))*1.45,day*.8);
  if(vFx.x>2.5&&vFx.x<3.5&&vTint.b>vTint.r*1.2&&ink_<.36) c=mix(c,vec3(1.03,1.,1.06)*dot(c,vec3(.3,.55,.15)),day*.7);
+ // Hand-laid sidewalks are the same concrete as the ones on the map.
+ if(vFx.x>2.5&&vFx.x<3.5&&vTint.b>vTint.r*1.06&&ink_>.36&&ink_<.64) c*=vec3(.87,.9,.8);
  // Lawns laid by hand grow the same grass as the ground around them.
  if(vFx.y>250.5&&(vFx.x<.5||(vFx.x>2.5&&vFx.x<3.5))){ float px=dist*uPx, tuft=hash(floor(vWorld.xz/max(.45,px*2.)));
   c=mix(c,uGrass/max(uGain,vec3(.01)),day*.8)*(.92+.14*step(.62,tuft)-.08*step(tuft,.1)); }
@@ -626,7 +635,11 @@ void main(){
    vec2 q=vUvW, cell=q/.19; cell.x+=.5*mod(floor(cell.y),2.); vec2 at=vWorld.xz*.7+vWorld.y*.45;
    float open_=.1+.34*noise(at)+.1*noise(at*2.7), d=length(fract(cell)-.5);
    base*=.93+.12*hash(vec2(floor(vFx.y*.37),3.))+.05*noise(vec2(q.x*3.,q.y*26.));
-   if(d<open_&&q.y>.13){ if(px<.035) discard; base*=mix(1.,.6,near_); }
+   if(d<open_&&q.y>.13){
+   #ifdef HOLED
+    if(px<.035) discard;
+   #endif
+    base*=mix(1.,.6,near_); }
    base*=1.-.22*step(q.x,.045)*near_;
   } else if(k>5.5&&k<6.5){
    vec2 g=vWorld.xz*vec2(5.,8.); base*=mix(1.,.78+.42*hash(floor(g)),1.-smoothstep(.1,.22,px));
@@ -650,7 +663,8 @@ void main(){
   }
   c=base*(n.y>.6?.92:n.y<-.6?.84:abs(n.x)>.7?.8:.96)*mix(vec3(1.),uGain,.12);
  }
- gl_FragColor=vec4(c,1.);
+ // Only things under the sky get the bright edge along the top.
+ gl_FragColor=vec4(c,vFx.x>3.5?.8:1.);
 }`
 const groundVertex = /* glsl */ `varying vec3 vWorld; void main(){ vWorld=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`
 const groundFragment = /* glsl */ `
@@ -841,6 +855,7 @@ async function loadMap(root: string) {
       return r.arrayBuffer()
     }),
   ])
+  const sight = loadSight(root)
   const streets = await fetch(root + "streets.bin").then((r) => {
       if (!r.ok) throw Error("Map unavailable")
       return r.arrayBuffer()
@@ -854,7 +869,7 @@ async function loadMap(root: string) {
     readable(wide),
     readable(under),
   ])
-  return { data, image, map, wide, region, streets, cover }
+  return { data, image, map, wide, region, streets, cover, sight }
 }
 // Theme fields and the uniforms they drive.
 const tints = {
@@ -991,6 +1006,8 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     uZoom: { value: 1 },
     uDisc: { value: 1 },
     uPx: { value: 0.001 },
+    // How many pixels stand where the print had one.
+    uDot: { value: 1 },
     uSky: { value: sky },
     uMap: { value: mask },
     uStreets: { value: paint },
@@ -1070,7 +1087,13 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     drawn = { faces: 0, calls: 0 }
   // Whether the camera is in a room.
   let walled = false
-  const celled = (mesh: Mesh, cells: Float32Array) => {
+  const celled = (
+    mesh: Mesh,
+    cells: Float32Array,
+    holed = false,
+    // What can be seen from here, for the city itself.
+    known?: () => Uint8Array | null,
+  ) => {
     const most = cells.length / STRIDE,
       out = {
         starts: new Int32Array(most),
@@ -1096,6 +1119,8 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
         uniforms.uPx.value * (uniforms.uMirror.value ? 2.2 : 0.85),
         out,
         walled ? WALLS : undefined,
+        holed,
+        known?.(),
       )
       mesh.geometry.setDrawRange(
         n ? out.starts[0] / 4 : 0,
@@ -1129,13 +1154,25 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     }
     return mesh
   }
-  add(
-    solid,
-    celled(
-      new Mesh(land, material(landVertex, landFragment, { side: DoubleSide })),
-      world.cells,
-    ),
+  // The city is drawn by one of two shaders. This one never throws a pixel away,
+  // so a graphics card can skip whatever is hidden before shading it.
+  const whole = material(landVertex, landFragment, { side: DoubleSide }),
+    // This one can, for walls full of holes and for reflections.
+    pierced = material(landVertex, landFragment, {
+      side: DoubleSide,
+      defines: { HOLED: "" },
+    }),
+    // Everything drawn by whichever suits the pass.
+    walls: Mesh[] = [],
+    lines = sightlines(world.keys, world.cells, world.corners, files.sight)
+  const inView = () => (uniforms.uMirror.value ? null : lines.now)
+  walls.push(
+    add(
+      solid,
+      celled(new Mesh(land, whole), world.cells, false, inView),
+    ) as Mesh,
   )
+  add(solid, celled(new Mesh(land, pierced), world.cells, true, inView))
   // The boards come in two shapes, and only the one that suits the screen is
   // drawn. They share the city's corners and bring their own faces.
   const stand = (index: Uint32Array, cells: Float32Array) => {
@@ -1144,11 +1181,9 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
       shape.setAttribute(name, land.attributes[name])
     shape.setIndex(new BufferAttribute(index, 1))
     shape.boundingSphere = new Sphere(new Vector3(), 1e6)
-    const mesh = celled(
-      new Mesh(shape, material(landVertex, landFragment, { side: DoubleSide })),
-      cells,
-    )
+    const mesh = celled(new Mesh(shape, whole), cells)
     add(solid, mesh)
+    walls.push(mesh)
     return mesh
   }
   const stands = {
@@ -1202,13 +1237,7 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     700,
   )
   homes.setIndex(new BufferAttribute(suburbs.index, 1))
-  add(
-    solid,
-    celled(
-      new Mesh(homes, material(landVertex, landFragment, { side: DoubleSide })),
-      suburbs.cells,
-    ),
-  )
+  add(solid, celled(new Mesh(homes, pierced), suburbs.cells))
   const plate = keep(new PlaneGeometry(2, 2))
   add(
     backdrop,
@@ -1462,7 +1491,7 @@ void main(){ if(uMirror>.5) discard; vec3 ray=vWorld-uEye; float lit=.62+.38*ste
     new Points(
       cars,
       material(
-        `attribute float aTone; varying float vTone,vD; uniform vec3 uEye; uniform float uLamp,uNight; void main(){ vTone=aTone; vD=distance(position,uEye); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); gl_PointSize=max(uLamp,uNight)<.3?0.:vD<180.?3.:vD<900.?2.:1.; if(gl_PointSize<.5) gl_Position=vec4(2.,2.,2.,1.); }`,
+        `uniform float uDot; attribute float aTone; varying float vTone,vD; uniform vec3 uEye; uniform float uLamp,uNight; void main(){ vTone=aTone; vD=distance(position,uEye); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); gl_PointSize=max(uLamp,uNight)<.3?0.:floor((vD<180.?3.:vD<900.?2.:1.)*uDot+.5); if(gl_PointSize<.5) gl_Position=vec4(2.,2.,2.,1.); }`,
         `${common} varying float vTone,vD; void main(){ gl_FragColor=vec4(mix(vTone>.5?hex(255.,229.,170.):hex(255.,109.,98.),haze(vec3(1.,0.,1.)),fog(vD)*.5),0.); }`,
       ),
     ),
@@ -1485,9 +1514,9 @@ void main(){ if(uMirror>.5) discard; vec3 ray=vWorld-uEye; float lit=.62+.38*ste
     new Points(
       bulbs,
       material(
-        /* glsl */ `attribute vec4 position4; varying vec3 vC; uniform vec3 uLights[3],uEye; uniform float uTime,uGarland;
+        /* glsl */ `uniform float uDot; attribute vec4 position4; varying vec3 vC; uniform vec3 uLights[3],uEye; uniform float uTime,uGarland;
 void main(){ vec3 p=position4.xyz; float i=position4.w, k=mod(i,3.), d=distance(p,uEye); vC=k<.5?uLights[0]:k<1.5?uLights[1]:uLights[2];
- vC*=.62+.38*step(.35,fract(uTime*.55+i*.31)); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=uGarland<.2||(d>620.&&mod(i,2.)>.5)?0.:d<210.?3.:2.; if(gl_PointSize<.5) gl_Position=vec4(2.,2.,2.,1.); }`,
+ vC*=.62+.38*step(.35,fract(uTime*.55+i*.31)); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=uGarland<.2||(d>620.&&mod(i,2.)>.5)?0.:floor((d<210.?3.:2.)*uDot+.5); if(gl_PointSize<.5) gl_Position=vec4(2.,2.,2.,1.); }`,
         `precision highp float; varying vec3 vC; void main(){ gl_FragColor=vec4(vC,0.); }`,
       ),
     ),
@@ -1533,10 +1562,10 @@ void main(){ vec3 p=position4.xyz; float i=position4.w, k=mod(i,3.), d=distance(
     new Points(
       beacons,
       material(
-        /* glsl */ `attribute vec4 aAt; varying vec4 vC; uniform float uTime,uLamp,uNight;
+        /* glsl */ `uniform float uDot; attribute vec4 aAt; varying vec4 vC; uniform float uTime,uLamp,uNight;
 void main(){ vec3 p=aAt.xyz; float on=step(.55,fract(uTime*.6+aAt.x*.013)); vC=vec4(1.,.25,.3,on);
  if(aAt.w>.5){ float i=aAt.x, d=mod(uTime*46.+i*2600.,8400.)-4200.; p=vec3(d*(mod(i,2.)<.5?1.:-1.)-600.,560.+i*110.,-1500.+i*1300.+d*.32); vC=aAt.w<1.5?vec4(1.,.96,.85,1.):vec4(1.,.3,.32,step(.7,fract(uTime*1.4+i*.3))); if(aAt.w>1.5) p.x-=7.; }
- gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=vC.a*max(uLamp,uNight)<.3?0.:2.; if(gl_PointSize<.5) gl_Position=vec4(2.,2.,2.,1.); }`,
+ gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=vC.a*max(uLamp,uNight)<.3?0.:floor(2.*uDot+.5); if(gl_PointSize<.5) gl_Position=vec4(2.,2.,2.,1.); }`,
         `precision highp float; varying vec4 vC; void main(){ gl_FragColor=vec4(vC.rgb,0.); }`,
       ),
     ),
@@ -1568,10 +1597,10 @@ void main(){ vec3 p=aAt.xyz; float on=step(.55,fract(uTime*.6+aAt.x*.013)); vC=v
     new Points(
       steam,
       material(
-        /* glsl */ `attribute vec2 aSeed; varying vec3 vWorld; varying float vA; uniform vec3 uEye; uniform float uTime,uPx,uSteam;
+        /* glsl */ `uniform float uDot; attribute vec2 aSeed; varying vec3 vWorld; varying float vA; uniform vec3 uEye; uniform float uTime,uPx,uSteam;
 void main(){ float big=aSeed.y, a=fract(aSeed.x+uTime*(.055+.02*fract(position.x*.37))), s=fract(sin(aSeed.x*91.7+position.x)*4375.5);
  vec3 p=position+vec3(a*a*34.+sin(a*9.+uTime*.7+position.x)*2.,a*20.,a*9.+(s-.5)*5.*a)*big; vWorld=p; vA=a; vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v;
- gl_PointSize=big<1.5&&uSteam<.5?0.:clamp((1.1+a*5.)*big*(.6+.6*s)/(uPx*-v.z),0.,16.); if(gl_PointSize<.5) gl_Position=vec4(2.,2.,2.,1.); }`,
+ gl_PointSize=big<1.5&&uSteam<.5?0.:clamp((1.1+a*5.)*big*(.6+.6*s)/(uPx*-v.z),0.,16.*uDot); if(gl_PointSize<.5) gl_Position=vec4(2.,2.,2.,1.); }`,
         /* glsl */ `
 ${common}
 varying vec3 vWorld; varying float vA; uniform float uMirror;
@@ -1655,13 +1684,13 @@ void main(){ vec2 q=floor(gl_FragCoord.xy); if(uMirror>.5||hash(q+floor(uTime*3.
     air.setAttribute("aEnd", new BufferAttribute(e, 1))
   }
   const fallUniforms = { uKind: { value: 0 }, uThick: { value: 0 } }
-  const fallVertex = /* glsl */ `attribute float aEnd; varying vec3 vC; uniform float uTime,uKind,uThick,uPx; uniform vec3 uEye,uLeafB,uLights[3];
+  const fallVertex = /* glsl */ `uniform float uDot; attribute float aEnd; varying vec3 vC; uniform float uTime,uKind,uThick,uPx; uniform vec3 uEye,uLeafB,uLights[3];
 void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 box=mix(vec3(170.,90.,170.),vec3(56.,38.,56.),near);
  vec3 v=uKind<1.5?vec3(4.,-7.,2.)*(.6+s*.7):uKind<2.5?vec3(-16.,-74.,6.):uKind<5.5?vec3(7.,-5.5,3.)*(.6+s*.8):uKind<6.5?vec3(2.,6.,1.)*(.5+s):vec3(.6,.3,.4);
  vec3 p=q*box+v*uTime*(near>.5?.6:1.); if(uKind<1.5||uKind>2.5) p+=vec3(sin(uTime*.9+s*40.),sin(uTime*.7+s*20.)*.4,cos(uTime*.8+s*30.))*(uKind>6.5?6.:2.4);
  p=mod(p-uEye,box)-box*.5+uEye; if(uKind>1.5&&uKind<2.5) p+=v*aEnd*(near>.5?.016:.032);
  vec4 w=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*w; float d=-w.z;
- float size=uKind<1.5?.34:uKind<5.5?.6:.45; gl_PointSize=(fract(s*7.7)>uThick||d<3.)?0.:clamp(size/(uPx*d),1.,3.);
+ float size=uKind<1.5?.34:uKind<5.5?.6:.45; gl_PointSize=(fract(s*7.7)>uThick||d<3.)?0.:clamp(size/(uPx*d),1.,3.*uDot);
  float r=fract(s*31.);
  vC=uKind<1.5?vec3(.97,.98,1.):uKind<2.5?vec3(.66,.76,.9):uKind<3.5?mix(vec3(.72,.29,.25),uLeafB,r):uKind<4.5?mix(vec3(1.,.72,.82),vec3(1.,.93,.95),r):uKind<5.5?(r<.45?vec3(.88,.22,.29):r<.8?vec3(1.):vec3(1.,.77,.2)):uKind<6.5?mix(vec3(1.,.5,.16),vec3(1.,.8,.4),r):vec3(.85,1.,.55)*step(.35,sin(uTime*2.1+s*50.));
  if(uKind>2.5&&uKind<5.5) vC*=.72+.28*step(.5,fract(uTime*2.4+s*9.));
@@ -1816,10 +1845,10 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
     new Points(
       people,
       material(
-        /* glsl */ `attribute float aSeed; varying vec3 vC; varying vec3 vWho; uniform float uTime,uPx,uNight,uCheer; uniform vec3 uEye;
+        /* glsl */ `uniform float uDot; attribute float aSeed; varying vec3 vC; varying vec3 vWho; uniform float uTime,uPx,uNight,uCheer; uniform vec3 uEye;
 void main(){ vec3 p=position; p.y+=abs(sin(uTime*5.2+aSeed*1.1+p.z*.03))*mix(.35,1.3,uCheer)*step(.1,aSeed);
  vC=(aSeed<.6?vec3(.72,.16,.23):aSeed<.68?vec3(.88,.22,.29):aSeed<.88?vec3(1.,.91,.8):aSeed<.95?vec3(1.,.7,.52):vec3(.33,.21,.41))*(.94+.06*uNight);
- vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=clamp(1.75/(uPx*-v.z),1.,34.); vWho=vec3(fract(aSeed*37.),uCheer,gl_PointSize); }`,
+ vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=clamp(1.75/(uPx*-v.z),1.,34.*uDot); vWho=vec3(fract(aSeed*37.),uCheer,gl_PointSize); }`,
         `precision highp float; varying vec3 vC; varying vec3 vWho; void main(){
  vec2 q=vec2(abs(gl_PointCoord.x-.5),gl_PointCoord.y); vec3 c=vC*(q.y>.68?.6:1.);
  // Near enough to see, each one has a head, a cap, and arms that go up.
@@ -1862,13 +1891,13 @@ void main(){ vec3 p=position; p.y+=abs(sin(uTime*5.2+aSeed*1.1+p.z*.03))*mix(.35
     new Points(
       shells,
       material(
-        /* glsl */ `attribute vec3 aDir; varying vec4 vC; uniform float uTime,uShow; uniform vec4 uBurst;
+        /* glsl */ `uniform float uDot; attribute vec3 aDir; varying vec4 vC; uniform float uTime,uShow; uniform vec4 uBurst;
 float h(float n){ return fract(sin(n)*43758.5453); }
 void main(){ float id=position.x,span=2.7,clock=uTime+id*.83,cycle=floor(clock/span),t=mod(clock,span),r=h(id*7.1+cycle*3.7),q=h(id*2.3+cycle*9.1);
  vec3 o=uBurst.xyz+vec3((r-.5)*(uBurst.w>1.05?170.:260.),110.+q*70.,120.+(q-.5)*160.)*uBurst.w; float fuse=.55; vec3 p; float a;
  if(t<fuse){ p=mix(vec3(o.x,max(3.,uBurst.y+8.),o.z),o,1.-pow(1.-t/fuse,2.)); p.y-=position.y*14.; a=step(position.y,.12); }
  else { float u=max(0.,t-fuse-position.z*.075); p=o+aDir*(1.-exp(-u*2.7))*(38.+24.*r)*uBurst.w; p.y-=u*u*8.; a=max(0.,1.-u/2.); a*=a*(1.-position.z*.3)*(.7+.3*sin(uTime*30.+position.y*400.)); }
- vC=vec4(r<.4?vec3(1.,.24,.3):r<.6?vec3(1.,.91,.8):r<.8||uBurst.w<1.05?vec3(1.,.72,.4):r<.9?vec3(.5,.85,1.):vec3(.75,.55,1.),a*uShow); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=a*uShow<.03?0.:uBurst.w>1.05&&t<fuse+.9?3.:2.; if(gl_PointSize<.5) gl_Position=vec4(2.,2.,2.,1.); }`,
+ vC=vec4(r<.4?vec3(1.,.24,.3):r<.6?vec3(1.,.91,.8):r<.8||uBurst.w<1.05?vec3(1.,.72,.4):r<.9?vec3(.5,.85,1.):vec3(.75,.55,1.),a*uShow); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=a*uShow<.03?0.:uBurst.w>1.05&&t<fuse+.9?3.*uDot:2.*uDot; if(gl_PointSize<.5) gl_Position=vec4(2.,2.,2.,1.); }`,
         `precision highp float; varying vec4 vC; void main(){ gl_FragColor=vec4(vC.rgb*vC.a,0.); }`,
         light,
       ),
@@ -2051,23 +2080,30 @@ void main(){
   let width = 0,
     tall = 0,
     // How sharp the picture is. Only a machine that is truly stuck goes past the
-    // third step.
+    // fourth step.
     level = 0
-  const SHARP = [1, 0.86, 0.74, 0.6]
+  const SHARP = [1, 0.78, 0.66, 0.56, 0.45]
   let css: [number, number] = [4, 4]
   function resize(cssWidth: number, cssHeight: number) {
     css = [cssWidth, cssHeight]
-    // The print is 540 pixels tall, so the flight is too.
-    const unit =
-      max(1, cssHeight / (cssWidth < cssHeight ? 780 : 540)) / SHARP[level]
+    const portrait = cssWidth < cssHeight,
+      dots = Math.min(3, globalThis.devicePixelRatio || 1),
+      // At its best a drawn pixel covers a whole number of the screen's, so they
+      // all come out the same size. Coarse screens settle for halves.
+      ideal = (cssHeight * dots) / (portrait ? 1000 : 780),
+      snug = dots < 1.5 ? Math.ceil(ideal * 2) / 2 : round(ideal),
+      unit = max(1, snug) / dots / SHARP[level]
     width = max(120, round(cssWidth / unit))
     tall = max(120, round(cssHeight / unit))
     gl.setSize(width, tall, false)
     scene.setSize(width, tall)
-    reflection.setSize(width, round(tall * 0.75))
-    glowA.setSize(round(width / 3), round(tall / 3))
-    glowB.setSize(round(width / 3), round(tall / 3))
+    reflection.setSize(round(width * 0.8), round(tall * 0.6))
+    // The glow is soft, so it stays small however sharp the rest is.
+    const soft = portrait ? 220 : 190
+    glowA.setSize(round((soft * width) / tall), soft)
+    glowB.setSize(round((soft * width) / tall), soft)
     uniforms.uSize.value.set(width, tall)
+    uniforms.uDot.value = max(1, tall / (portrait ? 700 : 540))
   }
   const right = new Vector3(),
     up = new Vector3(),
@@ -2122,8 +2158,8 @@ void main(){
   const asking = raw.createQuery()!
   let watery = true,
     asked = false,
-    dry = 0,
-    frame = 0
+    dry = 0
+  const last = new Vector3(1e6, 0, 0)
   function wetness() {
     if (!asked || !raw.getQueryParameter(asking, raw.QUERY_RESULT_AVAILABLE))
       return
@@ -2268,7 +2304,7 @@ void main(){
         : 0
     // The northern lights wait for a dark sky.
     uniforms.uAurora.value = max(
-      starry * clamp((1.55 - theme.gain[1]) * 2.4),
+      starry * (["dusk", "winter", "holidays"].includes(theme.id) ? 1 : 0),
       mood.aurora * 2,
     )
     // Shells go up over the stadium, or out over whichever lake is in view.
@@ -2338,13 +2374,23 @@ void main(){
     mirror.lookAt(look)
     aim(mirror, true, sx, sy)
     uniforms.uMirror.value = 1
-    // Away from the lakes the reflection only has to keep up now and then.
+    // Away from the lakes there is nothing to reflect.
+    // After a jump nobody knows yet, so it is drawn to be safe.
     wetness()
-    if (watery || frame++ % 10 === 0) {
+    const leapt = hypot(x - last.x, z - last.z) > 25
+    if (leapt) {
+      dry = 0
+      watery = true
+    }
+    last.set(x, y, z)
+    lines.look(leg, p, width / tall)
+    if (watery && !walled) {
+      for (const m of walls) m.material = pierced
       gl.setRenderTarget(reflection)
       gl.clear()
       gl.render(solid, mirror)
       gl.render(backdrop, flatCam)
+      for (const m of walls) m.material = whole
     }
 
     Object.assign(ear, { leg, inside: depth, night: clamp(dark), x, y, z })
@@ -2372,13 +2418,14 @@ void main(){
     if (!asked) raw.endQuery(raw.ANY_SAMPLES_PASSED)
     asked = true
     gl.render(sparks, lens)
+    const soft = 3.2 / (portrait ? 700 : 540)
     blurUniforms.uFrom.value = scene.texture
     blurUniforms.uCut.value = 1
-    blurUniforms.uStep.value.set(3.2 / width, 0)
+    blurUniforms.uStep.value.set((soft * tall) / width, 0)
     pass(blur, glowB)
     blurUniforms.uFrom.value = glowB.texture
     blurUniforms.uCut.value = 0
-    blurUniforms.uStep.value.set(0, 3.2 / tall)
+    blurUniforms.uStep.value.set(0, soft)
     pass(blur, glowA)
     finishUniforms.uView.value.set(view[0], view[1])
     pass(finish, null)
@@ -2398,19 +2445,28 @@ void main(){
     // slow one, and a slow device picks its resolution before anyone sees it.
     async warm(shot: Shot) {
       const probe = new Uint8Array(4),
-        ctx = gl.getContext(),
-        took: number[] = []
-      for (let i = 0; i < 9; i++) {
-        const from = performance.now()
+        ctx = gl.getContext()
+      for (let i = 0; i < 5; i++) {
         draw(shot)
-        ctx.readPixels(0, 0, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, probe)
-        if (i > 3) took.push(performance.now() - from)
         await new Promise((done) => requestAnimationFrame(done))
       }
-      // Reading a pixel back has a cost of its own, so this only catches the
-      // very slow. The ride keeps watch after that.
-      took.sort((a, b) => a - b)
-      if (took[2] > 34) level = 1
+      // Starts at the sharpest picture it can draw with time to spare. The ride
+      // keeps watch after that.
+      for (; ; level++) {
+        resize(...css)
+        const took: number[] = []
+        for (let i = 0; i < 6; i++) {
+          const from = performance.now()
+          draw(shot)
+          ctx.readPixels(0, 0, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, probe)
+          if (i) took.push(performance.now() - from)
+          await new Promise((done) => requestAnimationFrame(done))
+        }
+        took.sort((a, b) => a - b)
+        if (took[2] < 11 || level === 2) break
+        // Far too slow to be worth trying every step.
+        if (took[2] > 30) level = 1
+      }
       resize(...css)
     },
     setTheme,
@@ -2513,7 +2569,7 @@ void main(){
     },
     // One step softer, or one step back.
     ease(stuck: boolean) {
-      if (level >= (stuck ? 3 : 2)) return false
+      if (level >= (stuck ? 4 : 3)) return false
       level++
       return true
     },

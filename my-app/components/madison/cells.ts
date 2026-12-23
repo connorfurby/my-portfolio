@@ -9,9 +9,12 @@ export const STEPS = [7, 3.2, 1.7, 0.95, 0.55, 0.3, 0]
 export const STRIDE = 7 + STEPS.length
 const ROOM = 1,
   BLOCK = 2
+// Faces with holes in them are kept apart. The shader has to look at every pixel
+// of those before the card knows what they hide, so nothing else should wait.
+export const HOLED = 4
 // A block is this many cells on a side. Far off, a whole block is drawn at once
 // from its own copy, which leaves out whatever is smaller than this.
-const WIDE = 4,
+const WIDE = 8,
   COARSE = 4
 // Rooms are only drawn from this close, and from inside one, so is everything
 // else. Nothing farther off shows through the windows.
@@ -53,7 +56,9 @@ export function sortCells(
     let kept = 0
     for (let f = 0; f < faces; f++) {
       const kind = fx ? fx[index[f * 3] * 4] : 0,
-        room = kind > 3 && kind < 8 ? ROOM : 0
+        room =
+          (kind > 3 && kind < 8 ? ROOM : 0) +
+          (kind === 5 || kind > 7 ? HOLED / 2 : 0)
       if (big && (room || group[f] > COARSE)) {
         cell[f] = -1
         continue
@@ -66,7 +71,7 @@ export function sortCells(
           floor(
             (position[a + 2] + position[b + 2] + position[c + 2]) / 3 / wide,
           ) + 2048,
-        key = (x * 4096 + z) * 2 + room
+        key = (x * 4096 + z) * 4 + room
       let id = ids.get(key)
       if (id === undefined) ids.set(key, (id = ids.size))
       cell[f] = id
@@ -109,20 +114,23 @@ export function sortCells(
         }
       for (let k = 0; k < 3; k++) cells[o + k] = (lo[k] + hi[k]) / 2
       cells[o + 3] = hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2
-      cells[o + 4] = big || key & 1
+      cells[o + 4] = big || (key & 1) + (key & 2 ? HOLED : 0)
       cells[o + 5] = skip + a
       for (let g = 0; g < G; g++)
         cells[o + 6 + g] = skip + from.count[id * G + g + 1] * 3
       // Which block a cell is part of. Rooms are on their own.
-      const x = floor((floor(key / 2 / 4096) - 2048) / WIDE) + 2048,
-        z = floor(((floor(key / 2) % 4096) - 2048) / WIDE) + 2048
+      const x = floor((floor(key / 4 / 4096) - 2048) / WIDE) + 2048,
+        z = floor(((floor(key / 4) % 4096) - 2048) / WIDE) + 2048
       cells[o + STRIDE - 1] =
-        big || key & 1 || !far ? -1 : (far.ids.get((x * 4096 + z) * 2) ?? -1)
+        big || key & 3 || !far ? -1 : (far.ids.get((x * 4096 + z) * 4) ?? -1)
     })
   }
   record(near, 0, 0, 0)
   if (far) record(far, near.ids.size, near.sorted.length, BLOCK)
-  return { index: all, cells }
+  // Which square each cell stands on, so a list made ahead of time can name it.
+  const keys = new Int32Array(near.ids.size)
+  near.ids.forEach((id, key) => (keys[id] = key))
+  return { index: all, cells, keys }
 }
 
 // Picks what to draw. `planes` are the view's sides, four numbers each, and
@@ -141,6 +149,10 @@ export function pickCells(
     order: Uint16Array
   },
   reach = Infinity,
+  // Whether to draw the cells with holes in, or all the others.
+  holed = false,
+  // One for each cell that can be seen from here at all, if anybody knows.
+  sight: Uint8Array | null = null,
 ) {
   const { starts, counts, far, order } = out
   const total = cells.length / STRIDE
@@ -152,8 +164,13 @@ export function pickCells(
   for (let i = 0; i < total; i++) {
     const id = i < total - first ? first + i : i - (total - first),
       o = id * STRIDE,
-      kind = cells[o + 4],
+      kind = cells[o + 4] & 3,
       parent = cells[o + STRIDE - 1]
+    if ((cells[o + 4] & HOLED) > 0 !== holed) continue
+    if (sight && !sight[id]) {
+      if (kind === BLOCK) far[id] = 0
+      continue
+    }
     // The block already said whether it stands for this one.
     if (parent >= 0 && far[first + parent] < 0) continue
     const x = cells[o],
