@@ -112,7 +112,7 @@ const bills = [
     "districtzero",
     "district-zero",
     "DistrictZero",
-    "Software engineer intern. Sep 2024 to Mar 2026",
+    ["Software engineer intern", "Sep 2024 to Mar 2026"],
     "Thousands of student check-ins a day. I built the alarm that finds the one who needs a person right now.",
     [
       ["500+", "students"],
@@ -123,7 +123,7 @@ const bills = [
     "concierge-law",
     "concierge-law",
     "Concierge Law",
-    "AI project team lead. Jul 2024 to Jun 2025",
+    ["AI project team lead", "Jul 2024 to Jun 2025"],
     "I led 5+ interns building six AI tools that know Illinois law. Lawyers got their afternoons back.",
     [
       ["100+", "searches a week"],
@@ -145,7 +145,11 @@ function Marquee() {
               <Art src={"logo-" + logo} w={44} h={44} />
             </span>
             <b>{name}</b>
-            <small>{when}</small>
+            <small>
+              {when.map((w) => (
+                <i key={w}>{w} </i>
+              ))}
+            </small>
             <span>{line}</span>
             <em>
               {facts.map(([n, what]) => (
@@ -153,6 +157,7 @@ function Marquee() {
                   <b>{n}</b> {what}
                 </i>
               ))}
+              <ArrowUpRight size={22} />
             </em>
           </button>
         ))}
@@ -167,7 +172,7 @@ const chores = [
     1,
     "jimmy-johns",
     "Jimmy John’s",
-    "Shift lead and closing manager, Nov 2023 to Aug 2026",
+    ["Shift lead and closing manager", "Nov 2023 to Aug 2026"],
     "I closed the top-selling store out of more than a hundred. On a good day that’s $10,000 of sandwiches, and the floor still has to get mopped.",
     ["50+ coworkers", "10+ people trained", "100% on food safety"],
   ],
@@ -176,7 +181,7 @@ const chores = [
     0,
     "codebytes",
     "CodeBytes Camp",
-    "Volunteer leader, 25+ hours",
+    ["Volunteer leader", "25+ hours"],
     "Taught Python to more than 80 middle schoolers, then helped design a six-hour hackathon so they could show off.",
     ["80+ students", "Python", "One loud hackathon"],
   ],
@@ -185,7 +190,7 @@ const chores = [
     1,
     "schoolhouse",
     "Schoolhouse",
-    "SAT tutor, 25+ hours",
+    ["SAT tutor", "25+ hours"],
     "Two bootcamps of math and reading with 20 students. The best part is the pause right before somebody gets it.",
     ["20 students", "2 bootcamps"],
   ],
@@ -194,7 +199,7 @@ const chores = [
     2,
     "special-needs-stem-camp",
     "STEM summer camp",
-    "Volunteer leader, 15 hours",
+    ["Volunteer leader", "15 hours"],
     "Hands-on science with special needs high schoolers. If a plan didn’t fit the room, we changed the plan.",
     ["Hands-on", "Every kind of learner"],
   ],
@@ -217,7 +222,11 @@ function Chalkboard() {
       </div>
       <div className="chalk" key={at}>
         <b>{name}</b>
-        <small>{when}</small>
+        <small>
+          {when.map((w) => (
+            <i key={w}>{w}</i>
+          ))}
+        </small>
         <p>{line}</p>
         <ul>
           {tally.map((t) => (
@@ -401,7 +410,7 @@ function Screen() {
           <h2>
             {at
               ? "So I wrote us some software"
-              : "Chapter president. I live here."}
+              : "Chapter president. I live here."}
           </h2>
           <p>
             {at
@@ -661,7 +670,12 @@ function Routes() {
               style={{ "--i": i } as React.CSSProperties}
             >
               <i aria-hidden>
-                {m >= 0 && <span style={{ "--m": m } as React.CSSProperties} />}
+                {m >= 0 ? (
+                  <span style={{ "--m": m } as React.CSSProperties} />
+                ) : (
+                  // No logo for an idea, so its initials go on the hold.
+                  (t.name.match(/[A-Z]/g) ?? [t.name[0]]).slice(0, 2).join("")
+                )}
               </i>
               {t.name}
             </li>
@@ -697,6 +711,14 @@ function Raft() {
         </button>
       </div>
       <div className="mailing">
+        <p className="sender" aria-hidden>
+          <b>From</b>
+          Connor Furby
+          <br />
+          Computer science
+          <br />
+          Madison, Wisconsin
+        </p>
         <div className="postage">
           <Art src="me" w={96} h={96} alt="Connor on a postage stamp" />
           <span aria-hidden>

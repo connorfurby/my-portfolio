@@ -76,7 +76,7 @@ Sound is off until someone turns it on, and nothing loads before then. After tha
 
 Every section stands somewhere on a ride. `stops.ts` lists the boards in order and `spots.ts` says where each one is, where the camera stops, and for how long.
 
-- `frames.ts` builds what holds each board up. `Boards.tsx` lays a real page over it, matched corner to corner every frame, so links, focus and text selection all work.
+- `frames.ts` builds what holds each board up. There are two sets, eight by five for wide screens and five by eight for upright ones, and the engine draws whichever fits. On an upright screen the camera stands square to the board and picks its lens so the frame lands between the top bar and the Next stop button. `Boards.tsx` lays a real page over it, matched corner to corner every frame, so links, focus and text selection all work.
 - Longer reading opens in a `Panel.tsx` dialog. `travel.ts` drives the camera for menu links and the Next stop button, and keeps the old hash links working.
 - With motion off, or without WebGL, the sections show as an ordinary page. Change copy in both places.
 - `region.ts` draws the land, lakes and towns out to the horizon from `public/map/region.png`, traced from OpenStreetMap. `ground.ts` holds the height of the ground.

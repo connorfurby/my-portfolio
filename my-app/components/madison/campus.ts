@@ -2,7 +2,14 @@
 // from OpenStreetMap (public/map) and landmarks are modelled on top in metres.
 // The Capitol is the origin. x runs east, z runs south.
 import { ShapeUtils, Vector2 } from "three"
-import { buildAvenue, EAST_END, middle, WEST_END, type Kit } from "./avenue"
+import {
+  buildAvenue,
+  EAST_END,
+  middle,
+  WEST_END,
+  type Kit,
+  type Screen,
+} from "./avenue"
 import { glyphs, spell } from "./glyphs"
 import { buildBoards } from "./frames"
 import { LIFT, rise } from "./ground"
@@ -1138,6 +1145,12 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   for (const z of [-3, 0, 3])
     for (const x of [-10, 12]) box(x, 1, z + 0, 0.1, 0.1, 0.1, ink)
 
+  const fits: Record<Screen, number[]> = { wide: [], tall: [] },
+    fit = (screen: Screen, build: () => void) => {
+      const n = idx.length
+      build()
+      for (const i of idx.splice(n)) fits[screen].push(i)
+    }
   const kit: Kit = {
     PLAIN,
     WINDOWS,
@@ -1148,6 +1161,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     height,
     place,
     reset,
+    fit,
     quad,
     box,
     ring,
@@ -2165,9 +2179,8 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   box(0, -2, 0, 38, 30, 7, 0x3a2f4e, 0x2a2350, PLAIN, 0.34)
   for (let y = 1; y < 14; y += 3) box(0, y, -3.6, 38, 0.4, 0.3, 0x5a4a66)
   box(0, 14, -3.8, 32, 12.4, 0.6, 0x201a41)
-  box(0, 14.6, -4.2, 30.6, 11.2, 0.3, 0x8c2f44, 0x8c2f44, LIGHT, 0.8)
-  letters("JUMP", 0, 22.7, -4.6, 0.72, 0xfff0dc)
-  letters("AROUND", 0, 17.6, -4.6, 0.72, 0xfff0dc)
+  // jets.ts puts the score on it.
+  box(0, 14.6, -4.2, 30.6, 11.2, 0.3, 0x2a0a14, 0x2a0a14, LIGHT, 0.5)
 
   // Wisconsin Field House: tawny brick under a great red gable.
   place(fx0, 672, 0, ground)
@@ -2431,7 +2444,10 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     kinds = pad(fx, 2, new Uint8Array(fx.length * 2)),
     ground3 = new Float32Array(gp),
     land = sortCells(position, new Uint32Array(idx), kinds, 60, true),
-    soil = sortCells(ground3, new Uint32Array(gi), null, 240)
+    soil = sortCells(ground3, new Uint32Array(gi), null, 240),
+    [wide, tall] = [fits.wide, fits.tall].map((f) =>
+      sortCells(position, new Uint32Array(f), kinds, 60),
+    )
   return {
     position,
     normal: pad(nor, 3, new Int8Array((nor.length / 3) * 4)),
@@ -2440,6 +2456,10 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     fx: kinds,
     index: land.index,
     cells: land.cells,
+    wideIndex: wide.index,
+    wideCells: wide.cells,
+    tallIndex: tall.index,
+    tallCells: tall.cells,
     ground: ground3,
     groundIndex: soil.index,
     groundCells: soil.cells,

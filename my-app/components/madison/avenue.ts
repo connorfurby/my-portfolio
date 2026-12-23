@@ -50,6 +50,7 @@ export const phaseAt = (x: number, t: number) => {
   return [p - floor(p), floor(p)] as const
 }
 
+export type Screen = "wide" | "tall"
 export type Kit = {
   PLAIN: number
   WINDOWS: number
@@ -60,6 +61,8 @@ export type Kit = {
   height: Height
   place: (x: number, z: number, turn?: number, y?: number) => void
   reset: () => void
+  // Something only there on a wide screen, or only on an upright one.
+  fit: (screen: Screen, build: () => void) => void
   quad: (
     a: V,
     b: V,

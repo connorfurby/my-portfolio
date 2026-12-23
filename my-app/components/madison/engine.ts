@@ -1069,6 +1069,25 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
       world.cells,
     ),
   )
+  // The boards come in two shapes, and only the one that suits the screen is
+  // drawn. They share the city's corners and bring their own faces.
+  const stand = (index: Uint32Array, cells: Float32Array) => {
+    const shape = keep(new BufferGeometry())
+    for (const name in land.attributes)
+      shape.setAttribute(name, land.attributes[name])
+    shape.setIndex(new BufferAttribute(index, 1))
+    shape.boundingSphere = new Sphere(new Vector3(), 1e6)
+    const mesh = celled(
+      new Mesh(shape, material(landVertex, landFragment, { side: DoubleSide })),
+      cells,
+    )
+    add(solid, mesh)
+    return mesh
+  }
+  const stands = {
+    wide: stand(world.wideIndex, world.wideCells),
+    tall: stand(world.tallIndex, world.tallCells),
+  }
   const soil = keep(new BufferGeometry())
   soil.setAttribute("position", new BufferAttribute(world.ground, 3))
   soil.setIndex(new BufferAttribute(world.groundIndex, 1))
@@ -1521,7 +1540,14 @@ void main(){ vec2 q=floor(gl_FragCoord.xy); if(uMirror>.5||hash(q+floor(uTime*3.
   }
   // Four fighters from Truax Field, in a diamond.
   const flight = piece(buildJets()),
-    board = piece(buildBoard(world.stadium, LIFT)),
+    // One score down with four seconds left, and then not.
+    scores = [false, true].flatMap((won) =>
+      [false, true].map((tall) => ({
+        won,
+        tall,
+        face: piece(buildBoard(world.stadium, LIFT, won, tall)),
+      })),
+    ),
     serpent = piece(buildSerpent())
   // Whatever is falling fills a box of air that travels with the camera.
   const FLAKES = 6000,
@@ -1964,6 +1990,21 @@ void main(){
     uniforms.uShift.value.set(sx, flip ? -sy : sy)
     uniforms.uEye.value.copy(cam.position)
   }
+  // How to frame a board on an upright screen: between the bar along the top and
+  // the button at the bottom, with a little of its frame showing on every side.
+  function upright(id: string) {
+    const b = boards.find((b) => b.id === id)!,
+      [W, H] = css,
+      over = 72,
+      under = H < 640 ? 88 : 114,
+      high = min((H - over - under) * 0.95, (W * 0.87) / TALL),
+      whole = ((b.tall.wide / TALL) * H) / high
+    return {
+      board: b,
+      fov: (2 * Math.atan(whole / 2 / b.tall.back) * 180) / PI,
+      rise: (under - over) / H,
+    }
+  }
   const woke = { jump: -99, bozho: -99 }
   // What the microphone would pick up, for the sound of the ride.
   const ear = {
@@ -2027,7 +2068,13 @@ void main(){
       serpent.updateMatrixWorld()
     }
     // The board flashes for a moment, then holds.
-    board.visible = roar > 0 && (roar === 1 || sin(time * 16) > 0)
+    const final = roar > 0 && (roar === 1 || sin(time * 16) > 0)
+    // It goes dark behind the honors, so nothing peeks out around them.
+    const off = leg !== "work" || (reading(leg, p)?.k ?? 0) > 0.14
+    for (const { won, tall, face } of scores)
+      face.visible = !off && won === final && tall === portrait
+    stands.wide.visible = !portrait
+    stands.tall.visible = portrait
     // They cross over the rim just as the bowl opens up.
     const gone = leg === "work" ? (p - rim) / (kickoff - rim) : -9
     flight.visible = gone > -0.6 && gone < 2.4
@@ -2065,8 +2112,21 @@ void main(){
     }
     dark = max(dark, night * 0.78)
     // In front of a board it holds its breath and looks dead center.
-    const read = reading(leg, p)?.k ?? 0,
+    const facing = reading(leg, p),
+      read = facing?.k ?? 0,
       breath = 1 - read
+    // On an upright screen it walks around to stand square in front.
+    const square = portrait && facing ? upright(facing.id) : null
+    if (square) {
+      const { at, face, tall: panel } = square.board
+      x += (at[0] + face[0] * panel.back - x) * read
+      z += (at[2] + face[1] * panel.back - z) * read
+      y += (panel.y - y) * read
+      ax += (at[0] - ax) * read
+      az += (at[2] - az) * read
+      ay += (panel.y - ay) * read
+      fov += (square.fov - fov) * read
+    }
     // Rooms need the camera to see things right in front of it.
     const depth =
       leg === "skills"
@@ -2150,7 +2210,9 @@ void main(){
       rest = theme.id === "dusk" && !current.print.tones.length ? 0 : 0.34,
       // On a phone the live opening view sits above the words.
       sy = portrait
-        ? -0.16 * type * (1 - read) - 0.05 * read - rest * (1 - type)
+        ? -0.16 * type * (1 - read) -
+          (square?.rise ?? 0) * read -
+          rest * (1 - type)
         : 0
     for (const cam of [lens, mirror]) {
       cam.fov = fov
@@ -2269,19 +2331,19 @@ void main(){
         wide,
         leg,
         lens: glass,
+        tall: panel,
       } = boards.find((b) => b.id === id)!
       const tallScreen = width < tall,
         // Sized for where the camera really stops.
         [from, until] = takes[leg].stays[id],
         [px, , pz] = sample(leg, (from + until) / 2),
         far = hypot(at[0] - px, at[2] - pz),
-        angle = tallScreen ? min(68, glass * 1.55) : glass,
-        high = 2 * far * Math.tan((angle * PI) / 360),
+        high = 2 * far * Math.tan((glass * PI) / 360),
         across = (high * width) / tall
       let w = min(wide, across * 0.94),
         h = w / ASPECT
       if (tallScreen) {
-        w = min(across * 0.93, high * 0.68 * TALL)
+        w = panel.wide
         h = w / TALL
       }
       const points: number[] = []
@@ -2294,7 +2356,7 @@ void main(){
         mark
           .set(
             at[0] + (face[1] * u * w) / 2,
-            at[1] + (v * h) / 2,
+            (tallScreen ? panel.y : at[1]) + (v * h) / 2,
             at[2] - (face[0] * u * w) / 2,
           )
           .applyMatrix4(lens.matrixWorldInverse)

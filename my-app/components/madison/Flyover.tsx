@@ -333,12 +333,38 @@ export default function Flyover() {
       heavy = false
       if (engine?.ease()) engine.resize(canvas.clientWidth, canvas.clientHeight)
     }
+    // Stop scrolling just short of a board, or just past it, and the camera
+    // finishes the move by itself. It never backs up against the next scroll:
+    // it waits for the page to catch up instead.
+    let pull = 0,
+      rested = 0,
+      before = goal
+    function park(stamp: number) {
+      const step = goal - before
+      before = goal
+      if (Math.abs(step) * unit > 0.002) {
+        rested = stamp
+        // Going the same way as the pull uses it up. Turning back lets go.
+        if (Math.abs(step) * unit > 1.5) pull = 0
+        else if (step * pull > 0)
+          pull = pull > 0 ? Math.max(0, pull - step) : Math.min(0, pull - step)
+        else pull = Math.abs(pull) * unit < 0.01 ? 0 : pull * 0.8
+        return
+      }
+      if (pull || leg === "home" || !kit || stamp - rested < 170) return
+      const at = kit.reading(leg, goal)
+      if (!at || at.k < 0.06 || at.k > 0.995) return
+      const [a, b] = kit.takes[leg].stays[at.id],
+        edge = 0.12 / unit
+      pull = (goal < a ? a + edge : b - edge) - goal
+    }
     function tick(stamp: number) {
       frame = 0
       const dt = Math.min(0.06, (stamp - last) / 1000 || 0.016),
         move = running()
       if (dirty) measure()
-      const gap = goal - now,
+      park(stamp)
+      const gap = goal + pull - now,
         settling = Math.abs(gap) * unit > 0.0006 || (!!engine && ready < 1)
       if (move && !settling && stamp - last < 31) return request()
       last = stamp

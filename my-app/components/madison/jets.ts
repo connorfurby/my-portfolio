@@ -1,5 +1,5 @@
 // Four single-engine fighters in a diamond, pointing south. Metres, y up.
-import { glyphs } from "./glyphs"
+import { scoreboard } from "./scoreboard"
 type V = [number, number, number]
 export function buildJets() {
   const pos: number[] = [],
@@ -122,8 +122,13 @@ export function buildJets() {
   }
 }
 
-// The video board after the catch, laid over the everyday one.
-export function buildBoard([sx, sy, sz]: number[], lift: number) {
+// The score on the video board, before the catch or after it.
+export function buildBoard(
+  [sx, sy, sz]: number[],
+  lift: number,
+  won: boolean,
+  upright: boolean,
+) {
   const pos: number[] = [],
     nor: number[] = [],
     tint: number[] = [],
@@ -156,24 +161,8 @@ export function buildBoard([sx, sy, sz]: number[], lift: number) {
       fx.push(2, 0)
     }
   }
-  rect(-15.3, 14.6, 30.6, 11.2, -4.75, 0x8f1628)
-  const px = 0.86
-  ;["TOUCH", "DOWN"].forEach((word, row) => {
-    const from = ((word.length * 4 - 2) / 2) * px
-    word.split("").forEach((ch, n) => {
-      for (let j = 0; j < 6; j++)
-        for (let i = 0; i < 3; i++)
-          if ((parseInt(glyphs[ch][j], 8) >> (2 - i)) & 1)
-            rect(
-              from - (n * 4 + i) * px - px / 2,
-              22.8 - row * 5.4 + (2.5 - j) * px - px / 2,
-              px,
-              px,
-              -5.05,
-              0xfff0dc,
-            )
-    })
-  })
+  for (const [x, y, w, h, rgb, sheet] of scoreboard(won, upright))
+    rect(-x - w, 14.6 + y, w, h, -4.7 - sheet * 0.3, rgb)
   return {
     position: new Float32Array(pos),
     normal: new Float32Array(nor),

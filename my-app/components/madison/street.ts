@@ -731,35 +731,38 @@ export function buildStreet(k: Kit) {
         LIGHT,
         1,
       )
-      box(0, low + 0.3, deep, 10, tall - 0.6, 0.1, 0xfff0d2, 0, LIGHT, 0.9)
-      for (const y of [low + 0.02, low + tall - 0.26])
-        for (let i = 0; i < 20; i++)
-          box(
-            -5.6 + i * 0.59,
-            y,
-            deep + 0.06,
-            0.24,
-            0.24,
-            0.14,
-            0xffe5aa,
-            0,
-            LIGHT,
-            1,
-          )
-      for (const q of [-1, 1])
-        for (let i = 0; i < 8; i++)
-          box(
-            q * 5.62,
-            low + 0.5 + i * 0.58,
-            deep + 0.06,
-            0.24,
-            0.24,
-            0.14,
-            0xffe5aa,
-            0,
-            LIGHT,
-            1,
-          )
+      // A phone gets a poster case here instead, from frames.ts.
+      k.fit("wide", () => {
+        box(0, low + 0.3, deep, 10, tall - 0.6, 0.1, 0xfff0d2, 0, LIGHT, 0.9)
+        for (const y of [low + 0.02, low + tall - 0.26])
+          for (let i = 0; i < 20; i++)
+            box(
+              -5.6 + i * 0.59,
+              y,
+              deep + 0.06,
+              0.24,
+              0.24,
+              0.14,
+              0xffe5aa,
+              0,
+              LIGHT,
+              1,
+            )
+        for (const q of [-1, 1])
+          for (let i = 0; i < 8; i++)
+            box(
+              q * 5.62,
+              low + 0.5 + i * 0.58,
+              deep + 0.06,
+              0.24,
+              0.24,
+              0.14,
+              0xffe5aa,
+              0,
+              LIGHT,
+              1,
+            )
+      })
     }
     box(0, 8.9, 1.2, 0.9, 12.6, 2.2, 0x8c1f30, 0x8c1f30, PLAIN, 0.6)
     "ORPHEUM".split("").forEach((c, i) => {
