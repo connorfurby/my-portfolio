@@ -1,0 +1,114 @@
+import type { Engine } from "./engine"
+
+// What somebody leaves behind them as they go: snow, leaves, sparks and so on.
+const kinds: Record<
+  string,
+  { inks: number[]; fall: number; size: number; long: number; glow: number }
+> = {
+  snow: {
+    inks: [0xffffff, 0xdfeaff, 0xc4d8f8],
+    fall: -0.7,
+    size: 0.17,
+    long: 1.8,
+    glow: 0.3,
+  },
+  leaves: {
+    inks: [0xf9772f, 0xc5203a, 0xffc53a, 0x8a5238],
+    fall: -0.8,
+    size: 0.22,
+    long: 2.2,
+    glow: 0,
+  },
+  sparks: {
+    inks: [0xffd04a, 0xff7a3c, 0xfff4e0],
+    fall: 0.6,
+    size: 0.13,
+    long: 0.9,
+    glow: 1,
+  },
+  hearts: {
+    inks: [0xf58cb0, 0xc5203a, 0xffb8cc],
+    fall: 0.9,
+    size: 0.2,
+    long: 1.6,
+    glow: 0.5,
+  },
+  confetti: {
+    inks: [0xc5203a, 0xfff6ec, 0xffc53a, 0x7addd6, 0x6a5ac0],
+    fall: -1.1,
+    size: 0.15,
+    long: 1.9,
+    glow: 0.2,
+  },
+  bubbles: {
+    inks: [0x9fe8f0, 0xd8f8ff, 0xc8b8ff],
+    fall: 1.1,
+    size: 0.2,
+    long: 2.2,
+    glow: 0.45,
+  },
+}
+const MOST = 70
+export function trailing(engine: Engine) {
+  const swarm = engine.swarm(MOST),
+    live: number[][] = []
+  let due = 0
+  return {
+    step(
+      kind: string,
+      x: number,
+      y: number,
+      z: number,
+      pace: number,
+      dt: number,
+    ) {
+      const k = kinds[kind]
+      if (!k && !live.length) return
+      const r = Math.random
+      if (k) {
+        // A few while standing still, plenty at a run.
+        due += dt * (2.5 + Math.min(9, pace) * 3)
+        while (due > 1) {
+          due--
+          if (live.length >= MOST) live.shift()
+          live.push([
+            x + (r() - 0.5) * 0.9,
+            y + 0.3 + r() * 1.7,
+            z + (r() - 0.5) * 0.9,
+            (r() - 0.5) * 0.9,
+            k.fall * (0.6 + r() * 0.8),
+            (r() - 0.5) * 0.9,
+            k.inks[Math.floor(r() * k.inks.length)],
+            k.long * (0.6 + r() * 0.6),
+            k.size * (0.7 + r() * 0.7),
+            k.glow,
+          ])
+        }
+      }
+      for (let i = live.length - 1; i >= 0; i--) {
+        const p = live[i]
+        p[7] -= dt
+        if (p[7] <= 0) {
+          live.splice(i, 1)
+          continue
+        }
+        p[0] += (p[3] + Math.sin(p[7] * 5 + i) * 0.3) * dt
+        p[1] = Math.max(y + 0.06, p[1] + p[4] * dt)
+        p[2] += p[5] * dt
+      }
+      live.forEach((p, i) =>
+        swarm.set(
+          i,
+          p[0],
+          p[1],
+          p[2],
+          p[8] * Math.min(1, p[7] * 2.5),
+          p[6],
+          p[9],
+        ),
+      )
+      swarm.draw(live.length)
+    },
+    drop: () => swarm.drop(),
+  }
+}

@@ -54,6 +54,10 @@ const inside = new Uint8Array(W * H),
     [-2960, -330, -850, 300],
     [-1330, 300, -830, 690],
     [-900, -260, -160, 130],
+    // The rest of downtown, and the streets south of campus.
+    [-900, -540, 200, 250],
+    [-1330, 300, 150, 690],
+    [-2010, 300, -1330, 690],
   ])
     for (let z = b; z <= d; z += 30)
       for (let x = a; x <= c; x += 30) stamp(x, z, Math.round(24 / CELL))
@@ -292,6 +296,10 @@ const starts = [
   ["Bascom Hill", -1530, -72],
   ["University Avenue", -1700, 168],
   ["Camp Randall", -2322, 500],
+  ["Dayton Street", -1000, 432],
+  ["Kohl Center", -1030, 470],
+  ["West Washington", -330, 330],
+  ["Regent Street", -1500, 690],
 ]
 for (const b of boards)
   if (b.leg !== "contact") starts.push([b.id, b.stand[0], b.stand[1], b.eye])
@@ -482,3 +490,42 @@ tiles.forEach((t, i) => {
 const packed = zlib.gzipSync(out, { level: 9 })
 fs.writeFileSync("public/map/walk.bin.gz", packed)
 console.log(tiles.length, "tiles,", (packed.length / 1024).toFixed(0), "KB")
+
+// ---------------------------------------------------- where townspeople can't go
+// One bit for every metre: walls, benches, planters and trunks. Small enough to
+// load for everyone, so nobody in the street walks through anything.
+{
+  const wide = 3440,
+    deep = 1584,
+    x0 = -3200,
+    z0 = -760,
+    bits = new Uint8Array((wide * deep) / 8)
+  let shut = 0
+  for (let j = 0; j < deep; j++)
+    for (let i = 0; i < wide; i++) {
+      let known = 0,
+        clear = 0
+      for (const u of [0.25, 0.75])
+        for (const v of [0.25, 0.75]) {
+          const c = cellAt(x0 + i + u, z0 + j + v)
+          if (!inside[c]) continue
+          known++
+          if (taken.get(c)?.some((y) => Math.abs(y - ground[c]) < 1.5)) clear++
+        }
+      if (known > 2 && clear < 2) {
+        bits[(j * wide + i) >> 3] |= 1 << ((j * wide + i) & 7)
+        shut++
+      }
+    }
+  const S = made.sprites
+  for (let k = 0; k < S.length; k += 5) {
+    if (S[k + 4] > 7.5) continue
+    const i = Math.floor(S[k] - x0),
+      j = Math.floor(S[k + 2] - z0)
+    if (i >= 0 && j >= 0 && i < wide && j < deep)
+      bits[(j * wide + i) >> 3] |= 1 << ((j * wide + i) & 7)
+  }
+  const small = zlib.gzipSync(bits, { level: 9 })
+  fs.writeFileSync("public/map/solid.bin.gz", small)
+  console.log("solid", shut, "m²,", (small.length / 1024).toFixed(0), "KB")
+}

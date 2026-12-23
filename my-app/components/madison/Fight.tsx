@@ -3,16 +3,9 @@ import { useRef, useState } from "react"
 import type { Bit, Figure, Prop } from "./engine"
 import { count } from "./count"
 import { flight } from "./flight"
-import {
-  bucky,
-  ease,
-  fan,
-  gait,
-  outfit,
-  person,
-  stance,
-  turned,
-} from "./figures"
+import { bucky, ease, gait, outfit, person, stance, turned } from "./figures"
+import { add } from "./best"
+import { dressed, mine } from "./wardrobe"
 import { useStage } from "./stage"
 import Stage from "./StageFrame"
 import { current, setTheme } from "./themes"
@@ -433,17 +426,25 @@ export default function Fight({ leave }: { leave: () => void }) {
       const wear = (p: { team: Team; me: boolean }, seed: number) => {
         const c = outfit(seed),
           tone = tones[p.team]
-        return p.team === 0 && seed === 7 && !p.me
+        // The visitor keeps their own clothes, in the team's colour.
+        if (p.me)
+          return dressed({
+            ...mine(),
+            coat: tone,
+            trim: 0xffffff,
+            felt: tone,
+            hand: "none",
+          })
+        return p.team === 0 && seed === 7
           ? bucky
           : person({
-              ...(p.me ? fan : c),
+              ...c,
               coat: tone,
               trim: 0xffffff,
               hat: tone,
               bobble: 0xffffff,
-              scarf: p.me ? 0xffd04a : undefined,
+              scarf: undefined,
               pack: undefined,
-              badge: p.team === 0 && p.me,
             })
       }
       const spawn = (p: Player) => {
@@ -848,6 +849,7 @@ export default function Fight({ leave }: { leave: () => void }) {
             }))
             .sort((a, b) => b.hits - b.outs * 0.5 - (a.hits - a.outs * 0.5)),
         })
+        if (won) add("snow")
         count("/snowball/" + (won ? "won" : "lost"))
       }
       function reset() {

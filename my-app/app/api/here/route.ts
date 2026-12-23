@@ -17,6 +17,8 @@ type Row = {
   at: [number, number, number]
   way: number
   look: number
+  // What they are wearing, folded up small. See wardrobe.ts.
+  wear?: string
   waves: number
   seen: number
 }
@@ -84,6 +86,10 @@ export async function POST(request: Request) {
       at: at as Row["at"],
       way,
       look,
+      wear:
+        typeof body.wear === "string" && /^[0-9a-z]{57}$/.test(body.wear)
+          ? body.wear
+          : undefined,
       waves,
       seen: now,
     })
@@ -93,11 +99,12 @@ export async function POST(request: Request) {
   } catch {}
   return NextResponse.json(
     {
-      others: others.map(({ id, at, way, look, waves }) => ({
+      others: others.map(({ id, at, way, look, wear, waves }) => ({
         id,
         at,
         way,
         look,
+        wear,
         waves,
       })),
     },

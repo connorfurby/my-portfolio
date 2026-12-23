@@ -1,6 +1,4 @@
 import type { Bit } from "./engine"
-import { bucky, fan, person, type Clothes } from "./figures"
-import type { Limb } from "./engine"
 
 // Things to pick up and ride on while walking around, and what they earn.
 type P2 = [number, number]
@@ -38,65 +36,6 @@ export const chair = (tone: number): Bit[] => [
   [0.4, 1.8, -0.46, 0.34, 0.1, 0.09, tone, 0.45],
 ]
 export const tones = [0xffc53a, 0xff7a3c, 0x54b86a]
-// Outfits, and how many chairs each one takes.
-export type Outfit = { name: string; need: number; limbs: () => Limb[] }
-const wear = (c: Partial<Clothes>) => () => person({ ...fan, ...c })
-export const outfits: Outfit[] = [
-  { name: "Game day", need: 0, limbs: () => person(fan) },
-  {
-    name: "Terrace summer",
-    need: 3,
-    limbs: wear({
-      coat: 0xffc53a,
-      trim: 0xff7a3c,
-      hat: 0x54b86a,
-      bobble: undefined,
-      scarf: undefined,
-      pants: 0x7addd6,
-      badge: false,
-    }),
-  },
-  {
-    name: "Finals week",
-    need: 6,
-    limbs: wear({
-      coat: 0x6a6480,
-      trim: 0x4a4460,
-      hat: undefined,
-      scarf: undefined,
-      pants: 0x8a84a0,
-      pack: 0x3a4a8a,
-      badge: false,
-    }),
-  },
-  {
-    name: "Polar plunge",
-    need: 9,
-    limbs: wear({
-      coat: 0x7addd6,
-      trim: 0xffffff,
-      hat: 0xffffff,
-      bobble: 0x4a90e2,
-      scarf: 0x2f62a8,
-      pants: 0x2c4a8c,
-      badge: false,
-    }),
-  },
-  {
-    name: "Golden Bucky",
-    need: 12,
-    limbs: () =>
-      bucky.map((l) => ({
-        at: l.at,
-        bits: l.bits.map((b): Bit => {
-          const c = [...b] as unknown as Bit
-          c[6] = c[6] === 0x1a1433 ? 0x7a4a10 : 0xffc53a
-          c[7] = 0.35
-          return c
-        }),
-      })),
-  },
-]
 const iron = 0xc5203a,
   dark = 0x1a1433
 export const bicycle: Bit[] = [

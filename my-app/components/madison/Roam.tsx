@@ -4,13 +4,12 @@ import type { Bit, Engine, Figure, Prop, Swarm } from "./engine"
 import { pois, stations, way, type Poi } from "./atlas"
 import { bowl } from "./bowl"
 import CityMap, { type Told } from "./CityMap"
-import { bodyOf, ease, gait, stance, turned } from "./figures"
+import { bodyOf, bucky, ease, gait, stance, turned } from "./figures"
 import {
   bicycle,
   chair,
   doorMark,
   keep,
-  outfits,
   playMark,
   rack,
   recall,
@@ -20,6 +19,7 @@ import {
 import { buys, doorOf, doors, tradeOf } from "./interiors"
 import { count } from "./count"
 import { flight, type Track } from "./flight"
+import { catchHim, caught, today } from "./hunt"
 import { Check, MapPin, X } from "./icons"
 import { stateLine } from "./mall"
 import { base as lobby, room as inHall } from "./morgridge"
@@ -27,7 +27,8 @@ import { places } from "./spawns"
 import { views } from "./places"
 import { boards } from "./spots"
 import { sectionOf, stops } from "./stops"
-import { looks, town } from "./town"
+import { town } from "./town"
+import { trailing } from "./trails"
 import { drawMini } from "./minimap"
 import { mark } from "./models"
 import { groundOf, PLACE, type Room } from "./rooms"
@@ -41,6 +42,15 @@ import {
 } from "./story"
 import { resume } from "./stories"
 import { openPanel } from "./travel"
+import {
+  dressed,
+  EVENT,
+  fold,
+  mine,
+  shapeOf,
+  unfold,
+  wardrobe,
+} from "./wardrobe"
 import { WALL, walled, yard } from "./yard"
 import { loadGround, type Ground } from "./walk"
 
@@ -111,8 +121,6 @@ type Talk = {
   then?: () => void
 }
 type Near = { key: string; label: string; act: () => void }
-const slot = "madison-look",
-  SUIT = "madison-suit"
 export default function Roam({
   on,
   start = "",
@@ -131,8 +139,6 @@ export default function Roam({
     [done, tick] = useState<string[]>([]),
     [over, end] = useState(false),
     [list, open] = useState(false),
-    [look, wear] = useState(0),
-    [dress, clothe] = useState(0),
     [hint, tell] = useState(true),
     [found, mark_] = useState<Set<string>>(() => new Set()),
     [target, head] = useState<Poi | null>(null),
@@ -154,7 +160,6 @@ export default function Roam({
     })),
     lead = useRef<(p: Poi | null) => void>(() => {}),
     jump = useRef<(p: Poi) => void>(() => {}),
-    restyle = useRef(() => {}),
     act = useRef<() => void>(() => {}),
     hop = useRef<() => void>(() => {}),
     talk = useRef<Talk | null>(null),
@@ -166,14 +171,6 @@ export default function Roam({
   asked.current = list
   const out = useRef(leave)
   out.current = leave
-  const pick = useCallback((i: number) => {
-    wear(i)
-    if (town.me) town.me.look = i
-    try {
-      localStorage.setItem(slot, String(i))
-    } catch {}
-    restyle.current()
-  }, [])
   useEffect(() => {
     if (!on) return
     const html = document.documentElement,
@@ -191,21 +188,13 @@ export default function Roam({
     tell(true)
     open(false)
     html.dataset.roam = "true"
-    let saved = 0
-    try {
-      saved = Number(localStorage.getItem(slot)) || 0
-    } catch {}
-    if (!looks[saved]) saved = 0
-    wear(saved)
     const seen = recall(),
       chairs = () => strays.filter((_, i) => seen.has("chair-" + i)).length
     mark_(new Set(seen))
-    let suit = 0
-    try {
-      suit = Number(localStorage.getItem(SUIT)) || 0
-    } catch {}
-    if (!outfits[suit] || outfits[suit].need > chairs()) suit = 0
-    clothe(suit)
+    let outfit = mine(),
+      wake: ReturnType<typeof trailing> | null = null,
+      badger: Figure | null = null,
+      hid = caught()
     const me = {
         id: "1000",
         x: 0,
@@ -214,7 +203,8 @@ export default function Roam({
         dx: -1,
         dz: 0,
         pace: 0,
-        look: saved,
+        look: shapeOf(outfit),
+        wear: fold(outfit),
         waves: 0,
         hop: -9,
       },
@@ -265,12 +255,14 @@ export default function Roam({
       body?.drop()
       body = null
     }
-    restyle.current = () => {
-      try {
-        suit = Number(localStorage.getItem(SUIT)) || 0
-      } catch {}
+    const restyle = () => {
+      outfit = mine()
+      me.look = shapeOf(outfit)
+      me.wear = fold(outfit)
       dressUp()
+      wave = 1.2
     }
+    addEventListener(EVENT, restyle)
     // Somewhere new.
     const find = (id: string, text?: string) => {
       if (seen.has(id)) return false
@@ -323,16 +315,31 @@ export default function Roam({
         land(at[0] + sin(away) * 4.6, at[1] + cos(away) * 4.6)
         turn(at[0], at[1])
       } else {
-        for (let i = 0; i < 12; i++) {
-          const a = i * 0.52,
-            u = at[0] + cos(a) * 3.6,
-            v = at[1] + sin(a) * 3.6,
-            h = ground.low(u, v)
-          if (h !== null && abs(h - me.y) < 1.5) {
-            land(u, v)
-            break
+        // Something to look at, so stand back far enough to see it: the spot
+        // with the most open ground between here and there.
+        const g = ground
+        let best = -1,
+          to: [number, number] | null = null
+        for (const r of p.kind === "see" ? [26, 19, 13, 8] : [6, 3.6])
+          for (let i = 0; i < 20; i++) {
+            const a = (i / 20) * PI * 2,
+              u = at[0] + cos(a) * r,
+              v = at[1] + sin(a) * r
+            if (g.low(u, v) === null) continue
+            let free = 0
+            for (let d = 1; d < r; d++)
+              if (g.low(u - cos(a) * d, v - sin(a) * d) !== null) free++
+              else break
+            // Room for the camera behind them counts too.
+            for (let d = 1; d < 8; d++)
+              if (g.low(u + cos(a) * d, v + sin(a) * d) !== null) free++
+              else break
+            if (free > best) {
+              best = free
+              to = [u, v]
+            }
           }
-        }
+        if (to) land(to[0], to[1])
         turn(at[0], at[1])
       }
       boom = 3
@@ -595,6 +602,18 @@ export default function Roam({
         const to = waiting
         waiting = ""
         if (to === "day") wakeUp()
+        else if (to === "bucky")
+          speak([
+            {
+              text: caught()
+                ? `You already found Bucky today, at ${today().near}. He moves at midnight.`
+                : `Bucky is hiding. He left a note: “${today().hint}”`,
+            },
+          ])
+        else if (to.startsWith("at-")) {
+          const p = pois().find((p) => p.id === to.slice(3))
+          if (p) jump.current(p)
+        }
       }
       const still = busy() || !!talk.current || !!game
       let sx = stick.x,
@@ -743,7 +762,7 @@ export default function Roam({
       town.solid.add(me.id)
       const clock = performance.now() / 1000,
         pace = me.pace / 5
-      body ??= e.figure(me.look ? bodyOf(me.look) : outfits[suit].limbs())
+      body ??= e.figure(dressed(outfit))
       body.show(boom > 1.5 && !game)
       facing = turned(facing, atan2(me.dx, me.dz), ease(riding ? 7 : 14, dt))
       const stepped = Math.floor(beat / PI)
@@ -778,6 +797,8 @@ export default function Roam({
           clock,
         ),
       })
+      wake ??= trailing(e)
+      wake.step(outfit.trail, me.x, me.y, me.z, me.pace, dt)
       if (riding) {
         cycle ??= e.make(bicycle)
         cycle.at(me.x, me.y, me.z, facing)
@@ -815,10 +836,21 @@ export default function Roam({
       town.extra = []
       // Everyone near enough to have a face. The rest stay painted.
       const drawn = new Set<string>()
-      const bodyFor = (id: string, look: number, seed: number) => {
+      const bodyFor = (
+        id: string,
+        look: number,
+        seed: number,
+        worn?: string,
+      ) => {
         drawn.add(id)
         let b = bodies.get(id)
-        if (!b) bodies.set(id, (b = e.figure(bodyOf(look, seed))))
+        if (!b) {
+          const theirs = unfold(worn)
+          bodies.set(
+            id,
+            (b = e.figure(theirs ? dressed(theirs) : bodyOf(look, seed))),
+          )
+        }
         return b
       }
       if (!room)
@@ -826,9 +858,10 @@ export default function Roam({
           if (hypot(o.x - me.x, o.z - me.z) > 60) return
           town.solid.add(o.id)
           const b = bodyFor(
-              "o" + o.id + o.look,
+              "o" + o.id + (o.wear ?? o.look),
               o.look,
               2 + (parseInt(o.id.slice(0, 5), 16) % 900 || 0),
+              o.wear,
             ),
             step = (beats.get(o.id) ?? 0) + o.pace * dt * 1.7,
             p = o.pace / 5
@@ -852,6 +885,33 @@ export default function Roam({
         })
       let nearest: Near | null = null,
         close = 1e9
+      // Today's hiding place.
+      if (!room && city && !hid) {
+        const at = today().at
+        if (hypot(at[0] - me.x, at[1] - me.z) < 90) {
+          const [bx, by, bz] = settle("bucky", at, city),
+            far = hypot(bx - me.x, bz - me.z)
+          badger ??= e.figure(bucky)
+          badger.pose({
+            x: bx,
+            y: by + (far < 14 ? abs(sin(clock * 7)) * 0.3 : 0),
+            z: bz,
+            yaw: atan2(me.x - bx, me.z - bz),
+            floor: by,
+            size: 1.12,
+            ...stance({ beat: 0, pace: 0, wave: far < 26 ? 1 : 0 }, clock),
+          })
+          badger.show(true)
+          if (far < 3.4) {
+            hid = true
+            catchHim()
+            flight.sfx("all")
+            wave = 2
+            toast(`Found Bucky at ${today().near}. New spot tomorrow.`)
+            count("/bucky")
+          }
+        } else badger?.show(false)
+      }
       const offer = (d: number, r: number, n: Near) => {
         if (d < r && d / r < close) {
           close = d / r
@@ -1267,11 +1327,13 @@ export default function Roam({
           )
           if (hypot(x - me.x, z - me.z) < 2.4) {
             const n = chairs() + 1,
-              won = outfits.find((o) => o.need === n)
+              won = wardrobe.find(
+                (o) => o.need?.[0] === "chairs" && o.need[1] === n,
+              )
             find(
               id,
               `Chair ${n} of ${strays.length}.` +
-                (won ? ` New outfit: ${won.name}. It’s in the map menu.` : ""),
+                (won ? ` New outfit: ${won.name}. It’s in the wardrobe.` : ""),
             )
             if (won) flight.sfx("all")
           }
@@ -1540,6 +1602,9 @@ export default function Roam({
       if (document.pointerLockElement) document.exitPointerLock()
       document.removeEventListener("pointerlockchange", gotIt)
       flight.free = null
+      removeEventListener(EVENT, restyle)
+      wake?.drop()
+      badger?.drop()
       town.me = null
       engine?.crossing(null)
       engine?.empty(null)
@@ -1598,6 +1663,27 @@ export default function Roam({
       <div className="roamTop">
         <button onClick={leave} aria-label="Leave free roam">
           <X size={20} /> <span>Leave</span>
+        </button>
+        <button
+          onClick={() => {
+            document.exitPointerLock?.()
+            launch("wear")
+          }}
+          aria-label="Change your outfit"
+        >
+          <svg
+            viewBox="0 0 10 10"
+            width={20}
+            height={20}
+            shapeRendering="crispEdges"
+            aria-hidden
+          >
+            <path
+              fill="currentColor"
+              d="M3 1h1v1h2V1h1v1h2v1h1v2H8v4H2V5H0V3h1V2h2z"
+            />
+          </svg>{" "}
+          <span>Outfit</span>
         </button>
       </div>
       {!inside_ && state === "ready" && (
@@ -1693,37 +1779,9 @@ export default function Roam({
             </ul>
           </section>
           <section>
-            <h3>Walk as</h3>
+            <h3>You</h3>
             <div className="roamLooks">
-              {looks.map((l, i) => (
-                <button
-                  key={l.id}
-                  aria-pressed={i === look}
-                  onClick={() => pick(i)}
-                >
-                  {l.name}
-                </button>
-              ))}
-            </div>
-            <h3>Outfit</h3>
-            <div className="roamLooks">
-              {outfits.map((o, i) => (
-                <button
-                  key={o.name}
-                  aria-pressed={i === dress}
-                  disabled={strayed < o.need}
-                  onClick={() => {
-                    clothe(i)
-                    try {
-                      localStorage.setItem(SUIT, String(i))
-                    } catch {}
-                    pick(0)
-                  }}
-                >
-                  {o.name}
-                  {strayed < o.need && `, ${o.need} chairs`}
-                </button>
-              ))}
+              <button onClick={() => launch("wear")}>Open the wardrobe</button>
             </div>
           </section>
         </CityMap>

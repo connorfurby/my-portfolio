@@ -17,6 +17,8 @@ export { LIFT, rise }
 import { buildHill, inAirway } from "./hill"
 import { pad, sortCells } from "./cells"
 import { across, PANE, STOREY, storeys } from "./panes"
+import { blocks, SPAN } from "./blocks"
+import { buildKohl, onKohl } from "./kohl"
 import { buildBakke, onBakke } from "./bakke"
 import { buildMorgridge, buildOrchard, inMorgridge } from "./morgridge"
 import { buildDorm, lakeshoreStone, onDorm, rebuilt } from "./dorm"
@@ -642,21 +644,34 @@ export function buildCampus(
       gi.push(a, c, b, b, c, d)
     }
 
+  // The plain tools, for the buildings that are put together by rule.
+  function blockKit(): Kit {
+    return {
+      PLAIN,
+      WINDOWS,
+      LIGHT,
+      PAVE,
+      LIFT,
+      rand,
+      height,
+      place,
+      reset,
+      fit: (_, build) => build(),
+      quad,
+      box,
+      ring,
+      gable,
+      hip,
+      arch: () => {},
+      letters,
+      tree: () => {},
+    }
+  }
   // Every footprint on the map -------------------------------------------
   const view = new DataView(data)
   const buildings = view.getUint16(0, true),
     treeCount = view.getUint16(2, true)
   let at = 4
-  const brick = [
-      0x4a2c34, 0x51382f, 0x3a2f45, 0x2f2b4a, 0x54433b, 0x44303f, 0x3d3a50,
-      0x4d2a2c,
-    ],
-    decks = [
-      [0x3a, 0x35, 0x4c],
-      [0x44, 0x3c, 0x4a],
-      [0x30, 0x2c, 0x46],
-      [0x4a, 0x42, 0x4e],
-    ]
   // These are modelled by hand below, so their outlines are left out.
   const modelled = [
     722,
@@ -763,116 +778,69 @@ export function buildCampus(
     1003: 0x935d6b,
   }
   const plans: [number, number][][] = []
+  // A flat roof over any outline.
+  const cap = (p: [number, number][], y: number, rgb: number) => {
+    const start = pos.length / 3
+    for (const [x, z] of p) {
+      pos.push(x, y * LIFT, z)
+      nor.push(0, 127, 0)
+      col.push((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 0)
+      fx.push(PLAIN, 0)
+      uv.push(0, 0)
+    }
+    for (const [a, b, c] of ShapeUtils.triangulateShape(
+      p.map(([x, z]) => new Vector2(x, z)),
+      [],
+    ))
+      idx.push(start + a, start + b, start + c)
+  }
+  const onRoad = (x: number, z: number) => {
+    const i = floor(((x - MAP.x0) / MAP.w) * map.w),
+      j = floor(((z - MAP.z0) / MAP.d) * map.h)
+    return map.pixels[(j * map.w + i) * 4 + 2] > 200
+  }
+  // Where people walk and drive, and where the ground floor is all shops.
+  const seen = (x: number, z: number) => x > -3300 && x < 420 && z < 830,
+    shopping = (x: number, z: number) =>
+      (x > -1010 && x < -60 && abs(z + 14) < 95) ||
+      (x > -1010 && x < -560 && z > 60 && z < 260) ||
+      (hypot(x, z) < 330 && hypot(x, z) > 100) ||
+      (abs(z - 720) < 60 && x > -1900 && x < -900)
+  const block = blocks(blockKit(), face, cap, onRoad)
   for (let i = 0; i < buildings; i++) {
     const n = view.getUint8(at),
-      house = view.getUint8(at + 1),
+      spec = view.getUint8(at + 1),
       tall = trueHeights[i]?.[0] ?? view.getUint16(at + 2, true) / 10
     at += 4
     const p: [number, number][] = []
     for (let k = 0; k < n; k++, at += 4)
       p.push([view.getInt16(at, true) / 4, view.getInt16(at + 2, true) / 4])
     plans[i] = p
-    if (modelled.includes(i)) continue
+    // Nothing stands there any more, but the numbering has to hold.
+    if (p[0][0] > 7000 || modelled.includes(i) || onKohl(p)) continue
     let mx = 0,
-      mz = 0,
-      base = 1e9
+      mz = 0
     for (const [x, z] of p) {
       mx += x / n
       mz += z / n
-      base = min(base, height(x, z))
     }
-    base = max(0.5, base) - 1
-    // State law keeps downtown below the columns of the Capitol dome.
-    const law = height(0, 0) + (hypot(mx, mz) < 420 ? 17 : 23) * LIFT,
-      south = mx > -420 && mz > 70 && mx * 0.5 + mz > 0 ? 0.55 : 1
-    const top =
-        hypot(mx, mz) < 1650
-          ? min(law, height(mx, mz) + tall * south * LIFT)
-          : height(mx, mz) +
-            (hypot(mx + 1990, mz + 130) < 130 ? min(tall, 8) : tall) * LIFT,
-      seed = rand(),
-      c =
+    const away = hypot(mx, mz)
+    block({
+      plan: p,
+      tall:
+        hypot(mx + 1990, mz + 130) < 130 && !(spec >> 4) ? min(tall, 8) : tall,
+      // State law keeps downtown below the columns of the Capitol dome.
+      law: away < 1650 ? height(0, 0) + (away < 420 ? 19 : 25) * LIFT : 1e4,
+      wall: (spec >> 1) & 7,
+      kind: spec >> 4,
+      house: !!(spec & 1),
+      color:
         trueHeights[i]?.[1] ??
         stoneHalls[i] ??
-        (lakeshoreStone.includes(i) ? 0x8a7258 : null) ??
-        (house
-          ? pick([0x4a2c40, 0x3c3a54, 0x54403c, 0x4a3a34, 0x36424c, 0x50303a])
-          : pick(brick))
-    let run = 0
-    for (let k = 0; k < n; k++) {
-      const [x, z] = p[k],
-        [u, v] = p[(k + 1) % n],
-        l = across(hypot(u - x, v - z)),
-        // The first floor starts at the ground, not at the foundation.
-        foot = -1 / LIFT,
-        up = storeys((top - base - 1) / LIFT)
-      face(
-        [
-          [u, base, v],
-          [x, base, z],
-          [x, top, z],
-          [u, top, v],
-        ],
-        c,
-        WINDOWS,
-        0,
-        [run + l, foot, run, foot, run, up, run + l, up],
-        seed,
-      )
-      run += Math.ceil(l / PANE - 0.001) * PANE
-    }
-    if (house && n === 4) {
-      const a =
-        hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) >=
-        hypot(p[2][0] - p[1][0], p[2][1] - p[1][1])
-          ? 0
-          : 1
-      const q = [0, 1, 2, 3].map((k) => p[(k + a) % 4]),
-        r =
-          top +
-          min(5, hypot(q[2][0] - q[1][0], q[2][1] - q[1][1]) * 0.45) * LIFT
-      const A: V = [(q[0][0] + q[3][0]) / 2, r, (q[0][1] + q[3][1]) / 2],
-        B: V = [(q[1][0] + q[2][0]) / 2, r, (q[1][1] + q[2][1]) / 2]
-      const P = (k: number): V => [q[k][0], top, q[k][1]],
-        roof = pick([0x2f2a46, 0x3a2c3a, 0x40302f, 0x2a2838])
-      face([P(1), P(0), A, B], roof, PLAIN, 0, [], 0)
-      face([P(3), P(2), B, A], roof, PLAIN, 0, [], 0)
-      face([P(0), P(3), A], c, PLAIN, 0, [], 0)
-      face([P(2), P(1), B], c, PLAIN, 0, [], 0)
-    } else {
-      const shape = p.map(([x, z]) => new Vector2(x, z))
-      const start = pos.length / 3,
-        deck = decks[i % decks.length]
-      for (const [x, z] of p) {
-        pos.push(x, top, z)
-        nor.push(0, 127, 0)
-        col.push(...deck, 0)
-        fx.push(PLAIN, 0)
-        uv.push(0, 0)
-      }
-      for (const [a, b, c] of ShapeUtils.triangulateShape(shape, []))
-        idx.push(start + a, start + b, start + c)
-      if (!house && tall > 17) {
-        reset()
-        const w = 7 + rand() * 7
-        box(mx, top / LIFT, mz, w, 3.4, w * 0.8, 0x4a4354, 0x3a3548)
-        if (tall > 34 && rand() > 0.5) {
-          box(mx, top / LIFT + 3, mz, 0.7, 13, 0.7, 0x2a2153)
-          box(
-            mx,
-            top / LIFT + 16,
-            mz,
-            1.5,
-            1.2,
-            1.5,
-            0xff6d62,
-            0xff6d62,
-            LIGHT,
-            1,
-          )
-        }
-      }
-    }
+        (lakeshoreStone.includes(i) ? 0x8a7258 : undefined),
+      close: seen(mx, mz),
+      shops: shopping(mx, mz) && !(spec & 1),
+    })
   }
 
   // Wisconsin State Capitol ------------------------------------------------
@@ -1230,6 +1198,7 @@ export function buildCampus(
       for (const i of idx.splice(n)) fits[screen].push(i)
     }
   const kit: Kit = {
+    ...blockKit(),
     PLAIN,
     WINDOWS,
     LIGHT,
@@ -2428,11 +2397,6 @@ export function buildCampus(
     beams.push([fx0 - 104, ground + 46 * LIFT, fz + z])
   }
 
-  // Kohl Center.
-  place(-1035, 587)
-  ring(0, -2, 0, 62, 62, 19, 0x603c5b, 0, 44, WINDOWS, 0.3)
-  dome(0, 17, 0, 64, 15, 0x935d6b, 44, 8, 0.34)
-  ring(0, 31.4, 0, 8, 7, 2, cream, tan, 20, PLAIN, 0.7)
   // Trees become painted sprites.
   const kept: number[] = []
   const clear: [number, number, number][] = [
@@ -2526,6 +2490,7 @@ export function buildCampus(
       }
   }
   buildHill(kit)
+  buildKohl(kit, face, cap)
   buildLangdon(kit)
   buildWest(kit)
   buildDorm(kit)
@@ -2588,6 +2553,7 @@ export function buildCampus(
           p(2) + (nor[v * 3 + 2] / 127) * 0.04,
         ]
       }
+      const skin = floor((u0 + 0.01) / SPAN) * SPAN
       const a = u0 + tidy[i + 1] * PANE + PANE * 0.16,
         b = a + PANE * 0.76,
         y0 = tidy[i + 2] * STOREY + STOREY * 0.2,
@@ -2599,7 +2565,7 @@ export function buildCampus(
         WINDOWS,
         col[v * 4 + 3] / 255,
         // Too near the ground for a window, so all it gets is brick.
-        [0.1, 0.4, 2.4, 0.4, 2.4, 1.38, 0.1, 1.38],
+        [skin + 0.1, 0.4, skin + 2.4, 0.4, skin + 2.4, 1.38, skin + 0.1, 1.38],
         0,
       )
     }

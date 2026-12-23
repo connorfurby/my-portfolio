@@ -12,7 +12,7 @@ export const COLS = 2120,
 const { abs, hypot, max, min, floor, ceil } = Math
 
 export type Street = { half: number; kind: number; line: [number, number][] }
-const curve = (pts: [number, number][]) => {
+export const curve = (pts: [number, number][]) => {
   for (let k = 0; k < 2; k++)
     pts = pts.flatMap(([a, b], i): [number, number][] => {
       if (!i) return [[a, b]]

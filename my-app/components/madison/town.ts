@@ -19,6 +19,8 @@ export type Walker = {
   // How fast they are going, for their feet.
   pace: number
   look: number
+  // The outfit, folded up small.
+  wear?: string
   // Counts up each time they wave.
   waves: number
   // When the last wave was seen here, for the hop that goes with it.

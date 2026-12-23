@@ -35,39 +35,21 @@ import {
 } from "./morgridge"
 import { stroll as gardenWalk } from "./garden"
 import { COURTS, TURF } from "./west"
+import { traffic as driven, type Network } from "./roads"
 import { homeward, lakePath, STAIR, willow } from "./dorm"
 import { across, at237, langdon, LONG, spot } from "./langdon"
 import { corners, FEET, FRONT, patios } from "./street"
+import { aside, clear, sidestep, solid } from "./solid"
 const { sin, cos, min, max, PI, floor, abs, hypot, round } = Math
+// How many people may still plan a way round things this frame.
+let patience = 0
+export const ration = () => {
+  patience = 3
+}
 type P2 = [number, number]
 type Height = (x: number, z: number) => number
 type Box = (x: number, y: number, w: number, h: number, color: string) => void
 
-// Straight runs of pavement, traced from the same map as the ground.
-const traced = [
-  -785, 290, 1370, -1790, -805, 175, 1045, -1610, -2835, 765, -1355, 775, -1165,
-  1095, -160, 160, 80, -80, 1020, -970, -2030, 400, -765, 420, -570, 1015, 320,
-  140, -1385, 995, -1335, -235, -775, -325, 70, 550, -1788, 281, -805, 300,
-  -840, 990, -60, 235, -2700, 1095, -1970, 460, -2020, 1095, -2020, 140, -1630,
-  155, -1615, 1095, 50, 565, 635, -20, 810, -185, 1400, -755, -845, 625, -255,
-  55, 175, 5, 725, -525, -3315, -200, -2570, -205, -960, 180, -440, -330, -805,
-  235, -300, 740, -2425, 845, -2420, 140, -1760, 145, -1755, 790, -2660, 950,
-  -2650, 315, -1885, 380, -1880, 1010, -520, 825, -70, 385, -705, 50, -280, 475,
-  -1490, 510, -1485, 1095, -65, 380, 350, -25, 260, 210, 675, -190, -785, 430,
-  -400, 60, -400, 370, -40, 730, 5, -320, 360, 35, -1080, 225, -1070, -245,
-  -2405, 75, -1985, 215, -2355, -40, -1995, -60,
-]
-const nolen: P2[] = [
-  [-183, 990],
-  [-101, 815],
-  [-40, 694],
-  [108, 507],
-  [207, 420],
-  [349, 277],
-  [525, 81],
-  [624, -40],
-  [700, -170],
-]
 export const stateStreet: P2[] = [-150, -273, -545, -874, -964, -1074].map(
   (x): P2 => [x, stateLine(x)],
 )
@@ -193,6 +175,7 @@ type Ride = {
   lane?: number
   run?: (t: number) => number
 }
+type Eye = { x: number; y: number; z: number; dx: number; dz: number }
 const paints = [
   [0.54, 0.5, 0.62],
   [0.2, 0.18, 0.33],
@@ -202,23 +185,9 @@ const paints = [
   [0.4, 0.38, 0.48],
   [0.91, 0.48, 0.27],
 ]
-export function traffic(height: Height) {
+export function traffic(height: Height, net: Network) {
   const rides: Ride[] = [],
-    paths = [new Path(nolen), new Path(busRoute)]
-  for (let i = 0; i < traced.length; i += 4)
-    paths.push(
-      new Path([
-        [traced[i], traced[i + 1]],
-        [traced[i + 2], traced[i + 3]],
-      ]),
-    )
-  // Johnson Street bends north to meet University.
-  paths.push(new Path(johnson))
-  const bend = paths.length - 1
-  paths.push(new Path(langdon))
-  const quiet = paths.length - 1
-  // Johnson Street is the other half of the pair, so it only runs east.
-  const eastbound = paths.findIndex((p) => p.pts[0][0] === -1788)
+    paths = [new Path(busRoute)]
   paths.forEach((path, p) => {
     const steps = max(2, floor(path.length / 14)),
       high = new Float32Array(steps + 1),
@@ -228,19 +197,17 @@ export function traffic(height: Height) {
       high[i] = max(1.5, height(o[0], o[1]))
     }
     // State Street only carries buses.
-    const n = p === 0 ? 54 : p === 1 ? 6 : max(2, floor(path.length / 125))
-    for (let i = 0; i < n; i++) {
-      const s = rides.length,
-        bus = p === 1 || (p > 1 && s % 13 === 0)
+    for (let i = 0; i < 6; i++) {
+      const s = rides.length
       rides.push({
         path,
         high,
-        start: ((i + noise(s) * 0.7) / n) * path.length,
-        speed: bus ? 6 : p === 0 ? 14 + noise(s + 5) * 4 : 8 + noise(s + 5) * 4,
-        way: p === eastbound || p === bend || i % 2 ? 1 : -1,
-        near: p === quiet ? 1.9 : undefined,
-        bus,
-        tint: bus ? [0.94, 0.9, 0.93] : paints[floor(noise(s + 9) * 7)],
+        start: ((i + noise(s) * 0.7) / 6) * path.length,
+        speed: 6,
+        way: i % 2 ? 1 : -1,
+        near: p === 0 ? 3.2 : undefined,
+        bus: true,
+        tint: [0.94, 0.9, 0.93],
       })
     }
   })
@@ -249,7 +216,7 @@ export function traffic(height: Height) {
   // both stations for a whole signal cycle.
   const block = PACE * CYCLE,
     span = block * 9,
-    enter = -860,
+    enter = -950,
     avenue = new Path([
       [enter, 0],
       [enter - span, 0],
@@ -311,6 +278,20 @@ export function traffic(height: Height) {
       },
       c,
     )
+  // Everybody else drives for themselves, on the streets as they really run.
+  const town = driven(net, height, 190),
+    own_ = rides.length
+  town.cars.forEach((c, i) =>
+    rides.push({
+      path: paths[0],
+      high: new Float32Array(2),
+      start: 0,
+      speed: 0,
+      way: 1,
+      bus: c.bus,
+      tint: c.bus ? [0.94, 0.9, 0.93] : paints[floor(noise(i * 3 + 9) * 7)],
+    }),
+  )
   const o: number[] = [],
     // Seconds each one has spent waiting for somebody to get out of the road.
     late = new Float64Array(rides.length),
@@ -326,7 +307,7 @@ export function traffic(height: Height) {
     const dt = min(0.1, max(0, t - last))
     last = t
     if (!who) return
-    for (let i = 0; i < rides.length; i++) {
+    for (let i = 0; i < own_; i++) {
       const x = place[i * 3],
         z = place[i * 3 + 2],
         u = who[0] - x,
@@ -345,7 +326,7 @@ export function traffic(height: Height) {
       )
         held[i] = 1
       else
-        for (let j = 0; j < rides.length; j++) {
+        for (let j = 0; j < own_; j++) {
           if (j === i || (!held[j] && !was)) continue
           const a = place[j * 3] - x,
             b = place[j * 3 + 2] - z,
@@ -370,10 +351,38 @@ export function traffic(height: Height) {
     turn: Float32Array,
     lights: Float32Array,
     who: P2 | null = null,
+    eye: Eye = { x: -900, y: 0, z: 60, dx: 1, dz: 0 },
   ) {
+    const dt = min(0.1, max(0, t - last))
+    town.step(t, dt, eye, who)
+    for (let i = 0; i < town.cars.length; i++) {
+      const k = own_ + i,
+        [x, y, z] = [
+          town.place[i * 3],
+          town.place[i * 3 + 1],
+          town.place[i * 3 + 2],
+        ],
+        dx = town.turn[i * 2],
+        dz = town.turn[i * 2 + 1],
+        half = town.cars[i].bus ? 9.4 : 2.9
+      place.set([x, y, z], k * 3)
+      turn.set([dx, dz], k * 2)
+      lights.set(
+        [
+          x + dx * half,
+          y + 1,
+          z + dz * half,
+          x - dx * half,
+          y + 1.1,
+          z - dz * half,
+        ],
+        k * 6,
+      )
+    }
     brake(t, who, place, turn)
     const clock = t
     rides.forEach((r, i) => {
+      if (i >= own_) return
       const t = clock - late[i]
       if (r.run) {
         const x = enter - r.run(t),
@@ -480,14 +489,21 @@ type Actor = {
   go: (t: number, o: number[]) => void
 }
 export const ACTORS = 10500
-const person = (k: number) =>
+export const person = (k: number) =>
   (k >= K.bike && k <= K.fisher) ||
   (k >= K.eight && k <= K.kayak) ||
   k === K.sup ||
   k === K.dog ||
   (k >= K.walk && k < K.walk + 16) ||
   (k >= K.phone && k < K.phone + 8)
-export function cast(theme: Theme, height: Height, moored: P2[] = []) {
+// Somebody the streets are looking after: see walkers in roads.ts.
+export type Passer = { x: number; y: number; z: number; dx: number; dz: number }
+export function cast(
+  theme: Theme,
+  height: Height,
+  moored: P2[] = [],
+  passers: Passer[] = [],
+) {
   const { life } = theme,
     list: Actor[] = []
   const add = (
@@ -510,6 +526,24 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
       frames > 1 &&
       // Animals and rovers only have the two.
       ((kind >= K.walk && kind < K.badger) || (kind >= K.phone && kind < 144))
+    // Anyone on the move steps round what they would otherwise walk into.
+    if (rate > 0 && person(kind)) {
+      const plan = go
+      let ex = 0,
+        ez = 0
+      go = (t, o) => {
+        plan(t, o)
+        if (!solid.ready) return
+        let to: [number, number] | null = null
+        if (solid.at(o[0], o[2]) && abs(o[1] - height(o[0], o[2])) < 2.5)
+          to = clear(o[0], o[2])
+        ex += ((to ? to[0] : 0) - ex) * 0.12
+        ez += ((to ? to[1] : 0) - ez) * 0.12
+        if (abs(ex) + abs(ez) < 0.02) return
+        o[0] += ex
+        o[2] += ez
+      }
+    }
     if (list.length < ACTORS)
       list.push({
         kind,
@@ -573,11 +607,19 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
               : [K.walk, K.walk + 4, K.walk + 8, K.phone, K.dress][
                   floor(noise(s + 17) * 5)
                 ])
-      const v = bike ? 5 : pace
+      const v = bike ? 5 : pace,
+        room = max(spread, abs(side)) + 7
+      // Worked out the first time they are needed, a few people at a time.
+      let line: Float32Array | null | undefined
       const go: Actor["go"] = (t, o) => {
         const d = (from + t * v) % (L * 2),
-          back = d > L
-        path.at(back ? L * 2 - d : d, side, o)
+          back = d > L,
+          on = back ? L * 2 - d : d
+        if (line === undefined && solid.ready && patience > 0) {
+          patience--
+          line = sidestep((a, b, c) => path.at(a, b, c), L, side, room).line
+        }
+        path.at(on, side + aside(line ?? null, on), o)
         const z = o[1],
           dx = o[2],
           dz = o[3]
@@ -600,6 +642,32 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
   }
   const many = life.people ?? 1,
     n = (v: number) => round(v * many)
+  // First the ones out on the ordinary streets, all over town.
+  passers.slice(0, round(passers.length * min(1, many))).forEach((w, i) => {
+    const r = noise(i + 5),
+      kind =
+        life.umbrellas && r > 0.25
+          ? K.brolly
+          : life.fans && r > 0.3
+            ? K.fan
+            : [K.walk, K.walk + 4, K.walk + 8, K.phone, K.dress][
+                floor(noise(i + 17) * 5)
+              ],
+      go: Actor["go"] = (_, o) => {
+        o[0] = w.x
+        o[1] = w.y
+        o[2] = w.z
+        o[3] = w.dx
+        o[4] = w.dz
+      }
+    add(kind, 3.1, go, 2, 3.2)
+    if (i % 13 === 6)
+      add(K.dog, 2.6, (_, o) => {
+        go(0, o)
+        o[0] += w.dx * 1.6
+        o[2] += w.dz * 1.6
+      })
+  })
   // State Street: both sidewalks all the way down, and the street itself once
   // the buses have turned off.
   const pavement = (x: number, z: number) => height(x, z) + 0.45

@@ -12,6 +12,7 @@ type Row = {
   at: [number, number, number]
   way: number
   look: number
+  wear?: string
   waves: number
 }
 const TAGS = 6
@@ -45,8 +46,8 @@ export default function Here() {
       // Nobody outside can see in.
       if (town.indoors) return null
       if (town.me) {
-        const { x, y, z, dx, dz, look } = town.me
-        return { x, y, z, way: Math.atan2(dx, dz), look }
+        const { x, y, z, dx, dz, look, wear } = town.me
+        return { x, y, z, way: Math.atan2(dx, dz), look, wear }
       }
       const eye = flight.eye()
       if (!eye || !engine) return null
@@ -59,6 +60,7 @@ export default function Here() {
         z,
         way: Math.atan2(u - x, v - z),
         look: 0,
+        wear: undefined,
       }
     }
     const say = (text: string) => {
@@ -87,6 +89,7 @@ export default function Here() {
               z: at.z * 10,
               way: at.way * 100,
               look: at.look,
+              wear: at.wear,
               waves,
             }),
           })
@@ -109,6 +112,7 @@ export default function Here() {
                 dz: Math.cos(way),
                 pace: 0,
                 look: o.look,
+                wear: o.wear,
                 waves: o.waves,
                 hop: -9,
                 to,
@@ -122,6 +126,7 @@ export default function Here() {
             }
             was.waves = o.waves
             was.look = o.look
+            was.wear = o.wear
             was.to = to
             was.way = way
             was.last = now

@@ -1,0 +1,167 @@
+import { read } from "./best"
+import { errands } from "./story"
+import { quests, stamped } from "./quests"
+import { recall, strays } from "./finds"
+import { doors } from "./interiors"
+import type { Outfit } from "./wardrobe"
+
+// Everything somebody has managed so far, all of it kept in this browser.
+export const races = [
+  ["state", "State Street Sprint"],
+  ["drive", "Route 80"],
+  ["regatta", "Mendota Regatta"],
+  ["mall", "Resurfacing"],
+  ["avenue", "University Avenue"],
+  ["langdon", "Langdon"],
+] as const
+export type Sheet = ReturnType<typeof tally>
+export function tally() {
+  const seen = recall(),
+    list = (key: string) => {
+      try {
+        const v = JSON.parse(localStorage.getItem(key) ?? "[]")
+        return Array.isArray(v) ? v : []
+      } catch {
+        return []
+      }
+    },
+    run = (id: string): { time: number } | null => {
+      try {
+        return JSON.parse(localStorage.getItem("madison-run-" + id) ?? "null")
+      } catch {
+        return null
+      }
+    },
+    laps = races.map(([id, name]) => ({
+      id,
+      name,
+      time: run(id)?.time ?? 0,
+      // 5 for first, down to 1 for last.
+      place: read("madison-best-place-" + id)
+        ? 6 - read("madison-best-place-" + id)
+        : 0,
+    }))
+  return {
+    chairs: strays.filter((_, i) => seen.has("chair-" + i)).length,
+    stamps: stamped().length,
+    doors: doors().filter((d) => seen.has(d.id)).length,
+    errands: list("madison-errands").length,
+    laps,
+    medals: laps.filter((l) => l.place && l.place < 4).length,
+    golds: laps.filter((l) => l.place === 1).length,
+    kick: read("madison-best-kick"),
+    sail: read("madison-best-sail"),
+    wall: read("madison-best-wall"),
+    dive: read("madison-dive-score"),
+    snow: read("madison-best-snow"),
+    curds: read("madison-best-curds"),
+    bucky: read("madison-best-bucky"),
+  }
+}
+export const most = {
+  chairs: strays.length,
+  stamps: quests.length,
+  medals: races.length,
+  doors: doors().length,
+  errands: errands.length,
+}
+export const earned = (o: Outfit, t: Sheet) =>
+  !o.need || t[o.need[0]] >= o.need[1]
+export const needs: Record<"chairs" | "stamps" | "medals", string> = {
+  chairs: "stray chairs",
+  stamps: "passport stamps",
+  medals: "race medals",
+}
+export type Trophy = {
+  name: string
+  line: string
+  now: number
+  goal: number
+  go: string
+}
+export const trophies = (t: Sheet): Trophy[] => [
+  {
+    name: "Local",
+    line: "Walk through 10 doors",
+    now: t.doors,
+    goal: 10,
+    go: "roam",
+  },
+  {
+    name: "Knows everybody",
+    line: "Finish every errand",
+    now: t.errands,
+    goal: most.errands,
+    go: "roam",
+  },
+  {
+    name: "Chair person",
+    line: "Bring back all 12 Terrace chairs",
+    now: t.chairs,
+    goal: most.chairs,
+    go: "roam",
+  },
+  {
+    name: "Frequent visitor",
+    line: "Fill the passport",
+    now: t.stamps,
+    goal: most.stamps,
+    go: "passport",
+  },
+  {
+    name: "Pole position",
+    line: "Win a race outright",
+    now: t.golds,
+    goal: 1,
+    go: "drive:state",
+  },
+  {
+    name: "Full podium",
+    line: "Top three in all six races",
+    now: t.medals,
+    goal: races.length,
+    go: "drive:avenue",
+  },
+  {
+    name: "Golden skies",
+    line: "Score 2,000 on the skydive",
+    now: t.dive,
+    goal: 2000,
+    go: "dive",
+  },
+  {
+    name: "King of the hill",
+    line: "Win 3 snowball fights",
+    now: t.snow,
+    goal: 3,
+    go: "fight",
+  },
+  {
+    name: "Still squeaky",
+    line: "Earn $60 in one curd run",
+    now: t.curds,
+    goal: 60,
+    go: "drive:curds",
+  },
+  {
+    name: "Three points",
+    line: "Score 5 in Fourth quarter",
+    now: t.kick,
+    goal: 5,
+    go: "game:kick",
+  },
+  {
+    name: "Summit",
+    line: "Climb 100 feet up Mt. Mendota",
+    now: t.wall,
+    goal: 100,
+    go: "game:wall",
+  },
+  {
+    name: "Badger tracker",
+    line: "Find Bucky on 5 different days",
+    now: t.bucky,
+    goal: 5,
+    go: "roam:bucky",
+  },
+]

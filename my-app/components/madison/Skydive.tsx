@@ -2,7 +2,7 @@
 import { useRef, useState } from "react"
 import type { Bit, Prop } from "./engine"
 import { count } from "./count"
-import { bodyOf } from "./figures"
+import { dressed, mine } from "./wardrobe"
 import { flight } from "./flight"
 import * as m from "./models"
 import { LIFT } from "./ground"
@@ -92,7 +92,7 @@ export default function Skydive({
         .catch(() => {})
       const { engine } = kit,
         plane = engine.make(m.plane, "bright"),
-        body = engine.figure(bodyOf(0)),
+        body = engine.figure(dressed({ ...mine(), hand: "none" })),
         silk = engine.make(m.canopy.slice(0, -5), "bright"),
         marks = [
           engine.make(m.ring(3, 0xffd04a), "bright"),

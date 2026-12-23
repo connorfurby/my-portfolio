@@ -221,6 +221,10 @@ for (const q of walls) {
     rows = round(high / STOREY),
     rise = (v) => q.y0 + (q.high * (v * STOREY - foot)) / (high - foot)
   if (!cols || !rows || abs(high / rows - STOREY) > 0.01) continue
+  // Sheets of glass, car parks, shop fronts and balconies have no windows to
+  // brick up. See SKIN in components/madison/blocks.ts.
+  if ([3, 5, 9, 10, 11].includes(floor((min(...u) + 0.01) / (PANE * 256))))
+    continue
   // Which way along the wall the pattern runs.
   const a = -P[q.v * 3] * q.nz + P[q.v * 3 + 2] * q.nx,
     b = -P[q.v * 3 + 3] * q.nz + P[q.v * 3 + 5] * q.nx,

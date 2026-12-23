@@ -155,6 +155,15 @@ const things: Poi[] = [
     label: "Race down State Street",
   },
   {
+    id: "curds",
+    name: "Curd run",
+    kind: "do",
+    at: [-466, -22],
+    line: "Fetch hot cheese curds and get them there while they squeak.",
+    go: "drive:curds",
+    label: "Start a curd run",
+  },
+  {
     id: "drive",
     name: "Bus depot",
     kind: "do",
@@ -295,6 +304,20 @@ const sights: Poi[] = [
     kind: "see",
     at: [-1030, 470],
     line: "Basketball and hockey, under one very large lid.",
+  },
+  {
+    id: "labahn",
+    name: "LaBahn Arena",
+    kind: "see",
+    at: [-1090, 560],
+    line: "Where women’s hockey plays, right next door to the big one.",
+  },
+  {
+    id: "capitol",
+    name: "The Capitol lawn",
+    kind: "see",
+    at: [-120, 30],
+    line: "The only granite dome in the country, and a farmers’ market around it.",
   },
   {
     id: "picnic",

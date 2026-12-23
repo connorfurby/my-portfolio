@@ -1,7 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import type { Bit, Prop } from "./engine"
-import { way } from "./atlas"
+import { pois, way } from "./atlas"
 import { middle } from "./avenue"
 import { count } from "./count"
 import { flight } from "./flight"
@@ -12,9 +12,12 @@ import { drawMini } from "./minimap"
 import * as m from "./models"
 import { useStage } from "./stage"
 import Stage from "./StageFrame"
+import { doors } from "./interiors"
+import { won } from "./best"
 import { current } from "./themes"
 import { town } from "./town"
 import { loadGround, type Ground } from "./walk"
+import { EVENT, mine, seated } from "./wardrobe"
 
 // Vehicles with a bit of weight to them, four timed courses, and the last ten
 // people who ran each one to race against.
@@ -90,8 +93,77 @@ export const garage = {
     wet: false,
     grip: 9,
   },
+  cruiser: {
+    name: "Convertible",
+    line: "Top down in any weather, on principle",
+    bits: m.cruiser,
+    top: 24,
+    go: 10,
+    turn: 1.45,
+    long: 2.5,
+    wide: 0.95,
+    back: 10,
+    up: 4,
+    wet: false,
+    grip: 5,
+  },
+  plow: {
+    name: "Snowplow",
+    line: "Everybody loves you until you block the driveway",
+    bits: m.plow,
+    top: 14,
+    go: 6,
+    turn: 1.1,
+    long: 3.5,
+    wide: 1.4,
+    back: 14,
+    up: 6,
+    wet: false,
+    grip: 9,
+  },
 } as const
 export type Ride = keyof typeof garage
+// Where the driver sits, and the colour that a new paint job changes.
+const seats: Partial<Record<Ride, [number, number, number, boolean?]>> = {
+    moped: [0, 1.15, -0.4, true],
+    bike: [0, 1.5, -0.2, true],
+    boat: [0, 0.95, -1.7],
+    zamboni: [0, 2.4, -1.2],
+    cruiser: [-0.4, 1.16, -0.45],
+  },
+  coats: Record<Ride, number> = {
+    moped: 0x7addd6,
+    bus: 0x26407c,
+    boat: 0xc5203a,
+    zamboni: 0x3f72b8,
+    bike: 0xc5203a,
+    cruiser: 0xc5203a,
+    plow: 0xffa03a,
+  }
+export const paints: [string, number][] = [
+  ["Cardinal", 0xc5203a],
+  ["Tangerine", 0xf9772f],
+  ["Butter", 0xffc53a],
+  ["Terrace green", 0x54b86a],
+  ["Lake mint", 0x7addd6],
+  ["Mendota blue", 0x4a90e2],
+  ["Midnight", 0x26407c],
+  ["Grape", 0x6a5ac0],
+  ["Flamingo", 0xfb829c],
+  ["Snow", 0xf4f2fc],
+  ["Blackout", 0x2a2440],
+]
+const PAINT = "madison-paint",
+  painted = (): Record<string, number> => {
+    try {
+      return JSON.parse(localStorage.getItem(PAINT) ?? "{}") ?? {}
+    } catch {
+      return {}
+    }
+  }
+// Curds and where they go. `at` is a door or the front of somewhere known.
+const LONG = 80
+type Drop = { name: string; at: [number, number] }
 type P2 = [number, number]
 type Course = {
   id: string
@@ -275,16 +347,24 @@ export default function Drive({
     [menu, list] = useState(false),
     [place, rank] = useState(0),
     [tip_, nag] = useState(""),
+    [curds, run] = useState(false),
+    [order, tell] = useState<{ to: string; full: boolean } | null>(null),
+    [tally, sum] = useState<{ n: number; cash: number; best: number } | null>(
+      null,
+    ),
+    [coat, dip] = useState<Record<string, number>>({}),
+    purse = useRef<HTMLElement>(null),
     chart = useRef<HTMLCanvasElement>(null),
     back = useRef(() => {}),
     clockFace = useRef<HTMLElement>(null),
     dial = useRef<HTMLSpanElement>(null),
     needle = useRef<HTMLElement>(null),
     boostBar = useRef<HTMLElement>(null)
-  const last = useRef<number[][]>([]),
+  const repaint = useRef(() => {}),
+    last = useRef<number[][]>([]),
     ground = useRef<Ground | null>(null),
-    parts = useRef({ ride, course, book })
-  parts.current = { ride, course, book }
+    parts = useRef({ ride, course, book, curds, coat })
+  parts.current = { ride, course, book, curds, coat }
   const [ready, set] = useState(false)
   useEffect(() => {
     const [what, which] = start.split("@"),
@@ -292,7 +372,9 @@ export default function Drive({
     if (c) {
       race(c)
       pick(c.ride)
-    } else if (what in garage) pick(what as Ride)
+    } else if (what === "curds") run(true)
+    else if (what in garage) pick(what as Ride)
+    dip(painted())
     void which
     try {
       sign(localStorage.getItem("madison-name") ?? "")
@@ -347,6 +429,71 @@ export default function Drive({
         took = 0,
         spot_ = 0,
         inked = 0
+      // The curd run: what is wanted where, and how long is left.
+      let left = LONG,
+        cash = 0,
+        dropped = 0,
+        load = false,
+        to: Drop | null = null,
+        sought = 0,
+        token: Prop | null = null,
+        worth = 0,
+        streak = 0
+      const shops = doors().filter((d) => d.shop),
+        homes = pois().filter((p) => /inside|see|work/.test(p.kind))
+      const seek = () => {
+        if (!to) return
+        const pts = way(map, [x, z], to.at) ?? [[x, z] as P2, to.at]
+        line = []
+        got = 0
+        pts.forEach(([a, b], i) => {
+          const [d, e] = i ? pts[i - 1] : [x, z],
+            l = hypot(a - d, b - e),
+            n = max(1, Math.round(l / 2))
+          for (let k = 1; k <= n; k++) {
+            const u = d + ((a - d) * k) / n,
+              w = e + ((b - e) * k) / n
+            line.push([u, map.low(u, w) ?? line[line.length - 1]?.[1] ?? y, w])
+          }
+        })
+        sought = 0
+      }
+      const order_ = () => {
+        const from: P2 = [x, z],
+          all: Drop[] = (load ? homes : shops)
+            .map((d) => ({
+              name: d.name,
+              at: ("door" in d ? d.door : (d.stand ?? d.at)) as P2,
+            }))
+            .filter((d) => {
+              const l = hypot(d.at[0] - from[0], d.at[1] - from[1])
+              return l > (load ? 130 : 40) && l < (load ? 520 : 330)
+            }),
+          pool = all.length
+            ? all
+            : [{ name: shops[4].name, at: shops[4].door as P2 }]
+        // The nearest place to it that a wheel can reach.
+        for (let tries = 0; tries < 12; tries++) {
+          const d = pool[floor(Math.random() * pool.length)]
+          let spot: P2 | null = null
+          for (let r = 0; r < 14 && !spot; r += 1)
+            for (let a = 0; a < 6.2 && !spot; a += 0.5) {
+              const u = d.at[0] + cos(a) * r,
+                w = d.at[1] + sin(a) * r
+              if (map.low(u, w) !== null) spot = [u, w]
+            }
+          if (!spot || !way(map, from, spot)) continue
+          to = { name: d.name, at: spot }
+          break
+        }
+        if (!to) return
+        token?.drop()
+        token = engine.make(load ? m.mark : m.sack, "bright")
+        seek()
+        worth = 3 + Math.round(line.length / 22)
+        if (load) left += line.length / 7 + 5
+        tell({ to: to.name, full: load })
+      }
       type Bot = {
         prop: Prop
         d: number
@@ -523,6 +670,10 @@ export default function Drive({
         cakes.forEach((c) => c.prop.drop())
         cakes = []
         line = []
+        to = null
+        token?.drop()
+        token = null
+        tell(null)
         engine.traffic(true)
       }
       let said_ = ""
@@ -548,10 +699,32 @@ export default function Drive({
       }
       const looks = () => {
         const r = parts.current.ride
-        return r === "boat" && current.theme.ice < 0.4
-          ? m.speedboat
-          : (garage[r].bits as Bit[])
+        const fast = r === "boat" && current.theme.ice < 0.4,
+          bits = m.empty(fast ? m.speedboat : garage[r].bits),
+          ink = parts.current.coat[r],
+          // Whoever they dressed up as is who drives.
+          at = fast ? ([0, 0.9, -0.7, false] as const) : seats[r]
+        return [
+          ...(ink === undefined
+            ? bits
+            : bits.map((b): Bit => {
+                if (b[6] !== coats[r]) return b
+                const k = [...b] as unknown as Bit
+                k[6] = ink
+                return k
+              })),
+          ...(at
+            ? seated(mine(), at[0], at[1], at[2], { astride: !!at[3] })
+            : []),
+        ]
       }
+      const redo = () => {
+        if (!me) return
+        me.drop()
+        me = engine.make(looks(), "bright")
+      }
+      addEventListener(EVENT, redo)
+      repaint.current = redo
       function begin() {
         tidy()
         me = engine.make(looks(), "bright")
@@ -568,6 +741,19 @@ export default function Drive({
         pass(0)
         finish(null)
         post("")
+        if (!c && parts.current.curds) {
+          left = LONG
+          cash = dropped = streak = 0
+          load = false
+          sum(null)
+          put(-452, stateLine(-452), -PI / 2)
+          order_()
+          // Pointed the right way to begin with.
+          const on = line[min(line.length - 1, 8)] as
+            [number, number, number] | undefined
+          if (on) put(x, z, atan2(on[0] - x, on[2] - z))
+          return
+        }
         if (!c) {
           const here = town.last
           if (spec().wet) put(-1300, -340, -PI * 0.75)
@@ -711,6 +897,7 @@ export default function Drive({
           const want =
             parts.current.ride +
             (parts.current.course?.id ?? "") +
+            (parts.current.curds ? "curds" : "") +
             document.documentElement.dataset.round
           if (want !== key) {
             key = want
@@ -719,7 +906,10 @@ export default function Drive({
           const s = spec(),
             racing = !!parts.current.course,
             { x: sx, y: sy } = kit.steer(),
-            held = kit.busy() || (racing && (t < 0 || done)),
+            held =
+              kit.busy() ||
+              (racing && (t < 0 || done)) ||
+              (parts.current.curds && !to),
             gas = held ? 0 : sy,
             pull = held ? 0 : sx
           if (racing && !done) {
@@ -979,9 +1169,66 @@ export default function Drive({
             })
             if (!done && ahead + 1 !== spot_) rank((spot_ = ahead + 1))
           }
+          if (to && !held) {
+            left -= dt
+            sought += dt
+            let d = 1e9
+            for (let i = got; i < min(line.length, got + 40); i++) {
+              const e = hypot(line[i][0] - x, line[i][2] - z)
+              if (e < d) {
+                d = e
+                got = i
+              }
+            }
+            if (d > 24 && sought > 1.5) seek()
+            const [u, w] = to.at,
+              h = map.low(u, w) ?? y
+            token?.at(
+              u,
+              h + (load ? 2.4 : 1) + sin(now * 3) * 0.25,
+              w,
+              now * 1.8,
+              0,
+              0,
+              load ? 3.4 : 2.4,
+            )
+            if (hypot(u - x, w - z) < 5.5 + s.long) {
+              for (let k = 0; k < 26; k++)
+                spark(u, h + 1.5, w, [0xffd04a, 0xfff4e0, 0xc5203a][k % 3], 6)
+              if (load) {
+                const quick = left > 45,
+                  tip = worth + (quick ? 3 : 0) + min(5, streak)
+                cash += tip
+                dropped++
+                streak++
+                shout("$" + tip + (quick ? " Still hot!" : ""))
+                flight.sfx("coin")
+              } else {
+                shout("Got the curds")
+                flight.sfx("found")
+              }
+              load = !load
+              order_()
+            }
+            if (left <= 0) {
+              to = null
+              token?.drop()
+              token = null
+              line = []
+              tell(null)
+              flight.sfx("horn")
+              sum({ n: dropped, cash, best: won("curds", cash) })
+              count("/curds")
+            }
+          }
+          if (purse.current) {
+            const say = "$" + cash
+            if (purse.current.textContent !== say)
+              purse.current.textContent = say
+          }
           // Lights on the road to the next gate.
           let n_ = 0
-          if (c && !done && line.length)
+          if ((c || to) && !done && line.length)
             for (let i = got + 3; i < min(line.length, got + 40); i += 2) {
               const [u, h, w] = line[i],
                 hot = ((i * 0.5 - now * 9) % 8) + 8
@@ -1018,8 +1265,8 @@ export default function Drive({
             )
           }
           dust.draw(n_)
-          if (needle.current && c && !done) {
-            const [gx, gz] = c.gates[min(mark, c.gates.length - 1)]
+          if (needle.current && ((c && !done) || to)) {
+            const [gx, gz] = c ? c.gates[min(mark, c.gates.length - 1)] : to!.at
             needle.current.style.rotate =
               (yaw - atan2(gx - x, gz - z)).toFixed(2) + "rad"
           }
@@ -1030,14 +1277,17 @@ export default function Drive({
               z,
               yaw,
               zoom: s.wet ? 0.28 : 0.62,
-              line: c && !done ? line : undefined,
+              line: (c && !done) || to ? line : undefined,
               from: got,
               dots: bots.map((b, i) => ({
                 x: b.x,
                 z: b.z,
                 ink: rivals[i].css,
               })),
-              to: c && !done ? c.gates[min(mark, c.gates.length - 1)] : null,
+              to:
+                c && !done
+                  ? c.gates[min(mark, c.gates.length - 1)]
+                  : (to?.at ?? null),
             })
           }
           if (c && t >= 0 && !done) {
@@ -1066,6 +1316,10 @@ export default function Drive({
                   was: was?.time ?? 0,
                   place: 1 + bots.filter((b) => b.home && b.home < t).length,
                 })
+                won(
+                  "place-" + c.id,
+                  6 - (1 + bots.filter((b) => b.home && b.home < t).length),
+                )
                 engine.empty(null)
                 count("/race/" + c.id)
                 if (!was || t < was.time)
@@ -1125,11 +1379,12 @@ export default function Drive({
           // Straight onto the page: sixty of these a second is a lot of React.
           const [a_, b_] = [clockFace.current, dial.current],
             fast = Math.round(abs(v) * 2.237) + " mph",
-            when = clock(max(0, done ? took : t))
+            when = clock(max(0, parts.current.curds ? left : done ? took : t))
           if (b_ && b_.textContent !== fast) b_.textContent = fast
           if (a_ && a_.textContent !== when) a_.textContent = when
         },
         stop() {
+          removeEventListener(EVENT, redo)
           tidy()
           dust.drop()
           engine.crossing(null)
@@ -1179,21 +1434,25 @@ export default function Drive({
           : (course?.name ??
             (ride === "boat" && current.theme.ice < 0.4
               ? "Speedboat"
-              : garage[ride].name))
+              : curds
+                ? "Curd run"
+                : garage[ride].name))
       }
       line={
         course
           ? `${place ? nth(place) + " of 5. " : ""}Gate ${min(at + 1, course.gates.length)} of ${course.gates.length}`
-          : garage[ride].line
+          : curds
+            ? "Fetch hot curds, drop them off, keep the tips"
+            : garage[ride].line
       }
       leave={leave}
       pad
       tools={
         <>
-          {!garage[ride].wet && !course && (
+          {!garage[ride].wet && !course && !curds && (
             <button onClick={walk}>Hop off</button>
           )}
-          {course && (
+          {(course || curds) && (
             <button onClick={() => again((n) => n + 1)}>Restart</button>
           )}
           <button onClick={() => list(!menu)} aria-expanded={menu}>
@@ -1203,7 +1462,8 @@ export default function Drive({
       }
     >
       <div className="dash" aria-hidden>
-        {course && <b ref={clockFace}>0:00.0</b>}
+        {(course || curds) && <b ref={clockFace}>0:00.0</b>}
+        {curds && <b ref={purse}>$0</b>}
         <span ref={dial}>0 mph</span>
         <span className="tank">
           <i ref={boostBar} />
@@ -1228,6 +1488,45 @@ export default function Drive({
           )}
         </div>
       )}
+      {order && !tally && state === "ready" && (
+        <div className="goal gateway">
+          <i ref={needle} aria-hidden>
+            ↑
+          </i>
+          <b>
+            {order.full ? "Deliver to " : "Pick up at "}
+            {order.to}
+          </b>
+        </div>
+      )}
+      {tally && (
+        <div className="finale" role="status">
+          <b>${tally.cash}</b>
+          <p>
+            {tally.n === 0
+              ? "Nobody got their curds. It happens."
+              : `${tally.n} ${tally.n === 1 ? "delivery" : "deliveries"} before the clock ran out.`}{" "}
+            {tally.cash >= tally.best && tally.cash > 0
+              ? "That’s your best night."
+              : tally.best > 0
+                ? `Your best night is $${tally.best}.`
+                : ""}
+          </p>
+          <div className="resultKeys">
+            <button className="main" onClick={() => again((n) => n + 1)}>
+              Work another shift
+            </button>
+            <button
+              onClick={() => {
+                sum(null)
+                run(false)
+              }}
+            >
+              Just drive
+            </button>
+          </div>
+        </div>
+      )}
       <button
         className="roamJump go"
         onPointerDown={() => (boost.current = true)}
@@ -1243,6 +1542,55 @@ export default function Drive({
       )}
       {menu && (
         <div className="roamList">
+          <h2>Work</h2>
+          <ul>
+            <li>
+              <button
+                aria-pressed={curds}
+                onClick={() => {
+                  race(null)
+                  if (garage[ride].wet) pick("moped")
+                  run(true)
+                  again((n) => n + 1)
+                  list(false)
+                }}
+              >
+                Curd run
+              </button>
+            </li>
+          </ul>
+          <h2>Paint</h2>
+          <div className="swatches">
+            {paints.map(([name, ink]) => (
+              <button
+                key={name}
+                aria-label={name}
+                title={name}
+                aria-pressed={(coat[ride] ?? coats[ride]) === ink}
+                style={{
+                  background: "#" + ink.toString(16).padStart(6, "0"),
+                }}
+                onClick={() => {
+                  const next = { ...coat, [ride]: ink }
+                  dip(next)
+                  parts.current.coat = next
+                  try {
+                    localStorage.setItem(PAINT, JSON.stringify(next))
+                  } catch {}
+                  repaint.current()
+                }}
+              />
+            ))}
+          </div>
+          <div className="roamLooks">
+            <button
+              onClick={() =>
+                dispatchEvent(new CustomEvent("explore", { detail: "wear" }))
+              }
+            >
+              Change the driver
+            </button>
+          </div>
           <h2>Take out</h2>
           <ul>
             {(Object.keys(garage) as Ride[]).map((id) => (
@@ -1251,6 +1599,7 @@ export default function Drive({
                   aria-pressed={ride === id && !course}
                   onClick={() => {
                     race(null)
+                    if (garage[id].wet) run(false)
                     pick(id)
                     again((n) => n + 1)
                     list(false)
@@ -1269,6 +1618,7 @@ export default function Drive({
                   aria-pressed={course?.id === c.id}
                   onClick={() => {
                     race(c)
+                    run(false)
                     pick(c.ride)
                     again((n) => n + 1)
                     list(false)
@@ -1281,7 +1631,7 @@ export default function Drive({
           </ul>
         </div>
       )}
-      {state === "ready" && !course && !menu && (
+      {state === "ready" && !course && !curds && !menu && (
         <p className="roamHint fades">
           <span className="forKeys">
             WASD to drive, Shift to boost. The Garage has races.
