@@ -366,7 +366,7 @@ export function traffic(height: Height) {
 
 // -------------------------------------------------------------------- actors
 export const ROWS = SHEET
-const K = {
+export const K = {
   // Three people and a fan, four steps each.
   walk: 88,
   bike: 30,
@@ -453,7 +453,8 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
     }
     const steps =
       frames > 1 &&
-      ((kind >= K.walk && kind < 128) || (kind >= 128 && kind < 144))
+      // Animals and rovers only have the two.
+      ((kind >= K.walk && kind < K.badger) || (kind >= K.phone && kind < 144))
     if (list.length < ACTORS)
       list.push({
         kind,

@@ -397,6 +397,32 @@ export default function Flyover() {
       frame = 0
       const dt = Math.min(0.06, (stamp - last) / 1000 || 0.016),
         move = running()
+      if (flight.free && engine) {
+        last = stamp
+        clock += dt
+        canvas.style.opacity = "1"
+        canvas.style.visibility = "visible"
+        html.dataset.aloft = "true"
+        if (dirty) {
+          dirty = false
+          const size = canvas.clientWidth + ":" + canvas.clientHeight
+          if (size !== sized) {
+            sized = size
+            refit()
+          }
+        }
+        flight.tracks.forEach((tell) => tell(engine, "roam", dt, [-1, 3]))
+        // Whoever is walking may just have stopped.
+        if (flight.free) engine.draw(shot())
+        flight.hear?.(engine.hear())
+        slow += dt
+        if (++count === 45) {
+          judge(slow / count)
+          slow = count = 0
+        }
+        dirty = dirty || !flight.free
+        return request()
+      }
       if (dirty) measure()
       park(stamp)
       const gap = goal + pull - now,
@@ -447,6 +473,8 @@ export default function Flyover() {
         px += (tx * calm - px) * k
         py += (ty * calm - py) * k
       }
+      flight.spot.leg = leg
+      flight.spot.p = now
       if (kit && !home) light(leg, kit.sign(leg, now))
       // The last screen and a half of the last ride belongs to the picker.
       posts
@@ -485,6 +513,47 @@ export default function Flyover() {
         request()
       }
     }
+    // Any point of a ride, as a scroll position.
+    flight.whereAt = (name, p) => {
+      if (name === "home") return 0
+      const el = sections.find((el) => el.dataset.leg === name)
+      if (!el) return 0
+      const H = canvas.clientHeight || innerHeight,
+        y = el.getBoundingClientRect().top + scrollY
+      if (name !== "work") return y + p * (el.offsetHeight + H * 0.1) - H
+      const h = hero!.offsetHeight,
+        seam = Math.min(0, (ruler.offsetHeight || innerHeight) - h) + h
+      return y - seam + p * (el.offsetHeight + seam - H * 0.9)
+    }
+    const shot = () => ({
+      leg: flight.free ? "roam" : leg,
+      p: now,
+      time: clock + 20,
+      view: [-1, 3] as [number, number],
+      night: flight.night ? 1 : 0,
+      px: 0,
+      py: 0,
+      match: null,
+      free: flight.free,
+    })
+    flight.eye = () => engine?.eye() ?? null
+    flight.snap = (w, h) => {
+      if (!engine) return null
+      const copy = document.createElement("canvas"),
+        was = canvas.style.cssText
+      engine.resize(w, h)
+      // Twice, because the first look after a jump is the one that finds out
+      // whether there is water in it.
+      engine.draw(shot())
+      engine.draw(shot())
+      copy.width = canvas.width
+      copy.height = canvas.height
+      copy.getContext("2d")!.drawImage(canvas, 0, 0)
+      engine.resize(canvas.clientWidth, canvas.clientHeight)
+      canvas.style.cssText = was
+      update()
+      return copy
+    }
     function restyle() {
       engine?.setTheme(current.theme, !running())
       update()
@@ -520,14 +589,29 @@ export default function Flyover() {
         : hash.startsWith("tools-")
           ? "tools"
           : hash
-    let landing = !!deep
+    // A postcard sends people to the exact spot it was taken from.
+    const mail = /^(work|skills|contact)-(\d{1,4})$/.exec(
+        new URLSearchParams(location.search).get("spot") ?? "",
+      ),
+      sent = mail && ([mail[1], Number(mail[2]) / 1e4] as const)
+    let landing = !!deep || !!sent
     const release = () => (landing = false)
     const takeover = ["wheel", "touchstart", "pointerdown", "keydown"]
     takeover.forEach((e) =>
       window.addEventListener(e, release, { passive: true, once: true }),
     )
     const arrive = () => {
-      if (!landing || !deep) return
+      if (!landing) return
+      if (sent) {
+        if (kit && riding())
+          scrollTo({
+            top: flight.whereAt(sent[0], sent[1]),
+            behavior: "instant",
+          })
+        else void flight.ready().then(arrive)
+        return
+      }
+      if (!deep) return
       const board = riding() && boardOf(deep)
       if (board && !kit) void flight.ready().then(arrive)
       else if (board)
@@ -562,6 +646,10 @@ export default function Flyover() {
       cancelAnimationFrame(frame)
       ruler.remove()
       flight.where = () => 0
+      flight.whereAt = () => 0
+      flight.snap = () => null
+      flight.eye = () => null
+      flight.free = null
       flight.ready = async () => {}
       resize.disconnect()
       window.removeEventListener("scroll", update)

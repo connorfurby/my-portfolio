@@ -4,20 +4,10 @@ import { critters } from "./critters"
 import { eggs, type Effect, type Egg } from "./eggs"
 import { flight, type Track } from "./flight"
 import { X } from "./icons"
-import { views } from "./places"
+import { hang, pinned } from "./pins"
 import { setTheme } from "./themes"
 
 const KEY = "madison-eggs"
-const hidden = eggs.map((egg) => {
-  if (!egg.leg) return null
-  const index = views[egg.leg].findIndex((v) => v.name === egg.sign),
-    v = views[egg.leg][index]
-  return {
-    index,
-    at: egg.at ?? ([v.at[0], egg.high ?? v.high, v.at[1]] as const),
-  }
-})
-
 // -------------------------------------------------------------------- effects
 type Dab = (x: number, y: number, w: number, h: number, color: string) => void
 type Art = (u: Dab, f: number) => void
@@ -341,32 +331,10 @@ export default function Eggs() {
     const track: Track = (engine, leg, p, opening) => {
       if (engine) wake.current = engine.wake
       const over = document.querySelector(".leg.over")
-      hidden.forEach((spot, i) => {
+      eggs.forEach((egg, i) => {
         const el = spots.current[i]
-        if (!spot || !el) return
-        const egg = eggs[i]
-        let on =
-          !!engine &&
-          !over &&
-          !engine.reading(leg, p) &&
-          egg.leg === leg &&
-          engine.around(leg, spot.index, p, 0.8, egg.early ?? 0.2)
-        if (on) {
-          const [x, y, far] = engine!.spot(...spot.at, egg.flat)
-          on =
-            far > 0.4 &&
-            far < (egg.reach ?? 240) &&
-            x > 0.06 &&
-            x < 0.94 &&
-            y > 0.1 &&
-            y < 0.8 &&
-            y > opening[0] &&
-            y < opening[1]
-          if (on)
-            el.style.translate =
-              (x * 100).toFixed(2) + "vw " + (y * 100).toFixed(2) + "lvh"
-        }
-        if (el.hidden === on) el.hidden = !on
+        if (egg.leg && el)
+          hang(el, over ? null : pinned(egg, engine, leg, p, opening))
       })
     }
     flight.tracks.add(track)

@@ -62,6 +62,7 @@ import { loadSight, sightlines } from "./sight"
 import { buildRegion, REACH } from "./region"
 import { COLS, LINES, paintGround, readStreets } from "./streets"
 import { ENTRY, WINDOW } from "./dorm"
+import { palette } from "./palette"
 import { around, floorAt, passing, reading, takes, when } from "./drive"
 import { ASPECT, boards, TALL } from "./spots"
 export { reading, takes }
@@ -75,10 +76,6 @@ const { sin, cos, min, max, PI, round, floor, abs, hypot } = Math
 const clamp = (v: number, a = 0, b = 1) => min(b, max(a, v))
 
 // Clustered from public/madison.png, plus a few Wisconsin colours.
-const palette =
-  "0b0b20,11102a,151332,18163c,231a37,201a41,231d4b,302242,2a2153,362450,35285b,412c4c,442c5a,412f68,523456,533569,603c5b,6b3b68,72455f,623d79,74477a,874a66,7f5767,854f86,935d6b,924f7b,a3676e,aa5283,9c5e86,b26780,b57272,b96a90,c97183,cc9175,db7d80,a189ba,e97b8a,f58c79,cfb0a1,ffb284,b8a2f8,ffc49d,ffdaab,fee9bd,fff6c6,16213f,1b2f52,22406a,2f5a78,14302f,1d3a40,2a5046,3f8a5e,5fae72,7fc0a8,8c2f44,b8283a,e0384a,ff6d62,b84a41,e87a45,ffc531,f9772f,d7cfe6,5a62a8,8a93cc,ffffff".split(
-    ",",
-  )
 
 type Key = {
   at: number
@@ -594,6 +591,12 @@ vec3 restyle(vec3 c,vec3 n,float px,float lit){
    if(id<.42) c=mix(hex(246.,242.,234.),hex(40.,34.,50.),blot)*(.74+.3*lit); else if(id<.74&&pane>.5){ c=mix(hex(192.,57.,47.),hex(140.,42.,40.),step(.86,fract(along*.55)))*(.76+.3*lit); if(fract(vWorld.y/7.4)<.07) c=hex(246.,242.,234.)*(.8+.2*lit); } } }
  else if(sty(8.)){ // Frozen from the north side in.
   if(wall&&plain) { float g=noise(vec2(along*.24,vWorld.y*.07)+9.)*.7+noise(vec2(along*1.1,vWorld.y*.3))*.3; vec3 ice=mix(hex(90.,180.,220.),hex(216.,248.,255.),noise(vec2(along*.9,vWorld.y*.16)))*(.78+.3*lit); c=mix(c,ice,smoothstep(.5,.54,g)*.85); } }
+ else if(sty(17.)){ // Everything he ever wanted, in gold leaf and team colours.
+  float id=hash(vec2(floor(vFx.y+.5),7.)), glit=step(.975,hash(floor(w/max(.45,px*2.))+floor(uTime*2.+id*9.)));
+  if(wall&&plain&&vTint.a<.4){ vec3 gold=mix(hex(150.,84.,24.),hex(236.,182.,66.),noise(w*vec2(.5,.24)+id*30.))*(.88+.12*step(.12,fract(vWorld.y/1.6))); float pane=step(.5,vFx.x)*step(.72,v);
+   vec3 suit=id<.46?gold:id<.7?mix(hex(250.,240.,226.),hex(203.,32.,56.),step(.5,fract(along/4.6))):id<.86?mix(hex(203.,32.,56.),hex(166.,22.,46.),step(.5,fract(vWorld.y/3.2))):hex(250.,240.,226.);
+   c=mix(suit*(.6+.44*lit),c,pane); c+=vec3(.5,.42,.2)*glit*step(id,.46); }
+  else if(up&&plain){ c=mix(hex(214.,142.,40.),hex(255.,222.,110.),hash(floor(w/max(1.1,px*2.))))*(.8+.25*lit); c+=vec3(.45)*glit; } }
  else if(sty(10.)) c+=hex(60.,190.,90.)*(up?.24:.08*lit)*(.75+.25*sin(uTime*1.7+vWorld.x*.02));
  return c; }
 void main(){
@@ -766,6 +769,9 @@ void main(){
   else if(sty(4.)){ float g=noise(w*.23)*.6+noise(w*.9)*.4+(grit-.5)*.16; vec3 tall=mix(hex(66.,116.,54.),hex(186.,186.,88.),grit*.6+noise(w*.05)*.5); if(grit>.985) tall=hash(floor(w))>.5?hex(201.,138.,224.):hex(255.,197.,49.); float hard=max(road,max(walk,lot)); c=mix(c,tall,hard>.5?step(.5,g)*.92:.86); if(hard>.5&&abs(g-.5)<.02) c*=.7; }
   else if(sty(5.)){ if(road>.5){ float l=dot(c,vec3(.33)); c=mix(hex(100.,56.,42.)*(.95+.1*grit),hex(255.,246.,236.),smoothstep(.5,.62,l/max(uGain.g*.62,.01))); } else if(lawn>.5) c=mix(hex(176.,226.,186.),hex(214.,244.,214.),grit); else c=mix(hex(214.,160.,104.),hex(236.,190.,134.),step(.5,fract((w.x+w.y)/3.)))*(1.-.12*near_*step(min(joint.x,joint.y),.05)); if(past>0.&&past<max(.5,px)) c=hex(255.,246.,236.); if(grit>.975&&road<.5) c=hash(floor(w))>.5?hex(226.,48.,66.):hex(255.,208.,76.); }
   else if(sty(6.)&&max(road,lot)>.5){ float rut=smoothstep(.5,.9,abs(fract(side/2.2)-.5)*2.); c=mix(uEarth*uGain*.55,uGrass*.95,step(.6,noise(w*.3)+.2*grit)*.8)*(.92+.12*grit)*(1.-.1*rut); c=expose(c); }
+  else if(sty(17.)){ // Game stripes on the grass, and a red carpet for a road.
+   if(lawn>.5) c=mix(hex(206.,150.,52.),hex(236.,186.,76.),step(.5,fract((w.x+w.y)/14.)))*(.93+.1*grit);
+   else if(road>.5) c=mix(c,mix(hex(178.,28.,52.),hex(206.,44.,62.),grit),.72); }
   else if(sty(10.)) { c+=hex(60.,200.,90.)*.1*(.6+.4*sin(uTime*1.7+w.x*.02)); }
  }
  c=mix(c,haze(ray),pool(dist,vWorld.y));
@@ -933,7 +939,32 @@ export type Shot = {
   // Where the painted skyline sits: left, top, width and height, as shares of
   // the canvas.
   match?: number[] | null
+  // Off the rides: somebody is walking around, and the camera follows them.
+  free?: Free | null
 }
+export type Free = {
+  eye: [number, number, number]
+  look: [number, number, number]
+  fov: number
+  // Whether there is a roof overhead.
+  room: boolean
+}
+// Somebody who isn't part of the scene: whoever is walking, and anyone else who
+// has the page open.
+export type Guest = {
+  x: number
+  y: number
+  z: number
+  size: number
+  // The picture, with the fraction choosing their clothes.
+  kind: number
+  // Which way they are headed.
+  dx: number
+  dz: number
+}
+const GUESTS = 48,
+  // Room on the streets for the buses that are really out there.
+  REAL = 90
 // Where things are in the painting, and how big the Capitol looks from the lake.
 const FIT = {
   x: 0.753,
@@ -1514,8 +1545,14 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec4 t=texture2D(uSprites,vT);
   await breathe()
   let actors = cast(theme, world.height),
     fresh = true
+  const company = sprites(GUESTS, true)
+  company.kind.setUsage(DynamicDrawUsage)
+  company.mesh.geometry.instanceCount = company.shade.geometry.instanceCount = 0
+  let guests: Guest[] = [],
+    buses: { x: number; z: number; dx: number; dz: number }[] = []
   const streets = traffic(world.height),
-    RIDES = streets.rides.length
+    RIDES = streets.rides.length,
+    ALL = RIDES + REAL
   // Two boxes make a car, or one long bus.
   const body = keep(new InstancedBufferGeometry())
   {
@@ -1537,14 +1574,13 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec4 t=texture2D(uSprites,vT);
     body.setAttribute("aTop", new BufferAttribute(new Float32Array(top), 1))
     body.setIndex(idx)
   }
-  const ridePlace = new InstancedBufferAttribute(
-      new Float32Array(RIDES * 3),
-      3,
-    ),
-    rideTurn = new InstancedBufferAttribute(new Float32Array(RIDES * 2), 2),
+  const ridePlace = new InstancedBufferAttribute(new Float32Array(ALL * 3), 3),
+    rideTurn = new InstancedBufferAttribute(new Float32Array(ALL * 2), 2),
     ridePaint = new InstancedBufferAttribute(
       new Float32Array(
-        streets.rides.flatMap((r) => [...r.tint, r.bus ? 1 : 0]),
+        streets.rides
+          .flatMap((r) => [...r.tint, r.bus ? 1 : 0])
+          .concat(Array(REAL).fill([0.94, 0.9, 0.93, 1]).flat()),
       ),
       4,
     )
@@ -1597,13 +1633,13 @@ void main(){ if(uMirror>.5) discard; vec3 ray=vWorld-uEye; float lit=.62+.38*ste
     ),
   )
   const cars = keep(new BufferGeometry()),
-    carSpot = new BufferAttribute(new Float32Array(RIDES * 6), 3)
+    carSpot = new BufferAttribute(new Float32Array(ALL * 6).fill(-90), 3)
   carSpot.setUsage(DynamicDrawUsage)
   cars.setAttribute("position", carSpot)
   cars.setAttribute(
     "aTone",
     new BufferAttribute(
-      new Float32Array(RIDES * 2).map((_, i) => 1 - (i % 2)),
+      new Float32Array(ALL * 2).map((_, i) => 1 - (i % 2)),
       1,
     ),
   )
@@ -1931,7 +1967,32 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
       rideTurn.array as Float32Array,
       carSpot.array as Float32Array,
     )
+    buses.forEach((b, i) => {
+      const k = RIDES + i,
+        high = max(1.5, world.height(b.x, b.z)) + 0.3
+      ridePlace.array.set([b.x, high, b.z], k * 3)
+      rideTurn.array.set([b.dx, b.dz], k * 2)
+      carSpot.array.set(
+        [
+          b.x + b.dx * 9.4,
+          high + 1,
+          b.z + b.dz * 9.4,
+          b.x - b.dx * 9.4,
+          high + 1.1,
+          b.z - b.dz * 9.4,
+        ],
+        k * 6,
+      )
+    })
     ridePlace.needsUpdate = rideTurn.needsUpdate = carSpot.needsUpdate = true
+    guests.forEach((g, i) => {
+      company.spot.array.set([g.x, g.y, g.z, g.size], i * 4)
+      company.kind.array.set(
+        [g.kind, g.dx * -fz + g.dz * fx >= 0 ? 1 : -1],
+        i * 2,
+      )
+    })
+    company.spot.needsUpdate = company.kind.needsUpdate = true
     const spot = troupe.spot.array as Float32Array,
       kind = troupe.kind.array as Float32Array
     tick++
@@ -2368,12 +2429,13 @@ void main(){
     dry = raw.getQueryParameter(asking, raw.QUERY_RESULT) ? 0 : dry + 1
     watery = dry < 3
   }
-  function draw({ leg, p, time, view, night, px, py, match }: Shot) {
+  // The sun over anyone walking around stays where State Street has it.
+  const noon = sample("work", 0.3)
+  function draw({ leg, p, time, view, night, px, py, match, free }: Shot) {
     blend(time)
-    const at = sample(
-        leg,
-        leg === "home" || leg === "work" ? min(1, p) : clamp(p),
-      ),
+    const at = free
+        ? [...free.eye, ...free.look, noon[6], noon[7], 0, free.fov]
+        : sample(leg, leg === "home" || leg === "work" ? min(1, p) : clamp(p)),
       sun = at[6]
     let [x, y, z, ax, ay, az] = at,
       dark = at[8] * mood.dark,
@@ -2438,7 +2500,7 @@ void main(){
     // The board flashes for a moment, then holds.
     const final = roar > 0 && (roar === 1 || sin(time * 16) > 0)
     // It goes dark behind the honors, so nothing peeks out around them.
-    const off = leg !== "work" || (reading(leg, p)?.k ?? 0) > 0.14
+    const off = (!free && leg !== "work") || (reading(leg, p)?.k ?? 0) > 0.14
     for (const { won, face } of scores) face.visible = !off && won === final
     stands.wide.visible = !portrait
     stands.tall.visible = portrait
@@ -2497,8 +2559,9 @@ void main(){
       fov += (square.fov - fov) * read
     }
     // Rooms need the camera to see things right in front of it.
-    const depth =
-      leg === "skills"
+    const depth = free
+      ? Number(free.room)
+      : leg === "skills"
         ? max(
             clamp((p - home[0]) * 260 + 1) * clamp((home[1] - p) * 260 + 1),
             clamp((p - doors) * 260 + 1),
@@ -2523,7 +2586,7 @@ void main(){
     az += (dx / len) * px * turned
     ay -= py * turned * 0.55
     y = max(
-      leg === "skills" ? 5.5 : leg === "contact" ? 3 : 10,
+      free ? 1 : leg === "skills" ? 5.5 : leg === "contact" ? 3 : 10,
       y - py * sway * 0.4 + sin(time * 0.42) * 0.07 * breath,
     )
     const rad = (fov * PI) / 180
@@ -2565,6 +2628,7 @@ void main(){
     } else uniforms.uBurst.value.set(...world.stadium, 1)
     // Nothing falls indoors.
     const indoors =
+      !!free?.room ||
       (leg === "skills" && (p > doors || (p > home[0] && p < home[1]))) ||
       (leg === "work" && p > within[0] && p < within[1])
     walled = indoors
@@ -2579,14 +2643,15 @@ void main(){
       }
     }
     const type = leg === "home" ? clamp((p - 0.1) / 0.4) : 1
-    const sx = portrait ? 0 : -0.22 * type * (1 - read),
+    const sx = portrait || free ? 0 : -0.22 * type * (1 - read),
       rest = theme.id === "dusk" && !current.print.tones.length ? 0 : 0.24,
       // On a phone the live opening view sits above the words.
-      sy = portrait
-        ? -0.16 * type * (1 - read) -
-          (square?.rise ?? 0) * read -
-          rest * (1 - type)
-        : 0
+      sy =
+        portrait && !free
+          ? -0.16 * type * (1 - read) -
+            (square?.rise ?? 0) * read -
+            rest * (1 - type)
+          : 0
     for (const cam of [lens, mirror]) {
       cam.fov = fov
       cam.aspect = width / tall
@@ -2706,6 +2771,25 @@ void main(){
     },
     setTheme,
     around,
+    height: world.height,
+    // The camera on the map: where it is, a point ahead, and its height.
+    eye(): [number, number, number, number, number] {
+      const { x, y, z } = lens.position,
+        f = uniforms.uFront.value as Vector3
+      return [x, z, x + f.x * 20, z + f.z * 20, y]
+    },
+    // Whoever else is in town, newest list wins.
+    guests(list: Guest[]) {
+      guests = list.slice(0, GUESTS)
+      company.mesh.geometry.instanceCount = guests.length
+      company.shade.geometry.instanceCount = guests.length
+    },
+    // The buses that are really running right now.
+    buses(list: typeof buses) {
+      buses = list.slice(0, REAL)
+      body.instanceCount = RIDES + buses.length
+      cars.setDrawRange(0, (RIDES + buses.length) * 2)
+    },
     // Where a spot in the city falls on the screen, 0 to 1, and how far off.
     spot(x: number, y: number, z: number, flat = false) {
       mark

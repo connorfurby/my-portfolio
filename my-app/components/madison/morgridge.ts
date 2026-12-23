@@ -30,7 +30,7 @@ const INSIDE = 4,
   CARPET = 6,
   LEAF = 7
 // The two outlines: the glassy base, and the wider floors it holds up.
-const base: P2[] = [
+export const base: P2[] = [
     [0, 13],
     [16.5, 2],
     [60.7, 2],

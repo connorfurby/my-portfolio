@@ -33,6 +33,7 @@ export const styles = {
   spout: 14,
   shafts: 15,
   serpent: 16,
+  gilded: 17,
 } as const
 export const groups = [
   ["year", "The year"],
@@ -114,7 +115,7 @@ export type Theme = {
     fans: boolean
     tree: boolean
     // Stand-ins for the people, or an empty town.
-    folk: "divers" | "astronauts" | "gingers" | "gazers" | "none"
+    folk: "divers" | "astronauts" | "gingers" | "gazers" | "buckys" | "none"
     // No cars on the road, and nobody in the stadium.
     parked: boolean
     empty: boolean
@@ -1486,6 +1487,69 @@ const all: Theme[] = [
     inks: ["4fc08a", "2f8a68", "d8e08c", "e0705c", "fff6e0", "f4fff0"],
     life: { people: 1.7, boats: "few", birds: "gulls" },
     plate: "hue-rotate(-120deg) saturate(.8) brightness(.78)",
+  },
+  // Only turns up once the passport is full.
+  {
+    ...dusk,
+    id: "bucky",
+    name: "Bucky’s dream",
+    note: "The town he sees when he falls asleep",
+    group: "strange",
+    look: "A golden Capitol, striped streets, and nobody but badgers",
+    style: "gilded",
+    time: "dusk",
+    iris: "#ffd77a",
+    ink: "#1a0712",
+    grad: [
+      "2a0a20",
+      "5c1230",
+      "9c1c3a",
+      "d8383f",
+      "f8743f",
+      "ffb24e",
+      "ffe39a",
+    ],
+    glow: "ffd060",
+    edge: "2a0a20",
+    haze: "d0603f",
+    sunA: "fffbe0",
+    sunB: "ffd04a",
+    disc: 1.5,
+    rise: 0.05,
+    stars: 0.8,
+    cloudA: "8c1c38",
+    cloudB: "ffc060",
+    cloudMix: 1,
+    gain: [1.18, 1.08, 0.94],
+    dark: 0.2,
+    lamp: 1.1,
+    earth: "8a3a2c",
+    grass: "c89438",
+    road: "a02838",
+    waterA: "f0a040",
+    waterB: "6a1230",
+    glint: "fff0b0",
+    rim: "ffe08a",
+    leafA: "a82a3a",
+    leafB: "ffd060",
+    leaf: 1,
+    show: 0.4,
+    lights: ["ffe08a", "fff6e0", "ff6a5c"],
+    festive: 0.6,
+    garland: 0.7,
+    fall: "confetti",
+    thick: 0.6,
+    inks: ["fff6e6", "ffd04a", "e8a828", "c5203a", "7d1230", "8f88a0"],
+    life: {
+      people: 2,
+      boats: "busy",
+      birds: "geese",
+      folk: "buckys",
+      balloons: 5,
+      flamingos: true,
+      kites: true,
+    },
+    plate: "hue-rotate(14deg) saturate(1.5) brightness(1.05)",
   },
 ]
 // Grouped the way the menu shows them.

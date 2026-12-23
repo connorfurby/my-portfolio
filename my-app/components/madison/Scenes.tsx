@@ -10,9 +10,9 @@ import {
   prints,
   setPrint,
   setTheme,
-  themes,
   type Report,
 } from "./themes"
+import { offered } from "./quests"
 const accents = [
   ["Theme", "", 0],
   ["Wisteria", "#c8b3ff", 0],
@@ -41,7 +41,8 @@ export default function Scenes({ close }: { close: () => void }) {
     [accent, tint] = useState(0),
     [page, turn] = useState(0),
     // Whatever the pointer is over, so its story can be read before choosing.
-    [over, hover] = useState("")
+    [over, hover] = useState(""),
+    [themes, stock] = useState(() => offered([]))
   const sheet = useRef<HTMLDivElement>(null),
     strip = useRef<HTMLDivElement>(null),
     pull = useRef({ id: -1, y: 0, at: 0 })
@@ -63,14 +64,19 @@ export default function Scenes({ close }: { close: () => void }) {
       print(current.print.id)
       follow(current.live)
       hover("")
+      stock(offered())
     }
     read()
     window.addEventListener("themechange", read)
+    window.addEventListener("stamped", read)
     try {
       const saved = Number(localStorage.getItem("madison-accent") ?? 0)
       color(accents[saved] ? saved : 0)
     } catch {}
-    return () => window.removeEventListener("themechange", read)
+    return () => {
+      window.removeEventListener("themechange", read)
+      window.removeEventListener("stamped", read)
+    }
   }, [])
   // Brings a card to the middle of the strip, or a group to its start.
   function bring(el: Element | null | undefined, middle = true) {

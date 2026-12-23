@@ -27,6 +27,7 @@ import { buildLangdon, onLangdon, replaced } from "./langdon"
 import { buildMall, onRoute } from "./mall"
 import { buildRandall, onRandall } from "./randall"
 import { buildStreet } from "./street"
+import { MAP } from "./extent"
 type V = [number, number, number]
 const { sin, cos, PI, floor, min, max, abs, hypot, round } = Math
 const tau = PI * 2
@@ -34,7 +35,7 @@ export const PLAIN = 0,
   WINDOWS = 1,
   LIGHT = 2,
   PAVE = 3
-export const MAP = { x0: -3600, z0: -1800, w: 5300, d: 2900 }
+export { MAP }
 
 const smooth = (a: number, b: number, v: number) => {
   const t = min(1, max(0, (v - a) / (b - a)))

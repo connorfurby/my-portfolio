@@ -9,10 +9,14 @@ import "./cards.css"
 import "./eggs.css"
 import "./boards.css"
 import "./scenes.css"
+import "./explore.css"
+import "./built.css"
 import type { Metadata } from "next"
 import localFont from "next/font/local"
 import { ThemeProvider } from "@/components/theme-provider"
 import Navigation from "@/components/madison/Navigation"
+import Tally from "@/components/madison/Tally"
+import { Analytics } from "@vercel/analytics/next"
 
 const shoreline = localFont({
   src: "./fonts/Shoreline.woff",
@@ -86,6 +90,8 @@ export default function RootLayout({
           <Navigation />
           {children}
         </ThemeProvider>
+        <Tally />
+        <Analytics />
       </body>
     </html>
   )

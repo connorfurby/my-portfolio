@@ -4,6 +4,7 @@ import Links from "@/components/madison/Links"
 import Panel from "@/components/madison/Panel"
 import Interlude from "@/components/madison/Interlude"
 import Credits from "@/components/madison/Credits"
+import Explore from "@/components/madison/Explore"
 import Eggs from "@/components/madison/Eggs"
 import Hero from "@/components/madison/Hero"
 import Trail from "@/components/madison/Trail"
@@ -22,6 +23,7 @@ export default function Home() {
       <Flyover />
       <Boards />
       <Eggs />
+      <Explore />
       <Links />
       <Hero />
       <Leg to="work" />

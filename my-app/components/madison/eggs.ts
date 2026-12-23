@@ -1,3 +1,4 @@
+import type { Pin } from "./pins"
 // Everything hidden around the city. Each one belongs to a sign on one of the
 // rides and can be tapped while that sign is up.
 export type Effect =
@@ -25,25 +26,13 @@ export type Effect =
   | "splash"
   | "badger"
   | "everyone"
-export type Egg = {
+export type Egg = Pin & {
   id: string
   name: string
   line: string
   // What the list says until it is found.
   hint: string
   effect: Effect
-  leg?: "work" | "skills"
-  sign?: string
-  // East, up and south in metres. Heights start at the ground there, or at the
-  // lake with `flat`. Left out, it sits on whatever the camera is watching.
-  at?: [number, number, number]
-  flat?: boolean
-  // Moves it up or down from what the camera is watching.
-  high?: number
-  // How far away it can be and still be seen.
-  reach?: number
-  // How much sooner than its sign it shows, for things seen from far away.
-  early?: number
 }
 export const eggs: Egg[] = [
   {

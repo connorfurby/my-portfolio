@@ -1,4 +1,4 @@
-import type { Engine } from "./engine"
+import type { Engine, Free } from "./engine"
 import type { Ear, SoundName } from "./sound"
 
 export type Track = (
@@ -26,4 +26,14 @@ export const flight = {
   ready: async () => {},
   // The scroll position that parks the camera in front of a board.
   where: (() => 0) as (id: string) => number,
+  // The scroll position for any point of any ride, and which point this is.
+  whereAt: (() => 0) as (leg: string, p: number) => number,
+  spot: { leg: "home", p: 0 },
+  // Set while somebody is walking around by themselves. The page holds still
+  // and the camera goes where this says.
+  free: null as Free | null,
+  // Where the camera stands on the map, and a point ahead of it.
+  eye: (() => null) as () => [number, number, number, number, number] | null,
+  // A clean picture of whatever is on screen, at any size.
+  snap: (() => null) as (w: number, h: number) => HTMLCanvasElement | null,
 }

@@ -15,12 +15,22 @@ const items = [
   ...links.map(([a, b]) => [a, "/#" + b]),
   ...toolTabs.map(([key, name]) => [name + " · Live tools", "/#tools-" + key]),
   ...stories.map((s) => [s.name, "/work/" + s.slug]),
+  ["60-second tour", "#go-tour"],
+  ["Free roam", "#go-roam"],
+  ["Send a postcard", "#go-card"],
+  ["Passport", "#go-passport"],
+  ["Game: Field goal", "#go-game:kick"],
+  ["Game: Ice boat", "#go-game:sail"],
+  ["Game: Mt. Mendota", "#go-game:wall"],
+  ["How I built Madison", "/built"],
   ["Easter eggs", "/#eggs"],
   ["Sound and music", "#sound"],
   ["Résumé", resume],
-  ["How it’s built", "/#studio"],
+  ["The painted skyline", "/#studio"],
   ["GitHub", "https://github.com/connorfurby"],
-  ...themes.map((t) => ["Theme: " + t.name, "#theme-" + t.id]),
+  ...themes
+    .filter((t) => t.id !== "bucky")
+    .map((t) => ["Theme: " + t.name, "#theme-" + t.id]),
 ]
 export default function Navigation() {
   const reduce = useReducedMotion()
@@ -171,6 +181,21 @@ export default function Navigation() {
               <span>⌘K</span>
             </button>
             <button
+              className="tone compass"
+              aria-label="Explore: tour, free roam, games and more"
+              title="Explore"
+              onClick={() => {
+                open(false)
+                if (path === "/")
+                  window.dispatchEvent(
+                    new CustomEvent("explore", { detail: "menu" }),
+                  )
+                else location.href = "/"
+              }}
+            >
+              <Pixel name="compass" />
+            </button>
+            <button
               className="tone"
               aria-label="Change the city theme"
               title="Change the city theme"
@@ -246,6 +271,14 @@ export default function Navigation() {
                 if (url === "#sound") {
                   e.preventDefault()
                   document.querySelector<HTMLElement>(".soundKey")?.click()
+                  return
+                }
+                if (url.startsWith("#go-")) {
+                  e.preventDefault()
+                  const detail = url.slice(4)
+                  if (location.pathname === "/")
+                    window.dispatchEvent(new CustomEvent("explore", { detail }))
+                  else location.href = "/#" + detail
                   return
                 }
                 if (url.startsWith("#theme-")) {

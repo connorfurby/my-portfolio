@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 import Image from "next/image"
 import { Shuffle } from "./icons"
-import { current, prints, setPrint, setTheme, themes } from "./themes"
+import { current, prints, setPrint, setTheme } from "./themes"
+import { offered } from "./quests"
 
 // Closes on a pixel iris, changes the city while nobody can see, and opens at
 // the very top of the page on the new one.
@@ -58,7 +59,8 @@ function center(
 export default function Encore({ title }: { title: string }) {
   const rack = useRef<HTMLDivElement>(null),
     [at, move] = useState(0),
-    [ink, dip] = useState("color")
+    [ink, dip] = useState("color"),
+    [themes, stock] = useState(() => offered([]))
   useEffect(() => {
     const el = rack.current!
     let frame = 0
@@ -85,6 +87,8 @@ export default function Encore({ title }: { title: string }) {
     }
     const home = () => {
       dip(current.print.id)
+      const themes = offered()
+      stock(themes)
       center(
         el,
         Math.max(
@@ -98,16 +102,18 @@ export default function Encore({ title }: { title: string }) {
     home()
     el.addEventListener("scroll", queue, { passive: true })
     window.addEventListener("themechange", home)
+    window.addEventListener("stamped", home)
     const resize = new ResizeObserver(home)
     resize.observe(el)
     return () => {
       cancelAnimationFrame(frame)
       el.removeEventListener("scroll", queue)
       window.removeEventListener("themechange", home)
+      window.removeEventListener("stamped", home)
       resize.disconnect()
     }
   }, [])
-  const scene = themes[at]
+  const scene = themes[at] ?? themes[0]
   return (
     <section className="encore" aria-label="Change the scene and ride again">
       <h3>{title}</h3>

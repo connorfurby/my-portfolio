@@ -286,7 +286,8 @@ export default function Hero() {
               <p>
                 The flight between sections uses real building footprints from
                 OpenStreetMap, painted in the skyline’s own palette. Tap the
-                water for ripples or the sky for fireworks.
+                water for ripples or the sky for fireworks.{" "}
+                <a href="/built">Read how the city works</a>.
               </p>
               <div className="actions">
                 <button className="primary" onClick={() => shuffle(seed + 137)}>
@@ -347,6 +348,18 @@ export default function Hero() {
                     <use href="#chevron" y="4" />
                   </svg>
                 </motion.a>
+                {running && !flat && (
+                  <button
+                    className="talk tourStart"
+                    onClick={() =>
+                      window.dispatchEvent(
+                        new CustomEvent("explore", { detail: "tour" }),
+                      )
+                    }
+                  >
+                    60-second tour <Play size={17} />
+                  </button>
+                )}
                 <a className="talk" href="#contact">
                   Get in touch <ArrowUpRight size={17} />
                 </a>
@@ -405,7 +418,7 @@ export default function Hero() {
                 </button>
               </>
             )}
-            <a className="inspect" href={studio ? "#home" : "#studio"}>
+            <a className="inspect" href={studio ? "#home" : "/built"}>
               <Code2 />
               {studio ? "Back to scene" : "How it’s built"}
             </a>

@@ -71,6 +71,17 @@ const art = {
     <path d="M2 2h3v2h2v2h2V4h2V2h3v3h-2v2h-2v2h2v2h2v3h-3v-2H9v-2H7v2H5v2H2v-3h2V9h2V7H4V5H2z" />
   ),
   arrow: <path d="M4 2h10v10h-2V6h-2v2H8v2H6v2H4v2H2v-3h2V9h2V7h2V5h2V4H4z" />,
+  compass: (
+    <>
+      <path d="M5 1h6v1h2v1h1v2h1v6h-1v2h-1v1h-2v1H5v-1H3v-1H2v-2H1V5h1V3h1V2h2z" />
+      <path
+        fill="#171432"
+        d="M5 3h6v1h1v1h1v6h-1v1h-1v1H5v-1H4v-1H3V5h1V4h1z"
+      />
+      <path fill="#ff8a7a" d="M11 4v2h-1v2H8V6h2V5h1z" />
+      <path fill="#ffe1ad" d="M5 12v-2h1V8h2v2H6v1H5z" />
+    </>
+  ),
   search: (
     <path
       fillRule="evenodd"

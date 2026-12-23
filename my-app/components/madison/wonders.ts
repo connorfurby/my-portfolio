@@ -63,6 +63,8 @@ export const folk = {
   divers: W.diver,
   gingers: W.ginger,
   gazers: W.gazer,
+  // The badger every other scene has a few of.
+  buckys: 104,
 }
 const noise = (n: number) => {
   const v = sin(n * 127.1 + 3.7) * 43758.5453
