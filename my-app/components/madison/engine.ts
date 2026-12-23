@@ -30,6 +30,7 @@ import {
   RGBAFormat,
   Scene,
   ShaderMaterial,
+  Sphere,
   Texture,
   UnsignedByteType,
   Vector2,
@@ -968,12 +969,31 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     return m
   }
   const land = keep(new BufferGeometry())
-  land.setAttribute("position", new BufferAttribute(world.position, 3))
-  land.setAttribute("normal", new BufferAttribute(world.normal, 3, true))
-  land.setAttribute("tint", new BufferAttribute(world.color, 4, true))
-  land.setAttribute("uv", new BufferAttribute(world.uv, 2))
-  land.setAttribute("fx", new BufferAttribute(world.fx, 2))
-  land.setIndex(new BufferAttribute(world.index, 1))
+  // The graphics card keeps its own copy, so the page can let go of this one.
+  const lend = <T extends BufferAttribute>(a: T, key: keyof City) => {
+    a.onUpload(() => {
+      a.array = new (a.array.constructor as Uint8ArrayConstructor)(0)
+      delete (world as Partial<City>)[key]
+    })
+    return a
+  }
+  const faces = world.index.length / 3
+  land.boundingSphere = new Sphere(new Vector3(), 9000)
+  land.setAttribute(
+    "position",
+    lend(new BufferAttribute(world.position, 3), "position"),
+  )
+  land.setAttribute(
+    "normal",
+    lend(new BufferAttribute(world.normal, 4, true), "normal"),
+  )
+  land.setAttribute(
+    "tint",
+    lend(new BufferAttribute(world.color, 4, true), "color"),
+  )
+  land.setAttribute("uv", lend(new BufferAttribute(world.uv, 2), "uv"))
+  land.setAttribute("fx", lend(new BufferAttribute(world.fx, 4), "fx"))
+  land.setIndex(lend(new BufferAttribute(world.index, 1), "index"))
   // Draws only the cells of a mesh that this view can see, in one call.
   const frustum = new Frustum(),
     clip = new Matrix4(),
@@ -2319,7 +2339,7 @@ void main(){
       if (what in woke) woke[what as keyof typeof woke] = uniforms.uTime.value
     },
     ease() {
-      if (detail < 0.62) return false
+      if (detail < 0.6) return false
       detail *= 0.82
       return true
     },
@@ -2331,7 +2351,7 @@ void main(){
     },
     stats: {
       drawn,
-      triangles: world.index.length / 3,
+      triangles: faces,
       sprites: world.sprites.length / 5,
       crowd: world.crowd.length / 4,
       lift: LIFT,

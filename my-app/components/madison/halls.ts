@@ -681,7 +681,7 @@ export function buildHalls(k: Kit, plans: P2[][]) {
   // ------------------------------------------------------------- Birge Hall
   {
     const stone = [0xa48a6a, 0x9c8262, 0xaa9070, 0xa0866a]
-    const { top } = on(1003, {
+    on(1003, {
       floors: 4,
       tall: 4.4,
       first: 1,

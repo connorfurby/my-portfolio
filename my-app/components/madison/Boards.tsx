@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "react"
 import {
   courseworkGroups,
   educationProfile,
-  passions,
   projects,
   techClusters,
 } from "../portfolio/data"
 import { flight, type Track } from "./flight"
+import { gallery, print } from "./gallery"
 import {
   ArrowUpRight,
   Check,
@@ -64,36 +64,94 @@ const role = (group: number, pos: number) => {
   openPanel("experience")
 }
 
+// Everything pictured on a board is redrawn in pixels by scripts/pixelize.py.
+function Art({
+  src,
+  w,
+  h,
+  alt = "",
+  className = "",
+}: {
+  src: string
+  w: number
+  h: number
+  alt?: string
+  className?: string
+}) {
+  return (
+    <Image
+      src={"/imgs/pixel/" + src + ".png"}
+      width={w}
+      height={h}
+      alt={alt}
+      className={"px " + className}
+      unoptimized
+    />
+  )
+}
+// Loose letters on a rail. The words are read once, not letter by letter.
+function Letters({ children }: { children: string }) {
+  return (
+    <span className="signRail">
+      <span className="spoken">{children}</span>
+      <span aria-hidden>
+        {children.split(" ").map((word, i) => (
+          <span key={i}>
+            {word.split("").map((ch, j) => (
+              <i key={j}>{ch}</i>
+            ))}
+          </span>
+        ))}
+      </span>
+    </span>
+  )
+}
+
+const bills = [
+  [
+    "districtzero",
+    "district-zero",
+    "DistrictZero",
+    "Software engineer intern. Sep 2024 to Mar 2026",
+    "Thousands of student check-ins a day. I built the alarm that finds the one who needs a person right now.",
+    [
+      ["500+", "students"],
+      ["95%", "faster help"],
+    ],
+  ],
+  [
+    "concierge-law",
+    "concierge-law",
+    "Concierge Law",
+    "AI project team lead. Jul 2024 to Jun 2025",
+    "I led 5+ interns building six AI tools that know Illinois law. Lawyers got their afternoons back.",
+    [
+      ["100+", "searches a week"],
+      ["75%", "less research"],
+    ],
+  ],
+] as const
 function Marquee() {
   return (
     <>
-      <h2>Now showing: two internships</h2>
+      <h2>
+        <Letters>NOW SHOWING</Letters>
+        <Letters>TWO INTERNSHIPS</Letters>
+      </h2>
       <div className="bills">
-        {(
-          [
-            [
-              "districtzero",
-              "DistrictZero",
-              "Software engineer intern, since September 2024",
-              "Students check in by the thousand every day. I built the alerts that tell school staff who needs a person right now.",
-              ["500+ students", "95% faster response"],
-            ],
-            [
-              "concierge-law",
-              "Concierge Law",
-              "Project team lead, July 2024 to June 2025",
-              "I led a team of interns building six AI tools that search Illinois law and start the first draft.",
-              ["100+ searches a week", "75% less research time"],
-            ],
-          ] as const
-        ).map(([slug, name, when, line, facts]) => (
+        {bills.map(([slug, logo, name, when, line, facts]) => (
           <button key={slug} data-bill={slug} onClick={() => openPanel("work")}>
+            <span className="bill">
+              <Art src={"logo-" + logo} w={44} h={44} />
+            </span>
             <b>{name}</b>
             <small>{when}</small>
             <span>{line}</span>
             <em>
-              {facts.map((f) => (
-                <i key={f}>{f}</i>
+              {facts.map(([n, what]) => (
+                <i key={what}>
+                  <b>{n}</b> {what}
+                </i>
               ))}
             </em>
           </button>
@@ -102,88 +160,78 @@ function Marquee() {
     </>
   )
 }
-function Chalkboard() {
-  return (
-    <>
-      <h2>Before the internships</h2>
-      <ul className="chalk">
-        {(
-          [
-            [
-              1,
-              1,
-              "Jimmy John’s",
-              "I closed the busiest store in a franchise group of more than 100, and trained more than ten new people to do it too.",
-            ],
-            [
-              2,
-              0,
-              "CodeBytes Camp",
-              "Taught Python to more than 80 middle schoolers, and helped design a six-hour hackathon for them.",
-            ],
-            [
-              2,
-              1,
-              "Schoolhouse",
-              "Tutored 20 students for the SAT over two bootcamps, math and reading.",
-            ],
-            [
-              2,
-              2,
-              "STEM summer camp",
-              "Ran hands-on activities with special needs high schoolers.",
-            ],
-          ] as const
-        ).map(([group, pos, name, line]) => (
-          <li key={name}>
-            <button onClick={() => role(group, pos)}>
-              <b>{name}</b>
-              <span>{line}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </>
-  )
-}
-const wall = [
-  [
-    0,
-    "slidecentral",
-    "/imgs/slidecentral/slcimg1.png",
-    "Clubs type in an event. The school’s screens show a finished slide. A small team of us built it over seven months.",
-  ],
+
+const chores = [
   [
     1,
-    "ice-dodo",
-    "/imgs/icedodo/icedodo1.png",
-    "A browser game with 600,000 players. I redrew the interface, shipped 17 levels and cut the trailer.",
+    1,
+    "jimmy-johns",
+    "Jimmy John’s",
+    "Shift lead and closing manager, Nov 2023 to Aug 2026",
+    "I closed the top-selling store out of more than a hundred. On a good day that’s $10,000 of sandwiches, and the floor still has to get mopped.",
+    ["50+ coworkers", "10+ people trained", "100% on food safety"],
   ],
   [
     2,
-    "cityscape",
-    "/imgs/cityscape/cityscape.png",
-    "My first skyline, in Java. Random buildings, no overlaps, lights that blink on. This whole city started here.",
+    0,
+    "codebytes",
+    "CodeBytes Camp",
+    "Volunteer leader, 25+ hours",
+    "Taught Python to more than 80 middle schoolers, then helped design a six-hour hackathon so they could show off.",
+    ["80+ students", "Python", "One loud hackathon"],
   ],
   [
-    3,
-    "slashercrush",
-    "/imgs/slashercrush/scimg2.png",
-    "Match-three for Halloween, with boards that get meaner every level.",
+    2,
+    1,
+    "schoolhouse",
+    "Schoolhouse",
+    "SAT tutor, 25+ hours",
+    "Two bootcamps of math and reading with 20 students. The best part is the pause right before somebody gets it.",
+    ["20 students", "2 bootcamps"],
   ],
   [
-    4,
-    "portfolio",
-    "/imgs/personalportfolio/ppimg1.png",
-    "What this site looked like before it had a city in it.",
-  ],
-  [
-    5,
-    "more",
-    "/imgs/github1.png",
-    "A maze solver, a talking calculator on a Raspberry Pi, a mental health chatbot from a hackathon, and more.",
+    2,
+    2,
+    "special-needs-stem-camp",
+    "STEM summer camp",
+    "Volunteer leader, 15 hours",
+    "Hands-on science with special needs high schoolers. If a plan didn’t fit the room, we changed the plan.",
+    ["Hands-on", "Every kind of learner"],
   ],
 ] as const
+function Chalkboard() {
+  const [at, pick] = useState(0),
+    [group, pos, , name, when, line, tally] = chores[at]
+  return (
+    <>
+      <h2>Where I learned to show up</h2>
+      <div className="magnets" role="group" aria-label="Jobs and volunteering">
+        {chores.map(([, , logo, who], i) => (
+          <button key={who} aria-pressed={i === at} onClick={() => pick(i)}>
+            <span>
+              <Art src={"logo-" + logo} w={44} h={44} />
+            </span>
+            {who}
+          </button>
+        ))}
+      </div>
+      <div className="chalk" key={at}>
+        <b>{name}</b>
+        <small>{when}</small>
+        <p>{line}</p>
+        <ul>
+          {tally.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+      </div>
+      <button className="go" onClick={() => role(group, pos)}>
+        The whole story <ArrowUpRight size={18} />
+      </button>
+    </>
+  )
+}
+
 function Gallery() {
   const [at, hang] = useState(-1),
     [shot, turn] = useState(0)
@@ -191,10 +239,10 @@ function Gallery() {
     return (
       <>
         <h2>
-          Things I’ve built <small>Pick one off the wall</small>
+          Things I’ve built <small>Take one off the wall</small>
         </h2>
         <div className="prints">
-          {wall.map(([i, key, src]) => (
+          {gallery.map(({ key, tab }, i) => (
             <button
               key={key}
               onClick={() => {
@@ -202,23 +250,34 @@ function Gallery() {
                 turn(0)
               }}
             >
-              <Image src={src} width={320} height={186} alt="" />
-              <b>{projects[i].title}</b>
+              <Art src={"art-" + key} w={176} h={104} />
+              <b>{tab}</b>
             </button>
           ))}
         </div>
       </>
     )
   const item = projects[at],
-    [, key, , line] = wall[at],
+    { key, wall, link, go } = gallery[at],
     shots = item.images,
     media = shots[shot]
   const step = (n: number) => turn((shot + n + shots.length) % shots.length)
   return (
     <div className="taken">
-      <button className="hangUp" onClick={() => hang(-1)}>
-        <ChevronLeft size={18} /> Back to the wall
-      </button>
+      <div className="hangBar">
+        <button className="hangUp" onClick={() => hang(-1)}>
+          <ChevronLeft size={18} /> Back to the wall
+        </button>
+        <button
+          className="hangUp"
+          onClick={() => {
+            hang((at + 1) % gallery.length)
+            turn(0)
+          }}
+        >
+          Next one <ChevronRight size={18} />
+        </button>
+      </div>
       <figure>
         {media.isVideo ? (
           <video
@@ -228,7 +287,7 @@ function Gallery() {
             controls
             playsInline
             preload="none"
-            poster={wall[at][2]}
+            poster={print(key)}
           />
         ) : (
           <Image
@@ -237,33 +296,53 @@ function Gallery() {
             width={960}
             height={560}
             alt={media.alt}
+            className={media.src.includes("/pixel/") ? "px" : undefined}
+            unoptimized={media.src.includes("/pixel/")}
           />
         )}
         <figcaption>
-          <button aria-label="Previous picture" onClick={() => step(-1)}>
-            <ChevronLeft size={18} />
-          </button>
+          {shots.length > 1 && (
+            <button aria-label="Previous picture" onClick={() => step(-1)}>
+              <ChevronLeft size={18} />
+            </button>
+          )}
           <span aria-live="polite">{media.description}</span>
-          <button aria-label="Next picture" onClick={() => step(1)}>
-            <ChevronRight size={18} />
-          </button>
+          {shots.length > 1 && (
+            <button aria-label="Next picture" onClick={() => step(1)}>
+              <ChevronRight size={18} />
+            </button>
+          )}
         </figcaption>
       </figure>
-      <div>
+      <div className="placard">
         <h2>{item.title}</h2>
-        <p>{line}</p>
+        <p>{wall}</p>
         <ul className="tags">
-          {item.stack?.map((t) => (
+          {item.stack?.slice(0, 6).map((t) => (
             <li key={t}>{t}</li>
           ))}
         </ul>
-        <button className="go" onClick={() => follow("#gallery-" + key)}>
-          More about it <ArrowUpRight size={18} />
-        </button>
+        <div className="oars">
+          <button className="go" onClick={() => follow("#gallery-" + key)}>
+            More about it <ArrowUpRight size={18} />
+          </button>
+          {link?.startsWith("http") && (
+            <a href={link} target="_blank" rel="noreferrer">
+              {go!.replace("Visit ", "")}
+            </a>
+          )}
+        </div>
       </div>
     </div>
   )
 }
+
+const honors = [
+  "Wallace C. Doud Balanced Man Award",
+  "Illinois Global Scholar",
+  "Academic Excellence Award",
+  "College and Career Pathway Endorsement in IT",
+]
 function Scoreboard() {
   const tell = () => {
     dispatchEvent(new CustomEvent("course", { detail: 4 }))
@@ -271,15 +350,16 @@ function Scoreboard() {
   }
   return (
     <>
-      <h2>Season so far</h2>
+      <h2>Furby, junior, Naperville, Ill.</h2>
       <dl className="score">
         {[
-          ["4.0", "GPA at Wisconsin"],
+          ["4.0", "GPA at Wisconsin", "main"],
           ["15+", "products I’ve helped ship"],
           ["600K", "players in a game I worked on"],
+          ["600+", "profiles in Chapter Command"],
           ["Top 4", "at HSHacks 2024"],
-        ].map(([n, what]) => (
-          <div key={what}>
+        ].map(([n, what, main]) => (
+          <div key={what} className={main}>
             <dt>{n}</dt>
             <dd>{what}</dd>
           </div>
@@ -289,8 +369,9 @@ function Scoreboard() {
         <span>
           {[0, 1].map((n) => (
             <i key={n} aria-hidden={n > 0}>
-              Wallace C. Doud Balanced Man Award · Illinois Global Scholar ·
-              Academic Excellence Award ·{" "}
+              {honors.map((h) => (
+                <b key={h}>{h}</b>
+              ))}
             </i>
           ))}
         </span>
@@ -298,66 +379,117 @@ function Scoreboard() {
     </>
   )
 }
+
 function Screen() {
+  const [at, set] = useState(0)
   return (
     <>
-      <p className="letters" aria-label="Sigma Phi Epsilon">
-        ΣΦΕ
-      </p>
-      <h2>I plan the parties. Also the contracts.</h2>
-      <p>
-        Vice President of Programming since October 2025. That means venues,
-        buses, vendors, formals and philanthropy for a chapter of more than 50.
-      </p>
+      <div className="stage" key={at}>
+        {at ? (
+          <Art
+            src="art-chapter-command"
+            w={176}
+            h={104}
+            className="slideDemo"
+          />
+        ) : (
+          <p className="letters" aria-label="Sigma Phi Epsilon">
+            ΣΦΕ
+          </p>
+        )}
+        <div>
+          <h2>
+            {at
+              ? "So I wrote us some software"
+              : "Chapter president. I live here."}
+          </h2>
+          <p>
+            {at
+              ? "Chapter Command replaced the spreadsheets and the group chats. It finds recruits, checks people in at the door and keeps the books, and its AI agents have to ask before they touch anything."
+              : "I came in planning the parties and the contracts behind them. Now I lead more than 60 people at 237 Langdon, and I’m the chapter’s founding software engineer."}
+          </p>
+        </div>
+      </div>
       <ul className="lights">
-        <li>
-          <b>$25K</b> budget
-        </li>
-        <li>
-          <b>$3K+</b> raised for charity
-        </li>
-        <li>
-          <b>Weekly</b> events
-        </li>
+        {(at
+          ? [
+              ["600+", "profiles"],
+              ["80+", "permissions"],
+              ["9", "workspaces"],
+            ]
+          : [
+              ["60+", "members"],
+              ["$50K", "budget"],
+              ["$8K+", "for charity"],
+            ]
+        ).map(([n, what]) => (
+          <li key={what}>
+            <b>{n}</b> {what}
+          </li>
+        ))}
       </ul>
-      <button className="go" onClick={() => role(1, 0)}>
-        What the job takes <ArrowUpRight size={18} />
-      </button>
+      <div className="oars">
+        <button className="go" onClick={() => set(1 - at)}>
+          {at ? "Back to the president" : "Next slide: the software"}
+          <ChevronRight size={18} />
+        </button>
+        {at ? (
+          <a href="https://wibetasigep.com" target="_blank" rel="noreferrer">
+            wibetasigep.com
+          </a>
+        ) : (
+          <button className="second" onClick={() => role(1, 0)}>
+            What the job takes
+          </button>
+        )}
+      </div>
     </>
   )
 }
+
 function Stone() {
   const [at, set] = useState(0)
   const tabs = [
-    ["Now", educationProfile.involvement.slice(0, 2)],
+    ["Clubs", educationProfile.involvement],
     ...courseworkGroups.map((g, i) => [
       ["Computer science", "Math", "Everything else"][i],
       g.items.map((t) => t.split(" - ").pop()!),
     ]),
+    ["Honors", honors],
   ] as [string, string[]][]
   return (
     <>
+      <div className="relief" aria-hidden />
       <h2>University of Wisconsin–Madison</h2>
       <p>
-        B.S. in computer science, expected 2029, with certificates in business
-        and African American studies.
+        B.S. in Computer Science, Data Science, &amp; Mathematics for
+        Programming and Computing. Certificates in Business and African-American
+        Studies.
       </p>
       <div className="cut">
+        <dl>
+          <div>
+            <dt>4.0</dt>
+            <dd>GPA</dd>
+          </div>
+          <div>
+            <dt>Jr.</dt>
+            <dd>this year</dd>
+          </div>
+          <div>
+            <dt>’29</dt>
+            <dd>in May</dd>
+          </div>
+        </dl>
         <div>
-          <b>4.0</b>
-          <span>GPA so far</span>
-          <b>24</b>
-          <span>credits I came in with</span>
-        </div>
-        <div>
-          <div className="tabs" role="group" aria-label="Coursework">
+          <div className="tabs" role="group" aria-label="Education">
             {tabs.map(([name], i) => (
               <button key={name} aria-pressed={i === at} onClick={() => set(i)}>
                 {name}
               </button>
             ))}
           </div>
-          <ul>
+          <ul key={at}>
             {tabs[at][1].map((t) => (
               <li key={t}>{t}</li>
             ))}
@@ -365,59 +497,81 @@ function Stone() {
         </div>
       </div>
       <button className="go" onClick={() => openPanel("education")}>
-        Courses, clubs and honors <ArrowUpRight size={18} />
+        Every course and club <ArrowUpRight size={18} />
       </button>
     </>
   )
 }
-const reel = [1, 2, 7, 0, 3, 4, 5, 6, 8, 9, 10, 11]
+
+const reel = [
+  ["volunteering", "Teaching", "“elif” to a room of middle schoolers"],
+  ["watersports", "On the water", "Lake mornings beat every alarm clock"],
+  ["skiing", "On the snow", "A family thing, for as long as I can remember"],
+  ["family", "Family", "The people who keep everything in perspective"],
+  ["running", "Running", "It clears my head and forgives nothing"],
+  ["zelda", "Zelda", "Why I ever wondered how games were made"],
+  ["movies", "Comics", "Good company at the wax museum"],
+  ["graphicdesign", "Design", "I still draw things that never compile"],
+  ["reading", "Reading", "Started early. Floor seats"],
+] as const
 function Television() {
   const [ch, tune] = useState(0),
-    photo = passions[reel[ch]]
-  const step = (n: number) => {
-    tune((ch + n + reel.length) % reel.length)
-  }
+    last = reel.length + 1,
+    step = (n: number) => tune((ch + n + last) % last),
+    [src, title, line] = reel[Math.max(0, ch - 1)]
   return (
     <div className="tube">
-      <div>
-        <h2>Hi, I’m Connor.</h2>
-        <p>
-          I’m from Naperville, Illinois. I started out drawing game levels and
-          got curious about what was happening behind the screen. That turned
-          into a Java skyline, then software for schools and law firms.
+      <div className="picture" key={ch}>
+        {ch ? (
+          <Art src={"tv-" + src} w={240} h={150} alt={title} />
+        ) : (
+          <div className="hello">
+            <Art src="me" w={96} h={96} alt="Connor Furby" />
+            <div>
+              <h2>Hi, I’m Connor.</h2>
+              <p>
+                I’m from Naperville, Illinois. I started out drawing game levels
+                and got curious about what was happening behind the screen. That
+                turned into a Java skyline, then software for schools, law firms
+                and the house I live in.
+              </p>
+              <p>
+                This was my dorm room last year, down to the lava lamp. Change
+                the channel, there’s more on.
+              </p>
+            </div>
+          </div>
+        )}
+        <span className="osd" aria-hidden>
+          CH {String(ch + 1).padStart(2, "0")}
+        </span>
+      </div>
+      <div className="remote">
+        <button aria-label="Channel down" onClick={() => step(-1)}>
+          <ChevronLeft size={20} />
+        </button>
+        <p aria-live="polite">
+          {ch ? (
+            <>
+              <b>{title}</b> {line}
+            </>
+          ) : (
+            <>
+              <b>Tonight</b> The Connor Furby Show
+            </>
+          )}
         </p>
-        <p>
-          This is my actual dorm room, down to the lava lamp. When I’m not at
-          that desk I’m on a lake, on skis, or planning something for the
-          chapter.
-        </p>
+        <button aria-label="Channel up" onClick={() => step(1)}>
+          <ChevronRight size={20} />
+        </button>
         <button className="go" onClick={() => openPanel("about")}>
-          More about me <ArrowUpRight size={18} />
+          About me <ArrowUpRight size={18} />
         </button>
       </div>
-      <figure>
-        <Image
-          key={photo.title}
-          src={photo.imageSrc}
-          width={420}
-          height={360}
-          alt={photo.title}
-        />
-        <figcaption>
-          <button aria-label="Channel down" onClick={() => step(-1)}>
-            <ChevronLeft size={18} />
-          </button>
-          <span aria-live="polite">
-            Ch {ch + 1}. {photo.title}
-          </span>
-          <button aria-label="Channel up" onClick={() => step(1)}>
-            <ChevronRight size={18} />
-          </button>
-        </figcaption>
-      </figure>
     </div>
   )
 }
+
 const apps: Record<string, string> = {
   terminal: "Type commands at my portfolio",
   github: "What I’ve been pushing lately",
@@ -444,23 +598,38 @@ function Desktop() {
         <a href={resume} target="_blank" rel="noreferrer">
           <Pixel name="arrow" />
           <b>Resume.pdf</b>
-          <span>One page, no skyline</span>
+          <span>The one-page version of all this</span>
         </a>
       </div>
     </>
   )
 }
+
+// The order marks.png has them in.
+const marks =
+  "React,Next.js,TypeScript,JavaScript,Tailwind CSS,Framer Motion,shadcn/ui,Node.js,Express,PostgreSQL,Prisma,Clerk,Vercel AI SDK,Java,Python,Google Auth,Git,Blender,Unity,Raspberry Pi,Leaflet.js,GitHub,Figma,AI".split(
+    ",",
+  )
+const alike: Record<string, string> = {
+  "Vercel Deployments": "Vercel AI SDK",
+  SQL: "PostgreSQL",
+}
 const chalkBag = [
-  "#e0384a",
-  "#2f7fd0",
-  "#3fa878",
-  "#f0b030",
-  "#e8388a",
-  "#7a4fc0",
+  "#d8344a",
+  "#2f74c0",
+  "#2f8f66",
+  "#c07a14",
+  "#c8307a",
+  "#6f48b4",
 ]
 function Routes() {
   const [at, climb] = useState(0),
-    route = techClusters[at]
+    route = techClusters[at],
+    // Things with a mark go first, since they are the easiest to spot.
+    marked = (n: string) => marks.indexOf(alike[n] ?? n),
+    list = [...route.technologies]
+      .sort((a, b) => +(marked(a.name) < 0) - +(marked(b.name) < 0))
+      .slice(0, 12)
   return (
     <>
       <h2>
@@ -472,9 +641,7 @@ function Routes() {
             key={c.id}
             aria-pressed={i === at}
             style={{ "--hold": chalkBag[i] } as React.CSSProperties}
-            onClick={() => {
-              climb(i)
-            }}
+            onClick={() => climb(i)}
           >
             {c.shortLabel}
           </button>
@@ -485,16 +652,21 @@ function Routes() {
         key={at}
         style={{ "--hold": chalkBag[at] } as React.CSSProperties}
       >
-        {route.technologies.slice(0, 12).map((t, i) => (
-          <li
-            key={t.name}
-            className={t.tier}
-            style={{ "--i": i } as React.CSSProperties}
-          >
-            <i aria-hidden />
-            {t.name}
-          </li>
-        ))}
+        {list.map((t, i) => {
+          const m = marked(t.name)
+          return (
+            <li
+              key={t.name}
+              className={t.tier}
+              style={{ "--i": i } as React.CSSProperties}
+            >
+              <i aria-hidden>
+                {m >= 0 && <span style={{ "--m": m } as React.CSSProperties} />}
+              </i>
+              {t.name}
+            </li>
+          )
+        })}
       </ul>
       <button
         className="go"
@@ -508,45 +680,58 @@ function Routes() {
     </>
   )
 }
+
 function Raft() {
   const [copied, set] = useState(false)
   return (
-    <>
-      <h2>You found the raft. Say hi.</h2>
-      <p>
-        I’m looking for a software engineering internship, and for people who
-        like building things. Full-stack products and useful AI are my favorite
-        kind of trouble.
-      </p>
-      <div className="mailbox">
-        <a href="mailto:cfurby@wisc.edu">
-          <Mail /> cfurby@wisc.edu
-        </a>
-        <button
-          aria-label="Copy email address"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText("cfurby@wisc.edu")
-              set(true)
-              setTimeout(() => set(false), 2600)
-            } catch {}
-          }}
-        >
-          {copied ? <Check /> : <Copy />}
-          <span role="status">{copied ? "Copied" : "Copy"}</span>
-        </button>
-      </div>
-      <div className="oars">
+    <div className="postcard">
+      <div>
+        <h2>Wish you were here.</h2>
+        <p>
+          I’m looking for a software engineering internship, and for people who
+          like building things. Full-stack products and useful AI are my
+          favorite kind of trouble.
+        </p>
         <button className="go" onClick={() => openPanel("contact")}>
-          Write a message <ArrowUpRight size={18} />
+          Write back <ArrowUpRight size={18} />
         </button>
-        <a href="https://github.com/connorfurby">GitHub</a>
-        <a href="https://www.linkedin.com/in/connorfurby/">LinkedIn</a>
+      </div>
+      <div className="mailing">
+        <div className="postage">
+          <Art src="me" w={96} h={96} alt="Connor on a postage stamp" />
+          <span aria-hidden>
+            Madison, Wis. <b>2026</b>
+          </span>
+        </div>
+        <div className="mailbox">
+          <a href="mailto:cfurby@wisc.edu">
+            <Mail /> cfurby@wisc.edu
+          </a>
+          <button
+            aria-label="Copy email address"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText("cfurby@wisc.edu")
+                set(true)
+                setTimeout(() => set(false), 2600)
+              } catch {}
+            }}
+          >
+            {copied ? <Check /> : <Copy />}
+            <span role="status">{copied ? "Copied" : "Copy"}</span>
+          </button>
+        </div>
+        <a href="https://github.com/connorfurby">
+          <Pixel name="github" /> connorfurby
+        </a>
+        <a href="https://www.linkedin.com/in/connorfurby/">
+          <Pixel name="linkedin" /> in/connorfurby
+        </a>
         <a href={resume} target="_blank" rel="noreferrer">
-          Resume
+          <Pixel name="arrow" /> Resume.pdf
         </a>
       </div>
-    </>
+    </div>
   )
 }
 const pages: Record<string, () => React.JSX.Element> = {

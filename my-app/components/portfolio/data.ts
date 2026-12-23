@@ -75,18 +75,52 @@ export const proofHighlights: ProofHighlight[] = [
   {
     value: "600k+",
     label: "Audience Reached",
-    description: "Work featured in Ice Dodo and other projects that reached large public audiences.",
+    description: "Players of Ice Dodo, a browser game with my interface and 17 of my levels in it.",
   },
 ]
 
 export const projects: Project[] = [
   {
+    title: "SigEp Chapter Command",
+    description:
+      "The operating system for my fraternity chapter: recruiting, events, finance, housing, academics and communications in one place.",
+    spotlight: "Built for people I live with, which means the bug reports arrive in person.",
+    stack: ["Next.js", "TypeScript", "Prisma", "PostgreSQL", "Clerk", "Vercel AI SDK", "Webhooks"],
+    bullets: [
+      "Replaces spreadsheets and group chats for a chapter with 600+ profiles, including members of the National Board of Directors.",
+      "Controls access with 80+ permissions across nine workspaces, so each officer sees what the job needs.",
+      "AI agents search, score and pair prospective members, and every change waits for a person to confirm it.",
+      "Public APIs handle QR check-in, tokenized registration and calendar feeds.",
+      "Includes an in-app learning system for new members and officers.",
+    ],
+    images: [
+      { src: "/imgs/pixel/art-chapter-command.png", alt: "Pixel drawing of a console with a member board, a chart and a heart", description: "The console, drawn in pixels" },
+    ],
+  },
+  {
+    title: "Offline India",
+    description:
+      "An offline-first platform for people cut off by internet shutdowns, designed for the 440M to 650M people in India who are underserved online.",
+    spotlight: "The interesting constraint is the whole point: assume there is no network.",
+    stack: ["Next.js", "Tailwind CSS", "Leaflet.js", "Vercel", "localStorage"],
+    bullets: [
+      "Keeps maps, emergency contacts and legal resources on the phone so they open without a connection.",
+      "Supports 20+ languages.",
+      "Uses Bluetooth-based communication to pass messages between nearby phones.",
+      "Tuned for low-resource devices with little memory and storage.",
+    ],
+    images: [
+      { src: "/imgs/pixel/art-offline-india.png", alt: "Pixel drawing of phones passing a message under a dark cell tower", description: "Phones passing a message with the towers down" },
+    ],
+  },
+  {
     title: "SlideCentral",
     description:
       "A full-stack platform for creating, managing, and distributing slide content across school clubs and activities.",
     spotlight: "A longer-form team build that balanced full-stack delivery, role-based access, and content automation.",
-    stack: ["React", "Express", "Node.js", "Google Auth", "Agile"],
+    stack: ["React", "Node.js", "Express", "SQL", "Google Cloud API"],
     bullets: [
+      "Automated slides for 100+ activities across a school of roughly 2,800 students.",
       "Built the platform across four Agile sprints over seven months with a small development team.",
       "Implemented Google OAuth and dynamic role-based dashboards for administrators, teachers, and student leaders.",
       "Created club and activity workflows that turned structured form inputs into ready-to-display slide content.",
@@ -110,7 +144,7 @@ export const projects: Project[] = [
     title: "Ice Dodo",
     description: "A contribution-heavy creative and UI project inside a Chrome extension game with more than 600,000 users.",
     spotlight: "A great example of design instincts, content creation, and shipping work into an already established product ecosystem.",
-    stack: ["Game Design", "Level Design", "UI", "Trailer Production"],
+    stack: ["JavaScript", "Python", "Java", "CSS", "HTML", "Blender"],
     bullets: [
       "Revamped the game's interface to improve clarity, feel, and overall presentation quality.",
       "Designed and shipped 17 additional levels that became part of the official content lineup.",
@@ -248,8 +282,8 @@ export const internshipEntries: ExperienceEntry[] = [
   },
   {
     title: "Software Engineer Intern",
-    subtitle: "DistrictZero • Sep 2024 - Present",
-    summary: "Building product-facing AI infrastructure and full-stack systems for a mental health platform used by students and institutions.",
+    subtitle: "DistrictZero • Sep 2024 - Mar 2026",
+    summary: "Built real-time alerts and full-stack systems for a mental health platform used by students and the staff who look after them.",
     logoText: "DZ",
     logoImageSrc: "/experience-logos/district-zero.png",
     accent: "0 86% 58%",
@@ -259,7 +293,7 @@ export const internshipEntries: ExperienceEntry[] = [
       "Architected a real-time mental health alert system covering 100+ problematic emotion categories for 500+ students.",
       "Helped reduce response time for at-risk cases by roughly 95% through faster signal routing and system design.",
       "Built full-stack architecture with React, Node.js, Vercel AI SDK, Clerk, and AWS CDK for thousands of daily check-ins.",
-      "Supported enterprise-facing work, including deployments connected to Loyola University and startup partners in the Drive Capital network.",
+      "Worked with enterprise clients including Loyola University, and with the startup community at Drive Capital, the largest venture firm in the Midwest with more than $2.2B under management.",
       "Led or contributed to 15+ products from prototype to production across multiple stacks and problem spaces.",
     ],
   },
@@ -267,23 +301,24 @@ export const internshipEntries: ExperienceEntry[] = [
 
 export const workEntries: ExperienceEntry[] = [
   {
-    title: "Vice President (Programming)",
+    title: "President, Founding Software Engineer",
     subtitle: "Sigma Phi Epsilon • Oct 2025 - Present",
-    summary: "A leadership role centered on planning, operations, budgeting, and execution for a large member-facing organization.",
+    summary: "I started on the executive board planning events. Now I lead the chapter, and I wrote the software it runs on.",
     logoText: "ΣΦΕ",
     accent: "216 24% 46%",
     accentSecondary: "47 92% 58%",
-    stats: ["50+ members", "$25K budget", "Weekly operations"],
+    stats: ["60+ members", "~$50K budget", "$8K+ raised"],
     bullets: [
-      "Led strategic planning for programming across a 50+ member chapter with multiple weekly events.",
-      "Oversaw an approximately $25K budget and allocated resources across socials, logistics, and operations.",
-      "Managed vendor communication, contracts, transportation, venue selection, and compliance details.",
-      "Coordinated teams for formals, campus collaborations, and philanthropy efforts that raised more than $3K.",
+      "Lead a chapter of 60+ members at UW-Madison, with multiple events every week.",
+      "Built SigEp Chapter Command, which runs recruiting, events, finance, housing, academics and communications.",
+      "Oversee a budget of about $50K.",
+      "Manage vendors, contracts, venues, transportation and risk compliance.",
+      "Coordinate formals, campus collaborations and philanthropy that has raised more than $8K.",
     ],
   },
   {
     title: "Shift Lead / Closing Manager",
-    subtitle: "Jimmy John's • Nov 2023 - Aug 2025",
+    subtitle: "Jimmy John's • Nov 2023 - Aug 2026",
     summary: "Operational leadership experience that built reliability, speed, and team management under pressure.",
     logoText: "JJ",
     logoImageSrc: "/experience-logos/jimmy-johns.png",
@@ -293,7 +328,7 @@ export const workEntries: ExperienceEntry[] = [
     bullets: [
       "Led shift operations for a team of 50+ employees at the highest-grossing location in a 100+ store franchise network.",
       "Helped manage daily revenue volumes between $4K and $10K while maintaining speed and consistency.",
-      "Oversaw inventory, closeout processes, operational compliance, and food safety standards.",
+      "Oversaw inventory, closeout and compliance, and kept food safety and service standards at 100%.",
       "Trained 10+ new employees on procedures, service quality, and day-to-day execution.",
     ],
   },
@@ -351,19 +386,20 @@ export const volunteerEntries: ExperienceEntry[] = [
 export const educationProfile: EducationProfile = {
   school: "University of Wisconsin-Madison",
   location: "Madison, WI",
-  credential: "B.S. Computer Science, Certificate in Business and African-American Studies",
-  timeline: "Expected 2029",
+  credential: "B.S. Computer Science, Data Science, & Mathematics for Programming and Computing, with certificates in Business & African-American Studies",
+  timeline: "Junior, expected May 2029",
   summary:
-    "I am currently studying computer science at UW-Madison while building products outside class through internships, leadership roles, and independent projects.",
+    "I am a junior at UW-Madison studying computer science, data science and mathematics while leading a fraternity chapter and building the software it runs on.",
   highlights: [
     "4.0 GPA",
     "24 advanced-standing credits applied toward degree progress",
-    "Strong start in programming, linear algebra, and interdisciplinary coursework",
   ],
   involvement: [
+    "Team Lead, Software Development Club",
     "Wisconsin AI Safety Initiative (WAISI)",
-    "Team Lead in Software Development Club",
-    "Interdisciplinary coursework across technical and humanities-focused subjects",
+    "Claude Builder Club",
+    "EntraAI",
+    "MadCoders",
   ],
   honors: [
     "Illinois Global Scholar",
@@ -380,7 +416,9 @@ export const courseworkGroups: CourseworkGroup[] = [
     items: [
       "COMP SCI 200 - Programming I",
       "COMP SCI 300 - Programming II",
-      "COMP SCI 400 - Programming III",
+      "COMP SCI 577 - Algorithms",
+      "COMP SCI 354 - Machine Organization and Programming",
+      "COMP SCI 400 - Programming III, Data Structures and Algorithms",
       "COMP SCI 240 - Intro to Discrete Mathematics",
       "COMP SCI 252 - Intro to Computer Engineering",
     ],
@@ -496,6 +534,9 @@ export const techClusters: TechCluster[] = [
       { name: "Google Auth", tier: "strong" },
       { name: "API Integration", tier: "core" },
       { name: "SQL", tier: "strong" },
+      { name: "PostgreSQL", tier: "core" },
+      { name: "Prisma", tier: "core" },
+      { name: "Webhooks", tier: "strong" },
       { name: "Clerk", tier: "strong" },
       { name: "AWS CDK", tier: "exploring" },
       { name: "Environment Config", tier: "strong" },
@@ -504,11 +545,11 @@ export const techClusters: TechCluster[] = [
       { name: "Debugging", tier: "core" },
     ],
     proofs: [
-      "Built SlideCentral with authentication, role-based views, dashboards, and generated content workflows.",
+      "SigEp Chapter Command runs on Next.js, Prisma and PostgreSQL, with 80+ permissions, webhooks and public APIs.",
       "DistrictZero work includes React, Node.js, Vercel AI SDK, Clerk, and AWS-backed product architecture.",
       "This portfolio already pulls dynamic GitHub, LinkedIn, Spotify, and AI-powered integrations into one experience.",
     ],
-    projects: ["SlideCentral", "DistrictZero", "Personal Portfolio Site"],
+    projects: ["Chapter Command", "SlideCentral", "DistrictZero"],
     focus: ["Product thinking", "Real-world integrations", "Reliable iteration"],
   },
   {
@@ -595,11 +636,11 @@ export const techClusters: TechCluster[] = [
       { name: "Emerging Stack Adoption", tier: "exploring" },
     ],
     proofs: [
-      "Current internship work includes AI-assisted systems in mental health and legal-tech environments.",
+      "Chapter Command uses AI agents that search, score and pair prospects, with a person confirming every change.",
       "Hackathon and side projects show a willingness to prototype quickly while refining what is actually useful.",
       "Blends experimentation with testing, feedback, and practical constraints instead of just novelty.",
     ],
-    projects: ["DistrictZero", "Concierge Law", "Personal Portfolio Site"],
+    projects: ["Chapter Command", "DistrictZero", "Concierge Law"],
     focus: ["Curiosity with discipline", "Fast learning", "Applied AI"],
   },
   {

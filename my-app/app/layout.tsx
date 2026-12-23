@@ -49,11 +49,11 @@ const mono = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.connorfurby.com"),
   title: {
-    default: "Connor Furby | Software Engineer",
+    default: "Connor Furby | A walk through Madison, 2026",
     template: "%s | Connor Furby",
   },
   description:
-    "Software engineer at UW-Madison building full-stack tools for student support, legal research and campus life.",
+    "My 2026 portfolio is a walk through Madison. Scroll from the Capitol to the lake and find my work on the marquees, walls and scoreboards along the way.",
   openGraph: { images: ["/madison.png"] },
   icons: { icon: "/pixel.svg" },
 }

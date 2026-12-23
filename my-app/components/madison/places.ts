@@ -244,8 +244,8 @@ export const views: Record<string, View[]> = {
   ],
   skills: [
     view(
-      "Phi Gamma Delta",
-      "16 Langdon, limestone with the lake out back",
+      "16 Langdon",
+      "Limestone, with the lake for a back yard",
       [-516.5, -433.7],
       4,
       24,
@@ -254,8 +254,8 @@ export const views: Record<string, View[]> = {
       1.5,
     ),
     view(
-      "Alpha Phi",
-      "In the Brown house since 1927",
+      "The Brown house",
+      "Brick, white porch, and a hundred years of roommates",
       [-536, -390],
       4.5,
       44,
@@ -264,8 +264,8 @@ export const views: Record<string, View[]> = {
       2.4,
     ),
     view(
-      "Delta Gamma",
-      "Sandstone at 103, by Frank Riley",
+      "103 Langdon",
+      "Sandstone, drawn by Frank Riley",
       [-553, -335.7],
       4.5,
       44,
@@ -274,8 +274,8 @@ export const views: Record<string, View[]> = {
       -2.4,
     ),
     view(
-      "Chi Omega",
-      "Dutch gables at 115",
+      "115 Langdon",
+      "Dutch gables, a long way from the Netherlands",
       [-569.6, -315.4],
       7,
       24,
@@ -284,8 +284,8 @@ export const views: Record<string, View[]> = {
       -2.6,
     ),
     view(
-      "Alpha Chi Omega",
-      "152, at the corner of Henry",
+      "Langdon and Henry",
+      "Halfway down, and every porch is taken",
       [-658, -273.9],
       5.5,
       44,
@@ -294,8 +294,8 @@ export const views: Record<string, View[]> = {
       2.4,
     ),
     view(
-      "Kappa Kappa Gamma",
-      "Rough stone and stepped gables",
+      "Stepped gables",
+      "Rough stone, cut to look like a castle",
       [-678.1, -255.7],
       7,
       28,
@@ -304,8 +304,8 @@ export const views: Record<string, View[]> = {
       2.4,
     ),
     view(
-      "Tau Kappa Epsilon",
-      "216, with Acacia's tower next door",
+      "216 Langdon",
+      "The one with the tower next door",
       [-745, -198],
       5,
       52,
@@ -314,8 +314,8 @@ export const views: Record<string, View[]> = {
       2.6,
     ),
     view(
-      "Sigma Chi",
-      "221, behind the long white porch",
+      "221 Langdon",
+      "Behind the longest white porch on the street",
       [-727.7, -165.1],
       5.5,
       31,
@@ -324,8 +324,8 @@ export const views: Record<string, View[]> = {
       -2.6,
     ),
     view(
-      "Zeta Beta Tau",
-      "Dark brick at 233, from 1912",
+      "233 Langdon",
+      "Dark brick from 1912. My next-door neighbors",
       [-756.6, -130.4],
       5.5,
       44,
@@ -335,7 +335,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Sigma Phi Epsilon",
-      "237 Langdon. My chapter, and everyone is on the lawn",
+      "237 Langdon. I live here this year, and everyone is on the lawn",
       [-771.5, -121.5],
       5.5,
       40,
@@ -355,8 +355,8 @@ export const views: Record<string, View[]> = {
       1.5,
     ),
     view(
-      "Phi Kappa Sigma",
-      "A round portico at 260",
+      "260 Langdon",
+      "A round portico with room for a band",
       [-865.9, -135],
       5.5,
       36,
@@ -365,8 +365,8 @@ export const views: Record<string, View[]> = {
       2.6,
     ),
     view(
-      "Gamma Phi Beta",
-      "Corner tower at 270",
+      "270 Langdon",
+      "A corner tower, one block from the lake",
       [-893, -136.4],
       7,
       26,
@@ -460,7 +460,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Allen Centennial Garden",
-      "The quietest corner of campus, all in bloom",
+      "A red bridge, a French garden and the old dean's house",
       [-2372, -262],
       4,
       96,
@@ -469,7 +469,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "The Cole courts",
-      "Tennis, hoops and sand volleyball, close to my dorm",
+      "Tennis, hoops and sand volleyball, outside last year's dorm",
       [-2516, -252],
       2,
       30,
@@ -480,7 +480,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Kronshage",
-      "Sandstone houses around a courtyard. Almost home",
+      "Sandstone houses around a courtyard. My first address here",
       [-2563, -381],
       5,
       16,
@@ -491,7 +491,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Swenson House",
-      "Home. Take the door on the right",
+      "Where I lived last year. Take the door on the right",
       ENTRY,
       2.4,
       16,
@@ -516,8 +516,8 @@ export const views: Record<string, View[]> = {
     },
     {
       ...view(
-        "My room",
-        "Lofted beds, too many screens and one lava lamp",
+        "Room 201",
+        "Last year's room: lofted beds, too many screens, one lava lamp",
         inRoom(-2541.5, -356.4),
         2,
         6,

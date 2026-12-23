@@ -1169,7 +1169,8 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
       (t, o) => {
         const u = (t * 0.05 + noise(i * 9)) % 1,
           h = u < 0.8 ? floor(u * 20) / 16 : (1 - u) * 5
-        o[0] = -3014.5 + i * 3.2
+        // Clear of the board.
+        o[0] = i > 3 ? -3003.6 + (i - 4) * 1.9 : -3014.5 + i * 3
         o[1] = inside(2) + 0.8 + h * (i > 3 ? 8.4 : 3.6)
         o[2] = -294.7 + (i > 3 ? 0.5 : 0)
         o[3] = i % 2 ? 1 : -1

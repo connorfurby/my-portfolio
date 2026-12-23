@@ -16,38 +16,14 @@ import {
   Play,
 } from "./icons"
 import { projects, passions } from "../portfolio/data"
+import { gallery, print } from "./gallery"
 import { Arrows, Switcher } from "./Career"
 const Hub = dynamic(() => import("../portfolio/GitHubDashboard"), {
   ssr: false,
   loading: () => <p role="status">Loading tools…</p>,
 })
-const galleryKeys = [
-  "slidecentral",
-  "ice-dodo",
-  "cityscape",
-  "slashercrush",
-  "portfolio",
-  "more",
-]
-const tabs = [
-  "SlideCentral",
-  "Ice Dodo",
-  "Cityscape",
-  "SlasherCrush",
-  "Portfolio",
-  "More builds",
-]
-const blurbs = [
-  "From a club announcement to a fullscreen slideshow. Walk through the original project screens.",
-  "I redesigned the interface, shipped 17 levels and made a trailer for a game with more than 600,000 users.",
-  "The Java project that inspired this site. I randomized the buildings, checked for overlaps and animated the window lights.",
-  "A Halloween match-three game. I adjusted move limits and board goals to make each level more challenging.",
-  "My portfolio before the skyline. These screenshots show how the interface changed as I learned to build for the web.",
-  "From a maze solver in Java to a talking calculator on a Raspberry Pi, these experiments took me beyond browser apps.",
-]
 export default function Projects() {
-  // SlideCentral has its own card above, so the gallery opens on the next one.
-  const [index, set] = useState(1),
+  const [index, set] = useState(0),
     [pos, move] = useState(0),
     [details, show] = useState(false)
   const modal = useRef<HTMLDialogElement>(null),
@@ -67,8 +43,8 @@ export default function Projects() {
         location.replace("#projects")
         return
       }
-      const match = galleryKeys.findIndex(
-        (key) => location.hash === "#gallery-" + key,
+      const match = gallery.findIndex(
+        ({ key }) => location.hash === "#gallery-" + key,
       )
       if (match < 0) return
       change(match)
@@ -107,7 +83,7 @@ export default function Projects() {
             controls
             playsInline
             preload="none"
-            poster={index === 2 ? "/madison.png" : "/imgs/icedodo/icedodo1.png"}
+            poster={print(gallery[index].key)}
             src={media.src}
           />
         ) : (
@@ -117,6 +93,8 @@ export default function Projects() {
             draggable={false}
             width={1280}
             height={740}
+            unoptimized={media.src.includes("/pixel/")}
+            className={media.src.includes("/pixel/") ? "pixelArt" : undefined}
             sizes={big ? "95vw" : "(max-width: 800px) 92vw, 56vw"}
           />
         )}
@@ -130,7 +108,7 @@ export default function Projects() {
       <div id="gallery" className="galleryTop" />
       <Switcher
         label="Project gallery"
-        items={tabs}
+        items={gallery.map((g) => g.tab)}
         selected={index}
         change={(i) => {
           change(i)
@@ -138,7 +116,7 @@ export default function Projects() {
             history.replaceState(
               history.state,
               "",
-              "#gallery-" + galleryKeys[i],
+              "#gallery-" + gallery[i].key,
             )
           }
         }}
@@ -193,7 +171,7 @@ export default function Projects() {
         </div>
         <div className="archiveCopy" key={index}>
           <h3>{item.title}</h3>
-          <p>{blurbs[index]}</p>
+          <p>{gallery[index].blurb}</p>
           <ul className="ingredients">
             {item.stack?.map((t) => (
               <li key={t}>{t}</li>
@@ -213,14 +191,9 @@ export default function Projects() {
               ))}
             </ul>
           )}
-          {index === 2 && (
-            <a href="#studio" className="caseLink">
-              Inspect this skyline <ArrowUpRight />
-            </a>
-          )}
-          {index === 0 && (
-            <a href="/work/slidecentral" className="caseLink">
-              Build a slide <ArrowUpRight />
+          {gallery[index].link && (
+            <a href={gallery[index].link} className="caseLink">
+              {gallery[index].go} <ArrowUpRight />
             </a>
           )}
         </div>

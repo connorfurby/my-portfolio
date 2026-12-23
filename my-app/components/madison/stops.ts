@@ -30,7 +30,7 @@ export const stops: Stop[] = [
   {
     id: "leadership",
     leg: "skills",
-    name: "Chapter leadership, on the big screen at 237 Langdon",
+    name: "Chapter president, on the big screen at 237 Langdon",
   },
   {
     id: "education",
@@ -40,12 +40,12 @@ export const stops: Stop[] = [
   {
     id: "about",
     leg: "skills",
-    name: "About me, on the television in my room",
+    name: "About me, on the television in last year’s dorm room",
   },
   {
     id: "tools",
     leg: "skills",
-    name: "Live tools, on the monitor at my desk",
+    name: "Live tools, on the monitor at the desk",
   },
   {
     id: "skills",
@@ -55,7 +55,7 @@ export const stops: Stop[] = [
   {
     id: "contact",
     leg: "contact",
-    name: "Contact, on a raft on Lake Mendota",
+    name: "Contact, on a postcard out on Lake Mendota",
   },
 ]
 // Every board is eight wide by five tall. On an upright screen the page takes a

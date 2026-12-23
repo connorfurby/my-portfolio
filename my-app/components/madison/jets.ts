@@ -156,7 +156,7 @@ export function buildBoard([sx, sy, sz]: number[], lift: number) {
       fx.push(2, 0)
     }
   }
-  rect(-15.3, 14.6, 30.6, 11.2, -4.75, 0xfff0dc)
+  rect(-15.3, 14.6, 30.6, 11.2, -4.75, 0x8f1628)
   const px = 0.86
   ;["TOUCH", "DOWN"].forEach((word, row) => {
     const from = ((word.length * 4 - 2) / 2) * px
@@ -170,7 +170,7 @@ export function buildBoard([sx, sy, sz]: number[], lift: number) {
               px,
               px,
               -5.05,
-              0xc5050c,
+              0xfff0dc,
             )
     })
   })

@@ -1212,7 +1212,6 @@ body:has(dialog[open]) {
   height: 56px;
   width: 56px;
   object-fit: contain;
-  border-radius: 13px;
   padding: 6px;
   background: white;
   flex: none;

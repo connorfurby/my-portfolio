@@ -144,8 +144,9 @@ export function buildBoards(k: Kit) {
         }
     }
     if (b.id === "skills") {
-      back(0x2a2636, INSIDE, 0, 0.3)
-      rim(0.2, 0.4, 0xb82438, INSIDE)
+      // Another panel of the wall, so the route reads as part of it.
+      back(0xd2cbd8, INSIDE, 0, 0.3)
+      rim(0.12, 0.3, 0x8a8494, INSIDE)
       for (const x of [-0.46, 0.46])
         for (const y of [-0.42, 0.42])
           ring(w * x, h * y, 0.2, 0.2, 0.2, 0.2, 0xc8c2ce, 0xc8c2ce, 8, INSIDE)

@@ -320,8 +320,9 @@ export default function Hero() {
                 <i /> UW–Madison
               </div>
               <p>
-                I build software for student support and legal research. After
-                hours, I turn skylines into code.
+                My 2026 portfolio is a walk through Madison. Scroll down State
+                Street and my work is on the marquees, walls and scoreboards
+                along the way.
               </p>
               <div className="actions">
                 <motion.a
@@ -329,7 +330,7 @@ export default function Hero() {
                   href="#work"
                   className="primary"
                 >
-                  Explore work{" "}
+                  Start walking{" "}
                   <svg
                     aria-hidden
                     className="drop"

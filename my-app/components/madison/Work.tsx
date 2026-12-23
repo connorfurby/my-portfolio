@@ -253,7 +253,7 @@ export function Feature({ id }: { id: number }) {
             {[
               ["500+ students reached", "~95% faster response"],
               ["Six tools deployed", "100+ weekly queries"],
-              ["Three user roles", "Four development sprints"],
+              ["100+ activities", "About 2,800 students"],
             ][id].map((t) => (
               <li key={t}>{t}</li>
             ))}

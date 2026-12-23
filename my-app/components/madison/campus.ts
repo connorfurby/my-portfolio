@@ -8,7 +8,7 @@ import { buildBoards } from "./frames"
 import { LIFT, rise } from "./ground"
 export { LIFT, rise }
 import { buildHill, inAirway } from "./hill"
-import { sortCells } from "./cells"
+import { pad, sortCells } from "./cells"
 import { buildBakke, onBakke } from "./bakke"
 import { buildMorgridge, buildOrchard, inMorgridge } from "./morgridge"
 import { buildDorm, lakeshoreStone, onDorm, rebuilt } from "./dorm"
@@ -2428,13 +2428,13 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   buildMorgridge(kit)
   buildOrchard(kit)
   const position = new Float32Array(pos),
-    kinds = new Uint8Array(fx),
+    kinds = pad(fx, 2, new Uint8Array(fx.length * 2)),
     ground3 = new Float32Array(gp),
     land = sortCells(position, new Uint32Array(idx), kinds, 60),
     soil = sortCells(ground3, new Uint32Array(gi), null, 240)
   return {
     position,
-    normal: new Int8Array(nor),
+    normal: pad(nor, 3, new Int8Array((nor.length / 3) * 4)),
     color: new Uint8Array(col),
     uv: new Float32Array(uv),
     fx: kinds,

@@ -5,7 +5,7 @@ export const stories = [
     category: "Education",
     color: "#a99aff",
     role: "Software Engineer Intern",
-    date: "Sep 2024",
+    date: "Sep 2024 – Mar 2026",
     title: "A faster response to student check-ins",
     intro:
       "I built a real-time alert system that helps school staff notice students who need support.",
@@ -19,7 +19,7 @@ export const stories = [
     trade:
       "An immediate notification saves time, but it can lose context. In this demo the queue carries a short reason with each flag and keeps the decision to follow up with a person.",
     result:
-      "The team saw response times for at-risk cases fall by roughly 95%. I also contributed to more than 15 products across the company.",
+      "The team saw response times for at-risk cases fall by roughly 95%. I also worked on more than 15 products across the company, for clients including Loyola University.",
   },
   {
     slug: "concierge-law",
@@ -53,9 +53,9 @@ export const stories = [
     title: "From a club announcement to the school screen",
     intro:
       "I turned event details into presentation-ready slides for school clubs and activities.",
-    metric: "3",
-    unit: "user roles",
-    stack: ["React", "Express", "Node.js", "Google OAuth"],
+    metric: "2,800",
+    unit: "students served",
+    stack: ["React", "Node.js", "Express", "SQL", "Google Cloud API"],
     problem:
       "Club leaders had the event details. Teachers and administrators managed what appeared on school screens. Every handoff created another opportunity to retype information.",
     build:
@@ -63,7 +63,7 @@ export const stories = [
     trade:
       "A template limits layout choices. In exchange, a student can submit an update without designing a slide, and the result stays readable on a distant screen.",
     result:
-      "The finished workflow connects structured activity data to a carousel and fullscreen presentation. Try switching roles to see how a single announcement moves through the system.",
+      "It made slides for more than 100 activities at a school of about 2,800 students. Try switching roles to see how a single announcement moves through the system.",
   },
 ]
 export const resume = "/ConnorFurbySoftwareResume.pdf"

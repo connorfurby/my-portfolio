@@ -100,6 +100,17 @@ function useAsked(what: string, go: (n: number) => void) {
     return () => removeEventListener(what, show)
   }, [what, go])
 }
+// The same mark, redrawn in pixels.
+export const PixelLogo = ({ src }: { src: string }) => (
+  <Image
+    alt=""
+    className="pixelLogo"
+    src={src.replace("/experience-logos/", "/imgs/pixel/logo-")}
+    height={56}
+    width={56}
+    unoptimized
+  />
+)
 export function Career() {
   const [group, setGroup] = useState(0),
     [pos, jump] = useState(0),
@@ -183,7 +194,7 @@ export function Career() {
           <div className="roleInfo">
             <div className="org">
               {item.logoImageSrc ? (
-                <Image alt="" src={item.logoImageSrc} height={56} width={56} />
+                <PixelLogo src={item.logoImageSrc} />
               ) : (
                 <b>{item.logoText}</b>
               )}
@@ -248,7 +259,8 @@ export function Career() {
 const destinations: Record<string, string> = {
   DistrictZero: "/work/districtzero",
   "Concierge Law": "/work/concierge-law",
-  SlideCentral: "#projects",
+  "Chapter Command": "#gallery-chapter-command",
+  SlideCentral: "#gallery-slidecentral",
   "Personal Portfolio Site": "#gallery-portfolio",
   "CodeBytes Camp": "#about",
   "Ice Dodo": "#gallery-ice-dodo",
@@ -315,8 +327,11 @@ export function School() {
       <div className="school">
         <div>
           <h3>University of Wisconsin–Madison</h3>
-          <p>B.S. Computer Science · Expected 2029</p>
-          <p>Business and African American Studies certificates</p>
+          <p>
+            Junior. B.S. in Computer Science, Data Science, &amp; Mathematics
+            for Programming and Computing, expected May 2029.
+          </p>
+          <p>Certificates in Business and African-American Studies.</p>
           <div className="academic">
             <strong>{educationProfile.highlights[0]}</strong>
             {educationProfile.highlights.slice(1).map((text) => (
@@ -326,7 +341,7 @@ export function School() {
         </div>
         <div>
           <ChairTabs
-            items={["Campus", "CS", "Math", "Breadth", "Honors"]}
+            items={["Clubs", "CS", "Math", "Breadth", "Honors"]}
             selected={pos}
             change={go}
           />

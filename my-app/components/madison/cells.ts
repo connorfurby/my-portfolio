@@ -12,6 +12,7 @@ const ROOMS = 280
 export function sortCells(
   position: Float32Array,
   index: Uint32Array,
+  // One entry for each corner, four numbers wide, the kind first.
   fx: Uint8Array | null,
   side: number,
 ) {
@@ -41,7 +42,7 @@ export function sortCells(
         floor(
           (position[a + 2] + position[b + 2] + position[c + 2]) / 3 / side,
         ) + 2048,
-      room = fx && fx[index[f * 3] * 2] > 3 && fx[index[f * 3] * 2] < 8 ? 1 : 0,
+      room = fx && fx[index[f * 3] * 4] > 3 && fx[index[f * 3] * 4] < 8 ? 1 : 0,
       key = (x * 4096 + z) * 2 + room
     let id = ids.get(key)
     if (id === undefined) ids.set(key, (id = ids.size))
@@ -130,4 +131,15 @@ export function pickCells(
     counts[m++] = to - from
   }
   return m
+}
+
+// Pads short rows out to four, the width graphics cards read fastest.
+export function pad<T extends Int8Array | Uint8Array>(
+  from: ArrayLike<number>,
+  wide: number,
+  to: T,
+) {
+  for (let i = 0, j = 0; i < from.length; i += wide, j += 4)
+    for (let k = 0; k < wide; k++) to[j + k] = from[i + k]
+  return to
 }

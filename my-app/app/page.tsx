@@ -27,7 +27,7 @@ export default function Home() {
       <Leg to="work" />
       <Interlude
         title="Next ride: Langdon Street"
-        line="Past the chapter house, over the hill and home to the dorm."
+        line="My house, the hill, a garden, and last year’s dorm room."
       />
       <Leg to="skills" />
       <Interlude
@@ -90,9 +90,10 @@ export default function Home() {
                     Java skyline to building software for schools and law firms.
                   </p>
                   <p>
-                    At UW–Madison, I’ve led a Software Development Club team and
-                    organized events for Sigma Phi Epsilon. I’ve also taught
-                    programming at CodeBytes Camp.
+                    At UW–Madison I’m a junior and the president of Sigma Phi
+                    Epsilon, where I live this year. I also lead a Software
+                    Development Club team, and I’ve taught programming at
+                    CodeBytes Camp.
                   </p>
                   <a className="caseLink" href={resume}>
                     Read my resume <ArrowUpRight />

@@ -55,7 +55,7 @@ const openings: Partial<Record<StopName, [string, string]>> = {
   ],
   skills: [
     "Langdon Street",
-    "Past my fraternity and up the hill, then home to my dorm room.",
+    "Past the house I live in, over the hill, and back to last year’s dorm.",
   ],
   contact: ["Lake Mendota", "One last stop, a little way off shore."],
 }
@@ -293,9 +293,7 @@ export default function Flyover() {
         )
         leg = next
         // Resizing shows, so it waits for a real cut.
-        if (cut && heavy && engine?.ease())
-          engine.resize(canvas.clientWidth, canvas.clientHeight)
-        if (cut) heavy = false
+        if (cut && heavy) trim()
       }
       goal = progress
       // One unit of progress is a different length of scroll on each flight.
@@ -330,6 +328,10 @@ export default function Flyover() {
       const h = hero!.offsetHeight,
         seam = Math.min(0, (ruler.offsetHeight || innerHeight) - h) + h
       return y - seam + p * (el.offsetHeight + seam - H * 0.9)
+    }
+    function trim() {
+      heavy = false
+      if (engine?.ease()) engine.resize(canvas.clientWidth, canvas.clientHeight)
     }
     function tick(stamp: number) {
       frame = 0
@@ -408,11 +410,14 @@ export default function Flyover() {
         if (settling) {
           slow += dt
           if (++count === 45) {
-            // Wait for a cut between flights before changing resolution.
-            if (slow / count > 0.027) heavy = true
+            // Wait for a cut, or a stop, before changing resolution. Anything
+            // truly stuck can't wait.
+            if (slow / count > 0.021) heavy = true
+            if (slow / count > 0.042) trim()
             slow = count = 0
           }
         }
+        if (heavy && !home && (kit?.reading(leg, now)?.k ?? 0) > 0.9) trim()
         request()
       }
     }
