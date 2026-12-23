@@ -4,7 +4,21 @@ import { tools, type Kit } from "./avenue"
 const { sin, cos, max, PI, floor, hypot } = Math
 type P2 = [number, number]
 
-export const drive: P2[] = [
+// Cuts the corners off a line but keeps its ends, so a road bends.
+const bend = (pts: P2[], times = 2): P2[] => {
+  for (; times > 0; times--)
+    pts = pts.flatMap(([a, b], i): P2[] => {
+      if (!i) return [[a, b]]
+      const [c, d] = pts[i - 1],
+        cut: P2[] = [
+          [c * 0.75 + a * 0.25, d * 0.75 + b * 0.25],
+          [c * 0.25 + a * 0.75, d * 0.25 + b * 0.75],
+        ]
+      return i === pts.length - 1 ? [...cut, [a, b]] : cut
+    })
+  return pts
+}
+export const turns: P2[] = [
   [-1470, -176],
   [-1560, -158],
   [-1640, -146],
@@ -24,6 +38,7 @@ export const drive: P2[] = [
   [-2874, -203],
   [-3070, -204.5],
 ]
+export const drive = bend(turns)
 export const park: P2[] = [
   [-1345, -236],
   [-1345, 128],
@@ -220,8 +235,10 @@ export function buildHill(k: Kit) {
     walk(drive[i - 1], drive[i], 8, side, 0.5)
     walk(drive[i - 1], drive[i], 4.4, road, 0.66)
     walk(drive[i - 1], drive[i], 0.14, 0xffc531, 0.76, PAVE, 0.7)
-    const [a, b] = drive[i - 1],
-      [c, d] = drive[i],
+  }
+  for (let i = 1; i < turns.length; i++) {
+    const [a, b] = turns[i - 1],
+      [c, d] = turns[i],
       l = hypot(c - a, d - b)
     for (let u = 5, n = 0; u < l; u += 11, n++)
       for (const q of [-1, 1]) {

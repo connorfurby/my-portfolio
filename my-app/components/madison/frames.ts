@@ -355,13 +355,9 @@ function tall(k: Kit) {
       }
     }
     if (b.id === "honors") {
-      // A column of screen down the middle of the video board.
-      back(0x1a0810, PLAIN, 0.2, 0.8)
-      rim(0.55, 1.2, 0x2a2140, PLAIN, 0.4)
-      rim(0.14, 1.4, 0xe0384a, LIGHT, 0.9)
-      box(0, top + 0.42, 0, w + 1.6, 0.7, 1.6, 0x3a2f4e, 0x4a4468)
-      for (let i = -3; i <= 3; i++)
-        box(i * 1.6, top + 1.12, 0.5, 0.9, 0.5, 0.5, 0xfff6d8, 0, LIGHT, 1)
+      // The page is one of the pictures the video board can show, so all it
+      // needs is a dark screen behind it.
+      back(0x1a0810, PLAIN, 0.2, 0.1)
     }
     if (b.id === "leadership") {
       back(0x18122c, PLAIN, 0.3, 0.5)

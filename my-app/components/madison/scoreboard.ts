@@ -20,7 +20,7 @@ const RED = 0x9c1c30,
 // Heights are stretched by the city's lift, so a dot is drawn flatter.
 const FLAT = 0.77
 
-export function scoreboard(won: boolean, upright: boolean) {
+export function scoreboard(won: boolean) {
   const out: Tile[] = []
   const text = (
     say: string,
@@ -61,16 +61,6 @@ export function scoreboard(won: boolean, upright: boolean) {
   const score = won ? "26" : "20",
     clock = won ? "0:00" : "0:04",
     [back, ink] = won ? [CREAM, RED] : [RED, CREAM]
-  if (upright) {
-    // A tall page covers the middle, so this is what shows from across the field.
-    out.push([-15.3, 0, 30.6, 11.2, DEEP, 0])
-    for (const x of [-15.3, 5.6]) out.push([x, 0, 9.7, 11.2, back, 1])
-    crest(0, 6, 0.62, CREAM)
-    text(score, 0, 0.7, 0.72, AMBER)
-    crest(-10.45, 3.2, 0.56, ink)
-    crest(10.45, 3.2, 0.56, ink)
-    return out
-  }
   out.push(
     [-15.3, 0, 30.6, 11.2, INK, 0],
     [-15, 0.3, 10.6, 10.6, back, 1],

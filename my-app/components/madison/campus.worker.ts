@@ -1,11 +1,21 @@
 // Builds the city off the main thread so the page keeps scrolling meanwhile.
 import { buildCampus, type MapData } from "./campus"
+import { paintGround, readStreets } from "./streets"
 
 const post = self as unknown as {
   postMessage: (data: unknown, transfer: Transferable[]) => void
 }
-self.onmessage = (e: MessageEvent<{ data: ArrayBuffer; map: MapData }>) => {
-  const city: Record<string, unknown> = buildCampus(e.data.data, e.data.map)
+type Files = {
+  data: ArrayBuffer
+  map: MapData
+  streets: ArrayBuffer
+  cover: MapData
+}
+self.onmessage = ({ data: files }: MessageEvent<Files>) => {
+  const city: Record<string, unknown> = {
+    ...buildCampus(files.data, files.map),
+    ...paintGround(readStreets(files.streets), files.cover),
+  }
   delete city.height
   post.postMessage(
     city,

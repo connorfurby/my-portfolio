@@ -127,6 +127,15 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       nz = ux * vy - uy * vx,
       l = hypot(nx, ny, nz) || 1,
       n = pos.length / 3
+    // Grass on the ground, as opposed to a green roof, awning or car.
+    const g = (rgb >> 8) & 255,
+      lawn =
+        (kind === PLAIN || kind === PAVE) &&
+        abs(ny / l) > 0.9 &&
+        glow < 0.45 &&
+        g > (rgb >> 16) * 1.12 &&
+        g > (rgb & 255) * 1.04 &&
+        abs(a[1] - height(a[0], a[2])) < 1.2
     pts.forEach((p, i) => {
       pos.push(p[0], p[1], p[2])
       nor.push((nx / l) * 127, (ny / l) * 127, (nz / l) * 127)
@@ -136,7 +145,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
         rgb & 255,
         min(255, glow * 255),
       )
-      fx.push(kind, seed * 255)
+      fx.push(kind, lawn ? 251 : seed * 250)
       uv.push(coords[i * 2] ?? 0, coords[i * 2 + 1] ?? 0)
     })
     for (let i = 1; i < pts.length - 1; i++) idx.push(n, n + i, n + i + 1)
@@ -608,7 +617,16 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   const buildings = view.getUint16(0, true),
     treeCount = view.getUint16(2, true)
   let at = 4
-  const brick = [0x211b40, 0x2a2153, 0x3a2859, 0x211b40, 0x412c4c, 0x282046]
+  const brick = [
+      0x4a2c34, 0x51382f, 0x3a2f45, 0x2f2b4a, 0x54433b, 0x44303f, 0x3d3a50,
+      0x4d2a2c,
+    ],
+    decks = [
+      [0x3a, 0x35, 0x4c],
+      [0x44, 0x3c, 0x4a],
+      [0x30, 0x2c, 0x46],
+      [0x4a, 0x42, 0x4e],
+    ]
   // These are modelled by hand below, so their outlines are left out.
   const modelled = [
     722,
@@ -745,7 +763,9 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
         trueHeights[i]?.[1] ??
         stoneHalls[i] ??
         (lakeshoreStone.includes(i) ? 0x8a7258 : null) ??
-        (house ? pick([0x3a2859, 0x412c4c, 0x4a2c52, 0x362450]) : pick(brick))
+        (house
+          ? pick([0x4a2c40, 0x3c3a54, 0x54403c, 0x4a3a34, 0x36424c, 0x50303a])
+          : pick(brick))
     let run = 0
     for (let k = 0; k < n; k++) {
       const [x, z] = p[k],
@@ -788,18 +808,19 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       const A: V = [(q[0][0] + q[3][0]) / 2, r, (q[0][1] + q[3][1]) / 2],
         B: V = [(q[1][0] + q[2][0]) / 2, r, (q[1][1] + q[2][1]) / 2]
       const P = (k: number): V => [q[k][0], top, q[k][1]],
-        roof = pick([0x2a2153, 0x231a37, 0x3a2450, 0x201a41])
+        roof = pick([0x2f2a46, 0x3a2c3a, 0x40302f, 0x2a2838])
       face([P(1), P(0), A, B], roof, PLAIN, 0, [], 0)
       face([P(3), P(2), B, A], roof, PLAIN, 0, [], 0)
       face([P(0), P(3), A], c, PLAIN, 0, [], 0)
       face([P(2), P(1), B], c, PLAIN, 0, [], 0)
     } else {
       const shape = p.map(([x, z]) => new Vector2(x, z))
-      const start = pos.length / 3
+      const start = pos.length / 3,
+        deck = decks[i % decks.length]
       for (const [x, z] of p) {
         pos.push(x, top, z)
         nor.push(0, 127, 0)
-        col.push(0x24, 0x1d, 0x48, 0)
+        col.push(...deck, 0)
         fx.push(PLAIN, 0)
         uv.push(0, 0)
       }
@@ -808,7 +829,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       if (!house && tall > 17) {
         reset()
         const w = 7 + rand() * 7
-        box(mx, top / LIFT, mz, w, 3.4, w * 0.8, 0x2a2153, 0x231d4b)
+        box(mx, top / LIFT, mz, w, 3.4, w * 0.8, 0x4a4354, 0x3a3548)
         if (tall > 34 && rand() > 0.5) {
           box(mx, top / LIFT + 3, mz, 0.7, 13, 0.7, 0x2a2153)
           box(
@@ -1047,9 +1068,40 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   }
   box(-0.5, 0.4, 0, 5.4, 0.9, 5.4, tan, cream, PLAIN, 0.8)
   box(-0.5, 1.3, 0, 3.3, 3, 3.1, cream, cream, PLAIN, 0.85)
-  box(-1.1, 4.3, 0, 1.7, 3.9, 2.4, 0x3f7f80, 0x3f7f80, PLAIN, 0.8)
-  box(0.2, 4.3, 0, 2.3, 1.9, 1.9, 0x5f9f90, 0x5f9f90, PLAIN, 0.85)
-  box(-0.8, 8.1, 0, 1.1, 1.4, 1.1, 0x7fc0a8, 0x7fc0a8, PLAIN, 0.95)
+  {
+    // Lincoln in his chair, in old bronze: high back, scrolled arms, knees
+    // apart, coat open, both hands on the rests.
+    const bronze = 0x5d6f62,
+      lit = 0x7c9080,
+      shade = 0x455448
+    const part = (
+      x: number,
+      y: number,
+      z: number,
+      w: number,
+      h: number,
+      d: number,
+      rgb = bronze,
+    ) => box(x, y, z, w, h, d, rgb, lit, PLAIN, 0.45)
+    part(-0.5, 4.3, 0, 3, 0.25, 2.8, shade)
+    part(-1.7, 4.5, 0, 0.4, 3.1, 2.3, shade)
+    part(-0.8, 4.5, 0, 1.6, 1.15, 2, shade)
+    for (const q of [-1, 1]) {
+      part(-0.7, 4.5, q * 1.1, 1.9, 1.85, 0.3, shade)
+      part(-0.1, 5.65, q * 0.46, 1.7, 0.6, 0.62)
+      part(0.62, 4.5, q * 0.46, 0.55, 1.4, 0.52)
+      part(0.86, 4.5, q * 0.46, 0.8, 0.26, 0.5, shade)
+      part(-0.95, 6.3, q * 0.86, 0.6, 1.25, 0.46)
+      part(-0.35, 6.35, q * 1.02, 1.3, 0.38, 0.4)
+      part(0.34, 6.3, q * 1.02, 0.36, 0.34, 0.36, lit)
+    }
+    part(-1, 5.65, 0, 0.9, 2.05, 1.5)
+    part(-0.53, 5.9, 0, 0.1, 1.7, 0.5, lit)
+    part(-0.9, 7.7, 0, 0.42, 0.24, 0.46)
+    part(-0.88, 7.9, 0, 0.74, 0.92, 0.7, lit)
+    part(-0.96, 8.55, 0, 0.8, 0.36, 0.8, shade)
+    part(-0.6, 7.78, 0, 0.3, 0.36, 0.56, shade)
+  }
   // Two walks climb the hill from Park Street.
   reset()
   for (let i = 0; i < 62; i++)
@@ -1619,7 +1671,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       }
     }
     for (let r = inner; r < far; r++) {
-      const count = floor((to - from) * (30 + r * 1.05))
+      const count = floor((to - from) * (44 + r * 1.55))
       for (let i = 0; i < count; i++) {
         const a = from + ((to - from) * (i + rand() * 0.6)) / count
         if (r + 0.5 > outer(a) || rand() > fans) continue
@@ -2176,11 +2228,11 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   box(-41, -2, 96, 18, 7, 26, sand, 0x412c4c, WINDOWS, 0.36)
   // The video board stands where the suites meet the Field House.
   place(fx0 + 47, fz + 104, -0.44, ground)
-  box(0, -2, 0, 38, 30, 7, 0x3a2f4e, 0x2a2350, PLAIN, 0.34)
-  for (let y = 1; y < 14; y += 3) box(0, y, -3.6, 38, 0.4, 0.3, 0x5a4a66)
-  box(0, 14, -3.8, 32, 12.4, 0.6, 0x201a41)
+  box(0, -2, 0, 38, 35, 7, 0x3a2f4e, 0x2a2350, PLAIN, 0.34)
+  for (let y = 1; y < 19; y += 3) box(0, y, -3.6, 38, 0.4, 0.3, 0x5a4a66)
+  box(0, 19, -3.8, 32, 12.4, 0.6, 0x201a41)
   // jets.ts puts the score on it.
-  box(0, 14.6, -4.2, 30.6, 11.2, 0.3, 0x2a0a14, 0x2a0a14, LIGHT, 0.5)
+  box(0, 19.6, -4.2, 30.6, 11.2, 0.3, 0x2a0a14, 0x2a0a14, LIGHT, 0.5)
 
   // Wisconsin Field House: tawny brick under a great red gable.
   place(fx0, 672, 0, ground)

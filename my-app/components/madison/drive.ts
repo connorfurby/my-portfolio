@@ -8,7 +8,7 @@
 // becomes time through a table of paces, in metres of travel per screen of
 // scrolling, and everything is then smoothed together.
 import { floorAt, LIFT } from "./ground"
-import { drive as observatory } from "./hill"
+import { turns as observatory } from "./hill"
 import { langdon } from "./langdon"
 import {
   DOOR,

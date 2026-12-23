@@ -2141,6 +2141,7 @@ html[data-motion="on"]:not([data-flight="off"]) {
   & #main .panel .chapter > h2[aria-label],
   & #main .panel .chapter > h2 {
     margin: 0 60px 26px 0;
+    padding-top: 34px;
     font-size: clamp(30px, 3.6vw, 50px);
     white-space: normal;
   }

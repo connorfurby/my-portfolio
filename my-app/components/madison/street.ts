@@ -238,7 +238,7 @@ export function buildStreet(k: Kit) {
   // ------------------------------------------------------------------ street
   const { dress } = clad(k)
   k.reset()
-  const road = 0x5b4f74,
+  const road = 0x54476e,
     side = 0x7a6f92,
     seam = 0x574d73,
     curb = 0xb3a8c2
@@ -283,7 +283,7 @@ export function buildStreet(k: Kit) {
     for (const q of [-1, 1])
       walk(
         [c - q * 9 * slant, line(c) + q * 9],
-        [c - q * 62 * slant, line(c) + q * 62],
+        [c - q * 24 * slant, line(c) + q * 24],
         w * 0.72,
         road,
         0.38,

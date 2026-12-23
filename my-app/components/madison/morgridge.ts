@@ -449,7 +449,12 @@ export function buildMorgridge(k: Kit) {
     const [x, z] = room(u, v)
     return [x, FLOOR + top * 1.3, z]
   }
-  // The name, on the glass above the doors and again along the avenue.
+  // The name, on a dark fascia above the doors and again along the avenue.
+  {
+    const [dx, dz] = [-0.566, -0.826],
+      at = (a: number, y: number): P3 => [71.36 + dx * a, y, 12.63 + dz * a]
+    quad(at(-7.6, 6.9), at(7.6, 6.9), at(7.6, 9.4), at(-7.6, 9.4), 0x2b2440)
+  }
   sign(
     "MORGRIDGE HALL",
     71.4,
@@ -490,9 +495,9 @@ export function buildMorgridge(k: Kit) {
       if (v > 2 && u < 61 + (v - 2) * 0.68) continue
       flat(
         u,
-        u + 2.74,
+        u + 2.8,
         v,
-        v + 2.74,
+        v + 2.8,
         0.1,
         pick([0x7f7892, 0x8a839c, 0x756e88]),
         PAVE,

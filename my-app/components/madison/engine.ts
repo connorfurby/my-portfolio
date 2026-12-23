@@ -9,6 +9,7 @@ import {
   CanvasTexture,
   ColorManagement,
   Data3DTexture,
+  DataTexture,
   DepthTexture,
   DoubleSide,
   DynamicDrawUsage,
@@ -56,6 +57,7 @@ import {
 } from "./life"
 import { room } from "./morgridge"
 import { buildRegion, REACH } from "./region"
+import { COLS, LINES, paintGround, readStreets } from "./streets"
 import { ENTRY, WINDOW } from "./dorm"
 import { around, floorAt, passing, reading, takes, when } from "./drive"
 import { ASPECT, boards, TALL } from "./spots"
@@ -523,6 +525,8 @@ uniform float uBands,uStars,uOver,uCloud,uLamp,uLeaf,uSnow,uIce,uMist,uFestive,u
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 vec3 hex(float r,float g,float b){ return vec3(r,g,b)/255.; }
 float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.)),f.x),f.y); }
+// Daylight eases off before it bleaches a pale wall, and keeps the hue.
+vec3 expose(vec3 c){ float v=max(c.r,max(c.g,c.b)), day=smoothstep(1.15,1.6,uGain.g); if(v<.6||day<=0.) return c; vec3 e=c*(.6+.4*(1.-exp(-(v-.6)/.52)))/v; e=mix(e,vec3(dot(e,vec3(.3,.55,.15)))*mix(vec3(1.03,1.,.96),vec3(1.),smoothstep(1.35,1.8,v)),(1.-smoothstep(.45,.75,(v-min(c.r,min(c.g,c.b)))/v))*.34*smoothstep(.6,1.05,v)+.42*smoothstep(1.35,1.9,v)); return mix(c,mix(e,min(c,vec3(.97)),.34*smoothstep(1.,1.6,v)),day); }
 vec3 dusk(float y){
  vec3 c=mix(uGrad[0],uGrad[1],smoothstep(0.,96.,y));
  c=mix(c,uGrad[2],smoothstep(96.,180.,y)); c=mix(c,uGrad[3],smoothstep(180.,247.,y));
@@ -553,16 +557,33 @@ void main(){
  if(uMirror>.5&&vWorld.y<.3) discard;
  vec3 n=normalize(vN), ray=vWorld-uEye; float dist=length(ray);
  vec3 side=vec3(sin(uSun.x+1.1),.0,-cos(uSun.x+1.1));
+ if(vFx.x>2.5&&vFx.x<3.5) n.y=abs(n.y);
  float lit=.5+.5*dot(n,side);
  // Walls come in two flat tones, as in the print.
  vec3 c=vTint.rgb*(n.y>.6?.86:lit>.62?1.18:lit>.3?.92:.72);
- c=mix(c,vTint.rgb,vTint.a)*mix(uGain,vec3(1.),vTint.a*.6);
+ c=mix(c,vTint.rgb,vTint.a);
+ // Bricks painted for the evening get their colour back in the morning.
+ float ink_=dot(vTint.rgb,vec3(.3,.55,.15)), day=smoothstep(1.15,1.7,uGain.g);
+ if(vFx.x>.5&&vFx.x<1.5&&vTint.a<.1) c*=1.+day*1.15*(1.-smoothstep(.2,.34,ink_));
+ // Evening indigo turns to tar and slate, and the Capitol to white granite.
+ else if(vFx.x<.5&&vTint.b>vTint.r*.98&&ink_<.26&&vTint.b>vTint.g*1.2) c=mix(c,vec3(1.08,1.,1.06)*dot(c,vec3(.3,.55,.15))*1.45,day*.8);
+ if(vFx.x>2.5&&vFx.x<3.5&&vTint.b>vTint.r*1.2&&ink_<.36) c=mix(c,vec3(1.03,1.,1.06)*dot(c,vec3(.3,.55,.15)),day*.7);
+ // Lawns laid by hand grow the same grass as the ground around them.
+ if(vFx.y>250.5&&(vFx.x<.5||(vFx.x>2.5&&vFx.x<3.5))){ float px=dist*uPx, tuft=hash(floor(vWorld.xz/max(.45,px*2.)));
+  c=mix(c,uGrass/max(uGain,vec3(.01)),day*.8)*(.92+.14*step(.62,tuft)-.08*step(tuft,.1)); }
+ if(dot(vWorld.xz,vWorld.xz)<6400.&&vWorld.y>30.) c=mix(c,vec3(.45,.5,.585)*(.72+.55*ink_)*(n.y>.6?.95:lit>.62?1.2:lit>.3?1.:.78),day*.86*(1.-vTint.a*.3));
+ c=expose(c*mix(uGain,vec3(1.),vTint.a*.6));
  c*=1.+uFlash*max(.25,lit);
  if(uSnow>0.&&vFx.x<1.5) c=mix(c,uSnowC*(.8+.24*lit),uSnow*smoothstep(.32,.6,n.y)*(1.-vTint.a*.75)*(hash(floor(vWorld.xz*.8))<.06?.72:1.));
  // Close up, plain walls get courses and pavement gets grit.
  if(vFx.x<.5||(vFx.x>2.5&&vFx.x<3.5)){ float px=dist*uPx, near_=(1.-smoothstep(.05,.13,px))*(1.-smoothstep(.35,.7,vTint.a));
   if(near_>0.){ if(abs(n.y)<.4){ float along=dot(vWorld.xz,vec2(-n.z,n.x)), row=floor(vWorld.y*1.9), u=along*.8+.5*mod(row,2.);
-    c*=1.+near_*(.16*hash(vec2(floor(u),row))-.08); c*=1.-near_*.14*max(step(fract(vWorld.y*1.9),.09),step(fract(u),.05)); }
+    float top_=max(vTint.r,max(vTint.g,vTint.b)), low=min(vTint.r,min(vTint.g,vTint.b));
+    // Only masonry is laid in courses: signs and boards stay plain, and glass gets bars and a slant of sky.
+    if(vTint.b>vTint.r*1.14&&vTint.b>.27&&vTint.g>vTint.r*.98&&vTint.b>vTint.g*.96){ vec2 pane=vec2(fract(along/1.55),fract(vWorld.y/2.3));
+     c*=1.+near_*.13*step(.62,fract((along+vWorld.y*.8)*.09))-near_*.2*max(step(pane.x,max(.045,px*.5)),step(pane.y,max(.035,px*.35))); }
+    else if(vTint.r>vTint.b*.98&&ink_>.2&&ink_<.84&&top_-low<top_*.68){
+     c*=1.+near_*(.12*hash(vec2(floor(u),row))-.06); c*=1.-near_*.1*max(step(fract(vWorld.y*1.9),.09),step(fract(u),.05)); } }
    else { float g=hash(floor(vWorld.xz*6.)); c*=1.+near_*(.07*step(.9,g)-.06*step(g,.07)); } } }
  c+=vTint.rgb*max(0.,exp(-dot(vWorld-uStadium,vWorld-uStadium)/52000.))*uNight*.8;
  c=mix(grade(c),c*mix(1.,.94,uNight),clamp(vTint.a*1.25,0.,1.));
@@ -614,6 +635,10 @@ void main(){
    vec2 g=floor(vec2(vWorld.x+vWorld.z,vWorld.y)*4.5); float r=hash(g), m=noise(g*.13);
    base=mix(hex(38.,84.,58.),hex(112.,158.,72.),clamp(m*.7+r*.45,0.,1.)); if(r>.972) base=hex(232.,170.,190.);
    base*=.82+.36*hash(g+7.);
+  } else if(abs(n.y)<.4&&abs(vWorld.x+2545.)<48.&&abs(vWorld.z+366.)<48.&&dot(base,vec3(.34))>.4&&vTint.r>vTint.b*.9) {
+   // Painted cinder block in the dorm.
+   float row=floor(vWorld.y/.27), u=dot(vWorld.xz,vec2(-n.z,n.x))/.42+.5*mod(row,2.);
+   base*=1.+near_*(.04*hash(vec2(floor(u),row))-.02)-near_*.075*max(step(fract(vWorld.y/.27),max(.07,px*3.)),step(fract(u),max(.045,px*2.)));
   } else if(n.y<-.6) {
    // Ceiling boards.
    vec2 b=fract(vWorld.xz/vec2(1.4,5.6)); base*=1.-.12*step(b.x,max(.03,px/1.4))*(1.-smoothstep(.08,.2,px)); base*=.96+.07*hash(floor(vWorld.xz/vec2(1.4,5.6)));
@@ -630,27 +655,46 @@ void main(){
 const groundVertex = /* glsl */ `varying vec3 vWorld; void main(){ vWorld=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`
 const groundFragment = /* glsl */ `
 ${common}
-varying vec3 vWorld; uniform sampler2D uMap; uniform float uMirror; uniform vec4 uExtent; uniform vec3 uStadium;
-vec4 map(vec2 p){ return texture2D(uMap,(p-uExtent.xy)/uExtent.zw); }
+varying vec3 vWorld; uniform sampler2D uMap,uStreets,uCover; uniform float uMirror; uniform vec4 uExtent; uniform vec3 uStadium;
+vec2 at(vec2 p){ return (p-uExtent.xy)/uExtent.zw; }
 void main(){
- vec4 m=map(vWorld.xz); if(m.r<.5||(uMirror>.5&&vWorld.y<.3)) discard;
- vec3 ray=vWorld-uEye; float dist=length(ray), px=dist*uPx;
- float park=step(.25,m.b)*step(m.b,.75), road=smoothstep(.76,.9,m.b);
- vec3 c=mix(uEarth,uGrass,park*.8);
- float speck=hash(floor(vWorld.xz/max(.9,px*2.)));
- c*=.84+.3*step(.7,speck)+.1*step(.93,speck);
- c=mix(c,uSnowC*(.86+.14*speck),uSnow*(1.-road*.82)*step(.06,hash(floor(vWorld.xz/max(1.7,px*2.)))));
- c=mix(c,uRoad,road*.75);
- c=mix(c,hex(163.,103.,110.),step(m.g*255.,5.)*.7);
+ vec2 w=vWorld.xz, uv=at(w); vec4 m=texture2D(uMap,uv); if(m.r<.5||(uMirror>.5&&vWorld.y<.3)) discard;
+ vec3 ray=vWorld-uEye; float dist=length(ray), px=dist*uPx, near_=1.-smoothstep(.05,.14,px);
+ vec4 s=texture2D(uStreets,uv)*255., g=texture2D(uCover,uv);
+ float side=(s.r-128.)/7., past=(s.g-128.)/7., node=(s.b-40.)/4., half_=abs(side)-past, foot=(g.a*255.-128.)/24.;
+ float lawn=step(.5,g.r), lot=step(.5,g.g), wood=step(.5,g.b), road=step(past,0.), walk=0.;
+ float speck=hash(floor(w/max(.45,px*2.)));
+ // The same tones as the pavements that are built by hand.
+ vec3 slab=hex(118.,112.,124.)*uGain*.86, day=vec3(smoothstep(1.15,1.7,uGain.g)), tar=mix(hex(84.,71.,110.),hex(81.,78.,86.),day.x*.7)*uGain*.86, line=hex(230.,222.,242.)*uGain*.8;
+ vec3 pave=mix(slab,uEarth*1.15,.3), grass=mix(uGrass,uLeafB,wood*.35);
+ vec2 joint=fract(w/3.6); pave*=1.-.1*near_*step(min(joint.x,joint.y),max(.03,px/3.6)); pave*=1.+near_*(.06*hash(floor(w/3.6))-.03);
+ grass*=(.92+.14*step(.62,speck)-.08*step(speck,.1))*mix(1.,.94+.12*noise(w*.06),1.-wood*.3);
+ vec3 c=mix(pave,grass,lawn);
+ if(lot>.5){ c=tar; float row=abs(fract(w.y/17.)-.5)*17.; if(px<.5&&row>3.2&&fract(w.x/2.8)<max(.05,px/2.8)) c=mix(c,line,.6); }
+ if(foot<0.&&past>0.) { c=slab*1.04; walk=1.; c*=1.-.12*near_*step(fract((w.x+w.y)/2.4),max(.03,px/2.4)); }
+ // Verge, sidewalk, kerb, then the carriageway with its paint.
+ if(past>0.&&past<4.8&&half_>2.7){ float v=step(past,2.); c=mix(slab,grass,v*step(.18,g.r)); walk=1.-v; c*=1.-.12*walk*near_*step(joint.x*joint.y,.02); }
+ if(past>0.&&past<max(.35,px*.7)) c=hex(185.,173.,198.)*uGain*.86;
+ if(road>.5){
+  c=tar*(1.+near_*(.06*step(.9,speck)-.05*step(speck,.08)));
+  float w1=max(.09,px*.45), fade=1.-smoothstep(.45,.8,px), solid=step(4.,node)*fade, across=abs(side);
+  if(half_>6.) { if(abs(across-half_*.36)<w1&&s.a>140.) c=mix(c,line,solid); }
+  else if(half_>3.7) { if(abs(across-.28)<w1*.8) c=mix(c,hex(255.,197.,49.)*uGain*.8,solid*.85); }
+  if(half_>3.7&&past<-.5&&node>.6&&node<3.4&&fract(side/1.5)<.55) c=mix(c,line,fade);
+ }
+ c=expose(c);
+ if(road<.5&&lot<.5) c*=1.+near_*(.05*step(.93,speck)-.05*step(speck,.06));
+ float clear_=max(road,max(lot*.9,walk*.8));
+ c=mix(c,uSnowC*(.86+.14*speck),uSnow*(1.-clear_*.82)*step(.06,hash(floor(w/max(1.7,px*2.)))));
+ c=mix(c,mix(hex(163.,103.,110.),slab*(.78+.36*speck),day.x),step(m.g*255.,5.)*.7);
  c+=c*max(0.,exp(-dot(vWorld-uStadium,vWorld-uStadium)/52000.))*uNight;
  c=grade(c)*(1.+uFlash*.6);
- // Streetlights: sampled where the map has pavement, always about a pixel wide.
- float s=exp2(max(0.,ceil(log2(px*7./26.)))), step_=26.*s; vec2 id=floor(vWorld.xz/step_);
- vec2 o=(id+.25+.5*vec2(hash(id),hash(id+9.)))*step_; vec2 d=abs(vWorld.xz-o);
- float foot=max(1.,abs(ray.y)/dist*0.+1.);
- if(max(uLamp,uNight)>.3&&map(o).b>.82&&d.x<px*.8*foot&&d.y<px*1.6*foot) c=mix(hex(255.,183.,111.),hex(255.,229.,170.),step(.6,hash(id+3.)));
+ // Streetlights: beside the kerb, always about a pixel wide.
+ float k=exp2(max(0.,ceil(log2(px*7./26.)))), step_=26.*k; vec2 id=floor(w/step_);
+ vec2 o=(id+.25+.5*vec2(hash(id),hash(id+9.)))*step_; vec2 d=abs(w-o); float by=texture2D(uStreets,at(o)).g*255.;
+ if(max(uLamp,uNight)>.3&&by<150.&&d.x<px*.8&&d.y<px*1.6) c=mix(hex(255.,183.,111.),hex(255.,229.,170.),step(.6,hash(id+3.)));
  // Wet pavement throws the lamps back.
- if(uOver>.5&&road>.5&&hash(floor(vec2(vWorld.x/max(1.,px*1.5),vWorld.z/max(1.,px*1.5)+floor(uTime*4.))))>.975) c=mix(c,uGlint,.55);
+ if(uOver>.5&&max(road,lot)>.5&&hash(floor(vec2(vWorld.x/max(1.,px*1.5),vWorld.z/max(1.,px*1.5)+floor(uTime*4.))))>.975) c=mix(c,uGlint,.55);
  c=mix(c,haze(ray),pool(dist,vWorld.y));
  gl_FragColor=vec4(c,.3);
 }`
@@ -797,10 +841,20 @@ async function loadMap(root: string) {
       return r.arrayBuffer()
     }),
   ])
+  const streets = await fetch(root + "streets.bin").then((r) => {
+      if (!r.ok) throw Error("Map unavailable")
+      return r.arrayBuffer()
+    }),
+    under = new Image()
+  under.src = root + "cover.png"
   const wide = new Image()
   wide.src = root + "region.png"
-  const [map, region] = await Promise.all([readable(image), readable(wide)])
-  return { data, image, map, wide, region }
+  const [map, region, cover] = await Promise.all([
+    readable(image),
+    readable(wide),
+    readable(under),
+  ])
+  return { data, image, map, wide, region, streets, cover }
 }
 // Theme fields and the uniforms they drive.
 const tints = {
@@ -848,10 +902,11 @@ function flatten(t: Theme) {
     ...loose.map((k) => t[k]),
   ]
 }
-type City = ReturnType<typeof buildCampus>
+type City = ReturnType<typeof buildCampus> & ReturnType<typeof paintGround>
+type Files = Awaited<ReturnType<typeof loadMap>>
 // Lets the page answer a scroll or a tap between two pieces of work.
 const breathe = () => new Promise<void>((done) => setTimeout(done))
-async function raise(data: ArrayBuffer, map: MapData): Promise<City> {
+async function raise({ data, map, streets, cover }: Files): Promise<City> {
   try {
     const city = await new Promise<Omit<City, "height">>((done, fail) => {
       const worker = new Worker(new URL("./campus.worker.ts", import.meta.url))
@@ -866,11 +921,14 @@ async function raise(data: ArrayBuffer, map: MapData): Promise<City> {
         fail(e)
         worker.terminate()
       }
-      worker.postMessage({ data, map })
+      worker.postMessage({ data, map, streets, cover })
     })
     return { ...city, height: terrain(map) }
   } catch {
-    return buildCampus(data, map)
+    return {
+      ...buildCampus(data, map),
+      ...paintGround(readStreets(streets), cover),
+    }
   }
 }
 export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
@@ -883,14 +941,15 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     premultipliedAlpha: true,
     powerPreference: "high-performance",
   })
-  const { data, image, map, wide, region } = await loadMap(root).catch((e) => {
-    gl.dispose()
-    throw e
-  })
+  const files = await loadMap(root).catch((e) => {
+      gl.dispose()
+      throw e
+    }),
+    { image, wide, region } = files
   gl.outputColorSpace = LinearSRGBColorSpace
   gl.autoClear = false
   gl.setPixelRatio(1)
-  const world = await raise(data, map)
+  const world = await raise(files)
   const lens = new PerspectiveCamera(30, 1, 4, 12000),
     mirror = new PerspectiveCamera(30, 1, 4, 12000),
     flatCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
@@ -915,6 +974,12 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
   mask.minFilter = mask.magFilter = LinearFilter
   mask.generateMipmaps = false
   mask.needsUpdate = true
+  const [paint, cover] = [world.lines, world.floor].map((data) => {
+    const t = keep(new DataTexture(data, COLS, LINES, RGBAFormat))
+    t.minFilter = t.magFilter = LinearFilter
+    t.needsUpdate = true
+    return t
+  })
   const sky = keep(paintSky())
   sky.wrapS = RepeatWrapping
   await breathe()
@@ -928,6 +993,8 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     uPx: { value: 0.001 },
     uSky: { value: sky },
     uMap: { value: mask },
+    uStreets: { value: paint },
+    uCover: { value: cover },
     uExtent: { value: [MAP.x0, MAP.z0, MAP.w, MAP.d] },
     uMirror: { value: 0 },
     uStadium: { value: new Vector3(...world.stadium) },
@@ -1245,7 +1312,7 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec4 t=texture2D(uSprites,vT);
  vec3 ray=vWorld-uEye, c=t.rgb; float hi=max(c.r,max(c.g,c.b));
  if(vKind>7.5&&hi>.4){ if(c.g<.02&&abs(c.r-c.b)<.02) c=coat(vWho,step(99.5,vKind)*step(vKind,103.5)+step(73.5,vKind)*step(vKind,75.5))*weave(vWho,vT*vec2(256.,40.*${ROWS}.),hi)*hi; else if(c.r<.02){ if(abs(c.g-c.b)<.02) c=hair(fract(vWho*7.3))*hi; else if(c.g<.02) c=legs(fract(vWho*13.7))*hi; else if(c.b<.02) c=flesh(fract(vWho*29.1))*hi; } }
  float lum=dot(c,vec3(.3,.55,.15)), bit=hash(floor(vT*vec2(256.,320.)));
- if(vKind<2.5){ c=mix(c*uGain,uSnowC,uSnow*step(.5,bit)*step(.15,vHigh)*.9); }
+ if(vKind<2.5){ c=mix(c*uGain,mix(uLeafA*.62,uLeafB*.8,clamp(lum*2.6+(bit-.5)*.2,0.,1.)),uLeaf*.8); c=mix(c,uSnowC,uSnow*step(.5,bit)*step(.15,vHigh)*.9); }
  else if(vKind<7.5){ if(vHigh>.38) c=mix(c,mix(uLeafA,uLeafB,smoothstep(.1,.52,lum+(bit-.5)*.12)),uLeaf); }
  else c*=mix(vec3(1.),uGain,.22);
  c*=1.+uFlash*.5;
@@ -1256,6 +1323,30 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec4 t=texture2D(uSprites,vT);
   )
   {
     const all = [world.sprites, outskirts.trees]
+    // No trunk stands in front of the lens: trees right beside a ride come out.
+    const list = world.sprites,
+      cell = (x: number, z: number) => floor(x / 16) * 4096 + floor(z / 16),
+      path = new Map<number, number[][]>()
+    for (const leg of ["work", "skills", "contact"])
+      for (let p = 0; p <= 1; p += 0.0015) {
+        const [x, y, z] = sample(leg, p),
+          k = cell(x, z)
+        path.set(k, [...(path.get(k) ?? []), [x, y, z]])
+      }
+    for (let i = 0; i < list.length; i += 5) {
+      if (list[i + 4] > 7.5) continue
+      const x = list[i],
+        y = list[i + 1],
+        z = list[i + 2],
+        size = list[i + 3]
+      search: for (const u of [-16, 0, 16])
+        for (const v of [-16, 0, 16])
+          for (const [a, b, c] of path.get(cell(x + u, z + v)) ?? [])
+            if (hypot(a - x, c - z) < 3.4 + size * 0.24 && b < y + size + 2) {
+              list[i + 3] = 0
+              break search
+            }
+    }
     for (const list of all) {
       const n = list.length / 5,
         { spot, kind } = sprites(n)
@@ -1541,13 +1632,10 @@ void main(){ vec2 q=floor(gl_FragCoord.xy); if(uMirror>.5||hash(q+floor(uTime*3.
   // Four fighters from Truax Field, in a diamond.
   const flight = piece(buildJets()),
     // One score down with four seconds left, and then not.
-    scores = [false, true].flatMap((won) =>
-      [false, true].map((tall) => ({
-        won,
-        tall,
-        face: piece(buildBoard(world.stadium, LIFT, won, tall)),
-      })),
-    ),
+    scores = [false, true].map((won) => ({
+      won,
+      face: piece(buildBoard(world.stadium, LIFT, won)),
+    })),
     serpent = piece(buildSerpent())
   // Whatever is falling fills a box of air that travels with the camera.
   const FLAKES = 6000,
@@ -1728,11 +1816,18 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
     new Points(
       people,
       material(
-        /* glsl */ `attribute float aSeed; varying vec3 vC; uniform float uTime,uPx,uNight,uCheer; uniform vec3 uEye;
-void main(){ vec3 p=position; p.y+=abs(sin(uTime*5.2+aSeed*1.1+p.z*.03))*mix(1.1,2.8,uCheer)*step(.1,aSeed);
+        /* glsl */ `attribute float aSeed; varying vec3 vC; varying vec3 vWho; uniform float uTime,uPx,uNight,uCheer; uniform vec3 uEye;
+void main(){ vec3 p=position; p.y+=abs(sin(uTime*5.2+aSeed*1.1+p.z*.03))*mix(.35,1.3,uCheer)*step(.1,aSeed);
  vC=(aSeed<.6?vec3(.72,.16,.23):aSeed<.68?vec3(.88,.22,.29):aSeed<.88?vec3(1.,.91,.8):aSeed<.95?vec3(1.,.7,.52):vec3(.33,.21,.41))*(.94+.06*uNight);
- vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=clamp(1.35/(uPx*-v.z),1.,5.); }`,
-        `precision highp float; varying vec3 vC; void main(){ gl_FragColor=vec4(vC*(gl_PointCoord.y>.68?.6:1.),0.); }`,
+ vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=clamp(1.75/(uPx*-v.z),1.,34.); vWho=vec3(fract(aSeed*37.),uCheer,gl_PointSize); }`,
+        `precision highp float; varying vec3 vC; varying vec3 vWho; void main(){
+ vec2 q=vec2(abs(gl_PointCoord.x-.5),gl_PointCoord.y); vec3 c=vC*(q.y>.68?.6:1.);
+ // Near enough to see, each one has a head, a cap, and arms that go up.
+ if(vWho.z>4.5){ bool head=q.x<.15&&q.y>.06&&q.y<.38, chest=q.x<.24&&q.y>=.38, arm=q.x>.24&&q.x<.36&&(vWho.x<.3+vWho.y*.6?q.y>.06&&q.y<.6:q.y>.4&&q.y<.72);
+  if(!head&&!chest&&!arm) discard;
+  if(head) c=q.y<.17?(vWho.x<.6?vec3(.86,.9,.95)*mix(vec3(1.),vec3(.8,.15,.22),step(.3,vWho.x)):vec3(.24,.17,.22)):mix(vec3(1.,.76,.6),vec3(.5,.32,.25),step(.72,fract(vWho.x*7.3)));
+  else if(q.y>.8) c=vec3(.2,.17,.3); }
+ gl_FragColor=vec4(c,0.); }`,
       ),
     ),
   )
@@ -1964,7 +2059,7 @@ void main(){
     css = [cssWidth, cssHeight]
     // The print is 540 pixels tall, so the flight is too.
     const unit =
-      max(1, cssHeight / (cssWidth < cssHeight ? 620 : 540)) / SHARP[level]
+      max(1, cssHeight / (cssWidth < cssHeight ? 780 : 540)) / SHARP[level]
     width = max(120, round(cssWidth / unit))
     tall = max(120, round(cssHeight / unit))
     gl.setSize(width, tall, false)
@@ -2075,8 +2170,7 @@ void main(){
     const final = roar > 0 && (roar === 1 || sin(time * 16) > 0)
     // It goes dark behind the honors, so nothing peeks out around them.
     const off = leg !== "work" || (reading(leg, p)?.k ?? 0) > 0.14
-    for (const { won, tall, face } of scores)
-      face.visible = !off && won === final && tall === portrait
+    for (const { won, face } of scores) face.visible = !off && won === final
     stands.wide.visible = !portrait
     stands.tall.visible = portrait
     // They cross over the rim just as the bowl opens up.
@@ -2172,7 +2266,11 @@ void main(){
         ? clamp((p - dusk) * (takes.skills.screens / 3.2)) *
           (theme.over ? 0 : 1)
         : 0
-    uniforms.uAurora.value = max(starry, mood.aurora * 2)
+    // The northern lights wait for a dark sky.
+    uniforms.uAurora.value = max(
+      starry * clamp((1.55 - theme.gain[1]) * 2.4),
+      mood.aurora * 2,
+    )
     // Shells go up over the stadium, or out over whichever lake is in view.
     const festival = theme.id === "fireworks",
       away = play < 0.4

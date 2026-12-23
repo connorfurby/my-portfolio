@@ -123,12 +123,7 @@ export function buildJets() {
 }
 
 // The score on the video board, before the catch or after it.
-export function buildBoard(
-  [sx, sy, sz]: number[],
-  lift: number,
-  won: boolean,
-  upright: boolean,
-) {
+export function buildBoard([sx, sy, sz]: number[], lift: number, won: boolean) {
   const pos: number[] = [],
     nor: number[] = [],
     tint: number[] = [],
@@ -161,8 +156,8 @@ export function buildBoard(
       fx.push(2, 0)
     }
   }
-  for (const [x, y, w, h, rgb, sheet] of scoreboard(won, upright))
-    rect(-x - w, 14.6 + y, w, h, -4.7 - sheet * 0.3, rgb)
+  for (const [x, y, w, h, rgb, sheet] of scoreboard(won))
+    rect(-x - w, 19.6 + y, w, h, -4.7 - sheet * 0.3, rgb)
   return {
     position: new Float32Array(pos),
     normal: new Float32Array(nor),

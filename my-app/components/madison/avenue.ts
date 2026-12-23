@@ -28,7 +28,7 @@ export const crossings: [string, number, number][] = [
   ["Park", -1345, 11],
   ["Brooks", -1489, 6],
   ["Mills", -1627, 7],
-  ["Charter", -1789, 9],
+  ["Charter", -1780, 17],
   ["Orchard", -1890, 6],
   ["Randall", -2024, 8],
 ]
@@ -384,29 +384,29 @@ export function buildAvenue(k: Kit) {
         for (let off = -8; off < 12.4; off += 1.6)
           strip(off, off + 0.8, at + 1.5, at - 1.5, white, 0.1, PAVE, 0.7)
       }
-    // Side streets meet the avenue level with it.
+    // Side streets ramp from the avenue down to their own pavement. Charter
+    // Street jogs: its two halves meet the avenue twenty metres apart.
     const y = ground(x),
-      rear = name === "Mall" ? -15.8 : -30,
-      side = name === "Mall" ? 0x85799c : road
+      side = name === "Mall" ? 0x85799c : road,
+      half2 = name === "Charter" ? 5.6 : half
     k.place(x, middle(x), SLOPE, y)
-    quad(
-      [-half, 0, -8],
-      [half, 0, -8],
-      [half, 0, rear],
-      [-half, 0, rear],
-      side,
-      PAVE,
-      0.1,
-    )
-    quad(
-      [-half, 0, 34],
-      [half, 0, 34],
-      [half, 0, 12.4],
-      [-half, 0, 12.4],
-      side,
-      PAVE,
-      0.1,
-    )
+    for (const [u, v, from, to] of [
+      [name === "Charter" ? -10.5 : 0, name === "Charter" ? -10.5 : 0, -8, -18],
+      [name === "Charter" ? 9.5 : 0, name === "Charter" ? 14 : 0, 12.4, 22],
+    ]) {
+      const drop = (q: number) =>
+        (k.height(x + v + q, middle(x + v) + to) + 0.07 - y) / LIFT
+      const near: V[] = [
+          [u - half2, 0, from],
+          [u + half2, 0, from],
+        ],
+        far: V[] = [
+          [v + half2, drop(half2), to],
+          [v - half2, drop(-half2), to],
+        ]
+      if (from < 0) quad(near[0], near[1], far[0], far[1], side, PAVE, 0.1)
+      else quad(far[1], far[0], near[1], near[0], side, PAVE, 0.1)
+    }
     // Signals hang over the lanes on the far side and face oncoming traffic.
     const far = -half - 5
     box(far, 0, 13.4, 0.3, 7.2, 0.3, 0x8a86a0)
@@ -501,23 +501,64 @@ export function buildAvenue(k: Kit) {
   const set = (x: number, z: number, turn = SLOPE) =>
     k.place(x, z, turn, ground(x) + 0.1)
 
-  // Brogden Psychology: windowless brick, warm orange, with a deep cap.
-  set(-1789, 249)
-  box(0, 0, 0, 40, 19, 38, 0xb5714c, 0x4a3346)
-  for (let j = 0; j < 9; j++)
-    for (let i = 0; i < 5; i++)
-      if (rand() > 0.35)
-        box(
-          -16 + i * 7.4 + rand() * 3,
-          3 + j * 1.7,
-          -19.1,
-          5 + rand() * 4,
-          0.5,
-          0.2,
-          0x95593f,
-        )
-  box(0, 19, 0, 42, 1.4, 40, 0x6b5a6e)
-  box(3, 20, 2, 24, 5, 22, 0xb5714c, 0x4a3346)
+  // Brogden Psychology: blank lecture halls in tawny brick, and behind them six
+  // floors where white panels and windows run in stripes between brick piers.
+  {
+    set(-1791, 236)
+    const brick = 0xa06b50,
+      trim = 0xc4b2a4
+    box(0, 0, 0, 50, 7.4, 44, brick, 0x6b5f66)
+    box(0, 7.4, 0, 50.8, 0.7, 44.8, trim, 0x6b5f66)
+    // Brick piers and shadow joints, so the long walls are not one flat sheet.
+    for (let i = 0; i < 9; i++) {
+      box(-24 + i * 6, 0, -22.15, 0.7, 7.4, 0.5, 0x8b5a44)
+      box(25.15, 0, -21 + i * 5.2, 0.5, 7.4, 0.7, 0x8b5a44)
+    }
+    for (const y of [2.4, 4.9]) {
+      box(0, y, -22.1, 49.6, 0.16, 0.3, 0x7d4f3d)
+      box(25.1, y, 0, 0.3, 0.16, 43.6, 0x7d4f3d)
+    }
+    // Loading dock and roller doors toward the avenue.
+    box(-12, 0, -25.4, 22, 4.8, 7, 0xb08468, 0x6b5f66)
+    box(-12, 4.8, -25.4, 22.6, 0.5, 7.6, trim, 0x6b5f66)
+    for (const u of [-18.6, -12, -5.4]) {
+      box(u, 0, -29, 4.6, 3.6, 0.2, 0xa79b96)
+      for (let j = 1; j < 5; j++)
+        box(u, j * 0.72, -29.12, 4.4, 0.1, 0.1, 0x7f747c)
+    }
+    // The office block.
+    const c: P2[] = [
+      [-21, -7],
+      [21, -7],
+      [21, 17],
+      [-21, 17],
+    ]
+    c.forEach((a, i) => {
+      const bays = i % 2 ? 13 : 25
+      wall(c[(i + 1) % 4], a, 8, 27, bays, 12, (n, j) =>
+        n % 3 !== 1
+          ? [n % 3 ? brick : 0x96634a, PLAIN, 0.06]
+          : j % 2
+            ? [0xd8cabd, PLAIN, 0.1]
+            : lamp(0.3, 0x3b4c66, 0.2),
+      )
+    })
+    slab(c, 27, 0x5f5563)
+    box(0, 27, 5, 45, 1.3, 27, trim, 0x5f5563)
+    box(0, 26.5, 5, 44, 0.5, 26, 0x6f5647)
+    box(4, 28.3, 5, 22, 3.6, 12, 0x96634a, 0x5f5563)
+    for (const u of [-6, 2, 10]) box(u, 31.9, 5, 1.6, 1.4, 1.6, 0x8d8892)
+    // The porch on Charter Street, its sign, and stone planters.
+    box(29, 5.2, 12, 8, 0.7, 15, trim, 0x6b5f66)
+    for (const v of [6, 12, 18]) box(32.2, 0, v, 0.7, 5.2, 0.7, trim)
+    for (const v of [8.6, 11.4, 14.2])
+      box(25.3, 0.2, v, 0.3, 3.8, 2.2, 0xffdaab, 0xffdaab, LIGHT, 0.8)
+    box(29, 0, -7, 6, 0.9, 19, 0xb8a898, 0x3a5a52)
+    box(14, 0, -25, 17, 0.9, 4, 0xb8a898, 0x3a5a52)
+    box(32.4, 1.2, -4, 0.3, 1.9, 7, 0x2b2440)
+    box(32.6, 2.5, -4, 0.1, 0.35, 5.6, 0xf2ecff, 0xf2ecff, LIGHT, 0.7)
+    box(32.6, 1.8, -4, 0.1, 0.25, 4.2, 0xe0384a, 0xe0384a, LIGHT, 0.7)
+  }
 
   // Wisconsin Institute for Discovery: a wedge of glass and pale panels.
   {
