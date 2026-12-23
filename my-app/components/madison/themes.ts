@@ -1626,10 +1626,11 @@ function announce(picked: boolean) {
   window.dispatchEvent(new CustomEvent("themechange", { detail: picked }))
   window.dispatchEvent(new window.Event("scenechange"))
 }
-export function setTheme(id: string, live = false) {
+// `keep` is off for a scene something else borrows for a while.
+export function setTheme(id: string, live = false, keep = true) {
   current.theme = byId(id) ?? dusk
   current.live = live
-  store("madison-theme", live ? "live" : current.theme.id)
+  if (keep) store("madison-theme", live ? "live" : current.theme.id)
   announce(true)
 }
 export function setPrint(id: string) {

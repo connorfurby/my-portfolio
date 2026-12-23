@@ -171,7 +171,7 @@ export default function Here() {
         town.me.hop = town.me.hop > time ? -9 : town.me.hop
         list.unshift(dressed(town.me, time))
       }
-      e.guests(list)
+      e.guests(town.only ?? town.extra.concat(list))
       // Names over the nearest few.
       const quiet = leg !== "roam" && !!e.reading(leg, p)
       let n = 0

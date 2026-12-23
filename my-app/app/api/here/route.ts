@@ -25,7 +25,20 @@ const whole = (v: unknown, from: number, to: number) =>
     ? Math.round(Math.min(to, Math.max(from, v)))
     : null
 // How many people are in town, for checking that this works.
-export async function GET() {
+export async function GET(request: Request) {
+  // Whether something written here can be read back, which is all any of the
+  // shared parts of the city rest on.
+  if (new URL(request.url).searchParams.has("check")) {
+    const word = String(Date.now())
+    try {
+      await getCache().set("check", word, { ttl: 30 })
+      return NextResponse.json({
+        works: (await getCache().get("check")) === word,
+      })
+    } catch {
+      return NextResponse.json({ works: false }, { status: 503 })
+    }
+  }
   let rows: Row[] = []
   try {
     const known = await getCache().get(KEY)

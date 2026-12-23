@@ -63,6 +63,14 @@ export const nameOf = (id: string) => {
 export const town = {
   me: null as Walker | null,
   others: [] as Walker[],
+  // Anyone else on foot: people with something to say, or everybody in a
+  // snowball fight, who then have the hill to themselves.
+  extra: [] as Guest[],
+  only: null as Guest[] | null,
+  // Where to set somebody down when they step off something.
+  put: null as { x: number; z: number; yaw: number; y?: number } | null,
+  // Where somebody last was, for getting on and off things.
+  last: null as { x: number; z: number; yaw: number; y?: number } | null,
 }
 export function dressed(w: Walker, time: number): Guest {
   const look = looks[w.look] ?? looks[0],

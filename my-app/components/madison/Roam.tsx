@@ -281,6 +281,7 @@ export default function Roam({
         fov: 46,
         room: inside,
       }
+      town.last = { x: me.x, y: me.y, z: me.z, yaw }
       // Up close it is the camera's own body, so it gets out of the way.
       town.me = boom < 1.6 ? null : me
       let best = "",
@@ -385,9 +386,13 @@ export default function Roam({
         const asked = /^walk_(-?\d+)_(-?\d+)_(-?\d+)_(-?\d+)$/.exec(
             new URLSearchParams(location.search).get("spot") ?? "",
           ),
-          from = asked && !used
+          from = asked && !used,
+          put = town.put
         used = true
-        if (from) {
+        town.put = null
+        if (put && land(put.x, put.z, put.y))
+          turn(me.x + sin(put.yaw), me.z + cos(put.yaw))
+        else if (from) {
           const [x, z, y, a] = asked.slice(1).map(Number)
           land(x / 10, z / 10, y / 10 + 0.5)
           turn(me.x + sin(a / 100), me.z + cos(a / 100))

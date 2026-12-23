@@ -12,12 +12,132 @@ import { quests, stamped } from "./quests"
 import { count } from "./count"
 import { town } from "./town"
 import Tour from "./Tour"
+import { keepSky, skyOn } from "./skyswitch"
 
 const Roam = dynamic(() => import("./Roam"), { ssr: false }),
   Postcard = dynamic(() => import("./Postcard"), { ssr: false }),
   Passport = dynamic(() => import("./Passport"), { ssr: false }),
-  Arcade = dynamic(() => import("./Arcade"), { ssr: false })
-type Mode = "" | "tour" | "roam" | "card" | "passport" | "game"
+  Arcade = dynamic(() => import("./Arcade"), { ssr: false }),
+  Drive = dynamic(() => import("./Garage"), { ssr: false }),
+  Skydive = dynamic(() => import("./Skydive"), { ssr: false }),
+  Fight = dynamic(() => import("./Fight"), { ssr: false }),
+  Telescope = dynamic(() => import("./Telescope"), { ssr: false }),
+  TimeMachine = dynamic(() => import("./TimeMachine"), { ssr: false }),
+  XRay = dynamic(() => import("./XRay"), { ssr: false }),
+  TrueSky = dynamic(() => import("./TrueSky"), { ssr: false })
+type Mode = "" | "tour" | "roam" | "card" | "passport" | "game" | Trip
+type Trip = "drive" | "dive" | "fight" | "scope" | "time" | "xray"
+// Everything here that needs the city drawn.
+const rides = "tour roam card drive dive fight scope time xray".split(" ")
+type Item = {
+  id: keyof typeof marks
+  name: string
+  line: string
+  // What to open: a mode, a mode and a detail, or a page.
+  go?: string
+  href?: string
+  more?: [string, string][]
+}
+const shelves: { name: string; items: Item[] }[] = [
+  {
+    name: "See",
+    items: [
+      {
+        id: "tour",
+        name: "60-second tour",
+        line: "It drives. You get the highlights.",
+        go: "tour",
+      },
+      {
+        id: "time",
+        name: "Time machine",
+        line: "Wind Madison back to 1848 and watch it grow.",
+        go: "time",
+      },
+      {
+        id: "scope",
+        name: "Observatory",
+        line: "Point the telescope at tonight’s real sky.",
+        go: "scope",
+      },
+      {
+        id: "xray",
+        name: "X-ray",
+        line: "Peel the city back to wires, pieces and maps.",
+        go: "xray",
+      },
+      {
+        id: "built",
+        name: "How I built Madison",
+        line: "Maps, shaders and the tricks that keep it fast.",
+        href: "/built",
+      },
+    ],
+  },
+  {
+    name: "Play",
+    items: [
+      {
+        id: "roam",
+        name: "Free roam",
+        line: "Step off and walk around, indoors too.",
+        go: "roam",
+      },
+      {
+        id: "drive",
+        name: "Drive",
+        line: "Take anything out, or race the last ten people.",
+        go: "drive:moped",
+        more: [
+          ["drive:bus", "Metro bus"],
+          ["drive:boat", "Ice boat"],
+          ["drive:zamboni", "Zamboni"],
+          ["drive:state", "Race State Street"],
+          ["drive:regatta", "Race the lake"],
+        ],
+      },
+      {
+        id: "dive",
+        name: "Skydive",
+        line: "Three thousand feet up. Land on Bascom Hill.",
+        go: "dive",
+      },
+      {
+        id: "fight",
+        name: "Snowball fight",
+        line: "Red against blue on the hill, with whoever’s here.",
+        go: "fight",
+      },
+      {
+        id: "game",
+        name: "Arcade",
+        line: "One at the stadium, one on the lake, one on the wall.",
+        more: [
+          ["game:kick", "Field goal"],
+          ["game:sail", "Dodge on ice"],
+          ["game:wall", "Mt. Mendota"],
+        ],
+      },
+      {
+        id: "passport",
+        name: "Passport",
+        line: "One thing hides in every scene.",
+        go: "passport",
+      },
+    ],
+  },
+  {
+    name: "Make",
+    items: [
+      {
+        id: "card",
+        name: "Send a postcard",
+        line: "A picture of this spot, with a link back to it.",
+        go: "card",
+      },
+    ],
+  },
+]
 const machines: (Pin & { id: Cabinet; label: string })[] = [
   {
     id: "kick",
@@ -82,6 +202,41 @@ const marks = {
     ["#5b4d80", "M2 9h12v5H2z"],
     ["#ffd04a", "M11 10h2v2h-2z"],
   ],
+  drive: [
+    ["#7addd6", "M2 7h9v3H2zm8-4h2v5h-2z"],
+    ["#c5203a", "M4 3h4v4H4z"],
+    ["#1a1433", "M2 10h4v4H2zm8 0h4v4h-4z"],
+  ],
+  dive: [
+    ["#c5203a", "M3 1h10v2h2v3H1V3h2z"],
+    ["#fff6e6", "M5 1h2v5H5zm4 0h2v5H9z"],
+    ["#8f88a0", "M2 6h1v3H2zm11 0h1v3h-1zM4 9h1v2H4zm7 0h1v2h-1z"],
+    ["#ffbe96", "M6 10h4v5H6z"],
+  ],
+  fight: [
+    ["#ffffff", "M9 2h4v1h1v4h-1v1H9V7H8V3h1z"],
+    ["#cfe2f6", "M8 6h1v1h4v1H9V7H8zM2 11h2v1h1v2H1v-2h1zm5 0h2v1h1v2H6v-2h1z"],
+    ["#c5203a", "M1 5h5v2H1z"],
+  ],
+  scope: [
+    ["#cfc8de", "M2 7l0-3h9V2h3v5h-3v1H2z"],
+    ["#5b4d80", "M6 8h2v3h1v4H8v-3H6v3H5v-4h1z"],
+    ["#ffd04a", "M3 1h1v1H3zm4-1h1v1H7zm6 10h1v1h-1z"],
+  ],
+  time: [
+    ["#fff6e6", "M4 2h8v2h2v8h-2v2H4v-2H2V4h2z"],
+    ["#1a1433", "M7 4h2v4h3v2H7z"],
+  ],
+  xray: [
+    ["#8ee6f0", "M1 2h6v12H1z"],
+    ["#1a1433", "M2 4h4v2H2zm0 4h4v2H2z"],
+    ["#c5203a", "M9 2h6v1H9zm0 5h6v1H9zm0 6h6v1H9zM9 2h1v12H9zm5 0h1v12h-1z"],
+  ],
+  sky: [
+    ["#2c2a5e", "M1 1h14v14H1z"],
+    ["#fff0be", "M7 3h4v1h1v5h-1v1H7V9h2V8h1V5H9V4H7z"],
+    ["#ffffff", "M3 4h1v1H3zm1 6h1v1H4zm8 2h1v1h-1z"],
+  ],
   built: [
     ["#8ee6f0", "M1 13V7h4V3h3v4h3V5h4v8z"],
     [
@@ -96,15 +251,19 @@ export default function Explore() {
     [can, allow] = useState(false),
     [stamps, tally] = useState(0),
     [, fresh] = useState(0),
-    [seen, want] = useState(false)
+    [seen, want] = useState(false),
+    [what, detail] = useState(""),
+    [shelf, turn] = useState(0),
+    [sky, setSky] = useState(false)
   const box = useRef<HTMLDialogElement>(null),
     pins = useRef<(HTMLButtonElement | null)[]>([])
-  const go = useCallback((next: Mode, which?: Cabinet) => {
+  const go = useCallback((next: Mode, which?: string) => {
     box.current?.close()
     document
       .querySelectorAll<HTMLDialogElement>("dialog[open]")
       .forEach((d) => d.close())
-    if (which) load(which)
+    if (next === "game" && which) load(which as Cabinet)
+    detail(which ?? "")
     set(next)
     if (next && next !== "game") count("/" + next)
   }, [])
@@ -118,9 +277,8 @@ export default function Explore() {
     const start = (e: Event) => {
       const [what, which] = String((e as CustomEvent).detail).split(":")
       if (what === "menu") return open()
-      if ((what === "tour" || what === "roam" || what === "card") && !riding())
-        return open()
-      go(what as Mode, which as Cabinet)
+      if (rides.includes(what) && !riding()) return open()
+      go(what as Mode, which)
     }
     const news = () => fresh((n) => n + 1)
     const track: Track = (engine, leg, p, opening) => {
@@ -140,10 +298,13 @@ export default function Explore() {
       late = window.setTimeout(() => {
         if (!riding()) return
         if (asked.get("spot")?.startsWith("walk_")) go("roam")
-        else if (location.hash === "#tour") go("tour")
-        else if (location.hash === "#roam") go("roam")
-        else if (location.hash === "#passport") go("passport")
+        else {
+          const [what, which] = location.hash.slice(1).split(":")
+          if (what === "passport" || rides.includes(what))
+            go(what as Mode, which)
+        }
       }, 500)
+    setSky(skyOn())
     addEventListener("explore", start)
     addEventListener("live", news)
     flight.tracks.add(track)
@@ -158,21 +319,14 @@ export default function Explore() {
     out = live.fleet.length,
     others = town.others.length,
     leave = useCallback(() => set(""), []),
-    row = (
-      id: keyof typeof marks,
-      name: string,
-      line: string,
-      act: () => void,
-      off = false,
-    ) => (
-      <button key={id} onClick={act} disabled={off}>
-        <Mark d={marks[id]} />
-        <span>
-          <b>{name}</b>
-          {line}
-        </span>
-      </button>
-    )
+    hop = useCallback(() => {
+      town.put = town.last
+      go("roam")
+    }, [go]),
+    start = (what: string) => {
+      const [mode, which] = what.split(":")
+      go(mode as Mode, which)
+    }
   return (
     <div className="explore">
       <Here />
@@ -194,6 +348,13 @@ export default function Explore() {
       </div>
       <Tour on={mode === "tour"} end={leave} />
       {mode === "roam" && <Roam on leave={leave} />}
+      {mode === "drive" && <Drive start={what} leave={leave} walk={hop} />}
+      {mode === "dive" && <Skydive leave={leave} walk={hop} />}
+      {mode === "fight" && <Fight leave={leave} />}
+      {mode === "scope" && <Telescope leave={leave} />}
+      {mode === "time" && <TimeMachine leave={leave} />}
+      {mode === "xray" && <XRay leave={leave} />}
+      {sky && can && <TrueSky />}
       {mode === "card" && <Postcard on close={leave} />}
       {seen && (
         <Passport
@@ -225,54 +386,74 @@ export default function Explore() {
             <X size={20} />
           </button>
         </header>
+        <div className="exploreTabs" role="group" aria-label="Kinds of things">
+          {shelves.map((s, i) => (
+            <button
+              key={s.name}
+              aria-pressed={shelf === i}
+              onClick={() => turn(i)}
+            >
+              {s.name}
+            </button>
+          ))}
+        </div>
         <div className="exploreList">
-          {row(
-            "tour",
-            "60-second tour",
-            "It drives. You get the highlights.",
-            () => go("tour"),
-            !can,
+          {shelves[shelf].items.map((it) => {
+            const words = (
+                <>
+                  <Mark d={marks[it.id]} />
+                  <span>
+                    <b>{it.name}</b>
+                    {it.id === "passport"
+                      ? `${stamps} of ${quests.length} stamps. ${it.line}`
+                      : it.line}
+                  </span>
+                </>
+              ),
+              off = !can && it.id !== "game"
+            return (
+              <div key={it.name}>
+                {it.href ? (
+                  <a href={it.href}>{words}</a>
+                ) : it.go ? (
+                  <button disabled={off} onClick={() => start(it.go!)}>
+                    {words}
+                  </button>
+                ) : (
+                  <p>{words}</p>
+                )}
+                {it.more && (
+                  <div className="exploreMore">
+                    {it.more.map(([to, name]) => (
+                      <button key={to} disabled={off} onClick={() => start(to)}>
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+          {shelf === 0 && (
+            <div>
+              <button
+                role="switch"
+                aria-checked={sky}
+                disabled={!can}
+                onClick={() => {
+                  keepSky(!sky)
+                  setSky(!sky)
+                  if (!sky) count("/true-sky")
+                }}
+              >
+                <Mark d={marks.sky} />
+                <span>
+                  <b>True sky: {sky ? "on" : "off"}</b>
+                  The sun, moon, stars and weather over Madison this minute.
+                </span>
+              </button>
+            </div>
           )}
-          {row(
-            "roam",
-            "Free roam",
-            "Step off and walk around, indoors too.",
-            () => go("roam"),
-            !can,
-          )}
-          {row(
-            "card",
-            "Send a postcard",
-            "A picture of this spot, with a link back to it.",
-            () => go("card"),
-            !can,
-          )}
-          {row(
-            "passport",
-            "Passport",
-            `${stamps} of ${quests.length} stamps. One thing hides in every scene.`,
-            () => go("passport"),
-            !can,
-          )}
-          <div className="exploreGames" role="group" aria-label="Games">
-            <p>
-              <Mark d={marks.game} />
-              <span>
-                <b>Games</b>
-                One at the stadium, one on the lake, one on the wall.
-              </span>
-            </p>
-            <button onClick={() => go("game", "kick")}>Field goal</button>
-            <button onClick={() => go("game", "sail")}>Ice boat</button>
-            <button onClick={() => go("game", "wall")}>Mt. Mendota</button>
-          </div>
-          <a href="/built">
-            <Mark d={marks.built} />
-            <span>
-              <b>How I built Madison</b>
-              Maps, shaders and the tricks that keep it fast.
-            </span>
-          </a>
         </div>
         {(news || out > 0 || others > 0) && (
           <div className="exploreNow">
