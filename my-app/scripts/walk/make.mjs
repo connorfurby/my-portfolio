@@ -1,6 +1,6 @@
 // Works out where somebody can walk, for components/madison/walk.ts.
 //
-// Run it after changing any building, from the app folder:
+// Run it after changing any building and after scripts/tidy, from the app folder:
 //     node --max-old-space-size=8000 scripts/walk/make.mjs path/to/esbuild
 // It needs python3 with Pillow to read the map. Writes public/map/walk.bin.gz.
 //
@@ -8,49 +8,19 @@
 // column it crosses. A floor is walkable when nothing hangs between knee and head
 // height above it, and only floors that can be reached on foot are kept, so
 // there is nowhere to get stuck.
-import { execFileSync } from "node:child_process"
 import fs from "node:fs"
-import os from "node:os"
-import path from "node:path"
 import zlib from "node:zlib"
+import { city } from "../tidy/city.mjs"
 
-const app = process.cwd(),
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), "walk-")),
-  entry = path.join(app, ".walk-entry.ts")
-fs.writeFileSync(
-  entry,
-  `export { buildCampus } from "./components/madison/campus"
-export { takes } from "./components/madison/drive"
-export { boards } from "./components/madison/spots"`,
-)
-try {
-  execFileSync(process.argv[2], [
-    entry,
-    "--bundle",
-    "--format=esm",
-    "--platform=node",
-    "--log-level=error",
-    "--outfile=" + tmp + "/city.mjs",
-  ])
-} finally {
-  fs.unlinkSync(entry)
-}
-const [w, h] = execFileSync("python3", [
-  "-c",
-  "import sys;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGBA');open(sys.argv[2],'wb').write(i.tobytes());print(*i.size)",
-  "public/map/madison.png",
-  tmp + "/map.raw",
-])
-  .toString()
-  .split(" ")
-  .map(Number)
-const { buildCampus, takes, boards } = await import(tmp + "/city.mjs")
-const bin = fs.readFileSync("public/map/madison.bin"),
-  city = buildCampus(
-    bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length),
-    { pixels: new Uint8ClampedArray(fs.readFileSync(tmp + "/map.raw")), w, h },
-  )
-const { position: P, index: I, fx: F, height } = city
+const look = process.argv.includes("--look"),
+  { boards, places, story, takes, marks, ...made } = await city(
+    process.argv[2],
+    new Int32Array(
+      new Uint8Array(zlib.gunzipSync(fs.readFileSync("public/map/tidy.bin.gz")))
+        .buffer,
+    ),
+  ),
+  { position: P, index: I, fx: F, height } = made
 
 const CELL = 0.5,
   X0 = -3200,
@@ -60,7 +30,7 @@ const CELL = 0.5,
   REACH = 78,
   // How high somebody steps, and how much room they need above that.
   STEP = 0.62,
-  HEAD = 2.05
+  HEAD = 2.4
 // Only near the rides. Beyond that the town is a sketch.
 const inside = new Uint8Array(W * H),
   R = Math.round(REACH / CELL)
@@ -99,7 +69,17 @@ let area = 0
 for (let j = 0; j < H; j++)
   for (let i = 0; i < W; i++)
     if (inside[j * W + i]) {
-      ground[j * W + i] = height(X0 + (i + 0.5) * CELL, Z0 + (j + 0.5) * CELL)
+      const x = X0 + (i + 0.5) * CELL,
+        z = Z0 + (j + 0.5) * CELL
+      // Dug out under the Bakke and the football field, as in campus.ts.
+      ground[j * W + i] = Math.min(
+        x > -3045 && x < -2835 && z > -345 && z < -225
+          ? 6
+          : Math.abs(x + 2322) < 72 && Math.abs(z - 521) < 96
+            ? height(-2322, 521) - 2.4
+            : 1e9,
+        height(x, z),
+      )
       area++
     }
 console.log(
@@ -114,7 +94,9 @@ let room = 1 << 24,
   low = new Float32Array(room),
   high = new Float32Array(room),
   flat = new Uint8Array(room),
-  next = new Int32Array(room)
+  next = new Int32Array(room),
+  // The corner each span came from.
+  src = new Int32Array(room)
 const head = new Int32Array(W * H).fill(-1)
 const grow = () => {
   room *= 2
@@ -127,7 +109,9 @@ const grow = () => {
   high = more(high)
   flat = more(flat)
   next = more(next)
+  src = more(src)
 }
+let piece = 0
 function leave(c, a, b, f) {
   if (!inside[c]) return
   if (a > ground[c] + 48 || b < ground[c] - 3) return
@@ -138,6 +122,7 @@ function leave(c, a, b, f) {
   low[n] = a
   high[n] = b
   flat[n] = f
+  src[n] = piece
   next[n] = head[c]
   head[c] = n++
 }
@@ -164,6 +149,7 @@ for (let f = 0; f < I.length; f += 3) {
     kind = F[I[f] * 4]
   // Party lasers don't stop anybody.
   if (kind > 7) continue
+  piece = I[f]
   const xs = [P[a], P[b], P[c]],
     ys = [P[a + 1], P[b + 1], P[c + 1]],
     zs = [P[a + 2], P[b + 2], P[c + 2]]
@@ -228,6 +214,8 @@ for (let f = 0; f < I.length; f += 3) {
 console.log("spans", n)
 
 // ------------------------------------------------------------- standing room
+// Streets and pavements, as opposed to roofs and awnings.
+const paved = (s) => F[src[s] * 4] === 3
 // The floors in one column, lowest first.
 const spare = new Map()
 function floors(c) {
@@ -239,7 +227,22 @@ function floors(c) {
   for (let s = head[c]; s >= 0; s = next[s]) if (flat[s]) tops.push(high[s])
   tops.sort((a, b) => a - b)
   for (const y of tops) {
+    // Nor is anything the hill has swallowed.
+    if (y < ground[c] - 0.3) continue
     let free = true
+    // Dirt under a deck, a porch or a street isn't somewhere to walk, and
+    // neither is a pavement with another one over it.
+    const dirt = Math.abs(y - ground[c]) < 0.05
+    for (let s = head[c]; s >= 0 && free; s = next[s])
+      if (
+        flat[s] &&
+        low[s] > y + STEP &&
+        low[s] < (dirt ? ground[c] : y) + 5 &&
+        (dirt
+          ? low[s] < y + 2.9 || F[src[s] * 4] > 2
+          : paved(s) && low[s] < ground[c] + 5)
+      )
+        free = false
     for (let s = head[c]; s >= 0 && free; s = next[s])
       if (high[s] > y + STEP && low[s] < y + HEAD) free = false
     if (!free) continue
@@ -278,6 +281,7 @@ const starts = [
   ["Library Mall", -1186, -60],
   ["Bascom Hill", -1530, -72],
   ["University Avenue", -1700, 168],
+  ["Camp Randall", -2322, 500],
 ]
 for (const b of boards)
   if (b.leg !== "contact") starts.push([b.id, b.stand[0], b.stand[1], b.eye])
@@ -306,17 +310,101 @@ for (const [name, x, z, eye] of starts) {
 }
 console.log(report.join("\n"))
 
-// Bare ground right under a floor somebody can also stand on is only the dirt
-// below a building.
-let buried = 0
-taken.forEach((list, c) => {
-  const i = list.findIndex((y) => Math.abs(y - ground[c]) < 0.01)
-  if (i >= 0 && list.some((y) => y > list[i] + STEP && y < list[i] + 3.4)) {
-    list.splice(i, 1)
-    buried++
-  }
-})
-console.log("buried", buried)
+if (look) {
+  // Floors with a sheet of something just over them.
+  const from = (v) => {
+      let n = ""
+      for (const [name, at] of marks) if (at <= v) n = name
+      return n.replace("build", "")
+    },
+    spots = new Map(),
+    sunk = new Map()
+  taken.forEach((list, c) => {
+    for (const y of list) {
+      if (y < ground[c] - 0.25) {
+        const k = [
+            Math.round((X0 + (c % W) * CELL) / 25) * 25,
+            Math.round((Z0 + Math.floor(c / W) * CELL) / 25) * 25,
+          ].join(),
+          o = sunk.get(k) ?? [0, 0]
+        o[0]++
+        o[1] = Math.max(o[1], ground[c] - y)
+        sunk.set(k, o)
+      }
+      let best = null
+      for (let s = head[c]; s >= 0; s = next[s])
+        if (
+          flat[s] &&
+          low[s] > y + STEP &&
+          low[s] < y + 4 &&
+          low[s] < ground[c] + 5
+        )
+          if (best === null || low[s] < low[best]) best = s
+      if (best === null) continue
+      const x = X0 + (c % W) * CELL,
+        z = Z0 + Math.floor(c / W) * CELL,
+        k = [
+          from(src[best]),
+          F[src[best] * 4],
+          Math.round(x / 20),
+          Math.round(z / 20),
+        ].join(),
+        o = spots.get(k) ?? { n: 0, x: 0, z: 0, up: 0, dirt: 0 }
+      o.n++
+      o.x += x
+      o.z += z
+      o.up += low[best] - y
+      o.dirt += Math.abs(y - ground[c]) < 0.05 ? 1 : 0
+      spots.set(k, o)
+    }
+  })
+  console.log(
+    "below the ground",
+    [...sunk]
+      .sort((a, b) => b[1][0] - a[1][0])
+      .slice(0, 60)
+      .map(([k, o]) => `${k}: ${o[0] / 4}m2 ${o[1].toFixed(1)}`)
+      .join(" | "),
+  )
+  ;[...spots]
+    .sort((a, b) => b[1].n - a[1].n)
+    .slice(0, 90)
+    .forEach(([k, o]) =>
+      console.log(
+        k.split(",").slice(0, 2).join(" kind "),
+        "at",
+        (o.x / o.n).toFixed(0),
+        (o.z / o.n).toFixed(0),
+        (o.n / 4).toFixed(0) + " m2",
+        "gap",
+        (o.up / o.n).toFixed(1),
+        "dirt",
+        (o.dirt / o.n).toFixed(1),
+      ),
+    )
+  process.exit()
+}
+// Everywhere the walk or the story sets somebody down has to have a floor.
+{
+  const points = [],
+    gather = (name, v) => {
+      if (!v || typeof v !== "object") return
+      if (Array.isArray(v.at) && v.at.length === 2 && !v.room)
+        points.push([v.name ?? name, ...v.at])
+      for (const o of Object.values(v)) gather(v.name ?? name, o)
+    }
+  places.forEach((p) => gather(p.name, p))
+  gather("story", story)
+  const lost = points.filter(([, x, z]) => {
+    for (let i = -2; i <= 2; i++)
+      for (let j = -2; j <= 2; j++)
+        if (taken.get(cellAt(x + i, z + j))?.length) return false
+    return true
+  })
+  console.log(points.length, "places to stand,", lost.length, "without a floor")
+  lost.forEach((l) => console.log("  NO FLOOR", ...l))
+  if (lost.length) process.exitCode = 1
+}
 // Whether something hangs low enough overhead to be in a camera's way.
 const LOW = 4.4
 const snug = (c, y) => {
@@ -384,4 +472,3 @@ tiles.forEach((t, i) => {
 const packed = zlib.gzipSync(out, { level: 9 })
 fs.writeFileSync("public/map/walk.bin.gz", packed)
 console.log(tiles.length, "tiles,", (packed.length / 1024).toFixed(0), "KB")
-fs.rmSync(tmp, { recursive: true })

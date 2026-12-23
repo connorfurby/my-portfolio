@@ -10,10 +10,11 @@ type Files = {
   map: MapData
   streets: ArrayBuffer
   cover: MapData
+  tidy: Int32Array | null
 }
 self.onmessage = ({ data: files }: MessageEvent<Files>) => {
   const city: Record<string, unknown> = {
-    ...buildCampus(files.data, files.map),
+    ...buildCampus(files.data, files.map, files.tidy),
     ...paintGround(readStreets(files.streets), files.cover),
   }
   delete city.height

@@ -38,7 +38,7 @@ const level = (height: Height) => (x: number) =>
     height(x, middle(x)),
     height(x, middle(x) + 14),
     height(x, middle(x) - 12),
-  ) + 0.45
+  ) + 0.25
 export const streetLevel = level
 // Signals run on one clock. Westbound cars arrive in platoons on a green wave,
 // so each crosswalk is clear for the rest of every cycle.

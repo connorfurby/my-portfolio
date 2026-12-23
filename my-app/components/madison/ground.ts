@@ -12,7 +12,8 @@ export const rise = (x: number, z: number) =>
   28 *
     smooth(-1385, -1590, x) *
     (1 - smooth(-1760, -2010, x)) *
-    (1 - smooth(95, 210, abs(z + 55))) +
+    // The slope is done before University Avenue, which runs level.
+    (1 - smooth(95, z > -55 ? 184 : 210, abs(z + 55))) +
   30 * exp(-(((x + 2000) / 190) ** 2) - ((z + 160) / 90) ** 2) +
   26 * exp(-(((x + 2790) / 300) ** 2) - ((z - 420) / 300) ** 2) +
   7 * exp(-(((x + 170) / 260) ** 2) - ((z + 560) / 200) ** 2)

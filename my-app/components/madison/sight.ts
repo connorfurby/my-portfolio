@@ -12,20 +12,20 @@ type Table = {
   rows: Uint8Array
   wide: number
 }
+export async function unpack(url: string): Promise<ArrayBuffer> {
+  const from = await fetch(url)
+  if (!from.ok) throw Error("Missing " + url)
+  // Some servers unpack it on the way, so look before unpacking it again.
+  const raw = new Uint8Array(await from.arrayBuffer())
+  return raw[0] === 0x1f && raw[1] === 0x8b
+    ? new Response(
+        new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip")),
+      ).arrayBuffer()
+    : raw.buffer
+}
 export async function loadSight(root: string): Promise<Table | null> {
   try {
-    const from = await fetch(root + "sight.bin.gz")
-    if (!from.ok) return null
-    // Some servers unpack it on the way, so look before unpacking it again.
-    const raw = new Uint8Array(await from.arrayBuffer()),
-      packed = raw[0] === 0x1f && raw[1] === 0x8b,
-      data = packed
-        ? await new Response(
-            new Blob([raw])
-              .stream()
-              .pipeThrough(new DecompressionStream("gzip")),
-          ).arrayBuffer()
-        : raw.buffer,
+    const data = await unpack(root + "sight.bin.gz"),
       [corners, cells, work, skills] = Array.from(new Int32Array(data, 0, 4)),
       wide = Math.ceil(cells / 8),
       rows = new Uint8Array(data, 16 + cells * 4)

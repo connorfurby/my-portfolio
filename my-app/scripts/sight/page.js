@@ -20,6 +20,7 @@ async function setup() {
   const city = B.buildCampus(
     await (await fetch("map/madison.bin")).arrayBuffer(),
     await pic("map/madison.png"),
+    new Int32Array(await B.unpack("map/tidy.bin.gz")),
   )
   const S = B.cells.STRIDE,
     N = city.keys.length,

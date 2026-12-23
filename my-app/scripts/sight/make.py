@@ -20,7 +20,7 @@ def bundle(code, name, out):
     finally:
         os.remove(entry)
 bundle('export * from "./components/madison/engine"', "E", "e.js")
-bundle('export { buildCampus } from "./components/madison/campus"\nexport * as cells from "./components/madison/cells"', "B", "b.js")
+bundle('export { buildCampus } from "./components/madison/campus"\nexport * as cells from "./components/madison/cells"\nexport { unpack } from "./components/madison/sight"', "B", "b.js")
 # The real engine sets up each shot, then stops before drawing it.
 s = open(f"{tmp}/e.js").read()
 aim = "aim(lens, false, sx, sy);"

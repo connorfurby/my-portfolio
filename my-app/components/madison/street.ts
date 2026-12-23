@@ -10,7 +10,15 @@ const { sin, cos, max, min, PI, floor, abs, round } = Math
 const N = -1,
   S = 1
 type Look =
-  "brick" | "bay" | "stone" | "modern" | "tudor" | "temple" | "red" | "low"
+  | "brick"
+  | "bay"
+  | "stone"
+  | "modern"
+  | "tudor"
+  | "temple"
+  | "red"
+  | "low"
+  | "terra"
 type Shop = {
   side: number
   // East and west ends along the street.
@@ -63,8 +71,9 @@ export const shops: Shop[] = [
   shop(S, -266, -291, "CHEESE MART", 3, brick, 0xe0a526, 0x4a2430, {
     awning: 0xe0a526,
   }),
-  shop(S, -291, -309, "RED SQUARE", 2, cream, 0xb8283a, white, {
-    awning: 0x3f8a5e,
+  // A firehouse of 1856 behind a white terra cotta front of 1921.
+  shop(S, -291, -309, "CASTLE DOYLE", 2, 0xd6ccbe, 0x3a4a44, 0xf2dfb0, {
+    look: "terra",
   }),
   // 200 block
   shop(N, -321, -341, "COMEDY", 4, cream, 0x2a2153, 0xffd166, {
@@ -130,7 +139,7 @@ export const shops: Shop[] = [
   shop(N, -652, -663, "APEX GRILL", 3, rust, 0xc8641e),
   shop(N, -663, -676, "INSOMNIA", 2, plum, 0x5a2f8a),
   shop(N, -706, -722, "CUPCAKES", 3, cream, 0xf0a030, 0x4a2430),
-  shop(N, -722, -744, "CHOCOLATE", 2, brick, 0x6a3a2c, 0xffe3c4, {
+  shop(N, -722, -737, "CHOCOLATE", 2, brick, 0x6a3a2c, 0xffe3c4, {
     awning: 0x8c2438,
     patio: 0x6a3a2c,
   }),
@@ -231,12 +240,102 @@ export const FEET = -625
 export const patios = shops.filter((s) => s.patio !== undefined)
 export const flock: [number, number] = [-852, stateLine(-852)]
 
+// How far back each shop goes before it meets the building behind it. Printed
+// by scripts/tidy/lots.mjs.
+const lots: Record<string, number> = {
+  TEDDYWEDGERS: 25,
+  COMEDY: 40,
+  KILWINS: 25,
+  GOODMANS: 23.5,
+  DELI: 6,
+  JAZZMAN: 6,
+  "LITTLE SWEET": 9.5,
+  MACKESEYS: 9,
+  "SOAP OPERA": 9.5,
+  RAGSTOCK: 16.5,
+  OLIVE: 14,
+  "WAKE N BAKE": 17.5,
+  MONDAYS: 11.5,
+  "NAF NAF": 10.5,
+  "SO GONG DONG": 12.5,
+  MOOYAH: 6,
+  COLECTIVO: 6,
+  URBAN: 40,
+  TARGET: 40,
+  "CITY BAR": 6,
+  "7 ELEVEN": 7.5,
+  CAFE: 11.5,
+}
+// The side streets cross at a slant: half width, then two points on the middle.
+const slants = [
+  [4.2, -254.5, -77, -308.75, -22.5],
+  [4.2, -308.75, -22.5, -315.75, -8.75],
+  [4.2, -314, 2.5, -305.75, 16.25],
+  [4.2, -305.75, 16.25, -258.75, 68.75],
+  [6.6, -325, -147.5, -470, -7.5],
+  [6.6, -470, -7.5, -615, 133.75],
+  [2.8, -454.5, 7.5, -405, 68.75],
+  [2.6, -470, -7.5, -499, -41.25],
+  [2.6, -499, -41.25, -514.5, -55.5],
+  [6.6, -538.75, -81.25, -671, 43.25],
+  [2.8, -691.25, -76.25, -732, -37],
+  [2.8, -732, -37, -749, -9.5],
+  [2.8, -769.5, -0.5, -825, 55],
+]
+type P2 = [number, number]
+// So the corner shops are wedges, as they are on the street itself. Points are
+// measured from the middle of the shop front.
+function trim(lot: P2[], x: number, z: number, out: number): P2[] {
+  const wide = Math.max(...lot.map(([u]) => u)),
+    far = Math.max(...lot.map(([, v]) => abs(v)))
+  for (const [half, ax, az, bx, bz] of slants) {
+    const l = Math.hypot(bx - ax, bz - az)
+    let nx = (az - bz) / l,
+      nz = (bx - ax) / l
+    // Does this stretch come near the lot at all?
+    let near = false
+    for (let i = 0; i <= 20; i++) {
+      const u = ax + ((bx - ax) * i) / 20 - x,
+        v = (az + ((bz - az) * i) / 20 - z) * -out
+      if (abs(u) < wide + half + 2 && v > -2 && v < far + half + 2) near = true
+    }
+    if (!near) continue
+    const off = (u: number, v: number) => (u + x - ax) * nx + (v + z - az) * nz
+    if (off(0, -out * 2) < 0) {
+      nx = -nx
+      nz = -nz
+    }
+    // The front keeps its full width, whatever that leaves of the pavement.
+    const edge = min(half + 2.4, off(-wide, 0), off(wide, 0)) - 0.01,
+      kept: P2[] = []
+    lot.forEach((a, i) => {
+      const b = lot[(i + 1) % lot.length],
+        p = off(a[0], a[1]) - edge,
+        q = off(b[0], b[1]) - edge
+      if (p >= 0) kept.push(a)
+      if (p >= 0 !== q >= 0) {
+        const t = p / (p - q)
+        kept.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])
+      }
+    })
+    if (kept.length > 2) lot = kept
+  }
+  return lot
+}
+const within = (lot: P2[], u: number, v: number, room: number) =>
+  lot.every(([a, b], i) => {
+    const [c, d] = lot[(i + 1) % lot.length],
+      l = Math.hypot(c - a, d - b) || 1
+    // The outside is on the left hand.
+    return ((c - a) * (v - b) - (d - b) * (u - a)) / l < -room
+  })
+
 export function buildStreet(k: Kit) {
   const { PLAIN, LIGHT, PAVE, rand, height, quad, box, ring, gable, arch } = k
   const { wall, lamp, pick, up, lay, walk, sign } = tools(k)
 
   // ------------------------------------------------------------------ street
-  const { dress } = clad(k)
+  const { dress, skin, rect } = clad(k)
   k.reset()
   const road = 0x54476e,
     side = 0x7a6f92,
@@ -376,7 +475,7 @@ export function buildStreet(k: Kit) {
       out = -s.side,
       dir = [out, 0]
     const tall = 4.6 + (s.floors - 1) * 3.6,
-      deep = s.look === "red" || s.look === "stone" ? 40 : 26
+      deep = lots[s.name] ?? 26
     k.place(x, z, 0, height(x, z) + 0.3)
     const L = -out * (w / 2),
       R = out * (w / 2)
@@ -401,8 +500,20 @@ export function buildStreet(k: Kit) {
         glow,
       )
     const pane = (share: number) => lamp(share, 0x35406a, 0.25)
-    const style = s.look ?? "brick"
+    const style = s.look ?? "brick",
+      oriels = w > 13 ? [-w / 4, w / 4] : [0]
     // The ends and back get small windows. The front is dressed by hand.
+    const lot = trim(
+      rect(
+        -w / 2,
+        w / 2,
+        out > 0 ? -deep - 0.1 : 0.1,
+        out > 0 ? -0.1 : deep + 0.1,
+      ),
+      x,
+      z,
+      out,
+    )
     dress(
       0,
       -2,
@@ -412,20 +523,21 @@ export function buildStreet(k: Kit) {
       deep,
       s.wall,
       0x2a2350,
-      out > 0 ? 2 : 0,
+      lot.findIndex(([, v], i) => {
+        const [, q] = lot[(i + 1) % lot.length]
+        return abs(v) < 0.2 && abs(q) < 0.2
+      }),
+      lot,
     )
     face(0, w, -2, tall, 0, s.wall)
     // Roof clutter.
-    for (let i = 0; i < 2; i++)
-      box(
-        (rand() - 0.5) * (w - 4),
-        tall,
-        -out * (6 + rand() * (deep - 10)),
-        1.6 + rand() * 2,
-        0.9 + rand(),
-        1.6 + rand() * 2,
-        0x4a4468,
-      )
+    for (let i = 0; i < 2; i++) {
+      const u = (rand() - 0.5) * (w - 5),
+        v = -out * (3 + rand() * max(1, deep - 7)),
+        a = 1.6 + rand() * 1.6,
+        c = 1.6 + rand() * 1.6
+      if (within(lot, u, v, 1.8)) box(u, tall, v, a, 0.9 + rand(), c, 0x4a4468)
+    }
     // Ground floor: glass between piers, a recessed door, a low panel.
     const bays = max(2, round(w / 3)),
       bw = (w - 0.8) / bays,
@@ -523,6 +635,12 @@ export function buildStreet(k: Kit) {
         const y = 4.6 + (j - 1) * 3.6 + 0.9
         for (let i = 0; i < cols; i++) {
           const m = (i + 0.5) * cw
+          // A bay stands here instead.
+          if (
+            style === "bay" &&
+            oriels.some((b) => abs(m - w / 2 - b * out) < 2.6)
+          )
+            continue
           const [c, kind, glow] = pane(0.5)
           face(m - 0.85, m + 0.85, y - 0.2, y + 2.15, 0.05, 0xc4b2a8)
           face(m - 0.62, m + 0.62, y, y + 1.95, 0.1, c, kind, glow)
@@ -535,7 +653,7 @@ export function buildStreet(k: Kit) {
     if (style === "bay")
       for (let j = 1; j < s.floors; j++) {
         const y = 4.6 + (j - 1) * 3.6
-        for (const m of w > 13 ? [-w / 4, w / 4] : [0]) {
+        for (const m of oriels) {
           box(m, y + 0.2, out * 0.6, 3, 3.1, 1.2, 0x5a4a52, 0x4a4060)
           for (const q of [-0.95, 0, 0.95]) {
             const [c, kind, glow] = pane(0.6)
@@ -621,6 +739,24 @@ export function buildStreet(k: Kit) {
     } else {
       box(0, tall, -out * 0.1, w + 0.1, 0.7, 0.9, 0x9a8894, 0x6b5a6e)
       box(0, tall + 0.7, -out * 0.3, w, 0.5, 0.5, s.wall, 0x6b5a6e)
+      if (style === "terra") {
+        // Garlands, pilasters and a carved frieze, all in glazed clay.
+        for (let i = 0; i <= 5; i++) {
+          const u = L + out * (0.5 + (i * (w - 1)) / 5)
+          box(u, top, out * 0.12, 0.7, tall - top, 0.3, 0xe8dfd0)
+          box(u, tall - 0.7, out * 0.2, 1, 0.7, 0.5, 0xf2e9da)
+        }
+        for (let i = 0; i < 24; i++)
+          box(
+            L + out * (0.8 + (i * (w - 1.6)) / 23),
+            tall + 0.2,
+            out * 0.36,
+            0.34,
+            0.34,
+            0.12,
+            i % 2 ? 0xc8b89a : 0xf2e9da,
+          )
+      }
       if (style === "brick" && s.floors > 2)
         box(0, tall + 0.7, -out * 0.1, w * 0.36, 1.4, 0.6, s.wall, 0x9a8894)
     }
@@ -642,19 +778,13 @@ export function buildStreet(k: Kit) {
             1,
           )
     } else if (rand() < 0.7) {
-      box(
-        R - out * 0.9,
-        3.4,
-        out * 1.2,
-        0.18,
-        1,
-        1.4,
-        s.band,
-        s.band,
-        PLAIN,
-        0.6,
-      )
-      box(R - out * 0.9, 3.7, out * 1.2, 0.24, 0.4, 1, s.ink, 0, LIGHT, 0.9)
+      // A blade sign on a bracket, hung above the lettering so it never
+      // stands in front of it.
+      const v = top + 0.25,
+        u = R - out * 0.32
+      box(u, v + 1.15, out * 0.75, 0.08, 0.08, 1.5, 0x2b2440)
+      box(u, v, out * 0.85, 0.16, 1.1, 1.1, s.band, s.band, PLAIN, 0.6)
+      box(u, v + 0.3, out * 0.85, 0.22, 0.5, 0.76, s.ink, 0, LIGHT, 0.9)
     }
     if (s.patio !== undefined) {
       // Railings with colored canvas, tables, and an umbrella or two.
@@ -696,7 +826,41 @@ export function buildStreet(k: Kit) {
     const x = -378,
       z = line(x) - FRONT
     k.place(x, z, 0, height(x, z) + 0.3)
-    box(0, -2, -17, 16, 20, 34, 0xa8958a, 0x2a2350)
+    // Limestone and tan brick in front; the auditorium steps up behind it in
+    // dark red brick.
+    skin(rect(-8, 8, -15, 0), {
+      low: -2,
+      floors: 3,
+      tall: 6,
+      wall: [0xa88c6c, 0xa88c6c, 0xb0957a],
+      bay: 5,
+      pane: {
+        w: 0.3,
+        h: 0.42,
+        sill: 0.36,
+        lit: 0.3,
+        frame: 0xc8b8a4,
+        ledge: 0xd0c0ac,
+      },
+      at: (j, n) => (n === 2 || n === 0 || !j ? null : undefined),
+      band: 0xc4b2a4,
+      crown: [0.6, 0.15, 0xc4b2a4],
+      roof: 0x2a2350,
+    })
+    skin(rect(-8, 8, -36, -15), {
+      low: -2,
+      floors: 4,
+      tall: 5.6,
+      wall: [0x6c3436, 0x703839, 0x68302f],
+      bay: 4.2,
+      at: () => null,
+      piers: [0.7, 0.25, 0x7a4040],
+      crown: [0.7, 0.3, 0x9a8078],
+      roof: 0x2a2350,
+    })
+    // Black granite either side of the doors.
+    for (const q of [-7.5, 7.5])
+      box(q, 0, 0.1, 1, 3.6, 0.35, 0x221d2c, 0x221d2c, PLAIN, 0.2)
     for (let i = 0; i < 5; i++) {
       box(-6.4 + i * 3.2, 5, 0.2, 0.9, 13, 0.6, 0xc4b2a4)
       if (i < 4) {
@@ -790,10 +954,36 @@ export function buildStreet(k: Kit) {
       z = line(x) + FRONT + 0.4
     k.place(x, z, 0, height(x, z) + 0.3)
     const lime = 0xa8968c,
-      glass = 0x4a7a9a
-    box(-2, -2, 34, 108, 15, 56, 0x8a7c84, 0x3a3258)
-    box(4, 13, 40, 60, 9, 34, 0x9a8c90, 0x3a3258)
-    // Yost's.
+      glass = 0x4a7a9a,
+      // Limestone from Montségur, inside and out.
+      stone = [0xb4a48e, 0xb9aa95, 0xae9f8a]
+    skin(rect(-56, 52, 6, 62), {
+      low: -2,
+      floors: 3,
+      tall: 4.35,
+      wall: stone,
+      bay: 6,
+      pane: { w: 0.42, h: 0.8, sill: 0.1, bars: [3, 3], frame: 0x4a4560 },
+      // Behind the lobby glass there is only wall.
+      at: (_, n) => (n === 0 ? null : undefined),
+      band: 0xcabca6,
+      crown: [0.5, 0.25, 0xcabca6],
+      roof: 0x3a3258,
+    })
+    // The fly tower over the stage.
+    skin(rect(-26, 34, 23, 57), {
+      low: 12,
+      first: 13,
+      floors: 3,
+      tall: 3,
+      wall: stone,
+      bay: 5,
+      at: () => null,
+      piers: [0.3, 0.12, 0x9c8e7a],
+      crown: [0.5, 0.2, 0xcabca6],
+      roof: 0x3a3258,
+    })
+    // Yost's, 1923, with the same front to State Street and to Fairchild.
     box(44, -2, 5, 20, 16, 12, lime, 0x3a3258)
     for (let i = 0; i < 5; i++) {
       arch(52 - i * 4, 0.2, -1.06, 2.9, 4, [-1, 0], 0xffd09a)
@@ -810,13 +1000,104 @@ export function buildStreet(k: Kit) {
         )
       }
     }
-    box(44, 14, 5, 21, 0.9, 13, 0xc4b2a4)
-    ring(43, 14.8, 13, 7.4, 7.2, 2.4, 0x9fc4d0, 0, 18, LIGHT, 0.45)
-    ring(43, 17.2, 13, 7.2, 4.8, 2.6, 0xbfe4ea, 0, 18, LIGHT, 0.5)
-    ring(43, 19.8, 13, 4.8, 0, 1.6, 0xd6f0f2, 0, 18, LIGHT, 0.55)
-    // Capitol Theater.
-    box(18, -2, 5, 15, 19, 12, 0xb09c8a, 0x3a3258)
-    arch(18, 4.6, -1.06, 9, 11, [-1, 0], 0x6a4a5a, PLAIN, 0.2)
+    for (const v of [1.2, 5, 8.8]) {
+      arch(54.06, 0.2, v, 2.9, 4, [0, -1], 0xffd09a)
+      for (const y of [5.6, 9.6]) {
+        const [c, kind, glow] = lamp(0.6, 0x35406a, 0.3)
+        box(54, y - 0.25, v, 0.3, 0.25, 3, 0xd4c6b4)
+        box(54, y + 2.6, v, 0.3, 0.3, 3, 0xd4c6b4)
+        quad(
+          [54.08, y, v + 1.2],
+          [54.08, y, v - 1.2],
+          [54.08, y + 2.6, v - 1.2],
+          [54.08, y + 2.6, v + 1.2],
+          c,
+          kind,
+          glow,
+        )
+        box(54.08, y, v, 0.1, 2.6, 0.12, 0x4a4060)
+        box(54.08, y + 1.5, v, 0.1, 0.1, 2.4, 0x4a4060)
+      }
+    }
+    // Pilasters between the windows, a belt over the arches, a balustrade.
+    for (const v of [-0.7, 3.1, 6.9, 10.7])
+      box(54.05, 4.8, v, 0.4, 9.2, 0.6, 0xc4b2a4)
+    for (let i = 0; i < 6; i++)
+      box(54 - i * 4, 4.8, -1.05, 0.6, 9.2, 0.4, 0xc4b2a4)
+    box(44, 4.4, 5, 20.7, 0.45, 12.7, 0xc4b2a4)
+    box(44, 13.6, 5, 21, 0.9, 13, 0xc4b2a4)
+    box(44, 15.5, -1.1, 20.6, 0.25, 0.4, 0xd4c6b4)
+    box(54.1, 15.5, 5, 0.4, 0.25, 12.4, 0xd4c6b4)
+    for (let i = 0; i < 21; i++)
+      box(34.2 + i, 14.5, -1.1, 0.3, 1, 0.3, 0xd4c6b4)
+    for (let i = 1; i < 12; i++) box(54.1, 14.5, i - 0.6, 0.3, 1, 0.3, 0xd4c6b4)
+    // The glass dome over the rotunda, on a stone drum, with its ribs showing.
+    ring(43, 13.4, 14, 7.8, 7.8, 2.6, 0xc4b2a4, 0xc4b2a4, 24)
+    for (let j = 0; j < 6; j++) {
+      const a = (j * PI) / 12,
+        b = ((j + 1) * PI) / 12
+      ring(
+        43,
+        16 + sin(a) * 6,
+        14,
+        7.2 * cos(a),
+        7.2 * cos(b),
+        (sin(b) - sin(a)) * 6,
+        j % 2 ? 0x5f9fb8 : 0x6cabc2,
+        0,
+        24,
+        PLAIN,
+        0.55,
+      )
+    }
+    for (let i = 0; i < 12; i++)
+      for (let j = 0; j < 11; j++) {
+        const a = (i * PI) / 6,
+          t = (j * PI) / 24
+        box(
+          43 + 7.25 * cos(a) * cos(t),
+          15.9 + 6 * sin(t),
+          14 + 7.25 * sin(a) * cos(t),
+          0.24,
+          0.85,
+          0.24,
+          0xe6e0ea,
+          0xe6e0ea,
+          PLAIN,
+          0.4,
+        )
+      }
+    ring(43, 21.7, 14, 1.3, 1.1, 0.8, 0xe6e0ea, 0xe6e0ea, 12)
+    // Capitol Theater, 1928: buff brick under a Spanish gable, trimmed in terra
+    // cotta. Its marquee came down long ago.
+    const buff = 0xb8986c,
+      clay = 0xdcc6a4
+    box(18, -2, 5, 15, 18, 12, buff, 0x3a3258)
+    for (let i = 0; i < 6; i++) {
+      box(18, 16 + i * 0.75, -0.6, 13.6 - i * 2.1, 0.75, 0.8, buff)
+      for (const q of [-1, 1])
+        box(
+          18 + q * (6.8 - i * 1.05),
+          16.45 + i * 0.75,
+          -0.7,
+          1.3,
+          0.4,
+          1.1,
+          clay,
+        )
+    }
+    // The painted niche at the top, with its urn.
+    arch(18, 15.6, -1.05, 3, 3.6, [-1, 0], clay, PLAIN, 0.2)
+    arch(18, 15.8, -1.09, 2.4, 3.1, [-1, 0], 0x3f7a86, PLAIN, 0.25)
+    box(18, 16, -1.12, 0.8, 0.9, 0.12, 0xe0a526)
+    box(18, 16.9, -1.12, 1.2, 0.5, 0.12, 0xc85a4a)
+    for (const q of [-1, 1]) {
+      box(18 + q * 7, 3.4, -1.1, 0.9, 12.6, 0.5, clay)
+      box(18 + q * 7, 16, -1.1, 1.2, 1.4, 0.8, clay)
+      box(18 + q * 5, 4.6, -1.15, 0.6, 8, 0.4, clay)
+    }
+    arch(18, 4.6, -1.06, 9.4, 11, [-1, 0], clay, PLAIN, 0.2)
+    arch(18, 4.6, -1.08, 8.6, 10.6, [-1, 0], 0x7a5a50, PLAIN, 0.2)
     for (let i = 0; i < 4; i++)
       for (let j = 0; j < 3; j++) {
         const [c, kind, glow] = lamp(0.7, 0x35406a, 0.3)
@@ -830,10 +1111,22 @@ export function buildStreet(k: Kit) {
           glow,
         )
       }
-    box(18, 3.4, -2.6, 13, 1.5, 3.4, 0x26407e, 0x26407e, PLAIN, 0.4)
-    sign("CAPITOL", 18, 3.6, -4.32, 0.18, 0xffe5aa, [-1, 0])
-    for (let i = 0; i < 20; i++)
-      box(24 - i * 0.63, 3.3, -4.3, 0.24, 0.2, 0.1, 0xffe5aa, 0, LIGHT, 1)
+    // Stone at the foot, a row of doors, and the name cut above them.
+    box(18, -1, -1.05, 15, 1.5, 0.3, 0x9a8c90)
+    for (let i = 0; i < 5; i++) {
+      quad(
+        [23.4 - i * 2.4, 0.2, -1.1],
+        [21.6 - i * 2.4, 0.2, -1.1],
+        [21.6 - i * 2.4, 3, -1.1],
+        [23.4 - i * 2.4, 3, -1.1],
+        0xffd09a,
+        LIGHT,
+        0.85,
+      )
+      box(22.5 - i * 2.4, 0.2, -1.12, 0.1, 2.8, 0.1, 0x4a3a56)
+    }
+    box(18, 3.3, -1.15, 14, 1.3, 0.5, clay)
+    sign("CAPITOL", 18, 3.5, -1.42, 0.15, 0x5a3a34, [-1, 0], PLAIN, 0.1)
     // Glass between, three storeys.
     const curtain = (a: number, b: number) =>
       wall([a, -0.9], [b, -0.9], 0.2, 12.6, round((a - b) / 2.1), 5, (i, j) =>
@@ -1037,12 +1330,13 @@ export function buildStreet(k: Kit) {
         z = line(x) + q * 5.4,
         y = up(x, z) + 0.36
       box(x, y, z, 0.24, 5.4, 0.24, 0x2b2440)
-      box(x, y + 5, z - q * 2, 0.2, 0.2, 4.2, 0x2b2440)
-      box(x, y + 3.7, z - q * 3.6, 0.44, 1.3, 0.44, 0x2b2440)
+      // Short arms: a long one hangs right in front of the ride.
+      box(x, y + 5, z - q * 0.9, 0.2, 0.2, 2, 0x2b2440)
+      box(x, y + 3.7, z - q * 1.7, 0.44, 1.3, 0.44, 0x2b2440)
       box(
         x + q * 0.24,
         y + 3.85,
-        z - q * 3.6,
+        z - q * 1.7,
         0.06,
         0.3,
         0.3,
@@ -1051,7 +1345,18 @@ export function buildStreet(k: Kit) {
         LIGHT,
         1,
       )
-      box(x, y + 3, z - q * 0.9, 0.1, 0.5, 1.7, 0x1f6a4c, 0x1f6a4c, PLAIN, 0.4)
+      box(
+        x,
+        y + 2.9,
+        z - q * 0.9,
+        0.1,
+        0.5,
+        1.7,
+        0x1f6a4c,
+        0x1f6a4c,
+        PLAIN,
+        0.4,
+      )
     }
   // The Brats beer garden: a fence, long tables, bulbs, and a dairy cow.
   {

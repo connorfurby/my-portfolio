@@ -6,8 +6,9 @@ import { flight, type Track } from "./flight"
 import { Check, ChevronRight, MapPin, X } from "./icons"
 import { stateLine } from "./mall"
 import { base as lobby, room as inHall } from "./morgridge"
+import { places, type Place } from "./spawns"
 import { views } from "./places"
-import { at237, boards } from "./spots"
+import { boards } from "./spots"
 import { sectionOf, stops } from "./stops"
 import { looks, town } from "./town"
 import { mark } from "./models"
@@ -27,33 +28,6 @@ import { loadGround, type Ground } from "./walk"
 
 // Off the rides and on foot. The camera follows a pixel person who can go
 // anywhere there is a floor, indoors included.
-const den = boards.find((b) => b.id === "about")!
-type Place = {
-  name: string
-  at: [number, number]
-  see: [number, number]
-  y?: number
-}
-const places: Place[] = [
-  { name: "The Capitol", at: [-150, -14], see: [0, 0] },
-  { name: "State Street", at: [-452, stateLine(-452)], see: [-378, -24] },
-  { name: "Sigma Phi Epsilon", at: at237(5, 21), see: at237(0, 0) },
-  { name: "Library Mall", at: [-1206, -42], see: [-1262, -66] },
-  { name: "The Terrace", at: [-1248, -238], see: [-1275, -330] },
-  { name: "Bascom Hill", at: [-1400, -70], see: [-1600, -70] },
-  { name: "Morgridge Hall", at: inHall(20, 43), see: inHall(0, 43.5) },
-  { name: "Union South", at: [-1916, 330], see: [-1962, 278] },
-  { name: "Camp Randall", at: [-2322, 480], see: [-2322, 620] },
-  { name: "The Observatory", at: [-1955, -132], see: [-1997, -164] },
-  { name: "Kronshage", at: [-2530, -372], see: [-2544, -366] },
-  {
-    name: "My old room, 201",
-    at: den.stand,
-    see: [den.at[0], den.at[2]],
-    y: den.at[1] - 1,
-  },
-  { name: "The Bakke", at: [-2950, -240], see: [-2985, -255] },
-]
 const known = [
   ...views.work.concat(views.skills).map((v) => ({ name: v.name, at: v.at })),
   { name: "The Capitol", at: [0, 0] },
@@ -510,7 +484,11 @@ export default function Roam({
       boom = free < boom ? free : boom + (free - boom) * (1 - exp(-dt * 2.6))
       const x = me.x - fx * boom,
         z = me.z - fz * boom,
-        under = ground.floor(x, z, me.y),
+        // On a slope the ground behind can be higher than the feet.
+        bank = inside ? null : ground.low(x, z),
+        under =
+          ground.floor(x, z, me.y) ??
+          (bank !== null && bank < me.y + 6 ? bank : null),
         y = max(min(ey - fy * boom, lid), (under ?? high) + 0.6)
       flight.free = {
         eye: [x, y, z],

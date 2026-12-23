@@ -58,7 +58,7 @@ import {
 import { room } from "./morgridge"
 import { saucers } from "./wonders"
 import { buildSaucer, domeLines } from "./visitors"
-import { loadSight, sightlines } from "./sight"
+import { loadSight, sightlines, unpack } from "./sight"
 import { buildRegion, REACH } from "./region"
 import { COLS, LINES, paintGround, readStreets } from "./streets"
 import { ENTRY, WINDOW } from "./dorm"
@@ -1050,7 +1050,8 @@ async function loadMap(root: string) {
       return r.arrayBuffer()
     }),
   ])
-  const sight = loadSight(root)
+  const sight = loadSight(root),
+    trim = unpack(root + "tidy.bin.gz").catch(() => null)
   const streets = await fetch(root + "streets.bin").then((r) => {
       if (!r.ok) throw Error("Map unavailable")
       return r.arrayBuffer()
@@ -1059,12 +1060,15 @@ async function loadMap(root: string) {
   under.src = root + "cover.png"
   const wide = new Image()
   wide.src = root + "region.png"
-  const [map, region, cover] = await Promise.all([
+  const [map, region, cover, packed] = await Promise.all([
     readable(image),
     readable(wide),
     readable(under),
+    trim,
   ])
-  return { data, image, map, wide, region, streets, cover, sight }
+  // Without this the city still stands, with a few windows cut short.
+  const tidy = packed && new Int32Array(packed)
+  return { data, image, map, wide, region, streets, cover, sight, tidy }
 }
 // Theme fields and the uniforms they drive.
 const tints = {
@@ -1116,7 +1120,13 @@ type City = ReturnType<typeof buildCampus> & ReturnType<typeof paintGround>
 type Files = Awaited<ReturnType<typeof loadMap>>
 // Lets the page answer a scroll or a tap between two pieces of work.
 const breathe = () => new Promise<void>((done) => setTimeout(done))
-async function raise({ data, map, streets, cover }: Files): Promise<City> {
+async function raise({
+  data,
+  map,
+  streets,
+  cover,
+  tidy,
+}: Files): Promise<City> {
   try {
     const city = await new Promise<Omit<City, "height">>((done, fail) => {
       const worker = new Worker(new URL("./campus.worker.ts", import.meta.url))
@@ -1131,12 +1141,12 @@ async function raise({ data, map, streets, cover }: Files): Promise<City> {
         fail(e)
         worker.terminate()
       }
-      worker.postMessage({ data, map, streets, cover })
+      worker.postMessage({ data, map, streets, cover, tidy })
     })
     return { ...city, height: terrain(map) }
   } catch {
     return {
-      ...buildCampus(data, map),
+      ...buildCampus(data, map, tidy),
       ...paintGround(readStreets(streets), cover),
     }
   }
@@ -3100,9 +3110,7 @@ void main(){
     },
     stars,
     // Puts the sun and the moon where they really are.
-    sky(
-      at: { sun: [number, number]; moon: number[]; dark: number } | null,
-    ) {
+    sky(at: { sun: [number, number]; moon: number[]; dark: number } | null) {
       real.sun = at?.sun ?? null
       real.dark = at?.dark ?? 0
       if (at) uniforms.uMoon.value.set(at.moon[0], at.moon[1], at.moon[2], 1)

@@ -16,6 +16,7 @@ import { LIFT, rise } from "./ground"
 export { LIFT, rise }
 import { buildHill, inAirway } from "./hill"
 import { pad, sortCells } from "./cells"
+import { across, PANE, STOREY, storeys } from "./panes"
 import { buildBakke, onBakke } from "./bakke"
 import { buildMorgridge, buildOrchard, inMorgridge } from "./morgridge"
 import { buildDorm, lakeshoreStone, onDorm, rebuilt } from "./dorm"
@@ -65,7 +66,12 @@ export function terrain({ pixels, w, h }: MapData) {
   }
 }
 
-export function buildCampus(data: ArrayBuffer, map: MapData) {
+export function buildCampus(
+  data: ArrayBuffer,
+  map: MapData,
+  // What scripts/tidy found that another building covers.
+  tidy: Int32Array | null = null,
+) {
   const pos: number[] = [],
     nor: number[] = [],
     col: number[] = [],
@@ -190,7 +196,11 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       f = z + d / 2,
       t = y + h,
       seed = rand(),
-      top = kind === WINDOWS ? PLAIN : kind
+      top = kind === WINDOWS ? PLAIN : kind,
+      panes = kind === WINDOWS,
+      W = panes ? across(w) : w,
+      D = panes ? across(d) : d,
+      H = panes ? storeys(h) : h
     quad([l, t, f], [r, t, f], [r, t, b], [l, t, b], roof, top, glow)
     quad(
       [l, y, f],
@@ -200,8 +210,8 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       rgb,
       kind,
       glow,
-      w,
-      h,
+      W,
+      H,
       seed,
     )
     quad(
@@ -212,8 +222,8 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       rgb,
       kind,
       glow,
-      w,
-      h,
+      W,
+      H,
       seed,
     )
     quad(
@@ -224,8 +234,8 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       rgb,
       kind,
       glow,
-      d,
-      h,
+      D,
+      H,
       seed,
     )
     quad(
@@ -236,8 +246,8 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       rgb,
       kind,
       glow,
-      d,
-      h,
+      D,
+      H,
       seed,
     )
   }
@@ -727,6 +737,8 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     1352,
     // Langdon Street
     ...replaced,
+    // A house in the middle of Observatory Drive.
+    779,
     // The Bakke
     608,
     // Kronshage and its neighbors
@@ -790,7 +802,10 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     for (let k = 0; k < n; k++) {
       const [x, z] = p[k],
         [u, v] = p[(k + 1) % n],
-        l = hypot(u - x, v - z)
+        l = across(hypot(u - x, v - z)),
+        // The first floor starts at the ground, not at the foundation.
+        foot = -1 / LIFT,
+        up = storeys((top - base - 1) / LIFT)
       face(
         [
           [u, base, v],
@@ -801,19 +816,10 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
         c,
         WINDOWS,
         0,
-        [
-          run + l,
-          0,
-          run,
-          0,
-          run,
-          (top - base) / LIFT,
-          run + l,
-          (top - base) / LIFT,
-        ],
+        [run + l, foot, run, foot, run, up, run + l, up],
         seed,
       )
-      run += l
+      run += Math.ceil(l / PANE - 0.001) * PANE
     }
     if (house && n === 4) {
       const a =
@@ -2500,6 +2506,25 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   buildStreet(kit)
   buildMall(kit)
   buildRandall(kit, fx0, ground, fz)
+  // The ground is dug out around the football field, so a concourse carries on
+  // from the turf, under the stands and out to the lawn.
+  reset()
+  {
+    const turf = height(-2322, 521) + 0.72,
+      top = (x: number, z: number) => {
+        const d = hypot(max(0, abs(x + 2322) - 32), max(0, abs(z - 521) - 60)),
+          t = min(1, d / 34)
+        return turf + (height(x, z) + 0.12 - turf) * t
+      }
+    for (let i = 0; i < 38; i++)
+      for (let j = 0; j < 50; j++) {
+        const x = -2398 + i * 4,
+          z = 421 + j * 4
+        if (abs(x + 2320) < 26 && abs(z - 519) < 54) continue
+        const p = (u: number, v: number): V => [u, top(u, v) / LIFT, v]
+        quad(p(x, z + 4), p(x + 4, z + 4), p(x + 4, z), p(x, z), 0x7d7288, PAVE)
+      }
+  }
   buildHill(kit)
   buildLangdon(kit)
   buildWest(kit)
@@ -2512,6 +2537,73 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   buildBakke(kit)
   buildMorgridge(kit)
   buildOrchard(kit)
+  // Drop whatever a neighbor hides, and brick up the windows it cuts through.
+  // A list made for another version of the city is left alone.
+  if (tidy && tidy[0] === pos.length / 3) {
+    const gone = new Uint8Array(tidy[0]),
+      n = tidy[1],
+      m = n + tidy[2],
+      h = m + tidy[3]
+    for (let i = 0; i < n; i++) gone[tidy[4 + i]] = 1
+    // Two walls in one plane flicker, so the smaller comes forward a little.
+    for (let i = n; i < m; i++)
+      for (let j = tidy[4 + i] * 3; j < tidy[4 + i] * 3 + 12; j++)
+        pos[j] += (nor[j] / 127) * 0.03
+    // Foundations reach down to the grass on every side.
+    for (let i = m; i < h; i++) {
+      const v = tidy[4 + i] * 3,
+        foot = min(pos[v + 1], pos[v + 4], pos[v + 7], pos[v + 10])
+      for (let j = v; j < v + 12; j += 3)
+        if (pos[j + 1] < foot + 0.05)
+          pos[j + 1] = min(foot, height(pos[j], pos[j + 2]) - 0.6)
+    }
+    const keep = (list: number[]) => {
+      let to = 0
+      for (let i = 0; i < list.length; i += 3) {
+        if (gone[min(list[i], list[i + 1], list[i + 2])]) continue
+        list[to++] = list[i]
+        list[to++] = list[i + 1]
+        list[to++] = list[i + 2]
+      }
+      list.length = to
+    }
+    keep(idx)
+    keep(fits.wide)
+    keep(fits.tall)
+    for (let i = 4 + h; i < tidy.length; i += 3) {
+      const v = tidy[i],
+        u0 = min(uv[v * 2], uv[v * 2 + 2]),
+        wide = abs(uv[v * 2] - uv[v * 2 + 2]),
+        foot = uv[v * 2 + 1],
+        high = uv[v * 2 + 5] - foot,
+        turned = uv[v * 2] > uv[v * 2 + 2]
+      // Corners run a, b along the foot of the wall, then c, d along the top.
+      const at = (u: number, y: number): V => {
+        const t = turned ? 1 - (u - u0) / wide : (u - u0) / wide,
+          p = (k: number) =>
+            pos[v * 3 + k] + (pos[v * 3 + 3 + k] - pos[v * 3 + k]) * t
+        return [
+          p(0) + (nor[v * 3] / 127) * 0.04,
+          p(1) + (pos[v * 3 + 7] - pos[v * 3 + 4]) * ((y - foot) / high),
+          p(2) + (nor[v * 3 + 2] / 127) * 0.04,
+        ]
+      }
+      const a = u0 + tidy[i + 1] * PANE + PANE * 0.16,
+        b = a + PANE * 0.76,
+        y0 = tidy[i + 2] * STOREY + STOREY * 0.2,
+        y1 = y0 + STOREY * 0.62,
+        [l, r] = turned ? [b, a] : [a, b]
+      face(
+        [at(l, y0), at(r, y0), at(r, y1), at(l, y1)],
+        (col[v * 4] << 16) | (col[v * 4 + 1] << 8) | col[v * 4 + 2],
+        WINDOWS,
+        col[v * 4 + 3] / 255,
+        // Too near the ground for a window, so all it gets is brick.
+        [0.1, 0.4, 2.4, 0.4, 2.4, 1.38, 0.1, 1.38],
+        0,
+      )
+    }
+  }
   const position = new Float32Array(pos),
     kinds = pad(fx, 2, new Uint8Array(fx.length * 2)),
     ground3 = new Float32Array(gp),

@@ -2,6 +2,7 @@
 // walls, windows, doors and roofs from photos of each one.
 import { ShapeUtils, Vector2 } from "three"
 import { tools, type Kit } from "./avenue"
+import { stateLine } from "./mall"
 const { hypot, max, min, round, floor, abs, sin, cos, PI } = Math
 export type P2 = [number, number]
 
@@ -430,6 +431,8 @@ export function clad(k: Kit) {
     rgb: number,
     roof: number,
     but?: number,
+    // Any other outline that fits the lot better.
+    plan: P2[] = rect(x - w / 2, x + w / 2, z - d / 2, z + d / 2),
   ) => {
     const tone = (t: number) =>
         [16, 8, 0].reduce(
@@ -441,7 +444,7 @@ export function clad(k: Kit) {
       first = max(0, y),
       tall = (y + h - first) / floors,
       look = round(abs(x) + w * 3 + d) % 4
-    skin(rect(x - w / 2, x + w / 2, z - d / 2, z + d / 2), {
+    skin(plan, {
       low: y,
       first,
       floors,
@@ -499,7 +502,12 @@ export function buildHalls(k: Kit, plans: P2[][]) {
     place(0, 0, 0, height(x, z) + lift)
     return [x, z]
   }
-  const of = (id: number) => [...(plans[id] ?? [])].reverse()
+  // These two would otherwise stand out in Lake Street and Randall Avenue.
+  const curbs: Record<number, number> = { 974: -1095, 1128: -2035.5 }
+  const of = (id: number) =>
+    [...(plans[id] ?? [])]
+      .reverse()
+      .map(([x, z]): P2 => [min(x, curbs[id] ?? 1e9), z])
   const on = (id: number, s: Skin, lift = 0) => {
     const plan = of(id),
       [x, z] = stand(plan, lift),
@@ -1048,7 +1056,7 @@ export function buildHalls(k: Kit, plans: P2[][]) {
       crown: [0.9, 0.5, 0xcabca4],
       roof: slate,
     })
-    const t = skin(rect(-1133, -1089, -3, 26), {
+    const t = skin(rect(-1133, -1098, -3, 26), {
       low: 12,
       first: 12.2,
       floors: 4,
@@ -1067,10 +1075,10 @@ export function buildHalls(k: Kit, plans: P2[][]) {
       crown: [0.7, 0.3, 0x3a3444],
       roof: slate,
     })
-    for (let i = 0; i < 5; i++)
+    for (let i = 0; i < 4; i++)
       for (let j = 0; j < 4; j++)
         shelf(
-          [-1089, -3],
+          [-1098, -3],
           [-1133, -3],
           3.4 + i * 8.6,
           6.8 + i * 8.6,
@@ -1079,7 +1087,7 @@ export function buildHalls(k: Kit, plans: P2[][]) {
           1.3,
           0x4a4454,
         )
-    units(-1111, 12, t, 30, 18, 6)
+    units(-1115, 12, t, 24, 18, 6)
   }
 
   // --------------------------------------------------------- Education
@@ -1745,6 +1753,9 @@ export function buildHalls(k: Kit, plans: P2[][]) {
       const count = max(1, round(l / 17)),
         nx = (b[1] - a[1]) / l,
         nz = -(b[0] - a[0]) / l
+      // street.ts builds the side that faces State Street.
+      if (nz > 0.6 && min(a[1], b[1]) < 45 && a[0] < -200 && a[0] > -1075)
+        return
       for (let i = 0; i < count; i++) {
         const u = (l * i) / count + 0.15,
           v = (l * (i + 1)) / count - 0.15,
@@ -1760,6 +1771,13 @@ export function buildHalls(k: Kit, plans: P2[][]) {
           [q[0] + nx * deep, q[1] + nz * deep],
           [p[0] + nx * deep, p[1] + nz * deep],
         ]
+        // And all of the Overture Center.
+        if (
+          plot.some(
+            ([x, z]) => x > -447 && x < -335 && z > stateLine(x) && z < 66,
+          )
+        )
+          continue
         skin(plot, {
           ...s,
           first: 4.3,

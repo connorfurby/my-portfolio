@@ -362,12 +362,12 @@ export const day: Errand = {
           text: "This one is real. SlideCentral had three kinds of user, one form, and a fullscreen slideshow. It made slides for more than 100 activities at a school of about 2,800.",
         },
       ],
-      then: { at: [-1010, -8], see: [-900, -8] },
+      then: { at: [-1010, -21], see: [-900, -19] },
       sound: "found",
     },
     {
       name: "Eat something on State Street",
-      at: [-885, -2],
+      at: [-885, -12],
       reach: 9,
       lines: [
         {
@@ -435,7 +435,7 @@ export const day: Errand = {
     },
     {
       name: "Find the student section before the fourth quarter",
-      at: [-2318, 588],
+      at: [-2318, 575],
       reach: 12,
       lines: [
         {

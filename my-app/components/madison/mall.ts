@@ -476,14 +476,15 @@ export function buildMall(k: Kit) {
       )
     }
     // Wings on the mall and on Lake Street, and the long side on Langdon.
-    block(-1162, -1138, -107, -40, 17)
-    block(-1106, -1082, -107, -34, 17)
-    block(-1138, -1106, -107, -57, 18.4, [1, 3])
+    // Lake Street and its sidewalk run along x = -1093.
+    block(-1162, -1141, -107, -40, 17)
+    block(-1116, -1095, -107, -34, 17)
+    block(-1141, -1116, -107, -57, 18.4, [1, 3])
     // Setbacks: each tier has its own ribbon of dark glass.
     for (const [x0, x1, z0, z1, y, h] of [
-      [-1156, -1090, -101, -62, 17.6, 4.6],
-      [-1146, -1092, -98, -66, 22.2, 4.6],
-      [-1128, -1094, -96, -70, 26.8, 6.4],
+      [-1156, -1101, -101, -62, 17.6, 4.6],
+      [-1146, -1103, -98, -66, 22.2, 4.6],
+      [-1130, -1105, -96, -70, 26.8, 6.4],
     ]) {
       box((x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0, h, z1 - z0, lime, 0x5b5064)
       box(
@@ -521,12 +522,12 @@ export function buildMall(k: Kit) {
     k.place(0, 0, 0, height(-1120, -60))
     // The State Street doors, in the court between the wings.
     for (let i = 0; i < 5; i++)
-      box(-1121.5, i * 0.28, -44.5 - i * 0.6, 28, 0.28, 24 - i * 1.2, 0xb9aebf)
-    box(-1120.5, 4.9, -44, 25, 0.6, 7, 0xd0c2c4, 0x8f84a4)
+      box(-1128.5, i * 0.28, -44.5 - i * 0.6, 25, 0.28, 24 - i * 1.2, 0xb9aebf)
+    box(-1128.5, 4.9, -44, 24, 0.6, 7, 0xd0c2c4, 0x8f84a4)
     for (let i = 0; i < 6; i++)
-      box(-1131 + i * 4.2, 1.4, -41.2, 0.5, 3.6, 0.5, 0x8a86a0)
-    box(-1120.5, 4.75, -44, 23, 0.12, 5.4, 0xffe5aa, 0xffe5aa, LIGHT, 0.8)
-    k.place(-1120.5, -40.2, PI, height(-1120, -60))
+      box(-1139 + i * 4.2, 1.4, -41.2, 0.5, 3.6, 0.5, 0x8a86a0)
+    box(-1128.5, 4.75, -44, 22, 0.12, 5.4, 0xffe5aa, 0xffe5aa, LIGHT, 0.8)
+    k.place(-1128.5, -40.2, PI, height(-1120, -60))
     letters("LIBRARY", 0, 7.4, 0, 0.62, 0x3a3658, 0, PLAIN)
   }
   // ----------------------------------------------- Wisconsin Historical Society
@@ -659,12 +660,12 @@ export function buildMall(k: Kit) {
   // ------------------------------------------------- the south side of the mall
   flat()
   // University Book Store block: a glass front and a red sign band.
-  wall([-1086, -9.3], [-1113, -9.3], 0, 4.4, 14, 1, (i) =>
+  wall([-1095, -9.3], [-1113, -9.3], 0, 4.4, 10, 1, (i) =>
     i % 7 === 6 ? [0x8c2f44, PLAIN, 0.2] : lamp(0.5, 0x35527c, 0.3),
   )
-  box(-1099.5, 4.4, -9.7, 28, 3.6, 1, 0xb8283a, 0xb8283a, PLAIN, 0.4)
-  k.place(-1099.5, -10.3, 0, ground + 0.4)
-  letters("BOOK STORE", 0, 6.1, 0, 0.56, 0xfff0dc, 0, PLAIN)
+  box(-1104.2, 4.4, -9.7, 18.6, 3.6, 1, 0xb8283a, 0xb8283a, PLAIN, 0.4)
+  k.place(-1104.2, -10.3, 0, ground + 0.4)
+  letters("BOOK STORE", 0, 6.2, 0, 0.4, 0xfff0dc, 0, PLAIN)
   flat()
   wall([-1115, -9.3], [-1137, -9.3], 0, 4, 9, 1, (i) =>
     i % 3 === 2 ? [0x7a5a50, PLAIN, 0.1] : lamp(0.9, 0x35527c, 0.3),
