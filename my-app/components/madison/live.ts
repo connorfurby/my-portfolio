@@ -31,6 +31,8 @@ export async function refresh() {
     kept = new Set<string>()
   ;(next.buses ?? []).forEach((b) => {
     if (
+      // No route means it is out of service, usually at the garage.
+      !b.route ||
       b.x < MAP.x0 + 60 ||
       b.x > MAP.x0 + MAP.w - 60 ||
       b.z < MAP.z0 + 60 ||

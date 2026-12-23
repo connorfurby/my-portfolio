@@ -55,7 +55,7 @@ export default function LiveCity() {
           )
             return
           el.hidden = false
-          const text = (b.route ? "Route " + b.route : "Metro bus") + ", live"
+          const text = "Route " + b.route + ", live"
           if (el.textContent !== text) el.textContent = text
           el.style.translate =
             (x * 100).toFixed(2) + "vw " + (y * 100).toFixed(2) + "lvh"
