@@ -54,6 +54,10 @@ const drifts: Record<Fall, Season> = {
   confetti: "confetti",
   embers: "embers",
   fireflies: "fireflies",
+  bubbles: "none",
+  dust: "none",
+  sprinkles: "confetti",
+  seeds: "petals",
 }
 type Layer = {
   view: HTMLElement

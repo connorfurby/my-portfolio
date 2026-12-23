@@ -67,13 +67,19 @@ export const stories = [
   },
 ]
 export const resume = "/ConnorFurbySoftwareResume.pdf"
+// In the order the rides reach them.
 export const links = [
   ["Internships", "work"],
-  ["Experience", "experience"],
-  ["Education", "education"],
+  ["Jobs", "experience"],
   ["Projects", "projects"],
-  ["Skills", "skills"],
+  ["Honors", "honors"],
+  ["Leadership", "leadership"],
+  ["Education", "education"],
   ["About", "about"],
   ["Tools", "tools"],
+  ["Skills", "skills"],
   ["Contact", "contact"],
 ]
+// These two only have a place of their own on the ride. Read as a plain page,
+// they are part of Education and Jobs.
+export const rideOnly = ["honors", "leadership"]

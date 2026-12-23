@@ -9,7 +9,7 @@ import { ArrowUpRight, X } from "./icons"
 import { usePathname } from "next/navigation"
 import { motion, useReducedMotion } from "framer-motion"
 import { Pixel, toolTabs } from "./Pixel"
-import { links, stories, resume } from "./stories"
+import { links, resume, rideOnly, stories } from "./stories"
 import { riding } from "./flight"
 const items = [
   ...links.map(([a, b]) => [a, "/#" + b]),
@@ -86,9 +86,10 @@ export default function Navigation() {
         links
           .filter(
             ([, id]) =>
+              !rideOnly.includes(id) &&
               (document.getElementById(id)?.getBoundingClientRect().top ??
                 Infinity) <
-              innerHeight * 0.4,
+                innerHeight * 0.4,
           )
           .at(-1)?.[1] || "",
       )
@@ -138,7 +139,10 @@ export default function Navigation() {
               <a
                 key={id}
                 aria-current={active === id ? "location" : undefined}
-                className={active === id ? "active" : ""}
+                className={
+                  (active === id ? "active " : "") +
+                  (rideOnly.includes(id) ? "rideOnly" : "")
+                }
                 onClick={() => open(false)}
                 href={"/#" + id}
               >

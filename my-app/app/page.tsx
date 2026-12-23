@@ -46,14 +46,9 @@ export default function Home() {
         </Panel>
         <Panel id="experience" label="Experience">
           <div className="wide bodyWrap">
+            <span id="leadership" />
             <Career />
             <Trail who="squirrel" />
-          </div>
-        </Panel>
-        <Panel id="education" label="Education">
-          <div className="wide bodyWrap">
-            <School />
-            <Trail who="goose" />
           </div>
         </Panel>
         <Panel id="projects" label="Projects">
@@ -62,10 +57,11 @@ export default function Home() {
             <Trail who="robot" />
           </div>
         </Panel>
-        <Panel id="skills" label="Skills">
+        <Panel id="education" label="Education">
           <div className="wide bodyWrap">
-            <Skills />
-            <Trail who="turkey" />
+            <span id="honors" />
+            <School />
+            <Trail who="goose" />
           </div>
         </Panel>
         <Panel id="about" label="About me">
@@ -108,6 +104,12 @@ export default function Home() {
           <div className="wide bodyWrap">
             <Tools />
             <Trail who="rabbit" />
+          </div>
+        </Panel>
+        <Panel id="skills" label="Skills">
+          <div className="wide bodyWrap">
+            <Skills />
+            <Trail who="turkey" />
           </div>
         </Panel>
         <Panel id="contact" label="Contact">

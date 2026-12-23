@@ -1,11 +1,12 @@
 "use client"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
 import Image from "next/image"
 import { Shuffle, X } from "./icons"
 import { replay } from "./Encore"
 import {
   current,
   goLive,
+  groups,
   prints,
   setPrint,
   setTheme,
@@ -21,8 +22,16 @@ const accents = [
   ["Rose", "#ffaccd", 12],
 ] as const
 
-// One panel for everything about how the city looks.
+// A stage select. The city itself is the preview: it stays in sight above the
+// panel and changes the moment a card is picked.
 const pages = ["City", "Print", "Accent"]
+const Play = () => (
+  <svg viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden>
+    <path d="M1 0h2v1h2v1h2v1h1v1h1v1H8v1H7v1H5v1H3v1H1z" />
+  </svg>
+)
+const still = () =>
+  document.documentElement.dataset.motion === "on" ? "smooth" : "instant"
 export default function Scenes({ close }: { close: () => void }) {
   const [scene, pick] = useState("dusk"),
     [ink, print] = useState("color"),
@@ -30,7 +39,12 @@ export default function Scenes({ close }: { close: () => void }) {
     [report, tell] = useState<Report | null>(null),
     [trouble, fail] = useState(false),
     [accent, tint] = useState(0),
-    [page, turn] = useState(0)
+    [page, turn] = useState(0),
+    // Whatever the pointer is over, so its story can be read before choosing.
+    [over, hover] = useState("")
+  const sheet = useRef<HTMLDivElement>(null),
+    strip = useRef<HTMLDivElement>(null),
+    pull = useRef({ id: -1, y: 0, at: 0 })
   function color(i: number) {
     const [, hex, angle] = accents[i],
       html = document.documentElement
@@ -48,6 +62,7 @@ export default function Scenes({ close }: { close: () => void }) {
       pick(current.theme.id)
       print(current.print.id)
       follow(current.live)
+      hover("")
     }
     read()
     window.addEventListener("themechange", read)
@@ -57,13 +72,64 @@ export default function Scenes({ close }: { close: () => void }) {
     } catch {}
     return () => window.removeEventListener("themechange", read)
   }, [])
+  // Brings a card to the middle of the strip, or a group to its start.
+  function bring(el: Element | null | undefined, middle = true) {
+    const box = strip.current
+    if (!box || !el) return
+    const a = el.getBoundingClientRect(),
+      b = box.getBoundingClientRect(),
+      wide = box.scrollWidth > box.clientWidth + 4
+    box.scrollBy({
+      left: wide
+        ? a.left - b.left - (middle ? (b.width - a.width) / 2 : 20)
+        : 0,
+      top: wide ? 0 : a.top - b.top - (middle ? (b.height - a.height) / 2 : 8),
+      behavior: still(),
+    })
+  }
+  const card = (id: string) =>
+    strip.current?.querySelector<HTMLElement>(`[data-scene="${id}"]`)
+  // The one that is on is always in view, however it was turned on.
+  useEffect(() => {
+    bring(card(scene))
+  }, [scene, page])
+  useEffect(() => {
+    const panel = sheet.current?.closest("dialog")
+    if (!panel) return
+    const watch = new MutationObserver(() => {
+      if (panel.open) requestAnimationFrame(() => bring(card(current.theme.id)))
+    })
+    watch.observe(panel, { attributeFilter: ["open"] })
+    return () => watch.disconnect()
+  }, [])
+  // A plain mouse wheel runs the strip sideways.
+  useEffect(() => {
+    const box = strip.current
+    if (!box) return
+    const roll = (e: WheelEvent) => {
+      if (box.scrollWidth <= box.clientWidth + 4) return
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return
+      e.preventDefault()
+      box.scrollLeft += e.deltaY
+    }
+    box.addEventListener("wheel", roll, { passive: false })
+    return () => box.removeEventListener("wheel", roll)
+  }, [page])
   function shuffle() {
     const rest = themes.filter((t) => t.id !== scene)
     setTheme(rest[Math.floor(Math.random() * rest.length)].id)
   }
-  const sheet = useRef<HTMLDivElement>(null),
-    pull = useRef({ id: -1, y: 0, at: 0 })
-  const now = themes.find((t) => t.id === scene) ?? themes[0]
+  const told =
+      themes.find((t) => t.id === over) ??
+      themes.find((t) => t.id === scene) ??
+      themes[0],
+    number = themes.indexOf(told) + 1
+  function step(by: number) {
+    const at = themes.findIndex((t) => t.id === scene),
+      to = themes[(at + by + themes.length) % themes.length].id
+    setTheme(to)
+    card(to)?.focus({ preventScroll: true })
+  }
   function drop(e: React.PointerEvent, done: boolean) {
     const p = pull.current,
       panel = sheet.current?.closest("dialog")
@@ -96,13 +162,23 @@ export default function Scenes({ close }: { close: () => void }) {
         onPointerCancel={(e) => drop(e, true)}
       >
         <i className="grab" aria-hidden />
-        <h2>
-          Pick a Madison
-          <small aria-live="polite">Now showing: {now.name}</small>
-        </h2>
-        <button className="shut" aria-label="Close themes" onClick={close}>
+        <div className="sceneTold" aria-live="polite">
+          <h2>
+            {told.name}
+            <span>
+              {number} of {themes.length}
+            </span>
+          </h2>
+          <p>
+            {told.note}. <b>Look for:</b> {told.look[0].toLowerCase()}
+            {told.look.slice(1)}.
+          </p>
+        </div>
+        <button className="shut" aria-label="Close scenes" onClick={close}>
           <X size={20} />
         </button>
+      </header>
+      <div className="sceneBar">
         <div className="sheetTabs" role="tablist" aria-label="What to change">
           {pages.map((name, i) => (
             <button
@@ -114,9 +190,9 @@ export default function Scenes({ close }: { close: () => void }) {
               tabIndex={page === i ? 0 : -1}
               onClick={() => turn(i)}
               onKeyDown={(e) => {
-                const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
-                if (!step) return
-                const to = (i + step + pages.length) % pages.length
+                const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+                if (!by) return
+                const to = (i + by + pages.length) % pages.length
                 turn(to)
                 document.getElementById("look-" + to)?.focus()
               }}
@@ -125,64 +201,71 @@ export default function Scenes({ close }: { close: () => void }) {
             </button>
           ))}
         </div>
-      </header>
+        {page === 0 && (
+          <div className="sceneJump" role="group" aria-label="Jump to a group">
+            {groups.map(([id, name]) => (
+              <button
+                key={id}
+                data-here={told.group === id}
+                onClick={() =>
+                  bring(
+                    strip.current?.querySelector(`[data-group="${id}"]`),
+                    false,
+                  )
+                }
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       <div
-        className="sheetBody"
+        className={"sheetBody" + (page ? "" : " strip")}
         role="tabpanel"
         id="look-page"
         aria-labelledby={"look-" + page}
         key={page}
+        ref={strip}
       >
-        {page === 0 && (
-          <>
-            <div className="sceneTop">
-              <button
-                className="sceneLive"
-                aria-pressed={live}
-                onClick={async () => {
-                  if (live) return setTheme(scene)
-                  const w = await goLive()
-                  tell(w)
-                  fail(!w)
-                }}
-              >
-                <i />
-                <span>
-                  Match Madison right now
-                  <small aria-live="polite">
-                    {trouble
-                      ? "The weather didn’t load. Try again in a minute."
-                      : live && report
-                        ? report.temp + "°F, " + report.sky
-                        : "Follows the real weather and season"}
-                  </small>
-                </span>
-              </button>
-              <button className="sceneShuffle" onClick={shuffle}>
-                <Shuffle size={20} /> Surprise me
-              </button>
-            </div>
-            <div className="sceneGrid" role="group" aria-label="City theme">
-              {themes.map((t) => (
-                <button
-                  key={t.id}
-                  aria-pressed={scene === t.id}
-                  onClick={() => setTheme(t.id)}
-                >
-                  <Image
-                    src={"/imgs/themes/" + t.id + ".png"}
-                    width={208}
-                    height={117}
-                    unoptimized
-                    alt=""
-                  />
-                  <b>{t.name}</b>
-                  <small>{t.note}</small>
-                </button>
-              ))}
-            </div>
-          </>
-        )}
+        {page === 0 &&
+          groups.map(([id, name]) => (
+            <section key={id} data-group={id} aria-label={name}>
+              <h3>{name}</h3>
+              <div className="sceneGrid">
+                {themes
+                  .filter((t) => t.group === id)
+                  .map((t) => (
+                    <button
+                      key={t.id}
+                      data-scene={t.id}
+                      aria-pressed={scene === t.id}
+                      onClick={() => setTheme(t.id)}
+                      onPointerEnter={(e) =>
+                        e.pointerType === "mouse" && hover(t.id)
+                      }
+                      onPointerLeave={() => hover("")}
+                      onKeyDown={(e) => {
+                        const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+                        if (!by) return
+                        e.preventDefault()
+                        step(by)
+                      }}
+                      style={{ "--c": t.iris } as CSSProperties}
+                    >
+                      <Image
+                        src={"/imgs/themes/" + t.id + ".webp"}
+                        width={416}
+                        height={234}
+                        unoptimized
+                        alt=""
+                      />
+                      <b>{t.name}</b>
+                    </button>
+                  ))}
+              </div>
+            </section>
+          ))}
         {page === 1 && (
           <div className="inkRow" role="group" aria-label="Print">
             {prints.map((p) => (
@@ -223,6 +306,29 @@ export default function Scenes({ close }: { close: () => void }) {
       </div>
       <footer className="sheetEnd">
         <button
+          className="sceneLive"
+          aria-pressed={live}
+          onClick={async () => {
+            if (live) return setTheme(scene)
+            const w = await goLive()
+            tell(w)
+            fail(!w)
+          }}
+        >
+          <i />
+          <span aria-live="polite">
+            {trouble
+              ? "Weather didn’t load"
+              : live && report
+                ? report.temp + "°F, " + report.sky
+                : "Live weather"}
+          </span>
+        </button>
+        <button className="sceneShuffle" onClick={shuffle}>
+          <Shuffle size={20} /> <span>Surprise me</span>
+        </button>
+        <button
+          className="sceneStart"
           onClick={() => {
             close()
             if (location.pathname === "/")
@@ -230,10 +336,8 @@ export default function Scenes({ close }: { close: () => void }) {
             else location.href = "/"
           }}
         >
-          <svg viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden>
-            <path d="M1 0h2v1h2v1h2v1h1v1h1v1H8v1H7v1H5v1H3v1H1z" />
-          </svg>
-          Start the ride from the top
+          <Play />
+          Ride from the top
         </button>
       </footer>
     </div>

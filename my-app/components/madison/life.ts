@@ -17,6 +17,7 @@ import {
 } from "./avenue"
 import { letterW } from "./glyphs"
 import { critters } from "./critters"
+import { folk, paintWonders, SHEET, wonders } from "./wonders"
 import { ball, game, man, men } from "./football"
 import { climbs, drive as observatoryDrive, park } from "./hill"
 import { carts, fountain, stateLine } from "./mall"
@@ -364,7 +365,7 @@ export function traffic(height: Height) {
 }
 
 // -------------------------------------------------------------------- actors
-export const ROWS = 16
+export const ROWS = SHEET
 const K = {
   // Three people and a fan, four steps each.
   walk: 88,
@@ -423,7 +424,14 @@ type Actor = {
   // value, when set, picks the picture.
   go: (t: number, o: number[]) => void
 }
-export const ACTORS = 8400
+export const ACTORS = 10500
+const person = (k: number) =>
+  (k >= K.bike && k <= K.fisher) ||
+  (k >= K.eight && k <= K.kayak) ||
+  k === K.sup ||
+  k === K.dog ||
+  (k >= K.walk && k < K.walk + 16) ||
+  (k >= K.phone && k < K.phone + 8)
 export function cast(theme: Theme, height: Height, moored: P2[] = []) {
   const { life } = theme,
     list: Actor[] = []
@@ -434,7 +442,18 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
     frames = 1,
     rate = 0,
   ) => {
-    const steps = kind >= K.walk && frames > 1
+    // In some scenes the streets belong to somebody else, or to nobody.
+    if (life.folk === "none" && kind >= K.red && kind < 88) return
+    if (life.folk && person(kind)) {
+      if (life.folk === "none") return
+      kind = folk[life.folk]
+      frames = 2
+      rate = rate || 3.2
+      if (size < 2.6) size = 3.1
+    }
+    const steps =
+      frames > 1 &&
+      ((kind >= K.walk && kind < 128) || (kind >= 128 && kind < 144))
     if (list.length < ACTORS)
       list.push({
         kind,
@@ -1628,7 +1647,9 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
     [-1410, -318],
     ...moored,
   ]
-  if (life.boats !== "ice") {
+  if (life.boats === "none") {
+    // Nothing sails here.
+  } else if (life.boats !== "ice") {
     const share = life.boats === "few" ? 5 : 1
     berths.forEach(([x, z], i) => {
       if (i % share) return
@@ -1890,12 +1911,35 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
       }
     })
   }
+  wonders(theme, {
+    add,
+    height,
+    state: stateStreet,
+    square,
+    avenue: [
+      [EAST_END, middle(EAST_END)],
+      [WEST_END, middle(WEST_END)],
+    ],
+    langdon,
+    terrace,
+    hill,
+    drive: observatoryDrive,
+    shore: lakeshore,
+    lake: lakePath,
+    willow,
+    field: [
+      [-2322, 470],
+      [-2322, 572],
+    ],
+    atrium: [room(...HEART)[0], LOBBY, room(...HEART)[1]],
+  })
   return list
 }
 
 // ------------------------------------------------------------ painted sprites
 type Prop = (n: number, draw: (x: number, y: number) => void) => void
 export function paintLife(prop: Prop, box: Box, fine: Box) {
+  paintWonders(prop, fine)
   const skin = "#ffb284",
     dark = "#18163c"
   const legs = (x: number, y: number, step: number) => {

@@ -784,8 +784,7 @@ const short: Record<string, string> = {
 export default function Boards() {
   const layer = useRef<HTMLDivElement>(null),
     bar = useRef<HTMLDivElement>(null),
-    [next, point] = useState(boards[0].id),
-    [up, raise] = useState("")
+    [next, point] = useState(boards[0].id)
   useEffect(() => {
     const nodes = boards.map((b) =>
         layer.current!.querySelector<HTMLElement>("#board-" + b.id)!,
@@ -793,6 +792,7 @@ export default function Boards() {
       root = document.documentElement
     let shown = -1,
       size = "",
+      reached = -1,
       ahead = boards[0].id
     const hide = () => {
       if (shown < 0) return
@@ -800,7 +800,6 @@ export default function Boards() {
       nodes[shown].inert = true
       shown = -1
       delete root.dataset.reading
-      raise("")
     }
     const track: Track = (engine, leg, p, opening) => {
       const read = engine?.reading(leg, p),
@@ -812,6 +811,17 @@ export default function Boards() {
       if (riding) {
         const to = following()?.id ?? ""
         if (to !== ahead) point((ahead = to))
+        // The bar along the top marks the last stop reached, and keeps it
+        // marked on the way to the next.
+        const n = to ? boards.findIndex((b) => b.id === to) : boards.length
+        if (n !== reached) {
+          reached = n
+          dispatchEvent(
+            new CustomEvent("stop", {
+              detail: n > 0 ? sectionOf(boards[n - 1].id) : "",
+            }),
+          )
+        }
       }
       if (shown >= 0 && shown !== i) hide()
       if (!read || !pin || !riding) return hide()
@@ -824,7 +834,6 @@ export default function Boards() {
         shown = i
         el.hidden = false
         root.dataset.reading = boards[i].id
-        raise(boards[i].id)
         size = ""
       }
       if (size !== key) {
@@ -850,10 +859,6 @@ export default function Boards() {
       delete root.dataset.reading
     }
   }, [])
-  // The rest of the page hears which section is up.
-  useEffect(() => {
-    dispatchEvent(new CustomEvent("stop", { detail: up ? sectionOf(up) : "" }))
-  }, [up])
   return (
     <>
       <div className="boards" ref={layer}>

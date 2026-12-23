@@ -125,9 +125,9 @@ export default function Encore({ title }: { title: string }) {
             style={{ "--o": i, "--a": Math.min(3, i) } as CSSProperties}
           >
             <Image
-              src={"/imgs/themes/" + t.id + ".png"}
-              width={208}
-              height={117}
+              src={"/imgs/themes/" + t.id + ".webp"}
+              width={416}
+              height={234}
               unoptimized
               alt=""
             />

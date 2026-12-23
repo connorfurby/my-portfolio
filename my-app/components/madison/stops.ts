@@ -66,8 +66,10 @@ export const TALL = 400 / 640
 const rooms: Record<string, string> = {
   work: "internships",
   experience: "jobs",
-  education: "education",
   projects: "projects",
+  honors: "honors",
+  leadership: "leadership",
+  education: "education",
   skills: "skills",
   about: "about",
   tools: "tools",
@@ -75,8 +77,4 @@ const rooms: Record<string, string> = {
 }
 export const boardOf = (section: string) => rooms[section]
 export const sectionOf = (board: string) =>
-  board === "leadership"
-    ? "experience"
-    : board === "honors"
-      ? "education"
-      : Object.keys(rooms).find((k) => rooms[k] === board)!
+  Object.keys(rooms).find((k) => rooms[k] === board)!
