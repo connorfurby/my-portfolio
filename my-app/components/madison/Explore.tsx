@@ -12,6 +12,7 @@ import { quests, stamped } from "./quests"
 import { count } from "./count"
 import { town } from "./town"
 import Tour from "./Tour"
+import type { Stopover } from "./guide"
 import { address } from "./travel"
 import { furnish } from "./yard"
 import { keepSky, skyOn } from "./skyswitch"
@@ -31,6 +32,7 @@ const Roam = dynamic(() => import("./Roam"), { ssr: false }),
   Carillon = dynamic(() => import("./Carillon"), { ssr: false }),
   PhotoMode = dynamic(() => import("./PhotoMode"), { ssr: false }),
   Builder = dynamic(() => import("./Builder"), { ssr: false }),
+  Ask = dynamic(() => import("./Ask"), { ssr: false }),
   XRay = dynamic(() => import("./XRay"), { ssr: false }),
   TrueSky = dynamic(() => import("./TrueSky"), { ssr: false })
 type Mode = "" | "tour" | "roam" | "card" | "passport" | "game" | Trip
@@ -47,6 +49,7 @@ type Trip =
   | "carillon"
   | "photo"
   | "build"
+  | "ask"
 // Everything here that needs the city drawn.
 const rides =
   "tour roam card drive dive fight scope time xray flamingos carillon photo build".split(
@@ -63,14 +66,37 @@ type Item = {
 }
 const shelves: { name: string; items: Item[] }[] = [
   {
-    name: "See",
+    name: "Work",
     items: [
+      {
+        id: "ask",
+        name: "Ask Madison",
+        line: "Ask about me. It answers and walks you there.",
+        go: "ask",
+      },
+      {
+        id: "job",
+        name: "I’m hiring",
+        line: "Paste a job. Get a tour of only what fits it.",
+        go: "ask:job",
+      },
       {
         id: "tour",
         name: "60-second tour",
         line: "It drives. You get the highlights.",
         go: "tour",
       },
+      {
+        id: "built",
+        name: "How I built Madison",
+        line: "Maps, shaders and the tricks that keep it fast.",
+        href: "/built",
+      },
+    ],
+  },
+  {
+    name: "See",
+    items: [
       {
         id: "time",
         name: "Time machine",
@@ -89,21 +115,21 @@ const shelves: { name: string; items: Item[] }[] = [
         line: "Peel the city back to wires, pieces and maps.",
         go: "xray",
       },
-      {
-        id: "built",
-        name: "How I built Madison",
-        line: "Maps, shaders and the tricks that keep it fast.",
-        href: "/built",
-      },
     ],
   },
   {
     name: "Play",
     items: [
       {
+        id: "day",
+        name: "A day at UW",
+        line: "A short story. My real work is the plot.",
+        go: "roam:day",
+      },
+      {
         id: "roam",
         name: "Free roam",
-        line: "Step off and walk around, indoors too.",
+        line: "Walk anywhere, talk to people, run their errands.",
         go: "roam",
       },
       {
@@ -267,6 +293,19 @@ const marks = {
     ["#5b4d80", "M2 9h12v5H2z"],
     ["#ffd04a", "M11 10h2v2h-2z"],
   ],
+  ask: [
+    ["#7addd6", "M1 2h14v9H8v1H7v1H6v1H5v-3H1z"],
+    ["#17102d", "M4 5h2v2H4zm3 0h2v2H7zm3 0h2v2h-2z"],
+  ],
+  job: [
+    ["#8a5238", "M1 5h14v9H1zM5 2h6v3h-2V4H7v1H5z"],
+    ["#ffcf8a", "M7 8h2v3H7z"],
+  ],
+  day: [
+    ["#ffcf8a", "M4 3h8v1h1v7h-1v1H4v-1H3V4h1z"],
+    ["#c5203a", "M5 1h2v2H5zm4 0h2v2H9zM4 13h2v2H4zm6 0h2v2h-2z"],
+    ["#17102d", "M7 5h2v2h2v2H7z"],
+  ],
   drive: [
     ["#7addd6", "M2 7h9v3H2zm8-4h2v5h-2z"],
     ["#c5203a", "M4 3h4v4H4z"],
@@ -352,7 +391,8 @@ export default function Explore() {
     [seen, want] = useState(false),
     [what, detail] = useState(""),
     [shelf, turn] = useState(0),
-    [sky, setSky] = useState(false)
+    [sky, setSky] = useState(false),
+    [only, some] = useState<Stopover[] | null>(null)
   const box = useRef<HTMLDialogElement>(null),
     pins = useRef<(HTMLButtonElement | null)[]>([])
   const go = useCallback((next: Mode, which?: string) => {
@@ -362,6 +402,7 @@ export default function Explore() {
       .forEach((d) => d.close())
     if (next === "game" && which) load(which as Cabinet)
     detail(which ?? "")
+    if (next === "tour") some(null)
     set(next)
     if (next && next !== "game") count("/" + next)
   }, [])
@@ -404,7 +445,7 @@ export default function Explore() {
           const [what, which] = halves(
             decodeURIComponent(location.hash.slice(1)),
           )
-          if (/^(passport|mural|radio)$/.test(what) || rides.includes(what))
+          if (/^(passport|mural|radio|ask)$/.test(what) || rides.includes(what))
             go(what as Mode, which)
         }
       }, 500)
@@ -453,14 +494,28 @@ export default function Explore() {
           </button>
         ))}
       </div>
-      <Tour on={mode === "tour"} end={leave} />
-      {mode === "roam" && <Roam on leave={leave} />}
+      <Tour on={mode === "tour"} end={leave} only={only} />
+      {mode === "roam" && <Roam key={what} on start={what} leave={leave} />}
       {mode === "drive" && <Drive start={what} leave={leave} walk={hop} />}
       {mode === "dive" && <Skydive leave={leave} walk={hop} />}
       {mode === "fight" && <Fight leave={leave} />}
       {mode === "scope" && <Telescope leave={leave} />}
       {mode === "time" && <TimeMachine leave={leave} />}
       {mode === "xray" && <XRay leave={leave} />}
+      {mode === "ask" && (
+        <Ask
+          start={what}
+          leave={leave}
+          tour={(list) => {
+            some(list)
+            // After the dialog has said it closed.
+            setTimeout(() => {
+              set("tour")
+              count("/tour/for-a-job")
+            }, 60)
+          }}
+        />
+      )}
       {mode === "mural" && <Mural leave={leave} />}
       {mode === "flamingos" && <Flock leave={leave} />}
       {mode === "radio" && <Radio leave={leave} />}
@@ -523,7 +578,7 @@ export default function Explore() {
                   </span>
                 </>
               ),
-              off = !can && !/^(game|mural|radio)$/.test(it.id)
+              off = !can && !/^(game|mural|radio|ask|job)$/.test(it.id)
             return (
               <div key={it.name}>
                 {it.href ? (

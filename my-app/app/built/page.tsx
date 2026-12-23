@@ -150,6 +150,29 @@ export default function Built() {
       </section>
 
       <section>
+        <h2>Then hand over the keys</h2>
+        <p>
+          Everything since runs on the same city. The time machine stores one
+          pixel for every two metres of Madison: the year that spot was built
+          on, and how high its ground is. The shader sinks anything newer than
+          the slider. The telescope works out the sun, moon, planets and
+          brightest stars from the clock, so what’s overhead on the page is
+          what’s overhead in town.
+        </p>
+        <p>
+          The wall, the flamingos and the race ghosts are shared. Writes land in
+          a cache first and reach storage every few minutes, which keeps a busy
+          afternoon cheap. A race ghost is a position five times a second,
+          written as the change from the one before.
+        </p>
+        <p>
+          <a className="walkLink" href="/#time">
+            Wind it back to 1848 <ArrowRight size={18} />
+          </a>
+        </p>
+      </section>
+
+      <section>
         <h2>What it’s made of</h2>
         <div className="stack">
           {[

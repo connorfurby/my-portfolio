@@ -1,6 +1,7 @@
 "use client"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { flight } from "./flight"
+import type { Stopover } from "./guide"
 import { ArrowRight, Pause, Play, X } from "./icons"
 import { resume } from "./stories"
 import { address } from "./travel"
@@ -19,7 +20,7 @@ type Step = {
   title: string
   line: string
 }
-const steps: Step[] = [
+const highlights: Step[] = [
   {
     board: "internships",
     lead: 0,
@@ -70,12 +71,33 @@ const steps: Step[] = [
   },
 ]
 const CUT = 0.72,
-  length = steps.reduce(
-    (n, s, i) => n + s.go + (s.stay > 99 ? 0 : s.stay) + (i ? CUT : 0),
-    0,
-  )
+  longOf = (steps: Step[]) =>
+    steps.reduce(
+      (n, s, i) => n + s.go + (s.stay > 99 ? 0 : s.stay) + (i ? CUT : 0),
+      0,
+    )
 const ease = (t: number) => t * t * (3 - 2 * t)
-export default function Tour({ on, end }: { on: boolean; end: () => void }) {
+// A shorter one, with only the stops somebody asked for.
+const build = (list: Stopover[]): Step[] => [
+  ...list.map((s, i) => ({
+    ...s,
+    lead: i ? 2.5 : 1.2,
+    go: 3.2,
+    stay: 6.5,
+  })),
+  highlights[highlights.length - 1],
+]
+export default function Tour({
+  on,
+  end,
+  only,
+}: {
+  on: boolean
+  end: () => void
+  only?: Stopover[] | null
+}) {
+  const steps = useMemo(() => (only ? build(only) : highlights), [only]),
+    length = longOf(steps)
   const [step, at] = useState(0),
     [paused, hold] = useState(false),
     [left, clock] = useState(Math.round(length)),
@@ -116,7 +138,8 @@ export default function Tour({ on, end }: { on: boolean; end: () => void }) {
     function aim() {
       const s = steps[i]
       to = flight.where(s.board!)
-      from = i ? to - s.lead * innerHeight : 0
+      from =
+        i || steps !== highlights ? Math.max(0, to - s.lead * innerHeight) : 0
       jump(from)
     }
     function next() {
@@ -220,7 +243,7 @@ export default function Tour({ on, end }: { on: boolean; end: () => void }) {
       delete html.dataset.tour
       delete html.dataset.warp
     }
-  }, [on, quit])
+  }, [on, quit, steps, length])
   if (!on) return null
   if (handed)
     return (
@@ -234,7 +257,7 @@ export default function Tour({ on, end }: { on: boolean; end: () => void }) {
   const s = steps[step],
     final = step === steps.length - 1
   return (
-    <section className="tour" aria-label="60-second tour">
+    <section className="tour" aria-label="Tour">
       <div className="tourBar" ref={bar} aria-hidden>
         {steps.map((_, i) => (
           <i

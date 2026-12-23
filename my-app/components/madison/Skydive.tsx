@@ -280,7 +280,7 @@ export default function Skydive({
         </button>
       )}
       {stage === "down" && (
-        <div className="result" role="status">
+        <div className="finale" role="status">
           <b>{off.toFixed(1)} m</b>
           <p>{ranks.find(([far]) => off < far)![1]}</p>
           <p>Your best is {record.toFixed(1)} m.</p>

@@ -42,6 +42,8 @@ export default function Here() {
       spot = "",
       failed = 0
     const spotNow = () => {
+      // Nobody outside can see in.
+      if (town.indoors) return null
       if (town.me) {
         const { x, y, z, dx, dz, look } = town.me
         return { x, y, z, way: Math.atan2(dx, dz), look }

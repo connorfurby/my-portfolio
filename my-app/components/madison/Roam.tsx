@@ -1,15 +1,28 @@
 "use client"
 import { useCallback, useEffect, useRef, useState } from "react"
+import type { Engine, Prop } from "./engine"
+import { count } from "./count"
 import { flight, type Track } from "./flight"
-import { ChevronRight, MapPin, X } from "./icons"
+import { Check, ChevronRight, MapPin, X } from "./icons"
 import { stateLine } from "./mall"
 import { base as lobby, room as inHall } from "./morgridge"
 import { views } from "./places"
 import { at237, boards } from "./spots"
 import { sectionOf, stops } from "./stops"
 import { looks, town } from "./town"
+import { mark } from "./models"
+import { groundOf, PLACE, rooms, type Room } from "./rooms"
+import {
+  day,
+  errands,
+  people,
+  type Errand,
+  type Goal,
+  type Line,
+} from "./story"
+import { resume } from "./stories"
 import { openPanel } from "./travel"
-import { walled } from "./yard"
+import { WALL, walled, yard } from "./yard"
 import { loadGround, type Ground } from "./walk"
 
 // Off the rides and on foot. The camera follows a pixel person who can go
@@ -86,18 +99,44 @@ const roofed = (x: number, z: number) =>
   (x > -3033 && x < -2850 && z > -345 && z < -247) ||
   (x > -2566 && x < -2516 && z > -366 && z < -350.5) ||
   within(x, z, hall)
-const EYES = 2.1
+const EYES = 2.1,
+  DONE = "madison-errands"
+const finished = (): string[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(DONE) ?? "[]")
+    return Array.isArray(v) ? v : []
+  } catch {
+    return []
+  }
+}
+const launch = (what: string) =>
+  dispatchEvent(new CustomEvent("explore", { detail: what }))
+type Talk = {
+  lines: Line[]
+  i: number
+  // What came back after a wrong answer.
+  reply?: string
+  then?: () => void
+}
+type Near = { key: string; label: string; act: () => void }
 const slot = "madison-look"
 export default function Roam({
   on,
+  start = "",
   leave,
 }: {
   on: boolean
+  start?: string
   leave: () => void
 }) {
   const [state, set] = useState<"" | "loading" | "ready" | "failed">(""),
     [where, name] = useState(""),
-    [board, face] = useState(""),
+    [near, face] = useState<Near | null>(null),
+    [said, say] = useState<Talk | null>(null),
+    [goal, aim] = useState(""),
+    [note, toastUp] = useState(""),
+    [done, tick] = useState<string[]>([]),
+    [over, end] = useState(false),
     [list, open] = useState(false),
     [look, wear] = useState(0),
     [hint, tell] = useState(true)
@@ -107,7 +146,10 @@ export default function Roam({
     jump = useRef<(place: Place) => void>(() => {}),
     act = useRef<() => void>(() => {}),
     hop = useRef<() => void>(() => {}),
-    near = useRef("")
+    talk = useRef<Talk | null>(null),
+    answer = useRef<(i: number) => void>(() => {}),
+    needle = useRef<HTMLElement>(null),
+    far = useRef<HTMLSpanElement>(null)
   const out = useRef(leave)
   out.current = leave
   const pick = useCallback((i: number) => {
@@ -122,6 +164,12 @@ export default function Roam({
     const html = document.documentElement,
       back = { ...flight.spot }
     let ground: Ground | null = null,
+      city: Ground | null = null,
+      room: Room | null = null,
+      engine: Engine | null = null,
+      furniture: Prop[] = [],
+      sheets: (() => void)[] = [],
+      painted = 0,
       alive = true
     set("loading")
     tell(true)
@@ -154,7 +202,19 @@ export default function Roam({
       boom = 6,
       high = 0,
       said = "",
-      facing = ""
+      spot: Near | null = null,
+      errand: Errand | null = null,
+      step = 0,
+      left: [number, number][] = [],
+      jumps = 0,
+      // From reaching a goal until the next one is set.
+      between = false,
+      lookUp = 0,
+      pins: Prop[] = []
+    const flags = new Map<string, Prop>()
+    let complete = finished()
+    tick(complete)
+    end(false)
     // Puts somebody down on the nearest floor.
     function land(x: number, z: number, y?: number) {
       for (let r = 0; r < 60; r++)
@@ -179,25 +239,200 @@ export default function Roam({
       pitch = 0.12
     }
     jump.current = ({ at, see, y }) => {
+      if (room) enter(null)
       if (!ground || !land(at[0], at[1], y)) return
       turn(see[0], see[1])
       boom = 3
       open(false)
       flight.sfx("swish")
     }
-    act.current = () => {
-      if (near.current) openPanel(sectionOf(near.current))
+    // Talking. The picture holds still until the last line is read.
+    const speak = (lines: Line[], then?: () => void) => {
+      if (!lines.length) return then?.()
+      talk.current = { lines, i: 0, then }
+      say(talk.current)
+      held.clear()
+      flight.sfx("open")
     }
+    const next = () => {
+      const t = talk.current
+      if (!t) return
+      const line = t.lines[t.i]
+      if (t.reply) talk.current = { ...t, reply: undefined }
+      else if (line.ask) return
+      else if (t.i < t.lines.length - 1) talk.current = { ...t, i: t.i + 1 }
+      else {
+        talk.current = null
+        say(null)
+        return t.then?.()
+      }
+      say(talk.current)
+      flight.sfx("tap")
+    }
+    answer.current = (i) => {
+      const t = talk.current,
+        a = t?.lines[t.i].ask?.[i]
+      if (!t || !a || t.reply) return
+      if (!a.right) {
+        talk.current = { ...t, reply: a.reply ?? "Try again." }
+        return say(talk.current)
+      }
+      flight.sfx("found")
+      if (t.i < t.lines.length - 1) {
+        talk.current = { ...t, i: t.i + 1 }
+        return say(talk.current)
+      }
+      talk.current = null
+      say(null)
+      t.then?.()
+    }
+    act.current = () => {
+      if (talk.current) return next()
+      spot?.act()
+    }
+    // Through a door, either way.
+    function enter(to: Room | null) {
+      const from = room
+      furniture.forEach((p) => p.drop())
+      furniture = []
+      sheets = []
+      room = to
+      town.indoors = !!to
+      flight.sfx("swish")
+      if (!to) {
+        ground = city
+        if (from) {
+          land(from.door[0], from.door[1])
+          turn(me.x + sin(from.out), me.z + cos(from.out))
+        }
+        return
+      }
+      ground = groundOf(to)
+      const [X, Y, Z] = PLACE
+      if (engine) {
+        const shell = engine.make(to.bits, true)
+        shell.at(X, Y, Z)
+        furniture.push(shell)
+        to.pictures.forEach((p) => {
+          const c = document.createElement("canvas")
+          c.width = p.w
+          c.height = p.h
+          const ink = c.getContext("2d")!
+          p.draw(ink, 0)
+          const s = engine!.panel(c, p.wide, p.high)
+          s.at(X + p.at[0], Y + p.at[1], Z + p.at[2], p.yaw, p.pitch ?? 0)
+          furniture.push(s)
+          const from = performance.now()
+          if (p.live)
+            sheets.push(() => {
+              p.draw(ink, (performance.now() - from) / 1000)
+              s.fresh()
+            })
+        })
+      }
+      me.x = X + to.start[0]
+      me.z = Z + to.start[1]
+      me.y = high = Y + (to.floor(to.start[0], to.start[1]) ?? 0)
+      rise = 0
+      grounded = true
+      boom = 4
+      turn(me.x + sin(to.start[2]), me.z + cos(to.start[2]))
+      name((said = to.name))
+      count("/room/" + to.id)
+      toast(to.words)
+    }
+    let fade = 0
+    const toast = (text: string) => {
+      toastUp(text)
+      clearTimeout(fade)
+      fade = window.setTimeout(() => toastUp(""), 7000)
+    }
+    // Errands: one at a time, one goal at a time.
+    const goalNow = (): Goal | undefined => errand?.goals[step]
+    function brief() {
+      const g = goalNow()
+      left = g?.grab ? g.grab.slice() : []
+      jumps = 0
+      pins.forEach((p) => p.drop())
+      pins = []
+      aim(g?.name ?? "")
+    }
+    function take(e: Errand) {
+      between = false
+      errand = e
+      step = 0
+      brief()
+      count("/errand/" + e.id)
+    }
+    function reached() {
+      const e = errand,
+        g = goalNow()
+      if (!e || !g || between) return
+      between = true
+      if (g.sound) flight.sfx(g.sound)
+      speak(g.lines ?? [], () => {
+        const on = () => {
+          between = false
+          step++
+          if (step < e.goals.length) return brief()
+          errand = null
+          brief()
+          complete = Array.from(new Set(complete.concat(e.id)))
+          tick(complete)
+          try {
+            localStorage.setItem(DONE, JSON.stringify(complete))
+          } catch {}
+          flight.sfx("all")
+          count("/errand/" + e.id + "/done")
+          speak(e.end, () => {
+            if (e.id === "day") return end(true)
+            if (e.id === "look") return launch("scope")
+            if (e.gift) {
+              gift = e.gift
+              giftAt = performance.now()
+              giftSpot = [me.x, me.z]
+            }
+          })
+        }
+        if (g.then) {
+          // The bus ride is a cut.
+          html.dataset.warp = "out"
+          flight.sfx("swish")
+          setTimeout(() => {
+            if (!alive) return
+            if (room) enter(null)
+            land(g.then!.at[0], g.then!.at[1])
+            turn(...g.then!.see)
+            html.dataset.warp = "in"
+            setTimeout(() => delete html.dataset.warp, 420)
+            on()
+          }, 320)
+        } else on()
+      })
+    }
+    let gift: Errand["gift"] | null = null,
+      giftAt = 0,
+      giftSpot = [0, 0]
     hop.current = () => {
+      if (talk.current) return next()
       if (grounded) {
         rise = 6.4
         grounded = false
+        const g = goalNow()
+        if (g?.jumps && ++jumps >= g.jumps) setTimeout(reached, 500)
+        else if (g?.jumps) aim(`${g.name} (${jumps})`)
       }
     }
     const busy = () => !!document.querySelector("dialog[open]")
-    const track: Track = (engine, leg, dt) => {
-      if (leg !== "roam" || !engine || !ground) return
-      const still = busy()
+    const track: Track = (e, leg, dt) => {
+      if (leg !== "roam" || !e || !ground) return
+      engine = e
+      if (waiting && html.dataset.flight === "on") {
+        const to = waiting
+        waiting = ""
+        if (to === "day") wakeUp()
+      }
+      const still = busy() || !!talk.current
       let sx = stick.x,
         sy = stick.y
       if (held.has("a") || held.has("arrowleft")) sx -= 1
@@ -221,7 +456,7 @@ export default function Roam({
       // Small moves, so nobody gets through a wall between two frames.
       const n = max(1, Math.ceil((me.pace * dt) / 0.2)),
         stand = (x: number, z: number) => {
-          if (walled(x, z)) return null
+          if (!room && walled(x, z)) return null
           let top = -1e9
           for (const [u, v] of [
             [0.28, 0],
@@ -255,12 +490,12 @@ export default function Roam({
       if (me.y > floor + 0.7) grounded = false
       high += (me.y - high) * (1 - exp(-dt * 11))
       // The camera backs off as far as the room allows.
-      const inside = roofed(me.x, me.z),
+      const inside = !!room || roofed(me.x, me.z),
         fx = sin(yaw) * cos(pitch),
         fy = -sin(pitch),
         fz = cos(yaw) * cos(pitch),
         ey = high + EYES,
-        most = inside ? 3.7 : 7.2
+        most = room ? (room.id === "rotunda" ? 6 : 4.4) : inside ? 3.7 : 7.2
       let free = most,
         lid = 1e9
       for (let d = 0.4; d <= most; d += 0.25) {
@@ -282,44 +517,250 @@ export default function Roam({
         look: [me.x + fx * 6, ey + fy * 6 + 0.25, me.z + fz * 6],
         fov: 46,
         room: inside,
+        away: !!room,
       }
-      town.last = { x: me.x, y: me.y, z: me.z, yaw }
+      if (room) flight.free.night = 0.5
+      else town.last = { x: me.x, y: me.y, z: me.z, yaw }
       // Up close it is the camera's own body, so it gets out of the way.
       town.me = boom < 1.6 ? null : me
       let best = "",
         d = 75
-      for (const v of known) {
-        const e = hypot(v.at[0] - me.x, v.at[1] - me.z)
-        if (e < d) {
-          d = e
-          best = v.name
+      if (!room)
+        for (const v of known) {
+          const e = hypot(v.at[0] - me.x, v.at[1] - me.z)
+          if (e < d) {
+            d = e
+            best = v.name
+          }
+        }
+      if (best && best !== said) name((said = best))
+      if (room && ++painted % 5 === 0) sheets.forEach((s) => s())
+      // Whoever is standing around here, turned toward company.
+      const time = performance.now() / 1000,
+        [X, Y, Z] = room ? PLACE : [0, 0, 0]
+      town.extra = []
+      let nearest: Near | null = null,
+        close = 1e9
+      const offer = (d: number, r: number, n: Near) => {
+        if (d < r && d / r < close) {
+          close = d / r
+          nearest = n
         }
       }
-      if (best && best !== said) name((said = best))
-      let at = ""
-      for (const b of boards) {
-        if (b.leg === "contact") continue
-        const u = me.x - b.at[0],
-          v = me.z - b.at[2],
-          ahead = u * b.face[0] + v * b.face[1]
-        if (
-          ahead > -1 &&
-          hypot(u, v) < max(9, b.wide * 1.15) &&
-          abs(me.y + 2 - b.at[1]) < (b.id === "honors" ? 40 : 14)
+      people.forEach((p) => {
+        const here = (p.room ?? "") === (room?.id ?? ""),
+          asks = !!p.errand && !errand && !complete.includes(p.errand) && here
+        let flag = flags.get(p.id)
+        if (asks && !flag) flags.set(p.id, (flag = e.make(mark)))
+        flag?.show(asks)
+        if (!here) return
+        const x = X + p.at[0],
+          z = Z + p.at[1],
+          d = hypot(me.x - x, me.z - z),
+          y = room ? Y : (city?.low(x, z) ?? 0)
+        flag?.at(x, y + 3.3 + sin(time * 3) * 0.15, z, time * 1.5)
+        if (d > 160) return
+        if (p.kind) {
+          const a = d < 12 ? atan2(me.x - x, me.z - z) : p.face
+          town.extra.push({
+            x,
+            y:
+              y +
+              (p.id === "bucky" && errand?.id === "jump"
+                ? abs(sin(time * 6)) * 0.8
+                : 0),
+            z,
+            size: p.size,
+            kind: p.kind,
+            dx: sin(a),
+            dz: cos(a),
+          })
+        }
+        if (abs(me.y - y) < 4)
+          offer(d, 5, {
+            key: p.id,
+            label: "Talk to " + p.name.split(",")[0],
+            act: () => {
+              const job = errands.find((q) => q.id === p.errand)
+              if (job && asks) speak(p.offer!, () => take(job))
+              else speak(p.chat)
+            },
+          })
+      })
+      if (room) {
+        const here = room
+        here.spots.forEach((s) =>
+          offer(hypot(me.x - X - s.at[0], me.z - Z - s.at[1]), s.r, {
+            key: here.id + s.act,
+            label: s.label,
+            act: () => {
+              if (s.act === "out") return enter(null)
+              if (s.act === "up") {
+                lookUp = 5
+                return toast(
+                  "Up top: Resources of Wisconsin, painted by Edwin Blashfield. It’s 34 feet across.",
+                )
+              }
+              if (s.act === "scope")
+                return goalNow()?.scope ? reached() : launch("scope")
+              if (s.act === "internships")
+                return openPanel(sectionOf("internships"))
+              if (s.act === "order")
+                return speak(people.find((p) => p.id === "keeper")!.chat)
+              toast("Ninety years of wet mittens have dried right here.")
+            },
+          }),
         )
-          at = b.id
+      } else {
+        rooms.forEach((r) =>
+          offer(hypot(me.x - r.door[0], me.z - r.door[1]), 6.5, {
+            key: r.id,
+            label: r.label,
+            act: () => enter(r),
+          }),
+        )
+        if (abs(me.x - WALL.x) < 9)
+          offer(abs(me.z - WALL.z - 3), 7, {
+            key: "wall",
+            label: "Paint the wall",
+            act: () => launch("mural"),
+          })
+        yard.notes.forEach((n) => {
+          if (hypot(me.x - n.x, me.z - n.z) < 2.6)
+            offer(1, 3, {
+              key: n.id,
+              label: "Read the note",
+              act: () => speak([{ who: n.name, text: n.text }]),
+            })
+        })
       }
-      if (at !== facing) face((near.current = facing = at))
+      // Something to hand over lasts until they walk off.
+      if (
+        gift &&
+        performance.now() - giftAt < 40_000 &&
+        hypot(me.x - giftSpot[0], me.z - giftSpot[1]) < 7
+      ) {
+        const g = gift
+        nearest = { key: "gift", label: g.label, act: () => launch(g.go) }
+      }
+      if (!nearest && !room)
+        for (const b of boards) {
+          if (b.leg === "contact") continue
+          const u = me.x - b.at[0],
+            v = me.z - b.at[2],
+            ahead = u * b.face[0] + v * b.face[1]
+          if (
+            ahead > -1 &&
+            hypot(u, v) < max(9, b.wide * 1.15) &&
+            abs(me.y + 2 - b.at[1]) < (b.id === "honors" ? 40 : 14)
+          )
+            nearest = {
+              key: b.id,
+              label: "Open " + (b.id === "about" ? "About me" : stopName(b.id)),
+              act: () => openPanel(sectionOf(b.id)),
+            }
+        }
+      const was = spot?.key
+      spot = nearest as Near | null
+      if (spot?.key !== was) face(spot)
+      // The goal: a mark over it, and an arrow that knows the way there.
+      const g = goalNow()
+      if (g && !talk.current && !between) {
+        const here = (g.room ?? "") === (room?.id ?? "")
+        let to: [number, number] | null = null
+        if (g.grab && here) {
+          left = left.filter(([x, z]) => {
+            if (hypot(me.x - X - x, me.z - Z - z) > 2.4) return true
+            flight.sfx("pennies")
+            return false
+          })
+          if (!left.length) reached()
+          else to = left[0]
+        } else if (g.at) to = g.at
+        const aimAt = !to
+          ? null
+          : here
+            ? ([X + to[0], Z + to[1]] as const)
+            : room
+              ? ([
+                  X + room.spots.find((s) => s.act === "out")!.at[0],
+                  Z + room.spots.find((s) => s.act === "out")!.at[1],
+                ] as const)
+              : g.room
+                ? rooms.find((r) => r.id === g.room)!.door
+                : ([to[0], to[1]] as const)
+        const shown = g.grab && here ? left : aimAt ? [aimAt] : []
+        shown.forEach((s, i) => {
+          const x = g.grab && here ? X + s[0] : s[0],
+            z = g.grab && here ? Z + s[1] : s[1]
+          pins[i] ??= e.make(mark)
+          pins[i].show(true)
+          pins[i].at(
+            x,
+            (room ? Y : (city?.low(x, z) ?? me.y)) +
+              (g.grab ? 1 : 3.6) +
+              sin(time * 3 + i) * 0.3,
+            z,
+            time * 1.4,
+            0,
+            0,
+            g.grab ? 1 : 2.2,
+          )
+        })
+        pins.slice(shown.length).forEach((p) => p.show(false))
+        if (aimAt) {
+          const d = hypot(aimAt[0] - me.x, aimAt[1] - me.z)
+          if (far.current) far.current.textContent = Math.round(d) + " m"
+          if (needle.current) {
+            needle.current.hidden = false
+            needle.current.style.rotate =
+              (yaw - atan2(aimAt[0] - me.x, aimAt[1] - me.z)).toFixed(2) + "rad"
+          }
+          if (
+            here &&
+            g.at &&
+            !g.scope &&
+            d < (g.reach ?? 5) &&
+            // Not from the floor above.
+            (room || abs((city?.low(g.at[0], g.at[1]) ?? me.y) - me.y) < 4)
+          )
+            reached()
+        } else {
+          if (far.current) far.current.textContent = ""
+          if (needle.current) needle.current.hidden = true
+        }
+      }
+      if (lookUp > 0) {
+        lookUp -= dt
+        pitch += ((lookUp > 0.8 ? -1.15 : 0.1) - pitch) * min(1, dt * 2)
+      }
+    }
+    // The day starts in last year's bed.
+    let waiting = start
+    const wakeUp = () => {
+      const bed = places.find((p) => p.name.includes("201"))!
+      land(bed.at[0], bed.at[1], bed.y)
+      turn(...bed.see)
+      take(day)
+      speak([
+        { text: "Swenson House, room 201. Last year." },
+        {
+          text: "It’s 8:41. You have a demo, a job, sixty roommates and a football game. Out the door, down the hall, then down the stairs.",
+        },
+      ])
     }
     const keys = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || busy()) return held.clear()
       if ((e.target as HTMLElement).closest?.("input,textarea")) return
       const k = e.key.toLowerCase()
       if (k === "escape") return out.current()
+      if (talk.current && /^[1-4]$/.test(k))
+        return answer.current(Number(k) - 1)
       if (k === "e" || (k === "enter" && e.target === document.body))
         return act.current()
       if (k === " ") {
-        if ((e.target as HTMLElement).closest?.("button")) return
+        if ((e.target as HTMLElement).closest?.("button") && !talk.current)
+          return
         e.preventDefault()
         return hop.current()
       }
@@ -333,7 +774,7 @@ export default function Roam({
     const drop = () => held.clear()
     // One finger or the mouse on the picture turns the head. The pad is the feet.
     const eye = view.current!,
-      spot = pad.current!,
+      thumb = pad.current!,
       grip = { look: -1, x: 0, y: 0, feet: -1 }
     const down = (e: PointerEvent) => {
       if (grip.look >= 0) return
@@ -356,12 +797,12 @@ export default function Roam({
     const feet = (e: PointerEvent) => {
       if (e.type === "pointerdown") {
         grip.feet = e.pointerId
-        spot.setPointerCapture(e.pointerId)
+        thumb.setPointerCapture(e.pointerId)
         tell(false)
       }
       if (e.pointerId !== grip.feet) return
       const done = e.type === "pointerup" || e.type === "pointercancel",
-        r = spot.getBoundingClientRect(),
+        r = thumb.getBoundingClientRect(),
         x = (e.clientX - r.left) / r.width - 0.5,
         y = (e.clientY - r.top) / r.height - 0.5,
         far = max(1, hypot(x, y) / 0.34)
@@ -376,7 +817,7 @@ export default function Roam({
     eye.addEventListener("pointerup", up)
     eye.addEventListener("pointercancel", up)
     const steps = ["pointerdown", "pointermove", "pointerup", "pointercancel"]
-    steps.forEach((s) => spot.addEventListener(s, feet as EventListener))
+    steps.forEach((s) => thumb.addEventListener(s, feet as EventListener))
     addEventListener("keydown", keys)
     addEventListener("keyup", lift)
     addEventListener("blur", drop)
@@ -384,7 +825,7 @@ export default function Roam({
     void Promise.all([loadGround(), flight.ready()])
       .then(([g]) => {
         if (!alive) return
-        ground = g
+        ground = city = g
         const asked = /^walk_(-?\d+)_(-?\d+)_(-?\d+)_(-?\d+)$/.exec(
             new URLSearchParams(location.search).get("spot") ?? "",
           ),
@@ -396,7 +837,7 @@ export default function Roam({
           turn(me.x + sin(put.yaw), me.z + cos(put.yaw))
         else if (from) {
           const [x, z, y, a] = asked.slice(1).map(Number)
-          land(x / 10, z / 10, y / 10 + 0.5)
+          if (!land(x / 10, z / 10, y / 10 + 0.5)) land(x / 10, z / 10)
           turn(me.x + sin(a / 100), me.z + cos(a / 100))
         } else {
           // Steps off wherever the ride happens to be.
@@ -433,8 +874,17 @@ export default function Roam({
       alive = false
       flight.free = null
       town.me = null
-      near.current = ""
-      face("")
+      town.extra = []
+      town.indoors = false
+      talk.current = null
+      clearTimeout(fade)
+      furniture
+        .concat(pins, Array.from(flags.values()))
+        .forEach((p) => p.drop())
+      say(null)
+      aim("")
+      toastUp("")
+      face(null)
       name("")
       delete html.dataset.roam
       flight.tracks.delete(track)
@@ -445,14 +895,14 @@ export default function Roam({
       eye.removeEventListener("pointermove", drag)
       eye.removeEventListener("pointerup", up)
       eye.removeEventListener("pointercancel", up)
-      steps.forEach((s) => spot.removeEventListener(s, feet as EventListener))
+      steps.forEach((s) => thumb.removeEventListener(s, feet as EventListener))
       set("")
       // The ride is where it was left.
       if (back.leg !== "home")
         scrollTo({ top: flight.whereAt(back.leg, back.p), behavior: "instant" })
       flight.wake()
     }
-  }, [on])
+  }, [on, start])
   if (!on) return null
   return (
     <div className="roam" role="application" aria-label="Walk around Madison">
@@ -489,6 +939,40 @@ export default function Roam({
               </li>
             ))}
           </ul>
+          <h2>
+            Errands, {done.filter((d) => d !== "day").length} of{" "}
+            {errands.length}
+          </h2>
+          <ul>
+            <li>
+              <button
+                onClick={() => {
+                  open(false)
+                  launch("roam:day")
+                }}
+              >
+                A day at UW {done.includes("day") && <Check size={18} />}
+              </button>
+            </li>
+            {errands.map((q) => {
+              const p = people.find((p) => p.errand === q.id)!
+              return (
+                <li key={q.id}>
+                  <button
+                    onClick={() =>
+                      jump.current({
+                        name: p.name,
+                        at: [p.at[0] + 4, p.at[1] + 1],
+                        see: p.at,
+                      })
+                    }
+                  >
+                    {q.name} {done.includes(q.id) && <Check size={18} />}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
           <h2>Walk as</h2>
           <div className="roamLooks">
             {looks.map((l, i) => (
@@ -503,12 +987,65 @@ export default function Roam({
           </div>
         </div>
       )}
-      {board && !list && (
+      {near && !list && !said && !over && (
         <button className="roamOpen" onClick={() => act.current()}>
-          <kbd>E</kbd> Open {board === "about" ? "About me" : stopName(board)}
+          <kbd>E</kbd> {near.label}
         </button>
       )}
-      {hint && state === "ready" && !list && (
+      {goal && !said && (
+        <p className="goal" role="status">
+          <i ref={needle} hidden aria-hidden>
+            ↑
+          </i>
+          <b>{goal}</b>
+          <span ref={far} />
+        </p>
+      )}
+      {note && !said && (
+        <p className="toast" role="status">
+          {note}
+        </p>
+      )}
+      {said && (
+        <div className="speech" role="dialog" aria-label="Conversation">
+          {said.lines[said.i].who && <b>{said.lines[said.i].who}</b>}
+          <p aria-live="polite">{said.reply ?? said.lines[said.i].text}</p>
+          {said.lines[said.i].ask && !said.reply ? (
+            <div className="answers">
+              {said.lines[said.i].ask!.map((a, i) => (
+                <button key={a.say} onClick={() => answer.current(i)}>
+                  <kbd>{i + 1}</kbd>
+                  {a.say}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <button className="main" autoFocus onClick={() => act.current()}>
+              {said.reply
+                ? "Try again"
+                : said.i < said.lines.length - 1
+                  ? "Next"
+                  : "Okay"}
+            </button>
+          )}
+        </div>
+      )}
+      {over && (
+        <div className="finale" role="status">
+          <b>That’s a day.</b>
+          <p>Everything I built in it is on this site, with the details.</p>
+          <div className="resultKeys">
+            <a className="main" href={resume} target="_blank" rel="noreferrer">
+              Open resume
+            </a>
+            <a href="mailto:cfurby@wisc.edu">Email me</a>
+          </div>
+          <div className="resultKeys">
+            <button onClick={() => end(false)}>Keep walking</button>
+          </div>
+        </div>
+      )}
+      {hint && state === "ready" && !list && !said && !goal && !over && (
         <p className="roamHint">
           <span className="forKeys">
             WASD to walk, Shift to run, Space to jump. Drag to look around.

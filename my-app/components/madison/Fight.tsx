@@ -487,7 +487,7 @@ export default function Fight({ leave }: { leave: () => void }) {
       <i className="sights" aria-hidden />
       {note && <p className="callout small">{note}</p>}
       {over && (
-        <div className="result" role="status">
+        <div className="finale" role="status">
           <b>
             {over[0]} to {over[1]}
           </b>

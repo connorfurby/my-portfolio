@@ -19,7 +19,7 @@ export default function Stage({
   children?: ReactNode
 }) {
   return (
-    <div className="roam stage" role="application">
+    <div className="roam takeover" role="application">
       <div className="roamView" data-view />
       <div className="roamPlace stageTitle" aria-live="polite">
         <p>

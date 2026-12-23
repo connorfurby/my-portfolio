@@ -658,6 +658,12 @@ async function generateWithOpenAI(prompt: string) {
   return answer
 }
 
+// One prompt in, plain text out, from whichever provider is set up.
+export const write = (prompt: string) =>
+  process.env.PORTFOLIO_CHAT_PROVIDER?.toLowerCase() === "openai"
+    ? generateWithOpenAI(prompt)
+    : generateWithGemini(prompt)
+
 export async function answerPortfolioQuestion(question: string, history: ChatHistoryMessage[]) {
   const chunks = await getKnowledgeChunks()
   const relevantChunks = retrieveRelevantChunks(question, chunks)

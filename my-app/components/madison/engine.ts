@@ -1585,7 +1585,13 @@ void main(){ vPaint=paint; vU=uv; vWorld=(modelMatrix*vec4(position,1.)).xyz; vN
   }
   const extras = new Set<Mesh>()
   // A picture on a flat panel, redrawn whenever its canvas changes.
-  function panel(sheet: HTMLCanvasElement, wide: number, high: number) {
+  // `out` is for one that stands outdoors, in whatever light there is.
+  function panel(
+    sheet: HTMLCanvasElement,
+    wide: number,
+    high: number,
+    out = false,
+  ) {
     const map = new Texture(sheet),
       g = new PlaneGeometry(wide, high),
       ink = new ShaderMaterial({
@@ -1595,7 +1601,7 @@ void main(){ vPaint=paint; vU=uv; vWorld=(modelMatrix*vec4(position,1.)).xyz; vN
           .replace("vPaint=paint;", "vPaint=vec4(1.);"),
         fragmentShader:
           toyHead +
-          `void main(){ vec4 t=texture2D(uSheet,vU); if(t.a<.5) discard; vec3 ray=vWorld-uEye; gl_FragColor=vec4(mix(t.rgb,haze(ray),pool(length(ray),vWorld.y)*.6),.8); }`,
+          `void main(){ vec4 t=texture2D(uSheet,vU); if(t.a<.5) discard; ${out ? "t.rgb=grade(t.rgb*.86*mix(vec3(.72),uGain*.8,.6));" : ""} vec3 ray=vWorld-uEye; gl_FragColor=vec4(mix(t.rgb,haze(ray),pool(length(ray),vWorld.y)*.6),.8); }`,
         side: DoubleSide,
       })
     map.minFilter = map.magFilter = NearestFilter

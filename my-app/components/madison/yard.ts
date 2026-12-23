@@ -47,7 +47,11 @@ export const yard = {
 const rgb = paints.map((p) =>
   [1, 3, 5].map((i) => parseInt(p.slice(i, i + 2), 16)),
 )
-export function drawWall(sheet: HTMLCanvasElement, wall: string) {
+export function drawWall(
+  sheet: HTMLCanvasElement,
+  wall: string,
+  invite = false,
+) {
   sheet.width = MW
   sheet.height = MH
   const c = sheet.getContext("2d")!,
@@ -59,6 +63,13 @@ export function drawWall(sheet: HTMLCanvasElement, wall: string) {
     img.data.set([r - bare, g - bare, b - bare, 255], i * 4)
   }
   c.putImageData(img, 0, 0)
+  // Until somebody starts, it asks.
+  if (!/[1-9a-f]/.test(wall) && invite) {
+    c.fillStyle = paints[3]
+    c.font = "bold 16px monospace"
+    c.textAlign = "center"
+    c.fillText("PAINT ME", MW / 2, 38)
+  }
 }
 export async function loadWall() {
   const r = await fetch("/api/mural")
@@ -123,11 +134,11 @@ export function furnish(engine: Engine) {
     ])
   frame.at(x, y, z)
   const sheet = (yard.sheet = document.createElement("canvas"))
-  drawWall(sheet, "")
-  const picture = engine.panel(sheet, w, h)
+  drawWall(sheet, "", true)
+  const picture = engine.panel(sheet, w, h, true)
   picture.at(x, y + low + h / 2, z)
   yard.fresh = () => {
-    drawWall(sheet, yard.wall)
+    drawWall(sheet, yard.wall, true)
     picture.fresh()
   }
   let birds: ReturnType<Engine["make"]> | null = null

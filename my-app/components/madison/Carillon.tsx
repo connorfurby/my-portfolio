@@ -351,9 +351,9 @@ export default function Carillon({
       line="Fifty-six bells up there. You get ten and a drum kit."
       leave={leave}
     >
-      <div className="slate steps">
+      <div className="slate sequence">
         <div
-          className="grid"
+          className="beats"
           role="grid"
           aria-label="Sequencer"
           onPointerDown={(e) => {

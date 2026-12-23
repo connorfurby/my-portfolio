@@ -679,7 +679,7 @@ export default function Drive({
         </p>
       )}
       {end && course && (
-        <div className="result" role="status">
+        <div className="finale" role="status">
           <b>{clock(end.time)}</b>
           <p>
             {!end.was
