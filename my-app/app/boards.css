@@ -1449,6 +1449,7 @@ html[data-motion="on"] .holds li {
   position: relative;
   flex: none;
   align-self: flex-end;
+  width: 146px;
   margin-bottom: auto;
 }
 .postage img {
@@ -1466,7 +1467,7 @@ html[data-motion="on"] .holds li {
 .postage span {
   position: absolute;
   top: 34px;
-  right: 104px;
+  right: 116px;
   width: 124px;
   height: 124px;
   box-sizing: border-box;
@@ -1549,6 +1550,9 @@ html[data-motion="on"] .holds li {
 }
 .board.upright#board-contact p {
   font-size: 17.5px;
+}
+.upright .postage {
+  width: 100px;
 }
 .upright .postage img {
   width: 100px;
