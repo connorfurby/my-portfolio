@@ -755,7 +755,9 @@ export default function Drive({
           return
         }
         if (!c) {
-          const here = town.last
+          // Out of whatever yard they were standing in, and onto the road.
+          const was = town.last,
+            here = was && (engine.street(was.x, was.z, was.yaw) ?? was)
           if (spec().wet) put(-1300, -340, -PI * 0.75)
           else if (here) put(here.x, here.z, here.yaw)
           else put(-240, stateLine(-240), -PI / 2)

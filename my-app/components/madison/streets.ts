@@ -84,7 +84,7 @@ export function paintGround(streets: Street[], cover: MapData) {
             t = px * dx + pz * dz,
             side = pz * dx - px * dz,
             over = max(-t, t - l, 0),
-            d = hypot(side, over) - half,
+            d = Math.sqrt(side * side + over * over) - half,
             n = j * COLS + i
           if (foot) {
             if (d < path[n]) path[n] = d
@@ -132,7 +132,10 @@ export function paintGround(streets: Street[], cover: MapData) {
     for (let j = j0; j <= j1; j++)
       for (let i = i0; i <= i1; i++) {
         const d =
-            hypot(X0 + (i + 0.5) * STEP - x, Z0 + (j + 0.5) * STEP - z) -
+            Math.sqrt(
+              (X0 + (i + 0.5) * STEP - x) ** 2 +
+                (Z0 + (j + 0.5) * STEP - z) ** 2,
+            ) -
             half -
             2.5,
           q = (j * COLS + i) * 4 + 2

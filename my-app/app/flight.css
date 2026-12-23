@@ -9,6 +9,56 @@
   visibility: hidden;
   image-rendering: pixelated;
 }
+.flyover.stand {
+  filter: var(--plate, none);
+}
+/* Says why the picture is soft for a moment. */
+.raising {
+  position: fixed;
+  z-index: 3;
+  right: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  margin: 0;
+  color: #fff0d9;
+  font-size: 13px;
+  line-height: 14px;
+  text-shadow: 0 1px 0 #100d27;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+html[data-raising] .raising {
+  visibility: visible;
+  opacity: 1;
+}
+.raising i {
+  width: 5px;
+  height: 14px;
+  background: #ffb86c;
+  transform-origin: bottom;
+  animation: raising 0.9s steps(4) infinite alternate;
+}
+.raising i:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.raising i:nth-child(3) {
+  margin-right: 7px;
+  animation-delay: -0.65s;
+}
+@keyframes raising {
+  from {
+    transform: scaleY(0.25);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .raising i {
+    animation: none;
+  }
+}
 /* A filter over the whole city costs every frame, so only when it does something. */
 html[data-tint] .flyover {
   filter: hue-rotate(var(--tint-angle, 0deg));
@@ -20,7 +70,7 @@ html[data-tint] .flyover {
   background: none;
   overflow: clip;
 }
-html[data-flight="on"]
+html:is([data-flight="on"], [data-raising])
   .heroTrack:not(.flat)
   .hero:not(.inspecting)
   .sceneFrame {

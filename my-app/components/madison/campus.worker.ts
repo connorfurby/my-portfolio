@@ -5,18 +5,14 @@ import { paintGround, readStreets } from "./streets"
 const post = self as unknown as {
   postMessage: (data: unknown, transfer: Transferable[]) => void
 }
-type Files = {
-  data: ArrayBuffer
-  map: MapData
-  streets: ArrayBuffer
-  cover: MapData
-  tidy: Int32Array | null
-}
-self.onmessage = ({ data: files }: MessageEvent<Files>) => {
-  const city: Record<string, unknown> = {
-    ...buildCampus(files.data, files.map, files.tidy),
-    ...paintGround(readStreets(files.streets), files.cover),
-  }
+type Job =
+  | { data: ArrayBuffer; map: MapData; tidy: Int32Array | null }
+  | { streets: ArrayBuffer; cover: MapData }
+self.onmessage = ({ data: job }: MessageEvent<Job>) => {
+  const city: Record<string, unknown> =
+    "data" in job
+      ? { ...buildCampus(job.data, job.map, job.tidy) }
+      : { ...paintGround(readStreets(job.streets), job.cover) }
   delete city.height
   post.postMessage(
     city,

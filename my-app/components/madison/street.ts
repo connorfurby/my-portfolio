@@ -4,6 +4,7 @@
 import { clad } from "./halls"
 import { tools, type Kit } from "./avenue"
 import { MARQUEE } from "./spots"
+import { bend } from "./hill"
 import { stateLine } from "./mall"
 const { sin, cos, max, min, PI, floor, abs, round } = Math
 
@@ -335,15 +336,79 @@ const slants = [
   [4.2, -305.75, 16.25, -258.75, 68.75],
   [6.6, -325, -147.5, -470, -7.5],
   [6.6, -470, -7.5, -615, 133.75],
-  [2.8, -454.5, 7.5, -405, 68.75],
+  [4, -466.5, -9.5, -453, 8.5],
+  [4, -453, 8.5, -405, 68.75],
   [2.6, -470, -7.5, -499, -41.25],
   [2.6, -499, -41.25, -514.5, -55.5],
   [6.6, -538.75, -81.25, -671, 43.25],
   [2.8, -691.25, -76.25, -732, -37],
   [2.8, -732, -37, -749, -9.5],
   [2.8, -769.5, -0.5, -825, 55],
+  [4.4, -742.5, -1.5, -733.2, 11],
+  [4.4, -733.2, 11, -715.2, 28.7],
 ]
 type P2 = [number, number]
+const crossing: [number, P2[]][] = [
+  [
+    5.2,
+    [
+      [-281, -50.5],
+      [-309.5, -22],
+      [-315, -13.7],
+      [-316.5, -5.7],
+      [-314.5, 3.7],
+      [-306.5, 17.5],
+      [-287, 39.4],
+    ],
+  ],
+  [
+    6.4,
+    [
+      [-438, -38.4],
+      [-470, -6],
+      [-500, 22.6],
+    ],
+  ],
+  [
+    4.2,
+    [
+      [-494, -36.7],
+      [-466.5, -9.5],
+      [-453, 8.5],
+      [-438.7, 26.5],
+    ],
+  ],
+  [
+    5.4,
+    [
+      [-585.5, -38.5],
+      [-616, -9.4],
+      [-647, 21],
+    ],
+  ],
+  [
+    4.4,
+    [
+      [-728, -41.8],
+      [-736, -34.5],
+      [-743.7, -21.5],
+      [-746.2, -12.2],
+      [-742.5, -1.5],
+      [-733.2, 11],
+      [-715.2, 28.7],
+    ],
+  ],
+  [
+    4.4,
+    [
+      [-745, -14],
+      [-754, -10],
+      [-763.7, -3.2],
+      [-778.2, 9.2],
+      [-790, 22.5],
+    ],
+  ],
+]
 // So the corner shops are wedges, as they are on the street itself. Points are
 // measured from the middle of the shop front.
 function trim(lot: P2[], x: number, z: number, out: number): P2[] {
@@ -393,7 +458,7 @@ const within = (lot: P2[], u: number, v: number, room: number) =>
 
 export function buildStreet(k: Kit) {
   const { PLAIN, LIGHT, PAVE, rand, height, quad, box, ring, gable, arch } = k
-  const { wall, lamp, pick, up, lay, walk, sign } = tools(k)
+  const { wall, lamp, pick, up, lay, course, sign } = tools(k)
 
   // ------------------------------------------------------------------ street
   const { dress, skin, rect } = clad(k)
@@ -437,18 +502,20 @@ export function buildStreet(k: Kit) {
   // The bus blocks keep their centre line. Crosswalks at every corner.
   for (let x = -146; x > FEET; x -= 9)
     if (open(x, 4)) lay(x - 3.6, x, -0.13, 0.13, 0xffd166, 0.5, PAVE, 0.6, line)
-  for (const [name, c, w] of corners) {
-    // Cross streets meet State on a slant, except Frances.
-    const slant = name === "Frances" ? 0 : 1
-    for (const q of [-1, 1])
-      walk(
-        [c - q * 9 * slant, line(c) + q * 9],
-        [c - q * 24 * slant, line(c) + q * 24],
-        w * 0.72,
-        road,
-        0.38,
-      )
-    lay(c - w, c + w, -15, 15, road, 0.4, PAVE, 0.1, line)
+  // The streets that cross, on their real curves. The ground carries them on
+  // from where these stop.
+  for (const [half, line] of crossing) course(bend(line), half, road, 0.4)
+  // Frances is for feet on both sides of State.
+  course(
+    [
+      [-947, -14],
+      [-947, 30],
+    ],
+    5,
+    side,
+    0.31,
+  )
+  for (const [, c, w] of corners) {
     for (const q of [-1, 1])
       for (let z = -4.6; z < 4.6; z += 1.6)
         lay(
@@ -1018,7 +1085,14 @@ export function buildStreet(k: Kit) {
       glass = 0x4a7a9a,
       // Limestone from Montségur, inside and out.
       stone = [0xb4a48e, 0xb9aa95, 0xae9f8a]
-    skin(rect(-56, 52, 6, 62), {
+    // Its west side runs along Henry Street.
+    const plan: P2[] = [
+      [52, 6],
+      [-52, 6],
+      [-4, 62],
+      [52, 62],
+    ]
+    skin(plan, {
       low: -2,
       floors: 3,
       tall: 4.35,

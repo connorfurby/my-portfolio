@@ -5,6 +5,7 @@
 // house whose tenant could not be confirmed carries no letters.
 import { tools, type Cell, type Kit } from "./avenue"
 import { clad } from "./halls"
+import { bend } from "./hill"
 const { sin, cos, max, min, PI, floor, hypot, round, abs, atan2 } = Math
 type P2 = [number, number]
 
@@ -50,11 +51,28 @@ export const across: [string, number, number, number[]][] = [
   ["Wisconsin", -7, 7, [-1, 1]],
   ["Carroll", 134, 5.5, [-1, 1]],
   ["Henry", 335, 5.5, [-1, 1]],
-  ["Lakelawn", 423, 3.6, [-1]],
-  ["Howard", 467, 3.6, [-1]],
+  ["Lakelawn", 423, 3, [-1]],
+  ["Howard", 467, 2.3, [-1]],
   ["Frances", 606, 5, [-1, 1]],
   ["Lake", 769, 6.5, [-1, 1]],
 ]
+// The two alleys to the lake side, as mapped.
+const lanes: Record<string, P2[]> = {
+  Lakelawn: [
+    [-741, -159],
+    [-765.4, -181],
+    [-788, -204.4],
+    [-803, -224],
+    [-801.5, -233],
+    [-779, -254],
+  ],
+  Howard: [
+    [-771, -131],
+    [-795, -149.4],
+    [-817, -174.6],
+    [-829.5, -188.6],
+  ],
+}
 // Trees off the map would stand in the new houses, so these grow their own.
 export function onLangdon(x: number, z: number) {
   for (let i = 1; i < langdon.length; i++) {
@@ -164,7 +182,7 @@ export const at237 = (u: number, v: number): [number, number] => [
 export function buildLangdon(k: Kit) {
   const { PLAIN, LIGHT, PAVE, rand, height, quad, box, ring, gable } = k
   const { hip, arch } = k
-  const { lamp, pick, up, sign } = tools(k)
+  const { lamp, pick, up, course, sign } = tools(k)
   const { dress } = clad(k)
   // ------------------------------------------------------------------ ground
   k.reset()
@@ -217,27 +235,37 @@ export function buildLangdon(k: Kit) {
         ribbon(s, s + 0.16, q * 4.9 - 1, q * 4.9 + 1, 0xd8cede, 0.41, 0.4)
   for (const [name, c, w, sides] of across) {
     ribbon(c - w, c + w, -13, 13, road, 0.38)
-    for (const q of sides) {
-      // Howard Place leaves at an angle where the street bends.
-      const [x, z, u, v] = spot(name === "Howard" ? 460 : c, 0),
-        n = name === "Lake" ? 5 : 9
-      for (let i = 0; i < n; i++) {
-        const p = (d: number, e: number): [number, number, number] => {
-          const a = x + v * d * q + u * e,
-            b = z - u * d * q + v * e
-          return [a, up(a, b) + 0.37, b]
+    // Lake Street runs the whole way through, in mall.ts.
+    const lane = lanes[name]
+    if (lane) {
+      course(bend(lane), w + (name === "Howard" ? 0.6 : 1.8), side, 0.32)
+      course(bend(lane), w, road, 0.38)
+      continue
+    }
+    for (const q of name === "Lake" ? [] : sides) {
+      const [x, z, u, v] = spot(c, 0),
+        go = (d: number): P2 => [x + v * d * q, z - u * d * q]
+      // South of Langdon, Frances turns into a plaza halfway to State.
+      const stop = name === "Frances" && q > 0 ? 52 : 96
+      course([go(6), go(96)], w + 3, side, 0.32)
+      course([go(6), go(stop)], w, road, 0.38)
+      // With room to turn round.
+      if (stop < 96)
+        for (let i = 0; i < 4; i++) {
+          const [a, b] = go(stop),
+            t = (i / 4) * PI,
+            e = 7 * cos(t),
+            f = 7 * sin(t)
+          course(
+            [
+              [a - e, b - f],
+              [a + e, b + f],
+            ],
+            3,
+            road,
+            0.39,
+          )
         }
-        const d = 6 + i * 10
-        for (const [r, rgb, more] of [
-          [w + 3, side, -0.05],
-          [w, road, 0],
-        ]) {
-          const [A, B, C, D] = [p(d, r), p(d, -r), p(d + 10, -r), p(d + 10, r)]
-          for (const t of [A, B, C, D]) t[1] += more
-          if (q > 0) quad(D, C, B, A, rgb, PAVE, 0.1)
-          else quad(A, B, C, D, rgb, PAVE, 0.1)
-        }
-      }
     }
     for (const e of [-1, 1])
       for (let q = -5.4; q < 5.4; q += 1.6)

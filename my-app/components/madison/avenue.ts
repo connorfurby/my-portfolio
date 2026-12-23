@@ -3,7 +3,7 @@
 // railings, the eastbound contraflow bike lane, a raised median with a yellow
 // curb, three westbound lanes, the westbound bike lane, the red-striped bus
 // lane, terrace, sidewalk. Offsets are metres from the centre, south positive.
-const { sin, cos, max, PI, floor, abs, hypot, round } = Math
+const { sin, cos, max, min, PI, floor, abs, hypot, round } = Math
 import { glyphs } from "./glyphs"
 import { clad } from "./halls"
 type V = [number, number, number]
@@ -239,6 +239,49 @@ export function tools(k: Kit) {
       )
     }
   }
+  // One band along a whole line. Neighbouring pieces share their corners, so a
+  // bend has no wedge missing from its outside.
+  const course = (
+    pts: P2[],
+    w: number,
+    rgb: number,
+    lift = 0.26,
+    kind = PAVE,
+    glow = 0.1,
+  ) => {
+    const line = pts.flatMap(([a, b], i): P2[] => {
+      if (!i) return [[a, b]]
+      const [c, d] = pts[i - 1],
+        n = max(1, round(hypot(a - c, b - d) / 9))
+      return Array.from({ length: n }, (_, j) => [
+        c + ((a - c) * (j + 1)) / n,
+        d + ((b - d) * (j + 1)) / n,
+      ])
+    })
+    const sides = line.map(([x, z], i): [V, V] => {
+      const [a, b] = line[max(0, i - 1)],
+        [c, d] = line[min(line.length - 1, i + 1)],
+        l = hypot(c - a, d - b) || 1,
+        nx = (-(d - b) / l) * w,
+        nz = ((c - a) / l) * w,
+        at = (q: number): V => [
+          x + nx * q,
+          up(x + nx * q, z + nz * q) + lift,
+          z + nz * q,
+        ]
+      return [at(1), at(-1)]
+    })
+    for (let i = 1; i < sides.length; i++)
+      quad(
+        sides[i - 1][0],
+        sides[i][0],
+        sides[i][1],
+        sides[i - 1][1],
+        rgb,
+        kind,
+        glow,
+      )
+  }
   // Flat lettering. dir runs along the wall the way the words read.
   const sign = (
     text: string,
@@ -278,7 +321,7 @@ export function tools(k: Kit) {
       }
     })
   }
-  return { wall, lamp, pick, up, lay, walk, sign }
+  return { wall, lamp, pick, up, lay, walk, course, sign }
 }
 export function buildAvenue(k: Kit) {
   const { PLAIN, LIGHT, PAVE, LIFT, rand, quad, box, ring, gable, hip } = k

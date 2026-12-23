@@ -2,6 +2,7 @@
 // Lake Street and University Avenue. Modelled from photos over the map.
 // Positions are metres from the Capitol, x east and z south, like the map.
 import { tools, type Kit } from "./avenue"
+import { bend } from "./hill"
 const { sin, cos, max, min, PI, floor, abs, round } = Math
 type P2 = [number, number]
 
@@ -21,6 +22,13 @@ export const stateLine = (x: number) => {
     [b, v] = bends[i + 1]
   return u + (v - u) * min(1, max(0, (x - a) / (b - a)))
 }
+// Lake Street, from the houses down to the avenue.
+export const lakeStreet: P2[] = [
+  [-1075.5, -178],
+  [-1076, -104],
+  [-1086, -52],
+  [-1086, 132],
+]
 export const MALL_X = -1208.5
 // Food carts: x, z, and which side they serve from.
 export const carts: [number, number, number][] = [
@@ -60,7 +68,7 @@ export function buildMall(k: Kit) {
     arch,
     letters,
   } = k
-  const { wall, lamp, pick, up, lay, walk: path } = tools(k)
+  const { wall, lamp, pick, up, lay, walk: path, course } = tools(k)
   const NORTH = [-1, 0],
     SOUTH = [1, 0],
     EAST = [0, -1],
@@ -74,7 +82,9 @@ export function buildMall(k: Kit) {
     grass = 0x3a6a52,
     white = 0xe6def2
   // Lake Street.
-  lay(-1092, -1080, -110, 132, road, 0.36)
+  const lake = bend(lakeStreet)
+  course(lake.slice(0, -12), 9.6, pale, 0.28)
+  course(lake, 6, road, 0.38)
   for (const x of [-1094.4, -1077.6])
     for (let z = -29; z < -11; z += 1.7)
       lay(x - 1.5, x + 1.5, z, z + 0.85, white, 0.52, PAVE, 0.7)

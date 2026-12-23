@@ -47,7 +47,7 @@ import {
 import { network, walkers } from "./roads"
 import { drawLeaves, drawWood, habits, wood } from "./grow"
 import { pickCells, sortCells, STRIDE, WALLS } from "./cells"
-import { buildCampus, LIFT, MAP, terrain, type MapData } from "./campus"
+import { buildCampus, LIFT, MAP, terrain } from "./campus"
 import {
   ACTORS,
   buildLiberty,
@@ -62,7 +62,8 @@ import { room } from "./morgridge"
 import { saucers } from "./wonders"
 import { buildSaucer, domeLines } from "./visitors"
 import { solid as walls_ } from "./solid"
-import { loadSight, sightlines, unpack } from "./sight"
+import { sightlines } from "./sight"
+import { start, used, type Head } from "./files"
 import { buildRegion, REACH } from "./region"
 import { COLS, LINES, paintGround, readStreets } from "./streets"
 import { ENTRY, WINDOW } from "./dorm"
@@ -1135,49 +1136,6 @@ const FIT = {
   base: 1.65,
 }
 export type Engine = Awaited<ReturnType<typeof createEngine>>
-// Reads a picture back as numbers.
-async function readable(image: HTMLImageElement): Promise<MapData> {
-  await image.decode()
-  const canvas = document.createElement("canvas")
-  canvas.width = image.width
-  canvas.height = image.height
-  const c = canvas.getContext("2d", { willReadFrequently: true })!
-  c.drawImage(image, 0, 0)
-  return {
-    pixels: c.getImageData(0, 0, image.width, image.height).data,
-    w: image.width,
-    h: image.height,
-  }
-}
-async function loadMap(root: string) {
-  const image = new Image()
-  image.src = root + "madison.png"
-  const [data] = await Promise.all([
-    fetch(root + "madison.bin").then((r) => {
-      if (!r.ok) throw Error("Map unavailable")
-      return r.arrayBuffer()
-    }),
-  ])
-  const sight = loadSight(root),
-    trim = unpack(root + "tidy.bin.gz").catch(() => null)
-  const streets = await fetch(root + "streets.bin").then((r) => {
-      if (!r.ok) throw Error("Map unavailable")
-      return r.arrayBuffer()
-    }),
-    under = new Image()
-  under.src = root + "cover.png"
-  const wide = new Image()
-  wide.src = root + "region.png"
-  const [map, region, cover, packed] = await Promise.all([
-    readable(image),
-    readable(wide),
-    readable(under),
-    trim,
-  ])
-  // Without this the city still stands, with a few windows cut short.
-  const tidy = packed && new Int32Array(packed)
-  return { data, image, map, wide, region, streets, cover, sight, tidy }
-}
 // Theme fields and the uniforms they drive.
 const tints = {
   glow: "uGlowC",
@@ -1225,39 +1183,17 @@ function flatten(t: Theme) {
   ]
 }
 type City = ReturnType<typeof buildCampus> & ReturnType<typeof paintGround>
-type Files = Awaited<ReturnType<typeof loadMap>>
 // Lets the page answer a scroll or a tap between two pieces of work.
 const breathe = () => new Promise<void>((done) => setTimeout(done))
-async function raise({
-  data,
-  map,
-  streets,
-  cover,
-  tidy,
-}: Files): Promise<City> {
-  try {
-    const city = await new Promise<Omit<City, "height">>((done, fail) => {
-      const worker = new Worker(new URL("./campus.worker.ts", import.meta.url))
-      const late = setTimeout(() => fail(Error("Slow worker")), 9000)
-      worker.onmessage = (e) => {
-        clearTimeout(late)
-        done(e.data)
-        worker.terminate()
+async function raise({ files, built }: Head): Promise<City> {
+  const { data, map, streets, cover, tidy } = files,
+    city = await built
+  return city
+    ? { ...city, height: terrain(map) }
+    : {
+        ...buildCampus(data, map, tidy),
+        ...paintGround(readStreets(streets), cover),
       }
-      worker.onerror = (e) => {
-        clearTimeout(late)
-        fail(e)
-        worker.terminate()
-      }
-      worker.postMessage({ data, map, streets, cover, tidy })
-    })
-    return { ...city, height: terrain(map) }
-  } catch {
-    return {
-      ...buildCampus(data, map, tidy),
-      ...paintGround(readStreets(streets), cover),
-    }
-  }
 }
 export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
   ColorManagement.enabled = false
@@ -1269,15 +1205,17 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     premultipliedAlpha: true,
     powerPreference: "high-performance",
   })
-  const files = await loadMap(root).catch((e) => {
+  const head = await start(root).catch((e) => {
       gl.dispose()
       throw e
     }),
+    files = head.files,
     { image, wide, region } = files
   gl.outputColorSpace = LinearSRGBColorSpace
   gl.autoClear = false
   gl.setPixelRatio(1)
-  const world = await raise(files)
+  const world = await raise(head)
+  used()
   const lens = new PerspectiveCamera(30, 1, 4, 12000),
     mirror = new PerspectiveCamera(30, 1, 4, 12000),
     flatCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
@@ -1649,6 +1587,8 @@ void main(){ vec3 p=position; if(uYear.x>.5){ vec4 y=textureLod(uYears,(position
     700,
   )
   homes.setIndex(new BufferAttribute(suburbs.index, 1))
+  // They cover the whole map, so there is no need to work out where they are.
+  for (const g of [county, homes]) g.boundingSphere = land.boundingSphere
   add(solid, celled(new Mesh(homes, pierced), suburbs.cells))
   const plate = keep(new PlaneGeometry(2, 2))
   add(
@@ -2888,20 +2828,21 @@ void main(){
  float down=1.-vUv.y, open=min(smoothstep(0.,.2,down-uView.x),smoothstep(0.,.2,uView.y-down));
  if(open<.999&&open*1.3-.15<mix(d,n,.5)){ gl_FragColor=vec4(0.); return; }
  vec4 s=texture2D(uColor,vUv); vec3 c=s.rgb; if(vUv.x>uSplit){ gl_FragColor=vec4(vUv.x<uSplit+3./uSize.x?vec3(1.,.95,.88):c,1.); return; }
+ float deep=texture2D(uDepth,vUv).r, z=2.*uNear*12000./(12000.+uNear-(deep*2.-1.)*(12000.-uNear));
  // One bright pixel along every roofline.
- if(s.a>.9){ float z=far(vUv), up=far(vUv+vec2(0.,1./uSize.y));
+ if(s.a>.9){ float up=far(vUv+vec2(0.,1./uSize.y));
   if(up>z*1.03+3.) c=mix(c,mix(uRim,uRim*vec3(.55,.64,1.),uNight*.8),uTrim*mix(1.,.3,smoothstep(260.,1500.,z))*(1.-smoothstep(1500.,3400.,z))); }
  // Corners and feet of things are darker, where less of the sky gets in.
- if(s.a>-.5&&uCrease>0.){ float z=far(vUv); if(z<190.){ float r=clamp(.75*uSize.y/z,1.5,uSize.y*.035), dark=0.; mat2 m=mat2(cos(d*3.14),sin(d*3.14),-sin(d*3.14),cos(d*3.14));
+ if(s.a>-.5&&uCrease>0.){ if(z<190.){ float r=clamp(.75*uSize.y/z,1.5,uSize.y*.035), dark=0.; mat2 m=mat2(cos(d*3.14),sin(d*3.14),-sin(d*3.14),cos(d*3.14));
    for(int i=0;i<4;i++){ float a=float(i)*.785; vec2 o=m*vec2(cos(a),sin(a))*r*(i<2?1.:.5)/uSize; float p=far(vUv+o), q=far(vUv-o), dip=z-.5*(p+q); dark+=smoothstep(.02,.3,dip)*(1.-smoothstep(.36+z*.004,.54+z*.01,dip))*step(abs(p-q),z*.5+4.); }
    c*=1.-uCrease*min(1.,dark*.36)*(1.-smoothstep(110.,190.,z)); } }
  // Rays, wherever the sky shows between things on the way to the sun.
- if(uRays.z>.005){ vec2 to=(uRays.xy-vUv); to*=min(1.,.42/max(.001,length(to))); float sum=0., w=1., all=0.; vec2 at=vUv+to*(d/12.);
+ if(uRays.z>.005&&deep<.9999&&length((uRays.xy-vUv)*vec2(uRays.w,1.))<.95){ vec2 to=(uRays.xy-vUv); to*=min(1.,.42/max(.001,length(to))); float sum=0., w=1., all=0.; vec2 at=vUv+to*(d/12.);
   for(int i=0;i<12;i++){ vec2 q=clamp(at,.001,.999); sum+=w*step(.9999,texture2D(uDepth,q).r); all+=w; at+=to/12.; w*=.93; }
-  float near_=1.-smoothstep(.05,.95,length((uRays.xy-vUv)*vec2(uRays.w,1.))), open_=step(.9999,texture2D(uDepth,vUv).r); c+=uGlowC*pow(sum/all,1.6)*near_*uRays.z*(1.-open_)*(1.-c*.7); }
+  float near_=1.-smoothstep(.05,.95,length((uRays.xy-vUv)*vec2(uRays.w,1.))); c+=uGlowC*pow(sum/all,1.6)*near_*uRays.z*(1.-c*.7); }
  c+=texture2D(uGlow,vUv).rgb*mix(.2,.3,uNight)*uBloom*(1.-c*(1.-uBloom));
  // A gentle grade: cooler in the shade, warmer in the light, a little contrast.
- if(texture2D(uDepth,vUv).r<.9999){ float l=dot(c,vec3(.3,.55,.15)); c*=mix(vec3(.95,.98,1.07),vec3(1.05,1.01,.95),smoothstep(.12,.8,l)); c=mix(c,c*c*(3.-2.*c),.16); vec2 v=(vUv-.5)*vec2(1.05,.95); c*=1.-.13*smoothstep(.2,.62,dot(v,v)*1.5); }
+ if(deep<.9999){ float l=dot(c,vec3(.3,.55,.15)); c*=mix(vec3(.95,.98,1.07),vec3(1.05,1.01,.95),smoothstep(.12,.8,l)); c=mix(c,c*c*(3.-2.*c),.16); vec2 v=(vUv-.5)*vec2(1.05,.95); c*=1.-.13*smoothstep(.2,.62,dot(v,v)*1.5); }
  c+=(d-.5)*uGrain;
  gl_FragColor=vec4(texture(uCube,(clamp(c,0.,1.)*31.+.5)/32.).rgb,1.);
 }`,
@@ -3604,11 +3545,56 @@ void main(){
   await breathe()
   // Shaders compile in the background where the browser can.
   scene.setSize(4, 4)
-  await Promise.all(
-    [solid, wet, sparks, backdrop].map((s) =>
-      gl.compileAsync(s, lens).catch(() => {}),
-    ),
-  )
+  // That takes every one of them, the finishing passes and shadows included, or
+  // the first frame stops to wait for the rest.
+  {
+    const passes = new Scene(),
+      // A program is only reused by shapes that have the same attributes.
+      shape = new PlaneGeometry(2, 2),
+      bare = new BufferGeometry(),
+      ready = new Set<unknown>()
+    bare.setAttribute("position", shape.attributes.position)
+    for (const s of [solid, wet, sparks, backdrop])
+      s.traverse((m) => ready.add((m as Mesh).material))
+    trash.forEach((m) => {
+      if (m instanceof ShaderMaterial && !ready.has(m))
+        passes.add(new Mesh(m.vertexShader.includes("aSpot") ? bare : shape, m))
+    })
+    await Promise.all(
+      [solid, wet, sparks, backdrop, passes].map((s) =>
+        gl.compileAsync(s, lens).catch(() => {}),
+      ),
+    )
+    // Browsers that can't do that wait for each one as it is asked for. One at
+    // a time leaves room for scrolling in between.
+    for (const program of gl.info.programs ?? []) {
+      ;(program as unknown as { getUniforms(): unknown }).getUniforms()
+      await breathe()
+    }
+    // The same goes for handing over pictures and the city itself.
+    for (const t of trash)
+      if (t instanceof Texture) {
+        gl.initTexture(t)
+        await breathe()
+      }
+    const parcel = new Scene(),
+      box = new Mesh(new BufferGeometry(), blur)
+    box.frustumCulled = false
+    parcel.add(box)
+    for (const name of Object.keys(land.attributes)) {
+      const part = new BufferGeometry()
+      part.setAttribute("position", shape.attributes.position)
+      part.setAttribute(name, land.attributes[name])
+      part.setDrawRange(0, 0)
+      part.boundingSphere = land.boundingSphere
+      box.geometry = part
+      gl.setRenderTarget(glowA)
+      gl.render(parcel, flatCam)
+      await breathe()
+    }
+    gl.setRenderTarget(null)
+    shape.dispose()
+  }
   return {
     resize,
     draw,
@@ -3617,7 +3603,7 @@ void main(){
     async warm(shot: Shot) {
       const probe = new Uint8Array(4),
         ctx = gl.getContext()
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 3; i++) {
         draw(shot)
         await new Promise((done) => requestAnimationFrame(done))
       }
@@ -3643,6 +3629,36 @@ void main(){
     setTheme,
     around,
     height: world.height,
+    // The right-hand lane of the nearest street, pointing whichever way is closer
+    // to where somebody was already facing.
+    street(x: number, z: number, yaw: number) {
+      let best = 90,
+        spot = null as { x: number; z: number; yaw: number } | null
+      for (const e of net.edges)
+        for (let i = 0; i + 1 < e.pts.length; i++) {
+          const [a, b] = e.pts[i],
+            u = e.pts[i + 1][0] - a,
+            v = e.pts[i + 1][1] - b,
+            l = hypot(u, v)
+          if (l < 0.5) continue
+          const t = clamp(((x - a) * u + (z - b) * v) / (l * l)),
+            d = hypot(a + u * t - x, b + v * t - z)
+          if (d >= best) continue
+          best = d
+          const way =
+              e.one ||
+              ((u / l) * sin(yaw) + (v / l) * Math.cos(yaw) < 0 ? -1 : 1),
+            dx = (u / l) * way,
+            dz = (v / l) * way,
+            off = e.one ? 0 : e.half * 0.45
+          spot = {
+            x: a + u * t - dz * off,
+            z: b + v * t + dx * off,
+            yaw: Math.atan2(dx, dz),
+          }
+        }
+      return spot
+    },
     // The camera on the map: where it is, a point ahead, and its height.
     eye(): [number, number, number, number, number] {
       const { x, y, z } = lens.position,

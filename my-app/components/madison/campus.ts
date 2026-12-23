@@ -15,7 +15,7 @@ import { buildBoards } from "./frames"
 import { LIFT, rise } from "./ground"
 export { LIFT, rise }
 import { buildHill, inAirway } from "./hill"
-import { pad, sortCells } from "./cells"
+import { sortCells } from "./cells"
 import { across, PANE, STOREY, storeys } from "./panes"
 import { blocks, SPAN } from "./blocks"
 import { buildKohl, onKohl } from "./kohl"
@@ -74,12 +74,43 @@ export function buildCampus(
   // What scripts/tidy found that another building covers.
   tidy: Int32Array | null = null,
 ) {
-  const pos: number[] = [],
-    nor: number[] = [],
-    col: number[] = [],
-    uv: number[] = [],
-    fx: number[] = [],
-    idx: number[] = []
+  // Corners and triangles go straight into the arrays the graphics card takes.
+  // They start a little bigger than the city needs, and grow if it outgrows them.
+  let room = 2_700_000,
+    corners = 0,
+    pos = new Float32Array(room * 3),
+    nor = new Int8Array(room * 4),
+    col = new Uint8Array(room * 4),
+    uv = new Float32Array(room * 2),
+    fx = new Uint8Array(room * 4),
+    idx = new Uint32Array(6_200_000),
+    joins = 0
+  function grow() {
+    const more = <T extends Float32Array | Int8Array | Uint8Array>(
+      from: T,
+      wide: number,
+    ) => {
+      const to = new (from.constructor as new (n: number) => T)(room * wide)
+      to.set(from)
+      return to
+    }
+    room = Math.ceil(room * 1.3)
+    pos = more(pos, 3)
+    nor = more(nor, 4)
+    col = more(col, 4)
+    uv = more(uv, 2)
+    fx = more(fx, 4)
+  }
+  function join(a: number, b: number, c: number) {
+    if (joins + 3 > idx.length) {
+      const to = new Uint32Array(Math.ceil(idx.length * 1.3))
+      to.set(idx)
+      idx = to
+    }
+    idx[joins++] = a
+    idx[joins++] = b
+    idx[joins++] = c
+  }
   const height = terrain(map)
   let s = 1848 // The year the university was founded.
   const rand = () => {
@@ -134,8 +165,8 @@ export function buildCampus(
     const nx = uy * vz - uz * vy,
       ny = uz * vx - ux * vz,
       nz = ux * vy - uy * vx,
-      l = hypot(nx, ny, nz) || 1,
-      n = pos.length / 3
+      l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1,
+      n = corners
     // Grass on the ground, as opposed to a green roof, awning or car.
     const g = (rgb >> 8) & 255,
       lawn =
@@ -145,19 +176,37 @@ export function buildCampus(
         g > (rgb >> 16) * 1.12 &&
         g > (rgb & 255) * 1.04 &&
         abs(a[1] - height(a[0], a[2])) < 1.2
-    pts.forEach((p, i) => {
-      pos.push(p[0], p[1], p[2])
-      nor.push((nx / l) * 127, (ny / l) * 127, (nz / l) * 127)
-      col.push(
-        (rgb >> 16) & 255,
-        (rgb >> 8) & 255,
-        rgb & 255,
-        min(255, glow * 255),
-      )
-      fx.push(kind, lawn ? 251 : seed * 250)
-      uv.push(coords[i * 2] ?? 0, coords[i * 2 + 1] ?? 0)
-    })
-    for (let i = 1; i < pts.length - 1; i++) idx.push(n, n + i, n + i + 1)
+    const count = pts.length
+    if (corners + count > room) grow()
+    const sx = (nx / l) * 127,
+      sy = (ny / l) * 127,
+      sz = (nz / l) * 127,
+      red = (rgb >> 16) & 255,
+      blue = rgb & 255,
+      lit = min(255, glow * 255),
+      mark = lawn ? 251 : seed * 250
+    for (let i = 0; i < count; i++) {
+      const p = pts[i],
+        v = corners++,
+        t = v * 3,
+        u = v * 2,
+        q = v * 4
+      pos[t] = p[0]
+      pos[t + 1] = p[1]
+      pos[t + 2] = p[2]
+      nor[q] = sx
+      nor[q + 1] = sy
+      nor[q + 2] = sz
+      col[q] = red
+      col[q + 1] = g
+      col[q + 2] = blue
+      col[q + 3] = lit
+      fx[q] = kind
+      fx[q + 1] = mark
+      uv[u] = coords[i * 2] ?? 0
+      uv[u + 1] = coords[i * 2 + 1] ?? 0
+    }
+    for (let i = 1; i < count - 1; i++) join(n, n + i, n + i + 1)
   }
   function quad(
     a: V,
@@ -752,8 +801,6 @@ export function buildCampus(
     1352,
     // Langdon Street
     ...replaced,
-    // A house in the middle of Observatory Drive.
-    779,
     // The Bakke
     608,
     // Kronshage and its neighbors
@@ -780,19 +827,20 @@ export function buildCampus(
   const plans: [number, number][][] = []
   // A flat roof over any outline.
   const cap = (p: [number, number][], y: number, rgb: number) => {
-    const start = pos.length / 3
+    const start = corners
     for (const [x, z] of p) {
-      pos.push(x, y * LIFT, z)
-      nor.push(0, 127, 0)
-      col.push((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 0)
-      fx.push(PLAIN, 0)
-      uv.push(0, 0)
+      if (corners === room) grow()
+      const v = corners++
+      pos.set([x, y * LIFT, z], v * 3)
+      nor[v * 4 + 1] = 127
+      col.set([(rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255], v * 4)
+      fx[v * 4] = PLAIN
     }
     for (const [a, b, c] of ShapeUtils.triangulateShape(
       p.map(([x, z]) => new Vector2(x, z)),
       [],
     ))
-      idx.push(start + a, start + b, start + c)
+      join(start + a, start + b, start + c)
   }
   const onRoad = (x: number, z: number) => {
     const i = floor(((x - MAP.x0) / MAP.w) * map.w),
@@ -1193,9 +1241,10 @@ export function buildCampus(
 
   const fits: Record<Screen, number[]> = { wide: [], tall: [] },
     fit = (screen: Screen, build: () => void) => {
-      const n = idx.length
+      const n = joins
       build()
-      for (const i of idx.splice(n)) fits[screen].push(i)
+      for (let i = n; i < joins; i++) fits[screen].push(idx[i])
+      joins = n
     }
   const kit: Kit = {
     ...blockKit(),
@@ -2504,7 +2553,7 @@ export function buildCampus(
   buildOrchard(kit)
   // Drop whatever a neighbor hides, and brick up the windows it cuts through.
   // A list made for another version of the city is left alone.
-  if (tidy && tidy[0] === pos.length / 3) {
+  if (tidy && tidy[0] === corners) {
     const gone = new Uint8Array(tidy[0]),
       n = tidy[1],
       m = n + tidy[2],
@@ -2513,7 +2562,7 @@ export function buildCampus(
     // Two walls in one plane flicker, so the smaller comes forward a little.
     for (let i = n; i < m; i++)
       for (let j = tidy[4 + i] * 3; j < tidy[4 + i] * 3 + 12; j++)
-        pos[j] += (nor[j] / 127) * 0.03
+        pos[j] += (nor[floor(j / 3) * 4 + (j % 3)] / 127) * 0.03
     // Foundations reach down to the grass on every side.
     for (let i = m; i < h; i++) {
       const v = tidy[4 + i] * 3,
@@ -2522,19 +2571,19 @@ export function buildCampus(
         if (pos[j + 1] < foot + 0.05)
           pos[j + 1] = min(foot, height(pos[j], pos[j + 2]) - 0.6)
     }
-    const keep = (list: number[]) => {
+    const keep = (list: number[] | Uint32Array, count: number) => {
       let to = 0
-      for (let i = 0; i < list.length; i += 3) {
+      for (let i = 0; i < count; i += 3) {
         if (gone[min(list[i], list[i + 1], list[i + 2])]) continue
         list[to++] = list[i]
         list[to++] = list[i + 1]
         list[to++] = list[i + 2]
       }
-      list.length = to
+      return to
     }
-    keep(idx)
-    keep(fits.wide)
-    keep(fits.tall)
+    joins = keep(idx, joins)
+    fits.wide.length = keep(fits.wide, fits.wide.length)
+    fits.tall.length = keep(fits.tall, fits.tall.length)
     for (let i = 4 + h; i < tidy.length; i += 3) {
       const v = tidy[i],
         u0 = min(uv[v * 2], uv[v * 2 + 2]),
@@ -2548,9 +2597,9 @@ export function buildCampus(
           p = (k: number) =>
             pos[v * 3 + k] + (pos[v * 3 + 3 + k] - pos[v * 3 + k]) * t
         return [
-          p(0) + (nor[v * 3] / 127) * 0.04,
+          p(0) + (nor[v * 4] / 127) * 0.04,
           p(1) + (pos[v * 3 + 7] - pos[v * 3 + 4]) * ((y - foot) / high),
-          p(2) + (nor[v * 3 + 2] / 127) * 0.04,
+          p(2) + (nor[v * 4 + 2] / 127) * 0.04,
         ]
       }
       const skin = floor((u0 + 0.01) / SPAN) * SPAN
@@ -2570,24 +2619,49 @@ export function buildCampus(
       )
     }
   }
-  const position = new Float32Array(pos),
-    kinds = pad(fx, 2, new Uint8Array(fx.length * 2)),
+  const position = pos.slice(0, corners * 3),
+    kinds = fx.slice(0, corners * 4),
     ground3 = new Float32Array(gp),
-    land = sortCells(position, new Uint32Array(idx), kinds, 30, true),
+    land = sortCells(position, idx.slice(0, joins), kinds, 30, true),
     soil = sortCells(ground3, new Uint32Array(gi), null, 240),
     [wide, tall] = [fits.wide, fits.tall].map((f) =>
       sortCells(position, new Uint32Array(f), kinds, 60),
     )
+  // Trees and signs that ended up standing in a road.
+  const inRoad = [
+    [-598, -18.4],
+    [-1335.6, -174],
+    [-1335.6, -122],
+    [-1315.8, -121.9],
+    [-2922.1, -192.3],
+    [-571.8, -400.3],
+    [-501.5, -332.6],
+    [-628.7, -350.6],
+    [-715.8, -265.7],
+    [-889.1, -170.7],
+    [-910, -168.5],
+    [-912.6, -68.7],
+    [-2584, -350],
+    [-2331, -262],
+  ]
+  let clearOf = 0
+  for (let i = 0; i < kept.length; i += 5) {
+    if (inRoad.some(([x, z]) => hypot(kept[i] - x, kept[i + 2] - z) < 0.6))
+      continue
+    for (let k = 0; k < 5; k++) kept[clearOf + k] = kept[i + k]
+    clearOf += 5
+  }
+  kept.length = clearOf
   return {
     position,
-    normal: pad(nor, 3, new Int8Array((nor.length / 3) * 4)),
-    color: new Uint8Array(col),
-    uv: new Float32Array(uv),
+    normal: nor.slice(0, corners * 4),
+    color: col.slice(0, corners * 4),
+    uv: uv.slice(0, corners * 2),
     fx: kinds,
     index: land.index,
     cells: land.cells,
     keys: land.keys,
-    corners: position.length / 3,
+    corners,
     wideIndex: wide.index,
     wideCells: wide.cells,
     tallIndex: tall.index,

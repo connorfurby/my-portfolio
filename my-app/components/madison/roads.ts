@@ -1083,10 +1083,17 @@ export function walkers(
             d = hypot(a, b)
           if (d < 1.5) push += (a * nx + b * nz >= 0 ? 1 : -1) * (1.5 - d) * 1.6
         }
+        // Anything solid on this bit of sidewalk sends them to the curb.
+        if (
+          solid.ready &&
+          (solid.at(o[0], o[1]) ||
+            solid.at(o[0] + o[2] * w.dir * 1.6, o[1] + o[3] * w.dir * 1.6))
+        )
+          push -= 1.4
         w.shy = push
           ? w.shy + push * min(1, dt * 5)
           : w.shy * max(0, 1 - dt * 0.5)
-        w.shy = max(-1.7, min(4.2, w.shy))
+        w.shy = max(-2.4, min(4.2, w.shy))
         point(w.e, min(w.e.long, max(0, w.s)), lane(w), o)
         w.x = o[0]
         w.z = o[1]

@@ -1,7 +1,7 @@
 // Between the Terrace and the Observatory: Park Street and its footbridge, the
 // walks up Bascom Hill, Observatory Drive, and the ground around the Carillon.
 import { tools, type Kit } from "./avenue"
-const { sin, cos, max, PI, floor, hypot } = Math
+const { sin, cos, max, min, PI, floor, hypot } = Math
 type P2 = [number, number]
 
 // Cuts the corners off a line but keeps its ends, so a road bends.
@@ -18,18 +18,34 @@ export const bend = (pts: P2[], times = 2): P2[] => {
     })
   return pts
 }
+// Off Park Street, round Muir Knoll, past the Carillon and behind the
+// Observatory, as mapped.
 export const turns: P2[] = [
-  [-1470, -176],
-  [-1560, -158],
-  [-1640, -146],
-  [-1720, -143],
-  [-1810, -146],
-  [-1900, -152],
-  [-1960, -188],
-  [-2057, -216],
-  [-2112, -231],
-  [-2166, -232.6],
-  [-2205, -223],
+  [-1345, -173.6],
+  [-1392, -174],
+  [-1434, -174],
+  [-1445, -182],
+  [-1449, -212],
+  [-1454, -226],
+  [-1461.4, -230],
+  [-1469, -224],
+  [-1476, -207],
+  [-1500, -176],
+  [-1517, -161],
+  [-1562, -138],
+  [-1588, -130],
+  [-1656, -138],
+  [-1726, -140],
+  [-1766, -150],
+  [-1788, -163],
+  [-1842, -198],
+  [-1866, -205],
+  [-1932, -210],
+  [-2004, -202],
+  [-2057, -202],
+  [-2112, -211],
+  [-2168, -221],
+  [-2200, -223],
   [-2243, -205],
   [-2276, -197.5],
   [-2319, -195],
@@ -112,7 +128,7 @@ export const climbs: P2[][] = [
 ]
 export function buildHill(k: Kit) {
   const { PLAIN, LIGHT, PAVE, rand, height, quad, box, ring } = k
-  const { lamp, pick, up, lay, walk } = tools(k)
+  const { lamp, pick, up, lay, course } = tools(k)
   k.reset()
   const road = 0x54476e,
     side = 0x85799c,
@@ -122,6 +138,9 @@ export function buildHill(k: Kit) {
   lay(-1351, -1339, -236, 132, road, 0.42)
   lay(-1345.2, -1344.8, -232, -92, 0xffc531, 0.5, PAVE, 0.7)
   lay(-1345.2, -1344.8, -48, 126, 0xffc531, 0.5, PAVE, 0.7)
+  // The mouth of Langdon Street, between the Union and the Red Gym.
+  lay(-1335, -1319, -137.4, -115.6, side, 0.34)
+  lay(-1340, -1319, -132.6, -120.6, road, 0.45)
   // The raised crossing where State Street meets the hill.
   lay(-1352, -1338, -86, -56, 0x9a8fae, 0.56)
   for (const z of [-88, -54])
@@ -232,37 +251,56 @@ export function buildHill(k: Kit) {
   }
 
   // -------------------------------------------------------- Observatory Drive
-  for (let i = 1; i < drive.length; i++) {
-    walk(drive[i - 1], drive[i], 8, side, 0.5)
-    walk(drive[i - 1], drive[i], 4.4, road, 0.66)
-    walk(drive[i - 1], drive[i], 0.14, 0xffc531, 0.76, PAVE, 0.7)
-  }
-  for (let i = 1; i < turns.length; i++) {
-    const [a, b] = turns[i - 1],
-      [c, d] = turns[i],
-      l = hypot(c - a, d - b)
-    for (let u = 5, n = 0; u < l; u += 11, n++)
-      for (const q of [-1, 1]) {
-        const x = a + ((c - a) * u) / l - (q * (d - b) * 7) / l,
-          z = b + ((d - b) * u) / l + (q * (c - a) * 7) / l,
-          y = up(x, z) + 0.6
-        if ((n + (q > 0 ? 1 : 0)) % 3 === 0) {
-          box(x, y, z, 0.22, 5, 0.22, 0x2b2440)
-          box(x, y + 5, z, 0.76, 0.95, 0.76, 0xffe5aa, 0x2b2440, LIGHT, 1)
-        } // Nothing blocks the garden, the fields or the Bakke across the road.
-        else if (
-          (n + (q > 0 ? 1 : 0)) % 3 === 1 &&
-          i > 2 &&
-          (x > -2300 || q < 0)
-        )
-          k.tree(
-            x - (q * (d - b) * 4) / l,
-            height(x, z),
-            z + (q * (c - a) * 4) / l,
-            6.4 + rand() * 2.4,
-            rand() < 0.35 ? floor(rand() * 3) : 3 + floor(rand() * 5),
+  course(drive, 8, side, 0.5)
+  course(drive, 4.6, road, 0.66)
+  for (const q of [-0.22, 0.22])
+    course(
+      drive.map(([x, z], i): P2 => {
+        const [a, b] = drive[max(0, i - 1)],
+          [c, d] = drive[min(drive.length - 1, i + 1)],
+          l = hypot(c - a, d - b)
+        return [x - ((d - b) / l) * q, z + ((c - a) / l) * q]
+      }),
+      0.08,
+      0xffc531,
+      0.76,
+      PAVE,
+      0.7,
+    )
+  {
+    // Lamps and trees along both sides, a step at a time whatever the bends.
+    let due = 14,
+      n = 0
+    for (let i = 1; i < drive.length; i++) {
+      const [a, b] = drive[i - 1],
+        [c, d] = drive[i],
+        l = hypot(c - a, d - b)
+      for (; due < l; due += 11, n++)
+        for (const q of [-1, 1]) {
+          const x = a + ((c - a) * due) / l - (q * (d - b) * 7) / l,
+            z = b + ((d - b) * due) / l + (q * (c - a) * 7) / l,
+            y = up(x, z) + 0.6
+          // The inside of the bend at Muir Knoll, and the mouth of Park Street.
+          if (x > -1362 || hypot(x + 1460, z + 210) < 9) continue
+          if ((n + (q > 0 ? 1 : 0)) % 3 === 0) {
+            box(x, y, z, 0.22, 5, 0.22, 0x2b2440)
+            box(x, y + 5, z, 0.76, 0.95, 0.76, 0xffe5aa, 0x2b2440, LIGHT, 1)
+          } // Nothing blocks the garden, the fields or the Bakke.
+          else if (
+            (n + (q > 0 ? 1 : 0)) % 3 === 1 &&
+            x < -1720 &&
+            (x > -2300 || q < 0)
           )
-      }
+            k.tree(
+              x - (q * (d - b) * 4) / l,
+              height(x, z),
+              z + (q * (c - a) * 4) / l,
+              6.4 + rand() * 2.4,
+              rand() < 0.35 ? floor(rand() * 3) : 3 + floor(rand() * 5),
+            )
+        }
+      due -= l
+    }
   }
   // A campus bus shelter across from the bell tower.
   k.place(-1690, -153, 0, height(-1690, -153) + 0.6)

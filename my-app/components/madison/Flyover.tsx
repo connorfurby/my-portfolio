@@ -6,6 +6,8 @@ import { screens, views } from "./places"
 import { flight, riding } from "./flight"
 import { boardOf, stops as boards } from "./stops"
 import { current } from "./themes"
+import { start } from "./files"
+import { standIn } from "./stand"
 
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n))
 const ease = (a: number, b: number, v: number) => {
@@ -109,7 +111,8 @@ export function Leg({ to }: { to: StopName }) {
 }
 
 export default function Flyover() {
-  const view = useRef<HTMLCanvasElement>(null)
+  const view = useRef<HTMLCanvasElement>(null),
+    double = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const canvas = view.current!,
       html = document.documentElement,
@@ -184,8 +187,20 @@ export default function Flyover() {
       request()
     }
     flight.wake = update
+    // Pictures of the ride hold the place until the city itself is up.
+    const stand = standIn(double.current!, update)
+    let standing = false,
+      cast = 0
+    function rest() {
+      if (!standing) return
+      standing = false
+      double.current!.style.visibility = "hidden"
+      delete html.dataset.raising
+      stand.drop()
+    }
     function fail() {
       engine = null
+      rest()
       html.dataset.flight = "off"
       canvas.style.visibility = "hidden"
       if (poster) poster.style.opacity = poster.style.visibility = ""
@@ -199,6 +214,8 @@ export default function Flyover() {
     function load() {
       if (loading || engine || html.dataset.flight === "off") return
       loading = true
+      // The files and the building don't wait for the engine to download.
+      start().catch(() => {})
       import("./engine")
         .then(async (m) => {
           kit = m
@@ -302,8 +319,9 @@ export default function Flyover() {
           ? Math.max(0.4, length / H)
           : (sections.find((el) => el.dataset.leg === leg)?.offsetHeight ?? H) /
             H
-      // After a jump the camera is simply there.
-      if (Math.abs(goal - now) * unit > 4) now = goal
+      // After a jump the camera skips the middle and glides in over the last bit.
+      if (Math.abs(goal - now) * unit > 4)
+        now = clamp(goal - (Math.sign(goal - now) * 1.1) / unit)
       opening = [from, to]
       const size = canvas.clientWidth + ":" + canvas.clientHeight
       if (engine && size !== sized) {
@@ -338,7 +356,12 @@ export default function Flyover() {
       soft = false,
       busy = false,
       pace = 0
-    const refit = () => engine?.resize(canvas.clientWidth, canvas.clientHeight)
+    // A new size wipes the picture, so it is drawn again before anyone sees that.
+    let wiped = false
+    const refit = () => {
+      engine?.resize(canvas.clientWidth, canvas.clientHeight)
+      wiped = true
+    }
     function trim(stuck = false) {
       heavy = false
       if (sure || !engine?.ease(stuck)) return
@@ -421,6 +444,8 @@ export default function Flyover() {
           judge(slow / count)
           slow = count = 0
         }
+        if (wiped && flight.free) engine.draw(shot())
+        wiped = false
         dirty = dirty || !flight.free
         return request()
       }
@@ -437,19 +462,40 @@ export default function Flyover() {
           : gap * (1 - Math.exp(-dt * 6))
       if ((opening[1] > 0 && (goal > 0.004 || leg !== "home")) || themed())
         load()
-      const home = leg === "home",
-        fly = home && engine ? ease(0.01, 0.14, now) * ready : 0
+      const home = leg === "home"
+      // Until then the pictures move with the page.
+      if (move && ready < 1 && html.dataset.flight !== "off") {
+        if (!engine) stand.fetch(leg, now)
+        const lit = (!home || now > 0.14) && stand.draw(leg, now)
+        cast = lit
+          ? Math.min(home ? ease(0.15, 0.4, now) : 1, cast + dt * 3)
+          : 0
+        standing = true
+        const s = double.current!.style
+        s.visibility = cast > 0.001 ? "visible" : "hidden"
+        s.opacity = home ? "" : cast.toFixed(2)
+        const raising = !engine && (!home || now > 0.14)
+        if (raising) html.dataset.raising = "true"
+        else delete html.dataset.raising
+      } else {
+        cast = 0
+        rest()
+      }
+      const fly = home
+        ? Math.max(engine ? ease(0.01, 0.14, now) * ready : 0, cast)
+        : 0
       // A city that arrives late fades in instead of popping.
       ready = !engine ? 0 : move ? Math.min(1, ready + dt / 0.7) : 1
-      const fade = home ? "" : ready.toFixed(2)
+      const fade = home && !cast ? "" : ready.toFixed(2)
       if (canvas.style.opacity !== fade) canvas.style.opacity = fade
       const cover = engine && themed() ? 1 : 0
       veil = move ? veil + clamp(cover - veil, -dt * 3, dt * 3) : cover
       const real = String(!!cover)
       if (html.dataset.themed !== real) html.dataset.themed = real
-      const uncover = engine ? Math.max(fly, home ? veil * ready : 0) : 0
-      dissolve(home ? 1 - uncover : engine ? 0 : 1)
-      const f = (home ? fly : engine ? 1 : 0).toFixed(3)
+      const uncover = Math.max(fly, engine && home ? veil * ready : 0),
+        shown = engine || cast > 0
+      dissolve(home ? 1 - uncover : shown ? 0 : 1)
+      const f = (home ? fly : shown ? 1 : 0).toFixed(3)
       if (hero!.style.getPropertyValue("--fly") !== f) {
         hero!.style.setProperty("--fly", f)
         hero!.classList.toggle("aloft", Number(f) > 0.6)
@@ -458,12 +504,16 @@ export default function Flyover() {
         !!engine && opening[1] > opening[0] && (!home || uncover > 0.001)
       canvas.style.visibility = visible ? "visible" : "hidden"
       // The top bar clears while the city fills the space behind it.
-      const aloft = String(visible && opening[0] <= 0 && opening[1] > 0.12)
+      const aloft = String(
+        (visible || cast > 0.5) && opening[0] <= 0 && opening[1] > 0.12,
+      )
       if (html.dataset.aloft !== aloft) html.dataset.aloft = aloft
       if (!visible || !engine) {
         flight.tracks.forEach((tell) => tell(null, leg, 0, opening))
         flight.hear?.(null)
-        if ((settling || (home && themed())) && move) request()
+        if (kit && !home && cast) light(leg, kit.sign(leg, now))
+        const rising = cast > 0 && cast < 1 && !home
+        if ((settling || rising || (home && themed())) && move) request()
         return
       }
       if (move) {
@@ -484,16 +534,20 @@ export default function Flyover() {
           "over",
           leg === "contact" && (1 - now) * unit < 1.35,
         )
-      engine.draw({
-        leg,
-        p: now,
-        time: clock + 20,
-        view: home && fly < 1 ? [-1, 3] : opening,
-        night: flight.night ? 1 : 0,
-        px,
-        py,
-        match,
-      })
+      const city = engine
+      const paint = () =>
+        city.draw({
+          leg,
+          p: now,
+          time: clock + 20,
+          view: home && fly < 1 ? [-1, 3] : opening,
+          night: flight.night ? 1 : 0,
+          px,
+          py,
+          match,
+        })
+      wiped = false
+      paint()
       flight.tracks.forEach((tell) => tell(engine, leg, now, opening))
       flight.hear?.(engine.hear())
       if (move) {
@@ -511,6 +565,7 @@ export default function Flyover() {
         }
         busy = settling
         if (heavy && !home && (kit?.reading(leg, now)?.k ?? 0) > 0.9) trim()
+        if (wiped) paint()
         request()
       }
     }
@@ -579,9 +634,12 @@ export default function Flyover() {
     }
     const saver = (navigator as { connection?: { saveData?: boolean } })
       .connection?.saveData
-    const idle = window.setTimeout(() => {
+    let asked = 0
+    // The page decides about motion a moment after this runs, so ask until then.
+    const idle = window.setInterval(() => {
       if ((running() && !saver) || themed()) load()
-    }, 350)
+      if (loading || engine || ++asked > 60) clearInterval(idle)
+    }, 40)
     // Flights add height after the page opens, so keep a deep link in place
     // until the layout settles or the visitor takes over.
     const hash = location.hash.slice(1)
@@ -641,7 +699,8 @@ export default function Flyover() {
       alive = false
       delete html.dataset.aloft
       flight.wake = () => {}
-      clearTimeout(idle)
+      clearInterval(idle)
+      rest()
       settle.forEach(clearTimeout)
       clearTimeout(landed)
       takeover.forEach((e) => window.removeEventListener(e, release))
@@ -671,7 +730,14 @@ export default function Flyover() {
   }, [])
   return (
     <>
+      <canvas className="flyover stand" ref={double} aria-hidden />
       <canvas className="flyover" ref={view} aria-hidden />
+      <p className="raising" role="status">
+        <i aria-hidden />
+        <i aria-hidden />
+        <i aria-hidden />
+        Building Madison
+      </p>
       <div className="flightShade" aria-hidden />
     </>
   )

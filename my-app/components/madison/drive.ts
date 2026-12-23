@@ -673,12 +673,12 @@ export function hill(): Take {
   l.turn(-1556, -118, 45, PI / 2, PI / 2)
   l.turn(-1629, -118, 28, 0, -PI / 2)
   const bells = l.length
-  l.to(-1760, -143).to(-1840, -146)
+  l.to(-1760, -146).to(-1788, -161).to(-1836, -192)
   const ridge = l.length
-  l.to(-1900, -158).to(-1948, -190).to(-2000, -207)
+  l.to(-1868, -205).to(-1932, -210).to(-2002, -203)
   const dome = l.length
   // Down the far side of the hill and out along Observatory Drive.
-  for (const [x, z] of observatory.slice(7)) if (x > -2440) l.to(x, z)
+  for (const [x, z] of observatory) if (x < -2040 && x > -2440) l.to(x, z)
   // Right at the courts, up the path between Cole and Leopold, and into the
   // Kronshage courtyard.
   l.to(-2445, -196.6)
