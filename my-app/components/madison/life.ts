@@ -21,7 +21,7 @@ import { ball, game, man, men } from "./football"
 import { climbs, drive as observatoryDrive, park } from "./hill"
 import { carts, fountain, stateLine } from "./mall"
 import { johnson, march, plaza, RANDALL_X } from "./randall"
-import { FLOOR, inside, POOL, RINK, WELL } from "./bakke"
+import { climb, FLOOR, inside, POOL, RINK, WELL } from "./bakke"
 import {
   balcony,
   flights,
@@ -32,7 +32,8 @@ import {
   tables,
   FLOOR as LOBBY,
 } from "./morgridge"
-import { COURTS, GARDEN, TURF } from "./west"
+import { stroll as gardenWalk } from "./garden"
+import { COURTS, TURF } from "./west"
 import { homeward, lakePath, STAIR, willow } from "./dorm"
 import { across, at237, langdon, LONG, spot } from "./langdon"
 import { corners, FEET, FRONT, patios } from "./street"
@@ -1054,20 +1055,7 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
     )
   // Somebody always holds the door.
   still(K.phone, 2.9, STAIR.down + 2.6, -370, ground(-2542, -370))
-  const midGarden = (GARDEN.x0 + GARDEN.x1) / 2
-  crowd(
-    [
-      [midGarden, GARDEN.z1],
-      [midGarden, -252],
-      [GARDEN.x0 + 4, -252],
-      [GARDEN.x0 + 4, -290],
-      [GARDEN.x1 - 4, -290],
-    ],
-    n(26),
-    1,
-    undefined,
-    (x, z) => height(x, z) + 0.6,
-  )
+  crowd([...gardenWalk], n(26), 1, undefined, (x, z) => height(x, z) + 0.6)
   crowd(
     [
       [-2965, -262],
@@ -1102,7 +1090,7 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
   for (let i = 0; i < 11; i++)
     for (const level of [1, 2]) {
       const x = -3024 + i * 3.8
-      if (level === 2 && x > -3018 && x < -2990) continue
+      if (level === 2 && x > -3020 && x < -2982) continue
       add(
         K.walk + ((i + level) % 3) * 4,
         2.9,
@@ -1121,7 +1109,7 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
     const level = 1 + (i % 3),
       a = noise(i * 2.7 + 9) * PI * 2,
       s = level === 3 ? 1.36 : 1.1
-    if (a > PI * 1.3 && a < PI * 1.7) continue
+    if (a > PI * 1.2 && a < PI * 1.7) continue
     still(
       K.walk + (i % 3) * 4,
       2.9,
@@ -1165,7 +1153,7 @@ export function cast(theme: Theme, height: Height, moored: P2[] = []) {
         o[0] = WELL.x + cos(a) * WELL.w * s
         o[2] = WELL.z + sin(a) * WELL.d * s
         // Behind the climbing wall the track is out of sight.
-        o[1] = inside(3) + abs(sin(t * 6 + i)) * 0.2 - (sin(a) < -0.86 ? 60 : 0)
+        o[1] = inside(3) + abs(sin(t * 6 + i)) * 0.2 - (climb(a) ? 60 : 0)
         o[3] = -sin(a)
         o[4] = cos(a)
       },

@@ -4,6 +4,7 @@
 // there are not. Lettering is who lives there for the 2026 school year, and a
 // house whose tenant could not be confirmed carries no letters.
 import { tools, type Cell, type Kit } from "./avenue"
+import { clad } from "./halls"
 const { sin, cos, max, min, PI, floor, hypot, round, abs, atan2 } = Math
 type P2 = [number, number]
 
@@ -162,6 +163,7 @@ export function buildLangdon(k: Kit) {
   const { PLAIN, LIGHT, PAVE, rand, height, quad, box, ring, gable } = k
   const { hip, arch } = k
   const { lamp, pick, up, sign } = tools(k)
+  const { dress } = clad(k)
   // ------------------------------------------------------------------ ground
   k.reset()
   const ribbon = (
@@ -1042,7 +1044,7 @@ export function buildLangdon(k: Kit) {
     }
     box(0, 3.2, 1.2, 9, 0.3, 2.4, 0x4a4468)
     sign("NEW LANGDON", 0, 3.6, 2.42, 0.16, 0xffe5aa, [1, 0])
-    box(-10, -9, -55, 21, 21, 40, 0x5f4250, shingle, k.WINDOWS, 0.1)
+    dress(-10, -9, -55, 21, 21, 40, 0x5f4250, shingle)
   }
   {
     // Down the lane beside it: 144, Theta Delta Chi, orange brick with a tall
@@ -1611,12 +1613,6 @@ export function buildLangdon(k: Kit) {
     ring(5.2, 14.6, 0, 1.8, 0.1, 1.8, slate, 0, 12)
     portico(-2, 0.9, 5, 2.8, 2, white, 3, 0)
     door(b.front, 5.1, 0.9, 0x5a2f3a)
-    // The Round House.
-    k.place(-1003, -152, 0, height(-1003, -152) + 0.3)
-    ring(0, -3, 0, 14.4, 14.4, 27, 0x86645a, shingle, 28, k.WINDOWS, 0.1)
-    for (let y = 3; y < 24; y += 3)
-      ring(0, y, 0, 14.8, 14.8, 0.34, 0xa3927f, 0, 28)
-    box(8, -3, 4, 24, 14, 22, 0x86645a, shingle, k.WINDOWS, 0.1)
     // 636, the Zoe Bayliss co-op, 1928: a small French chateau.
     const c = house({
       at: [-1051.7, -136.8, 0.029, 20, 15.6],

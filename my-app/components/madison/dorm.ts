@@ -412,8 +412,8 @@ export function buildDorm(k: Kit) {
           pane(
             p(i),
             p(i + 1),
-            -3 + (j ? j * 3.5 + 3 : 0),
-            0.5 + j * 3.5,
+            j ? j * 3.5 : -3,
+            (j + 1) * 3.5,
             i % 5 === 4 ? 0x9a94a8 : pick(tones),
             PLAIN,
             0.2,

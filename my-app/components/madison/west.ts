@@ -1,7 +1,7 @@
 // Observatory Drive from the hill down to Willow Creek: the garden, the courts,
 // the lit turf and the crossings, in the places OpenStreetMap has them.
 import { tools, type Kit } from "./avenue"
-const { sin, cos, PI, max, abs, min } = Math
+const { sin, cos, PI, max, min } = Math
 
 export const TURF = { x0: -2784, x1: -2600, z0: -316, z1: -214 }
 export const GARDEN = { x0: -2441, x1: -2327, z0: -312, z1: -212 }
@@ -27,8 +27,8 @@ export function onWest(x: number, z: number) {
   )
 }
 export function buildWest(k: Kit) {
-  const { PLAIN, LIGHT, PAVE, rand, height, box, ring, gable, quad } = k
-  const { pick, up, lay, walk, sign, lamp } = tools(k)
+  const { PLAIN, LIGHT, PAVE, height, box, quad } = k
+  const { up, lay, sign } = tools(k)
   k.reset()
   const side = 0x85799c,
     road = 0x54476e,
@@ -62,178 +62,6 @@ export function buildWest(k: Kit) {
       [-0.05, -1],
     ])
       sign("OBSERVATORY", 0, 3.45, o, 0.06, white, [d, 0], PLAIN, 0.7)
-    k.reset()
-  }
-  // ------------------------------------------------- Allen Centennial Garden
-  {
-    const { x0, x1, z0, z1 } = GARDEN
-    lay(x0, x1, z0, z1, 0x46684e, 0.3, PLAIN, 0.6)
-    for (const [a, b] of [
-      [
-        [-2384, -212],
-        [-2384, -310],
-      ],
-      [
-        [-2438, -252],
-        [-2330, -252],
-      ],
-      [
-        [-2438, -290],
-        [-2330, -290],
-      ],
-      [
-        [-2420, -214],
-        [-2350, -308],
-      ],
-    ] as [[number, number], [number, number]][])
-      walk(a, b, 1.4, 0xb8a894, 0.46)
-    // Beds in rows and rings, planted by color.
-    const blooms = [
-      0xe8506a, 0xf0a030, 0xffd166, 0xa86fd0, 0xf5e6f0, 0xd8407a, 0x5f8ad8,
-    ]
-    for (let i = 0; i < 34; i++) {
-      const x = x0 + 6 + rand() * (x1 - x0 - 12),
-        z = z0 + 6 + rand() * (z1 - z0 - 12)
-      if (abs(x + 2411) < 15 && abs(z + 235) < 12) continue
-      if (abs(x + 2350) < 15 && abs(z + 280) < 14) continue
-      const r = 2 + rand() * 2.6,
-        c = pick(blooms),
-        y = up(x, z) + 0.3
-      ring(x, y, z, r, r, 0.3, 0x8a7a74, 0x4a3a44, 12)
-      for (let j = 0; j < r * 9; j++) {
-        const a = rand() * PI * 2,
-          q = Math.sqrt(rand()) * (r - 0.3)
-        box(
-          x + cos(a) * q,
-          y + 0.3,
-          z + sin(a) * q,
-          0.42,
-          0.3 + rand() * 0.6,
-          0.42,
-          rand() < 0.3 ? 0x4a7a58 : c,
-          undefined,
-          PLAIN,
-          0.9,
-        )
-      }
-    }
-    // The pond, with stones and lily pads.
-    const px = -2411,
-      pz = -233,
-      py = up(px, pz) + 0.4
-    ring(px, py - 0.2, pz, 11.4, 11.4, 0.4, 0x9a8c84, 0x9a8c84, 20)
-    ring(px, py + 0.16, pz, 10.4, 10.4, 0.1, 0x3f7a9a, 0x4a8aae, 20, PLAIN, 0.7)
-    for (let i = 0; i < 26; i++) {
-      const a = (i / 26) * PI * 2
-      box(
-        px + cos(a) * 11,
-        py,
-        pz + sin(a) * 11,
-        1 + rand() * 0.8,
-        0.5 + rand() * 0.5,
-        1 + rand() * 0.6,
-        pick([0x9a8c84, 0x8a7c78, 0xaa9a8e]),
-      )
-    }
-    for (let i = 0; i < 14; i++) {
-      const a = rand() * PI * 2,
-        q = rand() * 9
-      ring(
-        px + cos(a) * q,
-        py + 0.28,
-        pz + sin(a) * q,
-        0.5,
-        0.5,
-        0.05,
-        0x5f9a58,
-        0x5f9a58,
-        6,
-        PLAIN,
-        0.3,
-      )
-      if (i % 3 === 0)
-        box(
-          px + cos(a) * q,
-          py + 0.33,
-          pz + sin(a) * q,
-          0.3,
-          0.26,
-          0.3,
-          0xf5c6dc,
-          undefined,
-          PLAIN,
-          0.6,
-        )
-    }
-    // Path lights, and strings of bulbs over the lawn.
-    for (let i = 0; i < 26; i++) {
-      const x = i % 2 ? -2384 + (i % 4 ? 2 : -2) : -2436 + i * 4,
-        z = i % 2 ? -216 - i * 3.5 : i % 4 ? -250.4 : -291.6
-      box(x, up(x, z), z, 0.12, 1.1, 0.12, iron)
-      box(x, up(x, z) + 1.1, z, 0.4, 0.34, 0.4, 0xffe5aa, 0, LIGHT, 1)
-    }
-    for (let j = 0; j < 4; j++)
-      for (let i = 0; i <= 36; i++) {
-        const t = i / 36,
-          x = -2404 + j * 13,
-          z = -246 + t * 30
-        box(
-          x + sin(t * 9 + j) * 0.4,
-          up(x, z) + 5.6 - sin(t * PI) * 1.4,
-          z,
-          0.24,
-          0.24,
-          0.24,
-          pick([0xffe5aa, 0xffd166, 0xfff4dc]),
-          0,
-          LIGHT,
-          1,
-        )
-        if (i % 36 === 0) box(x, up(x, z), z, 0.2, 5.8, 0.2, iron)
-      }
-    // A long pergola, and the gothic dean's house from 1896.
-    for (let i = 0; i <= 8; i++)
-      for (const q of [-1.8, 1.8]) {
-        const x = -2425 + i * 3.4
-        box(x, up(x, -266), -266 + q, 0.3, 3, 0.3, 0xc9bfd0)
-      }
-    for (let i = 0; i < 28; i++)
-      box(
-        -2426 + i * 1.04,
-        up(-2411, -266) + 3,
-        -266,
-        0.18,
-        0.24,
-        5,
-        i % 3 ? 0xc9bfd0 : 0x5f8a54,
-      )
-    k.place(-2350, -276, 0, height(-2350, -276) + 0.3)
-    box(0, -1, -5, 13, 8, 10, 0xb59a80)
-    gable(0, 7, -5, 14, 6, 11, 0x5a4658, true, 0xb59a80)
-    gable(-3, 7, -1, 5.6, 5, 5, 0x5a4658, false, 0xb59a80)
-    gable(3.6, 7, -1, 4.4, 4, 5, 0x5a4658, false, 0xb59a80)
-    for (const u of [-5, -3, 1, 3.6, 5.6])
-      for (const y of [1, 4.4]) {
-        const [c, kind, glow] = lamp(0.6, 0x35406a, 0.3)
-        box(u, y - 0.1, 0.04, 1.3, 2.1, 0.1, 0xe4dcd4)
-        box(u, y, 0.1, 0.95, 1.8, 0.1, c, c, kind, glow)
-      }
-    box(-1, 0, 1.4, 8, 0.4, 2.8, 0x9a8c98)
-    for (const u of [-4.8, -2, 0.4, 2.8])
-      box(u, 0.4, 2.6, 0.24, 2.7, 0.24, 0xe4dcd4)
-    box(-1, 3.1, 1.4, 8.4, 0.3, 3.2, 0xe4dcd4, 0x5a4658)
-    for (const u of [5, -5]) box(u, 7, -7, 1.2, 7.6, 1.2, 0x9a6a58)
-    k.reset()
-    for (let x = x0; x < x1; x += 1.3)
-      if (abs(x + 2384) > 3) box(x, up(x, -211), -211, 0.12, 1.2, 0.12, iron)
-    lay(x0, x1, -211.1, -210.9, iron, 1.5)
-    for (const q of [-3.4, 3.4]) {
-      const x = -2384 + q
-      box(x, up(x, -211), -211, 1, 2.6, 1, 0x9a6a58, 0xc9bfd0)
-      box(x, up(x, -211) + 2.6, -211, 0.6, 0.7, 0.6, 0xffe5aa, 0, LIGHT, 1)
-    }
-    k.place(-2384, -210.4, 0, height(-2384, -211) + 0.3)
-    sign("ALLEN GARDEN", 0, 3.4, 0, 0.13, 0xffe5aa, [1, 0])
     k.reset()
   }
   // ---------------------------------------------------------- the Cole courts

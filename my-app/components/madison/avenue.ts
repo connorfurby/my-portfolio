@@ -5,6 +5,7 @@
 // lane, terrace, sidewalk. Offsets are metres from the centre, south positive.
 const { sin, cos, max, PI, floor, abs, hypot, round } = Math
 import { glyphs } from "./glyphs"
+import { clad } from "./halls"
 type V = [number, number, number]
 type P2 = [number, number]
 type Height = (x: number, z: number) => number
@@ -277,19 +278,7 @@ export function tools(k: Kit) {
   return { wall, lamp, pick, up, lay, walk, sign }
 }
 export function buildAvenue(k: Kit) {
-  const {
-    PLAIN,
-    WINDOWS,
-    LIGHT,
-    PAVE,
-    LIFT,
-    rand,
-    quad,
-    box,
-    ring,
-    gable,
-    hip,
-  } = k
+  const { PLAIN, LIGHT, PAVE, LIFT, rand, quad, box, ring, gable, hip } = k
   const ground = level(k.height)
 
   // ------------------------------------------------------------------ street
@@ -494,6 +483,7 @@ export function buildAvenue(k: Kit) {
   }
 
   // ------------------------------------------------------------- buildings
+  const { dress } = clad(k)
   const { wall, lamp } = tools(k)
   const slab = (pts: P2[], y: number, rgb: number) => {
     for (let i = 1; i < pts.length - 1; i++)
@@ -582,14 +572,14 @@ export function buildAvenue(k: Kit) {
   }
   // Older laboratory wings behind it.
   set(-1683, 247)
-  box(0, 0, 0, 100, 19, 46, 0xa3859a, 0x4a3a56, WINDOWS)
-  box(-36, 0, 2, 26, 30, 44, 0x9fb0c4, 0x4a4468, WINDOWS)
+  dress(0, 0, 0, 100, 19, 46, 0xa3859a, 0x4a3a56)
+  dress(-36, 0, 2, 26, 30, 44, 0x9fb0c4, 0x4a4468)
 
   // The Crossing, the small Gothic church on the Charter Street corner.
   set(-1727, 192)
   box(0, 0, 0, 15, 8, 26, 0xb08a78)
   gable(0, 8, 0, 16, 7, 27, 0x5a3f56, false, 0xb08a78)
-  box(-11, 0, 6, 9, 6.4, 14, 0xb08a78, 0x5a3f56, WINDOWS)
+  dress(-11, 0, 6, 9, 6.4, 14, 0xb08a78, 0x5a3f56)
   k.arch(0, 2.6, -13.2, 5.4, 8.4, [-1, 0], 0xffc49d)
   for (const u of [-6.4, 6.4]) box(u, 0, -13.2, 1.3, 10, 1.3, 0xc9a48e)
 
@@ -641,7 +631,7 @@ export function buildAvenue(k: Kit) {
   }
   // St. Francis House next door.
   set(-1529, 192)
-  box(0, 0, 0, 14, 7, 20, 0xb58a72, 0x5a3f56, WINDOWS)
+  dress(0, 0, 0, 14, 7, 20, 0xb58a72, 0x5a3f56)
   gable(0, 7, 0, 15, 6, 21, 0x5a3f56, false, 0xb58a72)
 
   // Grainger Hall: two drums on the corners, a colonnade between them.
@@ -652,7 +642,7 @@ export function buildAvenue(k: Kit) {
       tile = 0x8a5648,
       glass = 0x2f3358
     // Wings.
-    box(2, 0, 60, 98, 17, 86, stone, 0x6b5a6e, WINDOWS)
+    dress(2, 0, 60, 98, 17, 86, stone, 0x6b5a6e)
     box(0, 17, 60, 100, 1.4, 88, stone)
     hip(0, 18.4, 40, 96, 6, 40, tile)
     // Centre block with its arcade.
@@ -729,7 +719,7 @@ export function buildAvenue(k: Kit) {
       concrete = 0xa3958e
     box(0, 0, 30, 62, 5, 78, brick, 0x6b5f72)
     quad([-31, 5, -9], [31, 5, -9], [31, 6.4, -6], [-31, 6.4, -6], concrete)
-    box(0, 5, 42, 56, 9.5, 66, 0x3b3050, 0x3b3050, WINDOWS)
+    dress(0, 5, 42, 56, 9.5, 66, 0x3b3050, 0x3b3050)
     wall([27, 8.9], [-27, 8.9], 6.4, 13.6, 18, 3, (n) =>
       n % 6 === 0 ? [concrete, PLAIN, 0.1] : lamp(0.45, 0x3a4468),
     )
@@ -739,7 +729,7 @@ export function buildAvenue(k: Kit) {
       n % 2 ? [concrete, PLAIN, 0.1] : lamp(0.4, 0x2f3358),
     )
     box(0, 20.6, 40, 63, 0.9, 73, concrete)
-    box(-4, 21, 44, 40, 5, 40, brick, 0x5a4a5e, WINDOWS)
+    dress(-4, 21, 44, 40, 5, 40, brick, 0x5a4a5e)
     for (const [u, v, w, h, d] of [
       [6, 0, 9, 30, 11],
       [-20, 2, 8, 24, 9],
@@ -775,7 +765,7 @@ export function buildAvenue(k: Kit) {
       [-29, 20, 18, 28, 0],
       [29, 20, 18, 28, 0],
     ]) {
-      box(u, 0, v, w, 6, d, base, base, WINDOWS)
+      dress(u, 0, v, w, 6, d, base, base)
       box(u, 6, v, w, h - 6, d, buff)
       box(u, h, v, w + 2.6, 0.9, d + 2.6, 0xd6c2bc)
       hip(u, h + 0.9, v, w + 1.6, 3, d + 1.6, 0xa3503c)
@@ -809,8 +799,8 @@ export function buildAvenue(k: Kit) {
   {
     set(-1730, middle(-1730) - 50)
     const buff = 0xc9a078
-    box(0, 0, 0, 92, 5, 40, 0xb58c68, 0xb58c68, WINDOWS)
-    box(0, 5, 0, 92, 13, 40, buff, 0x6b5a6e, WINDOWS)
+    dress(0, 0, 0, 92, 5, 40, 0xb58c68, 0xb58c68)
+    dress(0, 5, 0, 92, 13, 40, buff, 0x6b5a6e)
     box(0, 15, 0, 94, 0.9, 42, 0xe2c6a0)
     box(0, 18, 0, 92.6, 1, 40.6, 0xe2c6a0)
     box(0, 0, 21, 36, 19.4, 3, buff, 0x6b5a6e)

@@ -13,6 +13,11 @@ export const FLOOR = 8,
   STORY = 5
 export const inside = (level: number) => FLOOR + level * STORY * 1.3
 // The atrium opening, and the track around it on the top floor.
+// The climbing wall rises through both upper floors here, seen from the well.
+export const climb = (a: number) => {
+  const t = ((a / Math.PI) % 2) + (a < 0 ? 2 : 0)
+  return t > 1.225 && t < 1.655
+}
 export const WELL = { x: -2992, z: -275, w: 27, d: 16 }
 export const RINK = { x: -2894.5, z: -261, w: 30.5, d: 13 }
 export const POOL = { x0: -2929, x1: -2907, z0: -326, z1: -299 }
@@ -505,7 +510,7 @@ export function buildBakke(k: Kit) {
       if (top) break
       const [A, B, C, D] = [around(a), around(b), edge(b), edge(a)]
       // The climbing wall takes both upper floors on the north side.
-      const gap = level === 3 && a > PI * 1.36 && a < PI * 1.64
+      const gap = level === 3 && climb(a + 0.01)
       if (!gap) {
         quad(
           [A[0], y, A[1]],
@@ -587,8 +592,8 @@ export function buildBakke(k: Kit) {
     }
   // White columns, dark at the foot.
   for (const [x, z] of [
-    [-3012, -291],
-    [-2994, -294],
+    [-3020.5, -291],
+    [-2981, -294],
     [-2974, -293],
     [-3022, -262],
     [-2958, -262],
@@ -811,7 +816,7 @@ export function buildBakke(k: Kit) {
   }
   for (const y of [5, 10])
     for (let x = -3024; x < -2980; x += 1.9)
-      if (y < 10 || x < -3018 || x > -2990) treadmill(x, y, -297, -1)
+      if (y < 10 || x < -3020 || x > -2982) treadmill(x, y, -297, -1)
   for (let z = -292; z < -258; z += 2)
     for (const y of [5, 10]) {
       prop(-3030, y, z, 1.6, 0.3, 0.5, 0x2a2636)
@@ -881,7 +886,8 @@ export function buildBakke(k: Kit) {
         pick([0x7a4fc0, 0xe0a526, 0x3b9fd8]),
       )
     wall([x0 - 0.4, -299.2], [x1 + 0.4, -299.2], 10, 20.6, 0xa8a0b0)
-    plane("MT MENDOTA", -3004, 19.6, -294.9, 0.16, 0x2b2838, [1, 0])
+    prop(-3000, 17.7, -295.3, 11.4, 1.7, 0.3, 0xb82438)
+    plane("MT MENDOTA", -3000, 18.05, -295.1, 0.25, 0xffffff, [1, 0])
   }
   // Orbit: a drum of slats over a glowing ring, beside the track.
   {
@@ -935,7 +941,7 @@ export function buildBakke(k: Kit) {
   for (let i = 0; i < N; i++) {
     const a = (i / N) * PI * 2,
       b = ((i + 1) / N) * PI * 2
-    if (a > PI * 1.36 && a < PI * 1.64) continue
+    if (climb(a + 0.01)) continue
     const lane = (s: number, e: number, y: number, c: number) => {
       const [A, B, C, D] = [
         around(a, s),

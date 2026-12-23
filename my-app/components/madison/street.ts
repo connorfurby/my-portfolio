@@ -1,6 +1,7 @@
 // State Street from the Capitol to Lake Street, shop by shop. Order, widths and
 // addresses follow the map, and the notable fronts follow photos.
 // Positions are metres from the Capitol, x east and z south.
+import { clad } from "./halls"
 import { tools, type Kit } from "./avenue"
 import { MARQUEE } from "./spots"
 import { stateLine } from "./mall"
@@ -231,22 +232,11 @@ export const patios = shops.filter((s) => s.patio !== undefined)
 export const flock: [number, number] = [-852, stateLine(-852)]
 
 export function buildStreet(k: Kit) {
-  const {
-    PLAIN,
-    WINDOWS,
-    LIGHT,
-    PAVE,
-    rand,
-    height,
-    quad,
-    box,
-    ring,
-    gable,
-    arch,
-  } = k
+  const { PLAIN, LIGHT, PAVE, rand, height, quad, box, ring, gable, arch } = k
   const { wall, lamp, pick, up, lay, walk, sign } = tools(k)
 
   // ------------------------------------------------------------------ street
+  const { dress } = clad(k)
   k.reset()
   const road = 0x5b4f74,
     side = 0x7a6f92,
@@ -413,7 +403,7 @@ export function buildStreet(k: Kit) {
     const pane = (share: number) => lamp(share, 0x35406a, 0.25)
     const style = s.look ?? "brick"
     // The ends and back get small windows. The front is dressed by hand.
-    box(
+    dress(
       0,
       -2,
       (-out * deep) / 2 - out * 0.1,
@@ -422,8 +412,7 @@ export function buildStreet(k: Kit) {
       deep,
       s.wall,
       0x2a2350,
-      WINDOWS,
-      0.1,
+      out > 0 ? 2 : 0,
     )
     face(0, w, -2, tall, 0, s.wall)
     // Roof clutter.
@@ -873,13 +862,13 @@ export function buildStreet(k: Kit) {
   {
     const x = -903
     k.place(x, 0, 0, height(x, 10))
-    box(0, -1, 24, 76, 14, 34, 0x6a647c, 0x2a2350, WINDOWS, 0.1)
-    box(-4, 12, 32, 62, 28, 24, 0x4f5474, 0x2a2350, WINDOWS, 0.15)
-    box(24, 12, 26, 14, 24, 26, 0x7d7488, 0x2a2350, WINDOWS, 0.1)
+    dress(0, -1, 24, 76, 14, 34, 0x6a647c, 0x2a2350)
+    dress(-4, 12, 32, 62, 28, 24, 0x4f5474, 0x2a2350)
+    dress(24, 12, 26, 14, 24, 26, 0x7d7488, 0x2a2350)
     for (let i = 0; i < 7; i++)
       box(-4, 15 + i * 3.7, 19.6, 60, 0.4, 1.4, 0x9a93b0)
     k.place(-897, -50, 0, height(-897, -50))
-    box(0, 0, 0, 20, 38, 34, 0x5a3f48, 0x2a2350, WINDOWS, 0.1)
+    dress(0, 0, 0, 20, 38, 34, 0x5a3f48, 0x2a2350)
     box(7, 38, 6, 7, 6, 12, 0x5a3f48, 0x2a2350)
     for (let i = 0; i < 4; i++)
       box(-7.5 + i * 5, 6, 17.2, 0.7, 32, 0.4, 0x8a7a84)

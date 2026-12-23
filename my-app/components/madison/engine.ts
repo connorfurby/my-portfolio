@@ -12,11 +12,13 @@ import {
   DepthTexture,
   DoubleSide,
   DynamicDrawUsage,
+  Frustum,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   LinearFilter,
   LinearSRGBColorSpace,
   LineSegments,
+  Matrix4,
   Mesh,
   NearestFilter,
   NoBlending,
@@ -40,6 +42,7 @@ import {
   SrcColorFactor,
   ZeroFactor,
 } from "three"
+import { pickCells, sortCells, STRIDE } from "./cells"
 import { buildCampus, LIFT, MAP, terrain, type MapData } from "./campus"
 import {
   ACTORS,
@@ -971,18 +974,89 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
   land.setAttribute("uv", new BufferAttribute(world.uv, 2))
   land.setAttribute("fx", new BufferAttribute(world.fx, 2))
   land.setIndex(new BufferAttribute(world.index, 1))
+  // Draws only the cells of a mesh that this view can see, in one call.
+  const frustum = new Frustum(),
+    clip = new Matrix4(),
+    planes = new Float32Array(24),
+    raw = gl.getContext() as WebGL2RenderingContext,
+    many = raw.getExtension("WEBGL_multi_draw"),
+    drawn = { faces: 0, calls: 0 }
+  const celled = (mesh: Mesh, cells: Float32Array) => {
+    const most = cells.length / STRIDE,
+      out = {
+        starts: new Int32Array(most),
+        counts: new Int32Array(most),
+        far: new Float32Array(most),
+        order: new Uint16Array(most),
+      }
+    let n = 0
+    mesh.onBeforeRender = (_, __, cam) => {
+      clip.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
+      frustum.setFromProjectionMatrix(clip)
+      frustum.planes.forEach((p, i) => {
+        planes[i * 4] = p.normal.x
+        planes[i * 4 + 1] = p.normal.y
+        planes[i * 4 + 2] = p.normal.z
+        planes[i * 4 + 3] = p.constant
+      })
+      const eye = uniforms.uEye.value as Vector3
+      n = pickCells(
+        cells,
+        planes,
+        eye,
+        uniforms.uPx.value * (uniforms.uMirror.value ? 2.2 : 0.85),
+        out,
+      )
+      mesh.geometry.setDrawRange(
+        n ? out.starts[0] / 4 : 0,
+        n ? out.counts[0] : 0,
+      )
+      drawn.calls += n
+      for (let i = 0; i < n; i++) drawn.faces += out.counts[i] / 3
+    }
+    // The rest follow while the program and buffers are still bound.
+    mesh.onAfterRender = () => {
+      if (n < 2) return
+      const { TRIANGLES, UNSIGNED_INT } = raw
+      if (many)
+        many.multiDrawElementsWEBGL(
+          TRIANGLES,
+          out.counts,
+          1,
+          UNSIGNED_INT,
+          out.starts,
+          1,
+          n - 1,
+        )
+      else
+        for (let i = 1; i < n; i++)
+          raw.drawElements(
+            TRIANGLES,
+            out.counts[i],
+            UNSIGNED_INT,
+            out.starts[i],
+          )
+    }
+    return mesh
+  }
   add(
     solid,
-    new Mesh(land, material(landVertex, landFragment, { side: DoubleSide })),
+    celled(
+      new Mesh(land, material(landVertex, landFragment, { side: DoubleSide })),
+      world.cells,
+    ),
   )
   const soil = keep(new BufferGeometry())
   soil.setAttribute("position", new BufferAttribute(world.ground, 3))
   soil.setIndex(new BufferAttribute(world.groundIndex, 1))
   add(
     solid,
-    new Mesh(
-      soil,
-      material(groundVertex, groundFragment, { side: DoubleSide }),
+    celled(
+      new Mesh(
+        soil,
+        material(groundVertex, groundFragment, { side: DoubleSide }),
+      ),
+      world.groundCells,
     ),
   )
   // The rest of Dane County.
@@ -1012,10 +1086,19 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     ["fx", 2],
   ] as const)
     homes.setAttribute(name, new BufferAttribute(outskirts.houses[name], size))
-  homes.setIndex(new BufferAttribute(outskirts.houses.index, 1))
+  const suburbs = sortCells(
+    outskirts.houses.position,
+    outskirts.houses.index,
+    null,
+    700,
+  )
+  homes.setIndex(new BufferAttribute(suburbs.index, 1))
   add(
     solid,
-    new Mesh(homes, material(landVertex, landFragment, { side: DoubleSide })),
+    celled(
+      new Mesh(homes, material(landVertex, landFragment, { side: DoubleSide })),
+      suburbs.cells,
+    ),
   )
   const plate = keep(new PlaneGeometry(2, 2))
   add(
@@ -1023,7 +1106,6 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     new Mesh(
       plate,
       material(screenVertex, skyFragment, {
-        depthTest: false,
         depthWrite: false,
         blending: NoBlending,
       }),
@@ -1147,7 +1229,8 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec4 t=texture2D(uSprites,vT);
   const troupe = sprites(ACTORS, true)
   troupe.kind.setUsage(DynamicDrawUsage)
   await breathe()
-  let actors = cast(theme, world.height)
+  let actors = cast(theme, world.height),
+    fresh = true
   const streets = traffic(world.height),
     RIDES = streets.rides.length
   // Two boxes make a car, or one long bus.
@@ -1473,7 +1556,20 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
   sparks.add(drops)
 
   const seat: number[] = []
-  function live(t: number, fx: number, fz: number) {
+  // Where everyone was last seen: x, y, z, size, picture and which way.
+  const known = new Float32Array(ACTORS * 6)
+  let tick = 0
+  function live(
+    t: number,
+    fx: number,
+    fz: number,
+    x: number,
+    y: number,
+    z: number,
+    lx: number,
+    ly: number,
+    lz: number,
+  ) {
     streets.move(
       t,
       ridePlace.array as Float32Array,
@@ -1483,25 +1579,59 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
     ridePlace.needsUpdate = rideTurn.needsUpdate = carSpot.needsUpdate = true
     const spot = troupe.spot.array as Float32Array,
       kind = troupe.kind.array as Float32Array
-    actors.forEach((a, i) => {
-      seat[5] = -1
-      a.go(t, seat)
-      spot[i * 4] = seat[0]
-      spot[i * 4 + 1] = seat[1]
-      spot[i * 4 + 2] = seat[2]
-      spot[i * 4 + 3] = a.size
-      kind[i * 2] =
-        seat[5] >= 0
-          ? seat[5]
-          : a.kind +
-            (a.frames > 1 ? floor(t * a.rate + a.seed * 0.37) % a.frames : 0)
-      // The fraction says who it is, for the clothes.
-      kind[i * 2] += 0.04 + ((a.seed * 0.618) % 1) * 0.92
-      // Faces the way it is going, as seen from here.
-      kind[i * 2 + 1] = seat[3] * -fz + seat[4] * fx >= 0 ? 1 : -1
-    })
-    troupe.mesh.geometry.instanceCount = actors.length
-    troupe.shade.geometry.instanceCount = actors.length
+    tick++
+    let n = 0
+    for (let i = 0; i < actors.length; i++) {
+      const a = actors[i],
+        o = i * 6,
+        ux = known[o] - x,
+        uy = known[o + 1] - y,
+        uz = known[o + 2] - z,
+        ahead = ux * lx + uy * ly + uz * lz,
+        // Out of the shot, or a speck: a few looks a second will do.
+        idle = ahead < -12 || ux * ux + uz * uz > 90000
+      if (!idle || fresh || (tick + i) % 8 === 0) {
+        seat[5] = -1
+        a.go(t, seat)
+        known[o] = seat[0]
+        known[o + 1] = seat[1]
+        known[o + 2] = seat[2]
+        known[o + 3] = a.size
+        // The fraction says who it is, for the clothes.
+        known[o + 4] =
+          (seat[5] >= 0
+            ? seat[5]
+            : a.kind +
+              (a.frames > 1
+                ? floor(t * a.rate + a.seed * 0.37) % a.frames
+                : 0)) +
+          0.04 +
+          ((a.seed * 0.618) % 1) * 0.92
+        // Faces the way it is going, as seen from here.
+        known[o + 5] = seat[3] * -fz + seat[4] * fx >= 0 ? 1 : -1
+      }
+      if (
+        (known[o] - x) * lx +
+          (known[o + 1] - y) * ly +
+          (known[o + 2] - z) * lz <
+        -12 - known[o + 3] * 2
+      )
+        continue
+      spot[n * 4] = known[o]
+      spot[n * 4 + 1] = known[o + 1]
+      spot[n * 4 + 2] = known[o + 2]
+      spot[n * 4 + 3] = known[o + 3]
+      kind[n * 2] = known[o + 4]
+      kind[n * 2 + 1] = known[o + 5]
+      n++
+    }
+    fresh = false
+    troupe.mesh.geometry.instanceCount = n
+    troupe.shade.geometry.instanceCount = n
+    troupe.spot.clearUpdateRanges()
+    troupe.kind.clearUpdateRanges()
+    troupe.spot.addUpdateRange(0, n * 4)
+    troupe.kind.addUpdateRange(0, n * 2)
     troupe.spot.needsUpdate = troupe.kind.needsUpdate = true
   }
   // Lightning: a flicker, a strike, and now and then the Capitol takes one.
@@ -1678,9 +1808,8 @@ void main(){ gl_FragColor=vec4(tap(0.)*.27+(tap(1.)+tap(-1.))*.22+(tap(2.2)+tap(
 precision highp float; precision highp sampler3D;
 varying vec2 vUv; uniform sampler2D uColor,uDepth,uGlow; uniform sampler3D uCube; uniform vec2 uSize; uniform vec2 uView; uniform float uNight,uGrain,uBloom,uTrim; uniform vec3 uRim;
 uniform float uNear; float far(vec2 uv){ float z=texture2D(uDepth,uv).r*2.-1.; return 2.*uNear*12000./(12000.+uNear-z*(12000.-uNear)); }
-float dither(vec2 p){ int x=int(mod(p.x,4.)),y=int(mod(p.y,4.)),i=x+y*4;
- float m[16]; m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
- for(int k=0;k<16;k++) if(k==i) return (m[k]+.5)/16.; return .5; }
+float bayer(vec2 p){ p=mod(p,2.); return 2.*p.x+3.*p.y-4.*p.x*p.y; }
+float dither(vec2 p){ return (4.*bayer(p)+bayer(floor(p*.5))+.5)/16.; }
 void main(){
  vec2 px=floor(vUv*uSize); float d=dither(px), n=fract(sin(dot(floor(px/3.),vec2(12.9898,78.233)))*43758.5453);
  float down=1.-vUv.y, open=min(smoothstep(0.,.2,down-uView.x),smoothstep(0.,.2,uView.y-down));
@@ -1740,6 +1869,7 @@ void main(){
     // A pale edge on a dark city reads as wire, so the night looks get less.
     finishUniforms.uTrim.value = theme.stars > 1 ? 0.42 : 0.8
     actors = cast(theme, world.height)
+    fresh = true
     monument.visible = !!theme.life.liberty
     strung.visible = theme.garland > 0
     const kind = kinds.indexOf(theme.fall)
@@ -1824,6 +1954,19 @@ void main(){
     z: 0,
   }
   const mark = new Vector3()
+  // Asks the graphics card whether any water made it onto the screen.
+  const asking = raw.createQuery()!
+  let watery = true,
+    asked = false,
+    dry = 0,
+    frame = 0
+  function wetness() {
+    if (!asked || !raw.getQueryParameter(asking, raw.QUERY_RESULT_AVAILABLE))
+      return
+    asked = false
+    dry = raw.getQueryParameter(asking, raw.QUERY_RESULT) ? 0 : dry + 1
+    watery = dry < 3
+  }
   function draw({ leg, p, time, view, night, px, py, match }: Shot) {
     blend(time)
     const at = sample(
@@ -1988,17 +2131,32 @@ void main(){
       cam.fov = fov
       cam.aspect = width / tall
     }
-    live(time, dx / len, dz / len)
+    const deep = hypot(dx, ay - y, dz) || 1
+    live(
+      time,
+      dx / len,
+      dz / len,
+      x,
+      y,
+      z,
+      dx / deep,
+      (ay - y) / deep,
+      dz / deep,
+    )
     strike(time, x, z)
     mirror.position.set(x, -y, z)
     look.set(ax, -ay, az)
     mirror.lookAt(look)
     aim(mirror, true, sx, sy)
     uniforms.uMirror.value = 1
-    gl.setRenderTarget(reflection)
-    gl.clear()
-    gl.render(backdrop, flatCam)
-    gl.render(solid, mirror)
+    // Away from the lakes the reflection only has to keep up now and then.
+    wetness()
+    if (watery || frame++ % 10 === 0) {
+      gl.setRenderTarget(reflection)
+      gl.clear()
+      gl.render(solid, mirror)
+      gl.render(backdrop, flatCam)
+    }
 
     Object.assign(ear, { leg, inside: depth, night: clamp(dark), x, y, z })
     ear.reading = read
@@ -2017,9 +2175,12 @@ void main(){
         2
     gl.setRenderTarget(scene)
     gl.clear()
-    gl.render(backdrop, flatCam)
     gl.render(solid, lens)
+    gl.render(backdrop, flatCam)
+    if (!asked) raw.beginQuery(raw.ANY_SAMPLES_PASSED, asking)
     gl.render(wet, lens)
+    if (!asked) raw.endQuery(raw.ANY_SAMPLES_PASSED)
+    asked = true
     gl.render(sparks, lens)
     blurUniforms.uFrom.value = scene.texture
     blurUniforms.uCut.value = 1
@@ -2165,9 +2326,11 @@ void main(){
     dispose() {
       cubes.forEach((c) => c.dispose())
       trash.reverse().forEach((t) => t.dispose())
+      raw.deleteQuery(asking)
       gl.dispose()
     },
     stats: {
+      drawn,
       triangles: world.index.length / 3,
       sprites: world.sprites.length / 5,
       crowd: world.crowd.length / 4,

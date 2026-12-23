@@ -8,9 +8,12 @@ import { buildBoards } from "./frames"
 import { LIFT, rise } from "./ground"
 export { LIFT, rise }
 import { buildHill, inAirway } from "./hill"
+import { sortCells } from "./cells"
 import { buildBakke, onBakke } from "./bakke"
 import { buildMorgridge, buildOrchard, inMorgridge } from "./morgridge"
 import { buildDorm, lakeshoreStone, onDorm, rebuilt } from "./dorm"
+import { buildGarden } from "./garden"
+import { buildHalls, buildOld, clad, hallIds } from "./halls"
 import { buildFields, fieldHalls, trueHeights } from "./fields"
 import { buildWest, onWest } from "./west"
 import { buildLangdon, onLangdon, replaced } from "./langdon"
@@ -377,7 +380,6 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   // A round-headed opening. (dx, dz) runs along the wall with the outside on
   // the right: north is [-1, 0], east is [0, -1].
   const NORTH = [-1, 0],
-    SOUTH = [1, 0],
     EAST = [0, -1],
     WEST = [0, 1]
   function arch(
@@ -685,6 +687,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     // Kronshage and its neighbors
     ...rebuilt,
     ...fieldHalls,
+    ...hallIds,
   ]
   const stoneHalls: Record<number, number> = {
     699: 0x7f5767,
@@ -702,6 +705,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     972: 0x603c5b,
     1003: 0x935d6b,
   }
+  const plans: [number, number][][] = []
   for (let i = 0; i < buildings; i++) {
     const n = view.getUint8(at),
       house = view.getUint8(at + 1),
@@ -710,6 +714,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     const p: [number, number][] = []
     for (let k = 0; k < n; k++, at += 4)
       p.push([view.getInt16(at, true) / 4, view.getInt16(at + 2, true) / 4])
+    plans[i] = p
     if (modelled.includes(i)) continue
     let mx = 0,
       mz = 0,
@@ -925,13 +930,10 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     sand = 0x935d6b,
     slate = 0x2a2350,
     copper = 0x2f6a5a,
-    red = 0x8c3b45,
     crimson = 0xb8283a
   place(-1643, -70)
   for (const q of [-1, 1]) {
     // Four stories of sandstone either side, ending in a shallow pavilion.
-    box(0, -8, q * 31, 20, 23, 34, sand, slate, WINDOWS, 0.4)
-    box(1.5, -8, q * 45, 24, 23, 15, tan, slate, WINDOWS, 0.42)
     for (const [x, z, w, d] of [
       [0, q * 28, 21, 28],
       [1.5, q * 45, 25, 16],
@@ -952,7 +954,6 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       box(11.4, -2, q * i, 3, 2.4, 4.6, 0x244a48, 0x2f6a5a, PLAIN, 0.3)
   }
   // The centre block with its low slate roof behind the portico.
-  box(2, -8, 0, 25, 25.6, 30, tan, slate, WINDOWS, 0.4)
   box(2, 17.6, 0, 27, 1.2, 32, cream, slate, PLAIN, 0.85)
   hip(0, 18.8, 0, 27, 7.4, 32, 0x412c4c, 0.3)
   // An arcade at the foot, six columns above it and a wide pediment.
@@ -1082,64 +1083,12 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     [-1547, -12],
   ]) {
     place(x, z)
-    box(0, -4, 0, 14, 19, 36, 0x874a66, slate, WINDOWS, 0.24)
     box(0, 14.6, 0, 15.4, 0.8, 37.4, tan, slate, PLAIN, 0.6)
     hip(0, 15.4, 0, 16, 4.6, 38, 0x362450)
     for (const a of [-4.6, 4.6])
       for (const b of [-13, -4, 5, 14])
         box(a, 15, b, 1.3, 5, 1.8, 0x874a66, 0x874a66, PLAIN, 0.2)
   }
-  // Music Hall, with its clock tower at the foot of the hill.
-  place(-1392, 14)
-  box(0, -2, 0, 22, 10, 38, tan, slate, PLAIN, 0.36)
-  gable(0, 8, 0, 25, 15, 39, 0x2a2350, false, tan, 0.5)
-  gable(0, 7, 8, 32, 11, 13, 0x231d4b, true, tan, 0.5)
-  arch(0, 1, -19.6, 7, 13, NORTH)
-  for (const z of [-13, -7, 0, 15])
-    for (const [x, way] of [
-      [11.2, EAST],
-      [-11.2, WEST],
-    ] as [number, number[]][])
-      arch(x, 0.6, z, 2.6, 6, way)
-  box(8, -2, -21, 8, 27, 8, tan, slate, PLAIN, 0.46)
-  box(8, 17.4, -21, 9, 0.8, 9, cream, cream, PLAIN, 0.8)
-  box(8, 25, -21, 9.4, 1, 9.4, cream, cream, PLAIN, 0.8)
-  for (const [x, z, way] of [
-    [8, -25.2, NORTH],
-    [12.2, -21, EAST],
-    [3.8, -21, WEST],
-    [8, -16.8, SOUTH],
-  ] as [number, number, number[]][])
-    arch(x, 19, z, 4.2, 4.8, way, pale)
-  hip(8, 26, -21, 9.6, 12, 9.6, 0x231d4b)
-  box(8, 37.6, -21, 0.4, 3.6, 0.4, 0x2a2153)
-  // Science Hall wraps a courtyard in red brick with round corner towers.
-  place(-1382, -128)
-  box(10, -2, 0, 17, 22, 60, red, slate, WINDOWS, 0.4)
-  hip(10, 20, 0, 19, 8, 62, 0x412c4c)
-  for (const q of [-1, 1]) {
-    box(-10, -2, q * 23, 28, 21, 15, red, slate, WINDOWS, 0.4)
-    hip(-10, 19, q * 23, 30, 7, 17, 0x412c4c)
-    gable(18, 19, q * 17, 3, 8, 10, 0x412c4c, true, red, 0.5)
-    ring(18, -2, q * 30, 4.4, 4.4, 25, red, 0, 14, WINDOWS, 0.42)
-    ring(18, 23, q * 30, 5.4, 0, 11, 0x412c4c, 0, 14, PLAIN, 0.2)
-    ring(-23, -2, q * 29, 3.6, 3.6, 22, red, 0, 14, WINDOWS, 0.42)
-    ring(-23, 20, q * 29, 4.6, 0, 9, 0x412c4c, 0, 14, PLAIN, 0.2)
-  }
-  box(19, -2, 0, 11, 31, 11, red, slate, WINDOWS, 0.45)
-  hip(19, 29, 0, 12, 10, 12, 0x412c4c)
-  arch(24.7, -1, 0, 5, 7, EAST)
-  // Van Hise is the tallest tower on campus. Van Vleck stands behind Bascom.
-  place(-1849, -100, 0.06)
-  box(0, 0, 0, 58, 72, 25, 0x533569, 0x2a2153, WINDOWS, 0.3)
-  for (let i = -28; i <= 28; i += 7)
-    for (const q of [-12.8, 12.8])
-      box(i, 0, q, 1.3, 73, 0.8, 0x7f5767, 0x7f5767, PLAIN, 0.35)
-  for (let i = -10; i <= 10; i += 5)
-    for (const q of [-29.3, 29.3])
-      box(q, 0, i, 0.8, 73, 1.3, 0x7f5767, 0x7f5767, PLAIN, 0.35)
-  box(0, 72, 0, 60, 2.4, 27, tan, 0x2a2153, PLAIN, 0.45)
-  box(0, 74.4, 0, 34, 6, 15, 0x412c4c, 0x2a2153)
   // Carillon Tower.
   place(-1663, -116)
   box(0, -2, 0, 7, 20, 7, tan, tan, PLAIN, 0.42)
@@ -1166,9 +1115,9 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
 
   // Washburn Observatory ----------------------------------------------------
   place(-1997, -164)
-  box(2, -3, 0, 34, 10.5, 11, tan, 0x533569, WINDOWS, 0.4)
+  box(2, -3, 0, 34, 10.5, 11, tan, 0x533569, PLAIN, 0.4)
   box(2, 7.5, 0, 35.4, 0.9, 12.4, cream, 0x533569, PLAIN, 0.8)
-  box(0, -3, 0, 13, 15, 13, tan, 0x533569, WINDOWS, 0.45)
+  box(0, -3, 0, 13, 15, 13, tan, 0x533569, PLAIN, 0.45)
   ring(0, 12, 0, 7, 7, 1.4, cream, 0, 28, PLAIN, 0.8)
   dome(0, 13.4, 0, 6.8, 6.6, 0xa189ba, 36, 10, 0.72)
   for (let j = 1; j < 12; j++) {
@@ -1189,6 +1138,28 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   for (const z of [-3, 0, 3])
     for (const x of [-10, 12]) box(x, 1, z + 0, 0.1, 0.1, 0.1, ink)
 
+  const kit: Kit = {
+    PLAIN,
+    WINDOWS,
+    LIGHT,
+    PAVE,
+    LIFT,
+    rand,
+    height,
+    place,
+    reset,
+    quad,
+    box,
+    ring,
+    gable,
+    hip,
+    arch,
+    letters,
+    tree: (x, y, z, size, tile) => {
+      if (!inAirway(x, z)) kept.push(x, y - 0.4, z, size * 1.3, tile)
+    },
+  }
+  const { dress } = clad(kit)
   // Memorial Union, modelled from the lake side ------------------------------
   // Theater wing to the west, the five-story core, then the Commons wing.
   place(-1257, -172)
@@ -1196,11 +1167,11 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   oy = deck
   const base = 1.2
   // Central core: green tile roof, flat end pavilions, a tall middle bay.
-  box(2, -3, 3, 48, 22, 34, sand, slate, WINDOWS, 0.42)
+  dress(2, -3, 3, 48, 22, 34, sand, slate)
   box(2, 19, 3, 50, 1, 36, cream, slate, PLAIN, 0.8)
   hip(2, 20, 3, 52, 7, 38, copper, 0.4)
   for (const q of [-1, 1]) {
-    box(2 + q * 18, -3, -17, 13, 16, 9, sand, slate, WINDOWS, 0.46)
+    dress(2 + q * 18, -3, -17, 13, 16, 9, sand, slate)
     box(2 + q * 18, 12.6, -17, 14, 0.9, 10, cream, tan, PLAIN, 0.8)
     // The glass rooms in front of the Rathskeller.
     box(2 + q * 18, base, -24, 12, 3.8, 5, 0x412c4c, tan, PLAIN, 0.4)
@@ -1268,10 +1239,10 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     )
   }
   // Commons wing and its glazed lakeside dining rooms.
-  box(30, -3, 5, 10, 18, 26, 0x874a66, slate, WINDOWS, 0.42)
+  dress(30, -3, 5, 10, 18, 26, 0x874a66, slate)
   for (let i = 0; i < 3; i++)
     box(27.4 + i * 2.6, base, -8.3, 2, 3.4, 0.3, cream, cream, LIGHT, 0.95)
-  box(48, -3, -6, 26, 18, 54, sand, slate, WINDOWS, 0.44)
+  dress(48, -3, -6, 26, 18, 54, sand, slate)
   box(48, 5, -6, 26.6, 0.6, 54.6, cream, cream, PLAIN, 0.6)
   box(48, 15, -6, 28, 1, 56, cream, slate, PLAIN, 0.8)
   hip(48, 16, -6, 30, 6.4, 58, copper, 0.4)
@@ -1287,8 +1258,8 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
     box(48 + i * 2.2, 4.7, -41, 0.25, 1.2, 0.25, 0x2a2153)
   box(48, 5.8, -41, 36, 0.2, 0.25, 0x2a2153)
   // Theater wing: blank stagehouse, faceted auditorium, hipped south end.
-  box(-24, -3, 8, 10, 22, 22, 0x874a66, slate, WINDOWS, 0.42)
-  box(-47, -3, 16, 38, 18, 18, sand, slate, WINDOWS, 0.4)
+  dress(-24, -3, 8, 10, 22, 22, 0x874a66, slate)
+  dress(-47, -3, 16, 38, 18, 18, sand, slate)
   hip(-47, 15, 16, 41, 5.4, 21, copper, 0.36)
   box(-47, -3, -4, 27, 30, 20, 0xa3676e, sand, PLAIN, 0.42)
   box(-47, 27, -4, 28, 0.9, 21, cream, slate, PLAIN, 0.65)
@@ -1483,36 +1454,6 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       0.6,
     )
   }
-
-  // The Red Gym, a brick armory with round towers at its corners.
-  // It stands a little east of its real spot to leave Alumni Park open.
-  place(-1148, -177)
-  box(0, -2, 0, 30, 15, 54, red, slate, WINDOWS, 0.4)
-  gable(0, 13, 0, 31, 8, 54, 0x362450, false, red, 0.5)
-  box(0, -2, 22, 32, 19, 12, red, slate, WINDOWS, 0.42)
-  for (const x of [-16, 16])
-    for (const z of [-27, 27]) {
-      const tall = z > 0 ? 26 : 19
-      ring(x, -2, z, 4.4, 4.4, tall, red, 0, 16, WINDOWS, 0.42)
-      ring(x, tall - 2, z, 5, 5, 1.2, 0xb55a55, 0x442c5a, 16, PLAIN, 0.5)
-      for (let i = 0; i < 8; i++)
-        box(
-          x + 4.6 * cos((tau * i) / 8),
-          tall - 0.8,
-          z + 4.6 * sin((tau * i) / 8),
-          1.5,
-          1.6,
-          1.5,
-          0xb55a55,
-          0xb55a55,
-          PLAIN,
-          0.5,
-        )
-    }
-  for (const q of [-7, 0, 7]) arch(q, 1, -27.3, 3.6, 8, NORTH)
-  for (let i = -3; i <= 2; i++) arch(-15.3, 1, i * 7, 3, 7, WEST)
-  place(-1106, -170)
-  box(0, -2, 0, 44, 14, 60, 0x603c5b, slate, WINDOWS, 0.32)
 
   // Camp Randall, modelled from the north --------------------------------------
   // The field runs north and south. Suites wrap the east rim, a raked upper
@@ -2470,27 +2411,6 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
       [88, 92, 96, 116, 120][i % 5] + 0.04 + rand() * 0.9,
     )
   }
-  const kit: Kit = {
-    PLAIN,
-    WINDOWS,
-    LIGHT,
-    PAVE,
-    LIFT,
-    rand,
-    height,
-    place,
-    reset,
-    quad,
-    box,
-    ring,
-    gable,
-    hip,
-    arch,
-    letters,
-    tree: (x, y, z, size, tile) => {
-      if (!inAirway(x, z)) kept.push(x, y - 0.4, z, size * 1.3, tile)
-    },
-  }
   buildAvenue(kit)
   buildStreet(kit)
   buildMall(kit)
@@ -2500,19 +2420,29 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   buildWest(kit)
   buildDorm(kit)
   buildFields(kit)
+  buildHalls(kit, plans)
+  buildOld(kit)
+  buildGarden(kit)
   buildBoards(kit)
   buildBakke(kit)
   buildMorgridge(kit)
   buildOrchard(kit)
+  const position = new Float32Array(pos),
+    kinds = new Uint8Array(fx),
+    ground3 = new Float32Array(gp),
+    land = sortCells(position, new Uint32Array(idx), kinds, 60),
+    soil = sortCells(ground3, new Uint32Array(gi), null, 240)
   return {
-    position: new Float32Array(pos),
+    position,
     normal: new Int8Array(nor),
     color: new Uint8Array(col),
     uv: new Float32Array(uv),
-    fx: new Uint8Array(fx),
-    index: new Uint32Array(idx),
-    ground: new Float32Array(gp),
-    groundIndex: new Uint32Array(gi),
+    fx: kinds,
+    index: land.index,
+    cells: land.cells,
+    ground: ground3,
+    groundIndex: soil.index,
+    groundCells: soil.cells,
     sprites: new Float32Array(kept),
     crowd: new Float32Array(crowd),
     beams,
