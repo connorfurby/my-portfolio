@@ -98,7 +98,7 @@ const shelves: { name: string; items: Item[] }[] = [
       {
         id: "roam",
         name: "Free roam",
-        line: "Walk or bike the whole city. Ninety-nine doors open.",
+        line: "Walk or bike the whole city. A hundred and two doors open.",
         go: "roam",
       },
       {
@@ -151,6 +151,19 @@ const shelves: { name: string; items: Item[] }[] = [
         name: "Snowball fight",
         line: "Five a side on Bascom Hill. First to fifteen.",
         go: "fight",
+      },
+      {
+        id: "out",
+        name: "Out in the city",
+        line: "Six things to do on your feet, with the city still going on.",
+        more: [
+          ["roam:out-geese", "Goose patrol"],
+          ["roam:out-papers", "Blown away"],
+          ["roam:out-lunch", "Lunch rush"],
+          ["roam:out-photos", "Photo walk"],
+          ["roam:out-sprint", "Hill sprint"],
+          ["roam:out-discs", "Disc golf"],
+        ],
       },
       {
         id: "game",

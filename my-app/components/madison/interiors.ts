@@ -7,6 +7,7 @@ import {
   type Room,
   type Spot,
 } from "./rooms"
+import { drill, maps, shannon } from "./landmarks"
 import * as big from "./museums"
 import { at237 } from "./spots"
 import { shops } from "./street"
@@ -1661,6 +1662,9 @@ export const doors = (): Door[] =>
     own(big.field, "The Barn, since 1930. Volleyball lives here."),
     own(big.veterans, "Three aircraft hang from the ceiling."),
     own(big.discovery, "A garden from the age of dinosaurs, indoors."),
+    own(maps, "Three hundred thousand maps, and one librarian."),
+    own(drill, "The drill hall, as it looked around 1904."),
+    own(shannon, "Seats for 1,165, and a stage with nobody on it."),
     by("dome", "The 1881 telescope still works."),
     ...shops.map((s, i): Door => {
       const x = (s.from + s.to) / 2,

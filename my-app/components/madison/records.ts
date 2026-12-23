@@ -1,4 +1,5 @@
 import { read } from "./best"
+import { flyers } from "./flyers"
 import { errands } from "./story"
 import { quests, stamped } from "./quests"
 import { recall, strays } from "./finds"
@@ -44,6 +45,7 @@ export function tally() {
   return {
     chairs: strays.filter((_, i) => seen.has("chair-" + i)).length,
     stamps: stamped().length,
+    flyers: flyers.filter((_, i) => seen.has("flyer-" + i)).length,
     doors: doors().filter((d) => seen.has(d.id)).length,
     errands: list("madison-errands").length,
     laps,
@@ -52,6 +54,12 @@ export function tally() {
     kick: read("madison-best-kick"),
     sail: read("madison-best-sail"),
     wall: read("madison-best-wall"),
+    geese: read("madison-best-out-geese"),
+    papers: read("madison-best-out-papers"),
+    lunch: read("madison-best-out-lunch"),
+    photos: read("madison-best-out-photos"),
+    discs: read("madison-best-out-discs"),
+    sprint: read("madison-best-out-sprint"),
     hoops: read("madison-best-hoops"),
     serve: read("madison-best-serve"),
     scoop: read("madison-best-scoop"),
@@ -190,6 +198,48 @@ export const trophies = (t: Sheet): Trophy[] => [
     now: t.fish,
     goal: 25,
     go: "game:fish",
+  },
+  {
+    name: "Well read",
+    line: "Read every flyer on campus",
+    now: t.flyers,
+    goal: flyers.length,
+    go: "roam",
+  },
+  {
+    name: "Shepherd",
+    line: "Get all eight geese home",
+    now: t.geese,
+    goal: 41,
+    go: "roam:out-geese",
+  },
+  {
+    name: "Straight A’s",
+    line: "Catch every page, with time to spare",
+    now: t.papers,
+    goal: 50,
+    go: "roam:out-papers",
+  },
+  {
+    name: "Regulars",
+    line: "Make $60 in one lunch rush",
+    now: t.lunch,
+    goal: 60,
+    go: "roam:out-lunch",
+  },
+  {
+    name: "Full roll",
+    line: "Earn 20 stars on the photo walk",
+    now: t.photos,
+    goal: 20,
+    go: "roam:out-photos",
+  },
+  {
+    name: "Under par",
+    line: "Finish disc golf at par or better",
+    now: t.discs,
+    goal: 40,
+    go: "roam:out-discs",
   },
   {
     name: "Badger tracker",

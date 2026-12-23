@@ -96,6 +96,20 @@ const fronts: Front[] = [
     flags: [RED, RED],
   },
 ]
+fronts.push({
+  at: [-1323.8, -195],
+  turn: -PI / 2,
+  name: "UNION THEATER",
+  wide: 13,
+  tall: 3.6,
+  doors: 3,
+  band: 0x6a2434,
+  ink: 0xffd9a0,
+  jamb: 0xe0c8a4,
+  px: 0.22,
+  icon: "masks",
+  flags: [0xc5203a, 0xe0aa4a],
+})
 export function buildEntries(k: Kit) {
   const { box, quad, height, letters, PLAIN, LIGHT } = k
   for (let n = 0; n < fronts.length; n++) {

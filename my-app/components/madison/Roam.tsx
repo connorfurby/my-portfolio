@@ -3,6 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import type { Bit, Engine, Figure, Prop, Swarm } from "./engine"
 import { pois, stations, way, type Poi } from "./atlas"
 import { bowl } from "./bowl"
+import { discs, TEE } from "./discs"
+import { flyers } from "./flyers"
+import { keepBest, outings, type Outing, type OutingId } from "./outings"
 import CityMap, { type Told } from "./CityMap"
 import { bodyOf, bucky, ease, gait, stance, turned } from "./figures"
 import {
@@ -267,7 +270,20 @@ export default function Roam({
       wave = 0,
       facing = -PI / 2,
       ticks = 0,
-      game: ReturnType<typeof bowl> | null = null,
+      // Something that takes over the camera until it's finished.
+      game: {
+        press(): void
+        frame(dt: number): {
+          eye: [number, number, number]
+          look: [number, number, number]
+        } | void
+        drop(): void
+      } | null = null,
+      // Something going on around them while they walk.
+      outing: Outing | null = null,
+      outId: OutingId | null = null,
+      aiming = "",
+      chin = 0,
       // The way to wherever they asked for: points along the ground.
       trail: [number, number, number][] = [],
       along = 0,
@@ -325,6 +341,8 @@ export default function Roam({
       pitch = 0.12
     }
     jump.current = (p) => {
+      if (game) return
+      quit()
       if (room) enter(null)
       const place = doorOf(p.id)
           ? undefined
@@ -468,9 +486,86 @@ export default function Roam({
       if (game) return game.press()
       spot?.act()
     }
+    // Gone, whether or not it was finished.
+    const quit = () => {
+      if (!outing) return
+      outing.drop()
+      outing = null
+      outId = null
+      aim((aiming = ""))
+      if (needle.current) needle.current.hidden = true
+      if (far.current) far.current.textContent = ""
+    }
+    const begin = (id: OutingId) => {
+      if (!engine || !city || room || game) return
+      quit()
+      lead.current(null)
+      if (errand) {
+        errand = null
+        brief()
+      }
+      if (riding) {
+        riding = false
+        saddle(false)
+      }
+      const e = engine
+      outId = id
+      chin = 0.9
+      flight.sfx("whistle")
+      count("/out/" + id)
+      outing = outings[id].begin({
+        engine: e,
+        ground: city,
+        me,
+        look: () => yaw,
+        sound: (s) => flight.sfx(s),
+        say: (text) => toast(text),
+        done: (score, text) => {
+          const fresh = keepBest(id, score)
+          find("out-" + id)
+          flight.sfx("all")
+          wave = 2
+          count("/out/" + id + "/done")
+          // A moment to look at it before it all goes away.
+          setTimeout(() => {
+            if (alive && outId === id) quit()
+          }, 2600)
+          toast(text + (fresh ? " That’s your best yet." : ""))
+        },
+      })
+    }
+    // Three holes on the hill.
+    const tee = () => {
+      if (!engine || !city || room || game) return
+      quit()
+      lead.current(null)
+      count("/out/discs")
+      const round = discs(
+        engine,
+        city,
+        (s) => flight.sfx(s),
+        (text) => order(text),
+        (over, at) => {
+          game = null
+          round.drop()
+          furniture = furniture.filter((f) => f !== round)
+          order("")
+          find("out-discs")
+          flight.sfx("all")
+          const fresh = keepBest("discs", 40 - over)
+          land(at[0], at[1])
+          toast(
+            `${over === 0 ? "Even par" : over < 0 ? `${-over} under par` : `${over} over par`} for three holes. ${over < 0 ? "The hill has never been treated like this." : over < 3 ? "A very respectable round." : "The wind was a factor."}${fresh ? " That’s your best yet." : ""}`,
+          )
+        },
+      )
+      game = round
+      furniture.push(round)
+    }
     // Through a door, either way.
     function enter(to: Room | null) {
       const from = room
+      quit()
       furniture.forEach((p) => p.drop())
       furniture = []
       crew = []
@@ -648,7 +743,18 @@ export default function Roam({
                 : `Bucky is hiding. He left a note: “${today().hint}”`,
             },
           ])
-        else if (to.startsWith("at-")) {
+        else if (to.startsWith("out-")) {
+          const id = to.slice(4)
+          if (id === "discs") {
+            land(TEE[0], TEE[1])
+            tee()
+          } else if (id in outings) {
+            const { start, see } = outings[id as OutingId]
+            land(...start)
+            turn(...see)
+            begin(id as OutingId)
+          }
+        } else if (to.startsWith("at-")) {
           const p = pois().find((p) => p.id === to.slice(3))
           if (p) jump.current(p)
         }
@@ -1245,6 +1351,11 @@ export default function Roam({
                 return toast(`You got ${what}. It’s on me.`)
               }
               if (s.act === "bowl") return play()
+              if (s.act.startsWith("cheer:")) {
+                flight.sfx("roar")
+                wave = 2.4
+                return toast(s.act.slice(6))
+              }
               if (s.act.startsWith("say:")) {
                 flight.sfx("chalk")
                 return toast(s.act.slice(4))
@@ -1281,6 +1392,9 @@ export default function Roam({
               label: p.label!,
               act: () => {
                 find(p.id)
+                if (p.go === "roam:out-discs") return tee()
+                if (p.go?.startsWith("roam:out-"))
+                  return begin(p.go.slice(9) as OutingId)
                 launch(p.go!)
               },
             })
@@ -1297,6 +1411,27 @@ export default function Roam({
                 find(p.id)
                 toast(p.tell!)
               },
+            })
+        })
+        flyers.forEach((f, i) => {
+          const d = hypot(me.x - f.at[0], me.z - f.at[1])
+          if (d < 3.6)
+            offer(d, 3.4, {
+              key: "flyer-" + i,
+              label: "Read the flyer",
+              act: () =>
+                speak([{ text: f.text }], () => {
+                  if (!find("flyer-" + i)) return
+                  const n = flyers.filter((_, j) =>
+                    seen.has("flyer-" + j),
+                  ).length
+                  toast(
+                    n === flyers.length
+                      ? "That’s every flyer in town. You’re officially informed."
+                      : `${n} of ${flyers.length} flyers read.`,
+                  )
+                  if (n === flyers.length) flight.sfx("all")
+                }),
             })
         })
         if (wreck && !spill)
@@ -1366,6 +1501,36 @@ export default function Roam({
               act: () => openPanel(sectionOf(b.id)),
             }
         }
+      if (game) nearest = null
+      if (outing && !room) {
+        const out = outing,
+          told = out.tick(dt, clock)
+        // Nothing else asks for attention while one of these is on.
+        nearest = told.button
+          ? { key: told.button, label: told.button, act: () => out.press() }
+          : null
+        // Looks up at something tall the moment it comes into frame, and then
+        // leaves the head alone.
+        if (!told.button) chin = 0.9
+        else if (told.tilt && chin > 0) {
+          chin -= dt
+          pitch += (-told.tilt - pitch) * min(1, dt * 5)
+        }
+        if (outing && told.goal !== aiming) aim((aiming = told.goal))
+        if (outing && told.to && needle.current && far.current) {
+          far.current.textContent =
+            Math.round(hypot(told.to[0] - me.x, told.to[1] - me.z)) + " m"
+          needle.current.hidden = false
+          needle.current.style.rotate =
+            (yaw - atan2(told.to[0] - me.x, told.to[1] - me.z)).toFixed(2) +
+            "rad"
+        }
+        const { start, reach, name } = outings[outId ?? "photos"]
+        if (outing && hypot(start[0] - me.x, start[1] - me.z) > reach) {
+          quit()
+          toast(`You wandered off from ${name.toLowerCase()}. It’ll be here.`)
+        }
+      }
       const was = spot?.key
       spot = nearest as Near | null
       if (spot?.key !== was) face(spot)
@@ -1617,7 +1782,9 @@ export default function Roam({
           )
         })
         things.forEach((p) => {
-          if (hypot(p.at[0] - me.x, p.at[1] - me.z) > 90) return
+          const far = hypot(p.at[0] - me.x, p.at[1] - me.z)
+          // Not while something is on already, and not edge-on overhead.
+          if (outing || game || far > 90 || far < 1.2) return
           const [x, y, z] = settle(p.id, p.at, g)
           put(
             "t" + p.id,
@@ -1891,6 +2058,7 @@ export default function Roam({
       carried?.drop()
       bodies.forEach((b) => b.drop())
       props.forEach((p) => p.drop())
+      outing?.drop()
       furniture.forEach((p) => p.drop())
       order("")
       head(null)
