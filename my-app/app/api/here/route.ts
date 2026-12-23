@@ -24,6 +24,20 @@ const whole = (v: unknown, from: number, to: number) =>
   typeof v === "number" && Number.isFinite(v)
     ? Math.round(Math.min(to, Math.max(from, v)))
     : null
+// How many people are in town, for checking that this works.
+export async function GET() {
+  let rows: Row[] = []
+  try {
+    const known = await getCache().get(KEY)
+    if (Array.isArray(known)) rows = known as Row[]
+  } catch {
+    return NextResponse.json({ error: "No cache" }, { status: 503 })
+  }
+  return NextResponse.json(
+    { here: rows.filter((r) => Date.now() - r.seen < STAY).length },
+    { headers: { "Cache-Control": "no-store" } },
+  )
+}
 export async function POST(request: Request) {
   let body: Record<string, unknown>
   try {
