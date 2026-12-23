@@ -1260,3 +1260,347 @@ html[data-xray]
     bottom: calc(160px + env(safe-area-inset-bottom));
   }
 }
+
+/* ------------------------------------------------------- Things people make */
+.makeBox {
+  width: min(96vw, 1000px);
+  color: #fff4e0;
+  font-family: var(--font-pixel), monospace;
+}
+.muralView {
+  max-height: 58vh;
+  margin: 0 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #0e0b1c;
+}
+.muralView canvas {
+  display: block;
+  height: auto;
+  image-rendering: pixelated;
+  cursor: crosshair;
+  touch-action: none;
+}
+.muralView[data-hand="true"] canvas {
+  cursor: grab;
+  touch-action: auto;
+}
+.paints {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 5px;
+  margin: 12px 18px;
+}
+.paints button {
+  min-height: 44px;
+}
+.paints button[aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 4px #161229,
+    0 0 0 4px #ffcf8a;
+}
+.makeKeys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 18px;
+}
+.makeKeys :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 46px;
+  min-height: 46px;
+  padding: 4px 14px 7px;
+  background: #33285a;
+  color: #fff4e0;
+  font: 400 17px var(--font-pixel);
+  box-shadow: inset 0 -4px #00000040;
+}
+.makeKeys button[aria-pressed="true"],
+.makeKeys .main {
+  background: #ffcf8a;
+  color: #17102d;
+}
+.makeNote {
+  margin: 12px 18px 18px;
+  color: #cbbfe4;
+  font-size: 17px;
+}
+.plant {
+  display: grid;
+  gap: 8px;
+}
+.plant > div {
+  display: flex;
+  gap: 8px;
+}
+.plant > div button {
+  flex: 1;
+}
+.keeper {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 120px 20px 60px;
+  font: 400 18px/1.4 var(--font-pixel);
+}
+.keeper :is(ul, form) {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0;
+  padding: 0;
+  list-style: none;
+}
+.keeper li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  background: #241c40;
+}
+.keeper li p {
+  flex: 1;
+  margin: 0;
+}
+.keeper small {
+  display: block;
+  color: #cbbfe4;
+}
+.keeper :is(input, button) {
+  min-height: 46px;
+  padding: 6px 14px;
+  background: #ffcf8a;
+  color: #17102d;
+  font: inherit;
+}
+.keeper input {
+  display: block;
+  width: 100%;
+  background: #fff4e0;
+}
+@media (max-width: 800px) {
+  .paints {
+    grid-template-columns: repeat(8, 1fr);
+  }
+}
+/* Radio */
+.radioBox {
+  width: min(94vw, 620px);
+}
+.tuner {
+  margin: 0 18px;
+  padding: 16px;
+  background: #0e0b1c;
+}
+.tuner canvas {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+}
+.tuner p {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 74px;
+  margin: 12px 0;
+  font-size: 19px;
+  line-height: 1.3;
+}
+.tuner p b {
+  min-width: 3.3em;
+  color: #ffcf8a;
+  font:
+    400 34px/1 var(--font-shore),
+    monospace;
+}
+.tuner small {
+  display: block;
+  color: #cbbfe4;
+  font-size: 16px;
+}
+.dial {
+  position: relative;
+  height: 58px;
+  background: repeating-linear-gradient(90deg, #75669a 0 2px, #0000 2px 2.44%)
+    0 0 / 100% 14px no-repeat;
+}
+.dial button {
+  position: absolute;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  background: linear-gradient(#ffcf8a 0 0) center top / 6px 20px no-repeat;
+}
+.makeBox input[type="range"] {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(#75669a 0 0) center / 100% 8px no-repeat;
+  touch-action: none;
+}
+.dial input[type="range"] {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+}
+.makeBox input[type="range"]::-webkit-slider-thumb {
+  width: 14px;
+  height: 32px;
+  appearance: none;
+  background: #c5203a;
+  box-shadow: inset 0 -5px #7d1430;
+}
+.makeBox input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 32px;
+  border: 0;
+  border-radius: 0;
+  background: #c5203a;
+}
+.sweep {
+  margin: 14px 18px;
+}
+.pads {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 0 18px;
+}
+.pads button {
+  position: relative;
+  min-height: 74px;
+  padding: 18px 4px 8px;
+  background: #453a78;
+  color: #fff4e0;
+  font: 400 17px var(--font-pixel);
+  box-shadow: inset 0 -6px #00000040;
+  touch-action: manipulation;
+}
+.pads button[data-hit="true"] {
+  background: #ffcf8a;
+  color: #17102d;
+  box-shadow: inset 0 4px #00000030;
+}
+.pads kbd {
+  position: absolute;
+  left: 8px;
+  top: 4px;
+  font: 400 14px var(--font-pixel);
+  opacity: 0.65;
+}
+/* Carillon */
+.steps {
+  width: min(980px, calc(100vw - 24px));
+}
+.steps .grid {
+  display: grid;
+  gap: 3px;
+  overflow-x: auto;
+  touch-action: pan-x;
+}
+.steps [role="row"] {
+  display: grid;
+  grid-template-columns: 44px repeat(32, minmax(17px, 1fr));
+  gap: 3px;
+  align-items: center;
+}
+.steps [role="row"] span {
+  font-size: 14px;
+  color: #cbbfe4;
+}
+.steps [role="row"] button {
+  min-height: 19px;
+  padding: 0;
+  background: #2a2148;
+  box-shadow: none;
+}
+.steps [role="row"] button[data-bar="true"] {
+  background: #392e62;
+}
+.steps [role="row"] button[data-now="true"] {
+  box-shadow: inset 0 0 0 2px #fff4e0;
+}
+.steps [data-drum="true"] button {
+  min-height: 16px;
+}
+/* Photo mode */
+.finder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+.finder i {
+  aspect-ratio: var(--shape);
+  width: min(100vw, calc(100lvh * var(--shape)));
+}
+.finder::after {
+  content: "";
+  position: absolute;
+  aspect-ratio: var(--shape);
+  width: min(100vw, calc(100lvh * var(--shape)));
+  outline: 100vmax solid #0a0818a8;
+}
+.shutter {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+.camera {
+  gap: 8px;
+}
+.cameraKeys {
+  padding: 0;
+}
+.slate .chips {
+  padding: 0;
+  align-items: center;
+}
+.slate .chips button.main {
+  background: #c5203a;
+  color: #fff;
+}
+.builder .scroller {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.builder .scroller button {
+  flex: none;
+}
+.roam button:disabled {
+  opacity: 0.45;
+}
+@media (max-width: 800px) {
+  .steps [role="row"] {
+    grid-template-columns: 38px repeat(32, 26px);
+  }
+  .steps [role="row"] button {
+    min-height: 22px;
+  }
+  .stage:has(.camera) .roamPad {
+    bottom: calc(150px + env(safe-area-inset-bottom));
+    width: 108px;
+    height: 108px;
+  }
+  .stage:has(.camera [type="range"], .camera .chips:nth-child(2)) .roamPad {
+    display: none;
+  }
+}
+.explore:has(.camera) .hereTag {
+  visibility: hidden;
+}
+.stage:has(.slate) .roamHint {
+  top: calc(84px + env(safe-area-inset-top));
+  bottom: auto;
+}

@@ -9,6 +9,7 @@ import { at237, boards } from "./spots"
 import { sectionOf, stops } from "./stops"
 import { looks, town } from "./town"
 import { openPanel } from "./travel"
+import { walled } from "./yard"
 import { loadGround, type Ground } from "./walk"
 
 // Off the rides and on foot. The camera follows a pixel person who can go
@@ -220,6 +221,7 @@ export default function Roam({
       // Small moves, so nobody gets through a wall between two frames.
       const n = max(1, Math.ceil((me.pace * dt) / 0.2)),
         stand = (x: number, z: number) => {
+          if (walled(x, z)) return null
           let top = -1e9
           for (const [u, v] of [
             [0.28, 0],

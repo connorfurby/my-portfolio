@@ -472,7 +472,13 @@ export function createSound(mix: Mix) {
     echoed = c.createGain(),
     tunes = c.createGain(),
     aside = c.createGain(),
-    front = c.createGain()
+    front = c.createGain(),
+    // The radio's one big knob, and a look at what is coming out of it.
+    sweep = c.createBiquadFilter(),
+    meter = c.createAnalyser()
+  sweep.type = "highpass"
+  sweep.frequency.value = 10
+  meter.fftSize = 64
   out.threshold.value = -16
   out.ratio.value = 5
   out.release.value = 0.22
@@ -486,7 +492,8 @@ export function createSound(mix: Mix) {
   city.connect(echo).connect(echoed).connect(fx)
   front.connect(fx)
   fx.connect(master)
-  tunes.connect(aside).connect(master)
+  tunes.connect(sweep).connect(aside).connect(master)
+  sweep.connect(meter)
   master.connect(out).connect(c.destination)
   const glideTo = (p: AudioParam, v: number, k = 0.12) =>
     p.setTargetAtTime(v, c.currentTime, k)
@@ -821,6 +828,20 @@ export function createSound(mix: Mix) {
     hear,
     blend,
     now: () => deck?.id ?? "",
+    // Left takes the top off, right takes the bottom out.
+    sweep(v: number) {
+      sweep.type = v < 0 ? "lowpass" : "highpass"
+      sweep.Q.value = Math.abs(v) > 0.05 ? 4 : 0.5
+      glideTo(
+        sweep.frequency,
+        v < 0 ? 16000 * 0.012 ** -v : 10 + 2600 * v ** 2,
+        0.05,
+      )
+    },
+    bars(into: Uint8Array) {
+      meter.getByteFrequencyData(into)
+    },
+    out: front as AudioNode,
     play(name: SoundName) {
       if (c.state === "running" && sounds[name])
         sounds[name](c, front, c.currentTime + 0.01)

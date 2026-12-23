@@ -36,4 +36,8 @@ export const flight = {
   eye: (() => null) as () => [number, number, number, number, number] | null,
   // A clean picture of whatever is on screen, at any size.
   snap: (() => null) as (w: number, h: number) => HTMLCanvasElement | null,
+  // The live picture, and things to run right after each frame of it, which is
+  // the only time it can be copied.
+  canvas: (() => null) as () => HTMLCanvasElement | null,
+  after: new Set<() => void>(),
 }

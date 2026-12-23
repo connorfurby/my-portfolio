@@ -68,7 +68,8 @@ function connect() {
   }
   flight.wake()
 }
-function useSound() {
+export const soundBox = () => store.box
+export function useSound() {
   const [state, set] = useState(store.state)
   useEffect(() => {
     const read = () => set(store.state)

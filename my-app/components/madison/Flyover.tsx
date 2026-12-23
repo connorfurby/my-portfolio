@@ -414,6 +414,7 @@ export default function Flyover() {
         flight.tracks.forEach((tell) => tell(engine, "roam", dt, [-1, 3]))
         // Whoever is walking may just have stopped.
         if (flight.free) engine.draw(shot())
+        flight.after.forEach((then) => then())
         flight.hear?.(engine.hear())
         slow += dt
         if (++count === 45) {
@@ -537,6 +538,7 @@ export default function Flyover() {
       free: flight.free,
     })
     flight.eye = () => engine?.eye() ?? null
+    flight.canvas = () => canvas
     flight.snap = (w, h) => {
       if (!engine) return null
       const copy = document.createElement("canvas"),
@@ -648,6 +650,8 @@ export default function Flyover() {
       flight.where = () => 0
       flight.whereAt = () => 0
       flight.snap = () => null
+      flight.canvas = () => null
+      flight.after.clear()
       flight.eye = () => null
       flight.free = null
       flight.ready = async () => {}

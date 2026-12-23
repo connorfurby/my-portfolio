@@ -12,6 +12,8 @@ import { quests, stamped } from "./quests"
 import { count } from "./count"
 import { town } from "./town"
 import Tour from "./Tour"
+import { address } from "./travel"
+import { furnish } from "./yard"
 import { keepSky, skyOn } from "./skyswitch"
 
 const Roam = dynamic(() => import("./Roam"), { ssr: false }),
@@ -23,12 +25,33 @@ const Roam = dynamic(() => import("./Roam"), { ssr: false }),
   Fight = dynamic(() => import("./Fight"), { ssr: false }),
   Telescope = dynamic(() => import("./Telescope"), { ssr: false }),
   TimeMachine = dynamic(() => import("./TimeMachine"), { ssr: false }),
+  Mural = dynamic(() => import("./Mural"), { ssr: false }),
+  Flock = dynamic(() => import("./Flock"), { ssr: false }),
+  Radio = dynamic(() => import("./Radio"), { ssr: false }),
+  Carillon = dynamic(() => import("./Carillon"), { ssr: false }),
+  PhotoMode = dynamic(() => import("./PhotoMode"), { ssr: false }),
+  Builder = dynamic(() => import("./Builder"), { ssr: false }),
   XRay = dynamic(() => import("./XRay"), { ssr: false }),
   TrueSky = dynamic(() => import("./TrueSky"), { ssr: false })
 type Mode = "" | "tour" | "roam" | "card" | "passport" | "game" | Trip
-type Trip = "drive" | "dive" | "fight" | "scope" | "time" | "xray"
+type Trip =
+  | "drive"
+  | "dive"
+  | "fight"
+  | "scope"
+  | "time"
+  | "xray"
+  | "mural"
+  | "flamingos"
+  | "radio"
+  | "carillon"
+  | "photo"
+  | "build"
 // Everything here that needs the city drawn.
-const rides = "tour roam card drive dive fight scope time xray".split(" ")
+const rides =
+  "tour roam card drive dive fight scope time xray flamingos carillon photo build".split(
+    " ",
+  )
 type Item = {
   id: keyof typeof marks
   name: string
@@ -135,6 +158,42 @@ const shelves: { name: string; items: Item[] }[] = [
         line: "A picture of this spot, with a link back to it.",
         go: "card",
       },
+      {
+        id: "photo",
+        name: "Photo mode",
+        line: "Fly a camera, change the lens, film six seconds.",
+        go: "photo",
+      },
+      {
+        id: "mural",
+        name: "Paint the wall",
+        line: "One mural on Library Mall, painted by everyone.",
+        go: "mural",
+      },
+      {
+        id: "birds",
+        name: "Flamingo guestbook",
+        line: "Plant one on Bascom Hill with a note.",
+        go: "flamingos",
+      },
+      {
+        id: "bell",
+        name: "Play the Carillon",
+        line: "Write a tune for the bell tower and send it.",
+        go: "carillon",
+      },
+      {
+        id: "radio",
+        name: "Campus radio",
+        line: "Six stations, static in between, and a few buttons.",
+        go: "radio",
+      },
+      {
+        id: "build",
+        name: "Build a town",
+        line: "Your own Madison on a raft on the lake.",
+        go: "build",
+      },
     ],
   },
 ]
@@ -167,6 +226,12 @@ const machines: (Pin & { id: Cabinet; label: string })[] = [
     early: 0.4,
   },
 ]
+// A mode, and whatever it was given to open with.
+const halves = (v: string): [string, string | undefined] => {
+  const i = v.indexOf(":")
+  return i < 0 ? [v, undefined] : [v.slice(0, i), v.slice(i + 1)]
+}
+let stocked = false
 // Small pictures for the list, one path per colour.
 const Mark = ({ d }: { d: [string, string][] }) => (
   <svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden>
@@ -232,6 +297,39 @@ const marks = {
     ["#1a1433", "M2 4h4v2H2zm0 4h4v2H2z"],
     ["#c5203a", "M9 2h6v1H9zm0 5h6v1H9zm0 6h6v1H9zM9 2h1v12H9zm5 0h1v12h-1z"],
   ],
+  photo: [
+    ["#cfc8de", "M5 3h6v2H5zM1 5h14v8H1z"],
+    ["#1a1433", "M5 6h6v6H5z"],
+    ["#7addd6", "M6 7h4v4H6z"],
+    ["#c5203a", "M12 6h2v2h-2z"],
+  ],
+  mural: [
+    ["#8a5238", "M1 2h14v10H1z"],
+    ["#e9dcd0", "M2 3h12v8H2z"],
+    ["#c5203a", "M3 4h4v3H3z"],
+    ["#4a90e2", "M7 6h4v4H7z"],
+    ["#ffd04a", "M11 4h2v5h-2z"],
+  ],
+  birds: [
+    ["#fb829c", "M9 1h4v2h-2v5H9zM2 6h8v4H2z"],
+    ["#1a1433", "M13 2h1v2h-1zM5 10h1v5H5zm3 0h1v5H8z"],
+  ],
+  bell: [
+    ["#ffd04a", "M7 1h2v1h2v2h1v5h2v3H2V9h2V4h1V2h2z"],
+    ["#c67865", "M6 13h4v2H6z"],
+  ],
+  radio: [
+    ["#c5203a", "M1 5h14v9H1z"],
+    ["#fff6e6", "M2 6h6v6H2zm7 0h5v2H9z"],
+    ["#1a1433", "M3 7h4v4H3z"],
+    ["#cfc8de", "M10 1h1v4h-1z"],
+  ],
+  build: [
+    ["#8a5238", "M1 12h14v2H1z"],
+    ["#7a86c8", "M3 2h4v10H3z"],
+    ["#d8a078", "M9 6h5v6H9z"],
+    ["#ffd04a", "M4 3h2v2H4zm0 3h2v2H4zm6 2h1v2h-1zm2 0h1v2h-1z"],
+  ],
   sky: [
     ["#2c2a5e", "M1 1h14v14H1z"],
     ["#fff0be", "M7 3h4v1h1v5h-1v1H7V9h2V8h1V5H9V4H7z"],
@@ -275,14 +373,18 @@ export default function Explore() {
       box.current?.focus()
     }
     const start = (e: Event) => {
-      const [what, which] = String((e as CustomEvent).detail).split(":")
+      const [what, which] = halves(String((e as CustomEvent).detail))
       if (what === "menu") return open()
       if (rides.includes(what) && !riding()) return open()
       go(what as Mode, which)
     }
     const news = () => fresh((n) => n + 1)
     const track: Track = (engine, leg, p, opening) => {
-      if (engine) want(true)
+      if (engine && !stocked) {
+        stocked = true
+        want(true)
+        setTimeout(() => furnish(engine), 1200)
+      }
       const over = !!document.querySelector(".leg.over")
       machines.forEach((m, i) => {
         const el = pins.current[i]
@@ -299,8 +401,10 @@ export default function Explore() {
         if (!riding()) return
         if (asked.get("spot")?.startsWith("walk_")) go("roam")
         else {
-          const [what, which] = location.hash.slice(1).split(":")
-          if (what === "passport" || rides.includes(what))
+          const [what, which] = halves(
+            decodeURIComponent(location.hash.slice(1)),
+          )
+          if (/^(passport|mural|radio)$/.test(what) || rides.includes(what))
             go(what as Mode, which)
         }
       }, 500)
@@ -318,13 +422,16 @@ export default function Explore() {
   const news = headline(live.now?.game),
     out = live.fleet.length,
     others = town.others.length,
-    leave = useCallback(() => set(""), []),
+    leave = useCallback(() => {
+      set("")
+      if (/^#[a-z]+:/.test(location.hash)) address("/")
+    }, []),
     hop = useCallback(() => {
       town.put = town.last
       go("roam")
     }, [go]),
     start = (what: string) => {
-      const [mode, which] = what.split(":")
+      const [mode, which] = halves(what)
       go(mode as Mode, which)
     }
   return (
@@ -354,6 +461,12 @@ export default function Explore() {
       {mode === "scope" && <Telescope leave={leave} />}
       {mode === "time" && <TimeMachine leave={leave} />}
       {mode === "xray" && <XRay leave={leave} />}
+      {mode === "mural" && <Mural leave={leave} />}
+      {mode === "flamingos" && <Flock leave={leave} />}
+      {mode === "radio" && <Radio leave={leave} />}
+      {mode === "carillon" && <Carillon start={what} leave={leave} />}
+      {mode === "photo" && <PhotoMode leave={leave} />}
+      {mode === "build" && <Builder start={what} leave={leave} />}
       {sky && can && <TrueSky />}
       {mode === "card" && <Postcard on close={leave} />}
       {seen && (
@@ -410,7 +523,7 @@ export default function Explore() {
                   </span>
                 </>
               ),
-              off = !can && it.id !== "game"
+              off = !can && !/^(game|mural|radio)$/.test(it.id)
             return (
               <div key={it.name}>
                 {it.href ? (
