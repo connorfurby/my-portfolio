@@ -439,15 +439,13 @@ export default function Explore() {
     // Links from other pages, and postcards sent from the sidewalk.
     const asked = new URLSearchParams(location.search),
       late = window.setTimeout(() => {
+        const [what, which] = halves(decodeURIComponent(location.hash.slice(1)))
+        // These three don't need the city.
+        if (/^(mural|radio|ask)$/.test(what)) return go(what as Mode, which)
         if (!riding()) return
         if (asked.get("spot")?.startsWith("walk_")) go("roam")
-        else {
-          const [what, which] = halves(
-            decodeURIComponent(location.hash.slice(1)),
-          )
-          if (/^(passport|mural|radio|ask)$/.test(what) || rides.includes(what))
-            go(what as Mode, which)
-        }
+        else if (what === "passport" || rides.includes(what))
+          go(what as Mode, which)
       }, 500)
     setSky(skyOn())
     addEventListener("explore", start)
