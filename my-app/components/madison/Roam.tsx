@@ -52,6 +52,9 @@ import {
   wardrobe,
 } from "./wardrobe"
 import { WALL, walled, yard } from "./yard"
+import { crashes, type Crashes } from "./crash"
+import { footing, openSpot, unstick, walk } from "./feet"
+import { overlap } from "./wheels"
 import { loadGround, type Ground } from "./walk"
 
 // Off the rides and on foot. The camera follows a pixel person who can go
@@ -207,9 +210,36 @@ export default function Roam({
         wear: fold(outfit),
         waves: 0,
         hop: -9,
+        safe: [] as [number, number, number][],
+        jam: 0,
       },
       held = new Set<string>(),
       stick = { x: 0, y: 0 }
+    // Off their feet: how long, which way over, and where they are sliding.
+    let spill = null as null | {
+        t: number
+        tip: number
+        way: number
+        vx: number
+        vz: number
+        yaw: number
+        long: number
+      },
+      // A bike that ended up without its rider.
+      wreck = null as null | {
+        prop: Prop
+        x: number
+        y: number
+        z: number
+        vx: number
+        vz: number
+        yaw: number
+        roll: number
+      },
+      mess: Crashes | null = null,
+      shake = 0,
+      mercy = 0,
+      reeling = 0
     let yaw = -PI / 2,
       pitch = 0.16,
       rise = 0,
@@ -278,20 +308,14 @@ export default function Roam({
     end(false)
     // Puts somebody down on the nearest floor.
     function land(x: number, z: number, y?: number) {
-      for (let r = 0; r < 60; r++)
-        for (let i = 0; i < max(1, r * 8); i++) {
-          const a = (i / max(1, r * 8)) * PI * 2,
-            u = x + cos(a) * r * 0.5,
-            v = z + sin(a) * r * 0.5,
-            h = y === undefined ? ground!.low(u, v) : ground!.floor(u, v, y)
-          if (h === null || (y !== undefined && h < y - 3)) continue
-          me.x = u
-          me.z = v
-          me.y = high = h
-          rise = 0
-          return true
-        }
-      return false
+      const at = openSpot(ground!, x, z, y)
+      if (!at) return false
+      ;[me.x, me.y, me.z] = at
+      high = me.y
+      rise = me.pace = me.jam = 0
+      me.safe = [at]
+      grounded = true
+      return true
     }
     const turn = (x: number, z: number) => {
       yaw = atan2(x - me.x, z - me.z)
@@ -461,8 +485,14 @@ export default function Roam({
       if (!to) {
         ground = city
         if (from) {
-          land(from.door[0], from.door[1])
-          turn(me.x + sin(from.out), me.z + cos(from.out))
+          // A step or two out, so the door isn't still in their face.
+          const { door, out } = from
+          if (
+            !land(door[0] + sin(out) * 1.6, door[1] + cos(out) * 1.6) ||
+            hypot(me.x - door[0], me.z - door[1]) > 9
+          )
+            land(door[0], door[1])
+          turn(me.x + sin(out), me.z + cos(out))
         }
         return
       }
@@ -495,9 +525,16 @@ export default function Roam({
             })
         })
       }
-      me.x = X + to.start[0]
-      me.z = Z + to.start[1]
-      me.y = high = Y + (to.floor(to.start[0], to.start[1]) ?? 0)
+      spill = null
+      wreck?.prop.drop()
+      wreck = null
+      mess?.drop()
+      if (!land(X + to.start[0], Z + to.start[1], Y + 1.2)) {
+        me.x = X + to.start[0]
+        me.z = Z + to.start[1]
+        me.y = high = Y + (to.floor(to.start[0], to.start[1]) ?? 0)
+        me.safe = []
+      }
       rise = 0
       grounded = true
       boom = 4
@@ -615,7 +652,7 @@ export default function Roam({
           if (p) jump.current(p)
         }
       }
-      const still = busy() || !!talk.current || !!game
+      const still = busy() || !!talk.current || !!game || !!spill || reeling > 0
       let sx = stick.x,
         sy = stick.y
       if (held.has("a") || held.has("arrowleft")) sx -= 1
@@ -647,56 +684,213 @@ export default function Roam({
         me.dz += (cos(a) - me.dz) * k
         me.pace += (fast - me.pace) * k
       } else me.pace *= exp(-dt * (riding ? 2.2 : 14))
-      const under_ = !!room || e.struck(me.x, me.z)
+      const g0 = ground
+      if (!room && city) mess ??= crashes(e, city)
       // Small moves, so nobody gets through a wall between two frames.
-      const n = max(1, Math.ceil((me.pace * dt) / 0.2)),
-        stand = (x: number, z: number) => {
-          if (!room && (walled(x, z) || (!under_ && e.struck(x, z))))
-            return null
-          let top = -1e9
-          for (const [u, v] of [
-            [0.28, 0],
-            [-0.28, 0],
-            [0, 0.28],
-            [0, -0.28],
-          ]) {
-            const h = ground!.floor(x + u, z + v, me.y)
-            if (h === null) return null
-            top = max(top, h)
-          }
-          return top
+      const can = (x: number, z: number) =>
+        !(!room && walled(x, z)) && footing(g0, x, z, me.y) !== null
+      // Traffic stops for people, on their feet or not.
+      if (ticks % 2 === 0)
+        e.crossing(
+          room
+            ? null
+            : [[me.x, me.z] as [number, number]].concat(mess?.lying() ?? []),
+        )
+      const fromX = me.x,
+        fromZ = me.z
+      mercy = max(0, mercy - dt)
+      reeling = max(0, reeling - dt)
+      shake *= exp(-dt * 7)
+      const tumble = (vx: number, vz: number, long = 1.9) => {
+        if (spill || mercy > 0) return
+        const away = atan2(vx, vz),
+          back = sin(away) * me.dx + cos(away) * me.dz < 0
+        spill = {
+          t: 0,
+          tip: 0,
+          way: back ? -1 : 1,
+          vx,
+          vz,
+          yaw: back ? away + PI : away,
+          long,
         }
-      // Traffic stops for people, but it isn't made of air.
-      if (ticks % 2 === 0) e.crossing(room ? null : [me.x, me.z])
-      // The party at 237 makes room for whoever is walking through it.
-      const packed = !room && hypot(me.x + 773, me.z + 119) < 45
-      if (packed || parted)
-        e.empty(packed ? [me.x - 3, me.x + 3, me.z - 3, me.z + 3] : null)
-      parted = packed
-      for (let i = 0; i < n && me.pace > 0.05; i++) {
-        const u = (me.dx * me.pace * dt) / n,
-          v = (me.dz * me.pace * dt) / n
-        if (stand(me.x + u, me.z + v) !== null) {
-          me.x += u
-          me.z += v
-        } else if (abs(u) > 1e-4 && stand(me.x + u, me.z) !== null) me.x += u
-        else if (abs(v) > 1e-4 && stand(me.x, me.z + v) !== null) me.z += v
-        else {
-          // Square into something: the brakes, and a word at the very edge.
-          if (riding) me.pace *= 0.6
-          if (
-            !room &&
-            !edge &&
-            ground.low(me.x + me.dx * 3, me.z + me.dz * 3) === null &&
-            spots.every((p) => hypot(p.at[0] - me.x, p.at[1] - me.z) > 25) &&
-            ground.over(me.x + me.dx * 4, me.z + me.dz * 4, me.y + 2) !== null
-          ) {
-            edge = 1
-            toast(
-              "That’s as far as this goes. The bright part of the map is all open.",
-            )
+        me.dx = sin(spill.yaw)
+        me.dz = cos(spill.yaw)
+        me.pace = 0
+        shake = 1
+        rise = 3.4
+        grounded = false
+        me.y += 0.1
+        flight.sfx("thud")
+        if (riding) {
+          wreck?.prop.drop()
+          wreck = {
+            prop: e.make(bicycle),
+            x: me.x,
+            y: me.y,
+            z: me.z,
+            vx: vx * 0.5 + (Math.random() - 0.5) * 4,
+            vz: vz * 0.5 + (Math.random() - 0.5) * 4,
+            yaw: facing,
+            roll: 0,
           }
-          break
+          riding = false
+          saddle(false)
+        }
+      }
+      if (spill) {
+        spill.t += dt
+        const v = hypot(spill.vx, spill.vz)
+        if (v > 0.2) walk(can, me, spill.vx / v, spill.vz / v, v * dt)
+        const slow = max(0, 1 - (dt * (grounded ? 11 : 1.5)) / max(0.1, v))
+        spill.vx *= slow
+        spill.vz *= slow
+        if (spill.t > spill.long + 0.8) {
+          spill = null
+          mercy = 1.6
+        }
+      } else if (me.pace > 0.05) {
+        const hit = walk(can, me, me.dx, me.dz, me.pace * dt)
+        if (hit > 0.92) {
+          // Square into something.
+          if (riding && me.pace > 11) {
+            toast("Over the handlebars.")
+            flight.sfx("crash")
+            tumble(-me.dx * 2.5, -me.dz * 2.5, 2.1)
+          } else if (!riding && me.pace > 11.5 && sprint > 0.7) {
+            // Flat out into a wall: a bounce, and a moment to think about it.
+            flight.sfx("thud")
+            shake = 0.7
+            reeling = 0.55
+            walk(can, me, -me.dx, -me.dz, 0.5)
+            me.pace = 0
+          } else {
+            me.pace *= riding ? 0.5 : 0.8
+            if (
+              !room &&
+              !edge &&
+              ground.low(me.x + me.dx * 3, me.z + me.dz * 3) === null &&
+              spots.every((p) => hypot(p.at[0] - me.x, p.at[1] - me.z) > 25) &&
+              ground.over(me.x + me.dx * 4, me.z + me.dz * 4, me.y + 2) !== null
+            ) {
+              edge = 1
+              toast(
+                "That’s as far as this goes. The bright part of the map is all open.",
+              )
+            }
+          }
+        } else if (hit > 0.2) me.pace *= 1 - hit * min(1, dt * 5)
+      }
+      sprint = me.pace > 11 ? sprint + dt : 0
+      if (!room) {
+        // Cars and buses are solid, and the ones on the move have the right of
+        // way whether or not they should.
+        for (const w of e.wheels(me.x, me.z, 14)) {
+          if (abs(w.y - me.y) > 3.5) continue
+          const o = overlap(
+            {
+              x: me.x,
+              z: me.z,
+              yaw: riding ? facing : 0,
+              long: riding ? 1 : 0.35,
+              wide: 0.35,
+            },
+            w,
+          )
+          if (!o) continue
+          const mx = me.dx * me.pace,
+            mz = me.dz * me.pace,
+            // How fast it is coming at them, and they at it.
+            its = w.vx * o.x + w.vz * o.z,
+            mine_ = -(mx * o.x + mz * o.z)
+          walk(can, me, o.x, o.z, min(0.6, o.deep + 0.02))
+          if (its > 3) {
+            flight.sfx("horn")
+            toast(w.bus ? "The bus always wins." : "Look both ways!")
+            tumble(o.x * 4 + w.vx * 0.75, o.z * 4 + w.vz * 0.75, 2.2)
+          } else if (mine_ > 10.5) {
+            flight.sfx(riding ? "crash" : "thud")
+            if (riding) {
+              e.knock(
+                w.i,
+                -o.x * (w.bus ? 0.2 : 1.6),
+                -o.z * (w.bus ? 0.2 : 1.6),
+                0,
+              )
+              tumble(o.x * 2.4, o.z * 2.4, 2.1)
+            } else {
+              reeling = 0.5
+              shake = 0.6
+              me.pace = 0
+            }
+          } else if (mine_ > 0.5) me.pace *= max(0, 1 - dt * 9)
+        }
+        const c = mess?.step(dt, performance.now() / 1000, {
+          x: me.x,
+          y: me.y,
+          z: me.z,
+          yaw: atan2(me.dx, me.dz),
+          long: riding ? 1 : 0.34,
+          wide: 0.34,
+          vx: me.dx * me.pace,
+          vz: me.dz * me.pace,
+          foot: !riding,
+          mass: riding ? 1.3 : 1,
+        })
+        if (c) {
+          if (c.over) {
+            flight.sfx("thud")
+            shake = max(shake, 0.5)
+            // Hit enough of them and it goes both ways.
+            if (c.over > 2) tumble(-me.dx * 1.5, -me.dz * 1.5, 1.4)
+          }
+          me.pace *= c.keep
+          if (c.said) toast("“" + c.said + "”")
+        }
+      }
+      if (
+        !spill &&
+        unstick(
+          can,
+          me,
+          push > 0.1 && !reeling,
+          hypot(me.x - fromX, me.z - fromZ),
+          dt,
+        )
+      ) {
+        high = me.y
+        flight.sfx("swish")
+      }
+      if (wreck) {
+        const v = hypot(wreck.vx, wreck.vz)
+        if (v > 0.1) {
+          const x = wreck.x + wreck.vx * dt,
+            z = wreck.z + wreck.vz * dt
+          if (ground.floor(x, z, wreck.y + 0.6) === null) {
+            wreck.vx *= -0.4
+            wreck.vz *= -0.4
+          } else {
+            wreck.x = x
+            wreck.z = z
+          }
+          const slow = max(0, 1 - (dt * 8) / v)
+          wreck.vx *= slow
+          wreck.vz *= slow
+          wreck.yaw += v * dt * 0.7
+        }
+        wreck.y = ground.floor(wreck.x, wreck.z, wreck.y + 0.6) ?? wreck.y
+        wreck.roll += (PI / 2 - wreck.roll) * min(1, dt * 9)
+        wreck.prop.at(
+          wreck.x,
+          wreck.y + 0.12,
+          wreck.z,
+          wreck.yaw,
+          0,
+          wreck.roll,
+        )
+        if (riding || hypot(wreck.x - me.x, wreck.z - me.z) > 60) {
+          wreck.prop.drop()
+          wreck = null
         }
       }
       const floor = ground.floor(me.x, me.z, me.y) ?? me.y
@@ -746,7 +940,13 @@ export default function Roam({
         y = max(min(ey - fy * boom, lid), (under ?? high) + 0.6)
       const now_ = game?.frame(dt)
       flight.free = {
-        eye: now_ ? now_.eye : [x, y, z],
+        eye: now_
+          ? now_.eye
+          : [
+              x + sin(ticks * 1.9) * shake * 0.12,
+              y + sin(ticks * 2.7) * shake * 0.16,
+              z + sin(ticks * 2.3) * shake * 0.12,
+            ],
         look: now_
           ? now_.look
           : [me.x + fx * 6, ey + fy * 6 + 0.25, me.z + fz * 6],
@@ -778,18 +978,33 @@ export default function Roam({
       const airy = !grounded && me.y > floor + 0.12,
         g_ = gait(beat, riding ? 0 : pace),
         lean = riding ? 0.16 : g_.lean
+      let heave = 0
+      if (spill) {
+        const up = max(0, min(1, (spill.t - spill.long) / 0.8)),
+          flat = 1 - up * up * (3 - 2 * up)
+        spill.tip +=
+          (spill.way * (PI / 2) * flat - spill.tip) * min(1, dt * (up ? 16 : 9))
+        facing = spill.yaw
+        heave = up > 0 ? sin(up * PI) : 0
+      }
       body.pose({
         x: me.x,
-        y: me.y + g_.bob + (riding ? 0.28 : 0),
+        y:
+          me.y +
+          g_.bob +
+          (riding ? 0.28 : 0) +
+          (spill ? abs(sin(spill.tip)) * 0.34 : 0),
         z: me.z,
         yaw: facing,
-        pitch: lean,
+        pitch: spill ? spill.tip : reeling > 0 ? -reeling * 0.7 : lean,
+        roll: reeling > 0 ? sin(clock * 16) * reeling * 0.25 : 0,
         floor: floor,
         ...stance(
           {
             beat,
             pace: riding ? 0 : pace,
-            air: airy ? 1 : 0,
+            air: spill && spill.t < 0.9 ? 1 : airy ? 1 : 0,
+            duck: heave,
             wave: wave > 0 || clock - me.hop < 1.5 ? 1 : 0,
             hold: carried && !riding ? 0.9 : 0,
             seat: riding ? 0.62 : 0,
@@ -1051,6 +1266,16 @@ export default function Roam({
               },
             })
         })
+        if (wreck && !spill)
+          offer(hypot(me.x - wreck.x, me.z - wreck.z), 4.5, {
+            key: "wreck",
+            label: "Pick up the bike",
+            act: () => {
+              riding = true
+              saddle(true)
+              flight.sfx("grab")
+            },
+          })
         if (!riding)
           stations.forEach(([x, z], i) => {
             const d = hypot(me.x - x, me.z - z)
@@ -1220,7 +1445,7 @@ export default function Roam({
       }
     }
     let edge = 0,
-      parted = false
+      sprint = 0
     const hold = (bits: Bit[]) => {
       carried?.drop()
       carried = engine?.make(bits) ?? null
@@ -1448,6 +1673,13 @@ export default function Roam({
         return open(true)
       }
       if (k === "b" || k === "f") return dismount.current()
+      // Out of anywhere, by hand.
+      if (k === "r" && !talk.current && !spill && ground) {
+        const back = me.safe.pop()
+        land(back?.[0] ?? me.x, back?.[2] ?? me.z, back?.[1] ?? me.y)
+        flight.sfx("swish")
+        return
+      }
       if (k === "q") return void (wave = 1.6)
       if (talk.current && /^[1-4]$/.test(k))
         return answer.current(Number(k) - 1)
@@ -1607,7 +1839,8 @@ export default function Roam({
       badger?.drop()
       town.me = null
       engine?.crossing(null)
-      engine?.empty(null)
+      mess?.drop()
+      wreck?.prop.drop()
       town.solid.clear()
       body?.drop()
       cycle?.drop()

@@ -21,11 +21,18 @@ const store: { state: State; box: SoundBox | null } = {
   state: { on: false, effects: 0.8, music: 0.5, track: "ride" },
   box: null,
 }
-let loading: Promise<void> | null = null
+let loading: Promise<void> | null = null,
+  // A real song is playing on the jukebox, so the soundtrack sits it out.
+  ducked = false
+export function duck(on: boolean) {
+  if (ducked === on) return
+  ducked = on
+  store.box?.blend(mix(store.state))
+}
 const tell = () => dispatchEvent(new Event("soundchange"))
 const mix = ({ effects, music, track }: State): Mix => ({
   effects,
-  music: track === "off" ? 0 : music,
+  music: track === "off" || ducked ? 0 : music,
   track,
 })
 // Browsers only allow sound after a tap, so this is always called from one.

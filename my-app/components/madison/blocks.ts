@@ -3,7 +3,7 @@
 // together: a base, a body and a cap, then bays, balconies, a roof and whatever
 // lives on the roof.
 import type { Kit } from "./avenue"
-import { across, PANE, storeys } from "./panes"
+import { across, PANE, STOREY, storeys } from "./panes"
 type V = [number, number, number]
 type P2 = [number, number]
 const { hypot, min, max, floor, round, atan2, cos, sin } = Math
@@ -503,6 +503,236 @@ export function blocks(
     k.reset()
   }
 
+  // The same answer for the same building every time, without disturbing the
+  // dice that everything after it depends on.
+  const chance = (seed: number, i: number) => {
+    const v = sin(seed * 913.7 + i * 78.233) * 43758.5453
+    return v - floor(v)
+  }
+  // What people do to a building once they live in it.
+  function lived(
+    b: Block,
+    floor0: number,
+    lower: number,
+    body: number,
+    rgb: number,
+    trim: number,
+    seed: number,
+  ) {
+    const p = b.plan,
+      n = p.length,
+      flats = b.kind === 2,
+      brick = b.wall === 0 || b.wall === 1 || b.wall === 7,
+      door = front(p),
+      lit = (
+        x: number,
+        y: number,
+        z: number,
+        w: number,
+        h: number,
+        d: number,
+        c = 0xffe2b0,
+        g = 0.85,
+      ) => box(x, y, z, w, h, d, c, c, LIGHT, g)
+    p.forEach(([ax, az], i) => {
+      const [bx, bz] = p[(i + 1) % n],
+        l = hypot(bx - ax, bz - az)
+      if (l < 6) return
+      const dice = (j: number) => chance(seed + i * 0.37, j)
+      k.place(ax, az, atan2(bz - az, bx - ax), 0)
+      // Out is -z from here. The ground may slope along the wall.
+      const ground = (u: number, out: number) => {
+        const q = atOf(u, -out)
+        return max(floor0 - 1, height(q[0], q[1]) / LIFT)
+      }
+      if (i === door && !b.shops) {
+        // The front door: a stone surround, a glowing lobby, a canopy with the
+        // number on it, and planters either side.
+        const u = l * (0.42 + dice(1) * 0.16),
+          y = ground(u, 1),
+          accent = pickOf(
+            [0x7a1f2b, 0x26407c, 0x2f6a5a, 0x3a3452, 0xc8641e, 0x44425a],
+            dice(2),
+          )
+        box(u, y - 0.6, -0.22, 5, 4, 0.5, trim)
+        lit(u, y + 0.1, -0.5, 4, 2.9, 0.12)
+        for (const q of [-1, 0, 1])
+          box(u + q, y + 0.1, -0.58, 0.12, 2.9, 0.12, 0x2a2440)
+        for (const q of [-0.24, 0.24])
+          box(u + q, y + 1, -0.68, 0.08, 0.8, 0.08, 0xe4e0ee)
+        box(u, y - 0.4, -1.2, 5.6, 0.5, 1.7, 0xa89a94, 0xb8aaa2)
+        box(u, y + 3.2, -1.3, 5.8, 0.36, 2.5, accent)
+        box(u, y + 3.56, -1.3, 6, 0.1, 2.7, trim)
+        lit(u, y + 3.62, -2.5, 2.6 + dice(3) * 1.4, 0.5, 0.12, 0xfff0c8, 0.9)
+        // The street number, as three dark smudges.
+        for (const q of [-0.5, 0, 0.5])
+          box(u + q, y + 3.72, -2.58, 0.24, 0.3, 0.04, 0x3a3452)
+        for (const q of [-2.6, 2.6]) {
+          box(u + q, y, -2.4, 0.14, 3.2, 0.14, 0x3a3452)
+          lit(u + q * 0.98, y + 2, -0.55, 0.3, 0.6, 0.3)
+          box(u + q * 1.5, y - 0.3, -0.9, 1.6, 0.95, 1, 0x8c8078, 0x3f7a44)
+          box(
+            u + q * 1.5,
+            y + 0.65,
+            -0.9,
+            1.3,
+            0.4 + dice(4 + q) * 0.5,
+            0.6,
+            0x4a8a4a,
+          )
+        }
+        // A bench on one side, a rack of bikes on the other.
+        if (l > 17) {
+          const s = u + (u > l / 2 ? -6.6 : 6.6),
+            g = ground(s, 1.4)
+          box(s, g + 0.5, -1.2, 2.2, 0.12, 0.7, 0xa9714e)
+          for (const q of [-0.8, 0.8])
+            box(s + q, g, -1.2, 0.14, 0.5, 0.6, 0x34304a)
+          box(s, g + 0.85, -0.86, 2.2, 0.34, 0.1, 0xa9714e)
+        }
+      } else if (i === door && b.shops) {
+        // Blade signs over the sidewalk, and a sandwich board or two.
+        for (let u = 4 + dice(1) * 3, j = 0; u < l - 3; u += 12.4, j++) {
+          const y = ground(u, 1),
+            c = pickOf(
+              [0xc5203a, 0xffc53a, 0x2f8f66, 0x2f74c0, 0xf07a3c, 0x7a3a8a],
+              dice(10 + j),
+            )
+          box(u, y + 3.9, -0.8, 0.1, 0.1, 1.5, 0x34304a)
+          box(u, y + 2.7, -1, 0.14, 1.15, 1.1, c)
+          lit(u, y + 3, -1, 0.18, 0.5, 0.6, 0xfff0c8, 0.8)
+          if (dice(30 + j) < 0.4) {
+            const v = u + 2.6,
+              g = ground(v, 1.6)
+            box(v, g, -1.5, 0.8, 1.1, 0.4, 0x2a3a38, 0xa9714e)
+            box(v, g + 0.3, -1.74, 0.5, 0.5, 0.06, 0xfff6ec)
+          }
+        }
+      }
+      // Life on the balconies: a flag, a row of herbs, a chair, a bike.
+      if (flats && body - floor0 > 9) {
+        const many = floor(l / (PANE * 4)),
+          y0 = lower + (lower > floor0 + 1 ? 0.4 : 3.4)
+        if (l >= 11 && many)
+          for (let j = 0; j < many; j++)
+            for (let f = 0; y0 + (f + 1) * STOREY < body - 0.6; f++) {
+              const d = dice(50 + j * 31 + f * 7),
+                u = ((j + 0.5) / many) * l,
+                y = y0 + f * STOREY
+              if (d < 0.12)
+                box(
+                  u - 0.3,
+                  y + 0.35,
+                  -1.41,
+                  1.5,
+                  0.72,
+                  0.05,
+                  d < 0.07 ? 0xc5203a : 0x26407c,
+                  undefined,
+                  PLAIN,
+                  0.4,
+                )
+              if (d < 0.07)
+                box(u - 0.3, y + 0.52, -1.45, 0.5, 0.36, 0.04, 0xfff6ec)
+              else if (d < 0.36) {
+                box(
+                  u + 0.5,
+                  y + 1.02,
+                  -1.42,
+                  1.5,
+                  0.24,
+                  0.3,
+                  0xa9714e,
+                  0x5a4034,
+                )
+                for (const q of [0, 1])
+                  box(
+                    u + 0.14 + q * 0.72,
+                    y + 1.24,
+                    -1.42,
+                    0.66,
+                    0.2 + dice(q + j + f * 5) * 0.34,
+                    0.26,
+                    q ? 0xf07a9a : 0x4a8a4a,
+                  )
+              } else if (d < 0.46)
+                for (let q = 0; q < 4; q++)
+                  lit(
+                    u - 1.2 + q * 0.8,
+                    y + 2.3 - (q % 2) * 0.12,
+                    -1.38,
+                    0.16,
+                    0.16,
+                    0.16,
+                    0xffd98a,
+                    1,
+                  )
+            }
+      }
+      // Old brick gets a fire escape round the side, and a few window units.
+      else if (brick && i !== door && body - floor0 < 24 && l > 9) {
+        if (dice(5) < 0.28 && !b.shops) {
+          const u = l * (0.3 + dice(6) * 0.4),
+            iron = 0x34304a
+          let f = 0
+          for (let y = floor0 + 3.6; y < body - 1.4; y += STOREY, f++) {
+            box(u, y, -0.75, 4.2, 0.1, 1.4, iron)
+            box(u, y + 0.95, -1.42, 4.2, 0.08, 0.08, iron)
+            for (const q of [-2, 0, 2])
+              box(u + q, y, -1.42, 0.07, 1, 0.07, iron)
+            const way = f % 2 ? 1 : -1
+            if (y + STOREY < body - 1.4) {
+              // One flight of stairs is two slanted faces from down here.
+              const a = u - way * 1.6,
+                c = u + way * 1.7,
+                up = y + STOREY
+              quad(
+                [a, y, -0.5],
+                [c, up, -0.5],
+                [c, up, -1.1],
+                [a, y, -1.1],
+                iron,
+              )
+              quad(
+                [a, y - 0.3, -1.12],
+                [c, up - 0.3, -1.12],
+                [c, up + 0.1, -1.12],
+                [a, y + 0.1, -1.12],
+                shade(iron, 1.5),
+              )
+            }
+          }
+        }
+        for (let j = 0; j < l / 5; j++) {
+          if (dice(80 + j) > 0.22) continue
+          const f = 1 + floor(dice(90 + j) * 3)
+          if (floor0 + f * STOREY > body - 2) continue
+          box(
+            2 + j * 5,
+            floor0 + f * STOREY + 0.5,
+            -0.24,
+            0.9,
+            0.55,
+            0.5,
+            0xc8c2ce,
+          )
+        }
+      }
+      // A rainwater pipe down one corner.
+      if (brick && l > 12 && dice(7) < 0.2)
+        box(
+          0.35,
+          floor0 - 0.5,
+          -0.12,
+          0.18,
+          body - floor0,
+          0.18,
+          shade(rgb, 0.7),
+        )
+      k.reset()
+    })
+  }
+  const pickOf = (a: number[], t: number) => a[floor(t * a.length) % a.length]
   // Everything with a flat roof.
   function slab(b: Block, base: number, floor0: number, top: number) {
     const p = b.plan,
@@ -681,6 +911,8 @@ export function blocks(
         }
         k.reset()
       })
+    if (b.close && !ramp && size > 110 && tall > 7)
+      lived(b, floor0, lower, body, rgb, trim, seed)
     // Lift housings, air handlers, skylights, and cars on the ramp.
     const o = boxOf(roof)
     const put = (
@@ -741,6 +973,40 @@ export function blocks(
         )
     if (b.close && size > 90 && rand() < 0.4)
       put(rand() * 0.6 - 0.3, rand() * 0.6 - 0.3, 0.5, 1.6, 0.5, 0x5a5460)
+    // Somewhere to sit with a view: decking, loungers, a pergola and bulbs.
+    if (b.close && flats && tall > 13 && size > 300) {
+      const n = chance(seed, 71)
+      if (put(-0.24, 0.2, 6.4, 0.16, 5.4, 0xa9714e, 0xb98460)) {
+        for (const [u, v] of [
+          [-0.2, 0.14],
+          [-0.2, 0.26],
+          [-0.28, 0.14],
+          [-0.28, 0.26],
+        ])
+          put(u, v, 0.22, 2.7, 0.22, 0xe4d6c4, undefined, sky + 0.1)
+        for (let i = 0; i < 4; i++)
+          put(
+            -0.2 - i * 0.026,
+            0.2,
+            0.2,
+            0.2,
+            5,
+            0xe4d6c4,
+            undefined,
+            sky + 2.8,
+          )
+      }
+      for (let i = 0; i < 3; i++) {
+        const c = [0xc5203a, 0x35aac8, 0xffc53a, 0x54b86a][floor(n * 4 + i) % 4]
+        if (put(0.02 + i * 0.07, 0.3, 0.8, 0.4, 2, c))
+          put(0.02 + i * 0.07, 0.34, 0.8, 0.5, 0.5, c, undefined, sky + 0.4)
+      }
+      if (n > 0.4) {
+        put(0.24, -0.26, 2.8, 0.8, 2.8, 0xa9714e, 0x58c4e0)
+        put(-0.08, -0.3, 0.12, 2.3, 0.12, 0xe4e0ee)
+        put(-0.08, -0.3, 2.8, 0.3, 2.8, 0xf07a3c, undefined, sky + 2.2)
+      }
+    }
     if (tall > 34) {
       put(0.1, 0.1, 0.4, 7, 0.4, 0x3a3444)
       put(0.1, 0.1, 0.8, 0.6, 0.8, 0xff6d62, 0xff6d62, sky + 7)

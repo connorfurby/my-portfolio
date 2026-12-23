@@ -192,6 +192,12 @@ const shelves: { name: string; items: Item[] }[] = [
         go: "carillon",
       },
       {
+        id: "juke",
+        name: "Jukebox",
+        line: "My real Spotify playlists, on tape. The city dances along.",
+        go: "juke",
+      },
+      {
         id: "radio",
         name: "Campus radio",
         line: "Six stations, static in between, and a few buttons.",
@@ -400,7 +406,8 @@ export default function ExploreMenu({
           <div className="deskGrid">
             {shelf.items.map((it) => {
               const off =
-                  !can && !/^(game|mural|radio|ask|job|built)$/.test(it.id),
+                  !can &&
+                  !/^(game|mural|radio|juke|ask|job|built)$/.test(it.id),
                 got = score(it.id, sheet),
                 inside = (
                   <>

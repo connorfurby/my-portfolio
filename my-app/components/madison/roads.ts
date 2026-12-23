@@ -56,7 +56,7 @@ const noise = (n: number) => {
 const turnOf = (a: number, b: number) =>
   ((((b - a) % (2 * PI)) + 3 * PI) % (2 * PI)) - PI
 // How far apart two lines point, never mind which end.
-const skew = (a: number, b: number) => {
+export const skew = (a: number, b: number) => {
   const d = abs(turnOf(a, b))
   return min(d, PI - d)
 }
@@ -355,7 +355,14 @@ export function network(streets: Street[], height: Height) {
     n.axis = main?.way ?? 0
     n.offset = noise(i) * CYCLE
   })
-  return { nodes, edges }
+  return {
+    nodes,
+    edges,
+    // Two for every street, one at each end. Whether somebody is on that
+    // crosswalk or waiting to be, and whether something is too close to stop.
+    cross: new Uint8Array(edges.length * 2),
+    rush: new Uint8Array(edges.length * 2),
+  }
 }
 export type Network = ReturnType<typeof network>
 
@@ -395,6 +402,16 @@ export function green(n: Node, way: number, t: number) {
   return main ? p < CYCLE * 0.55 - CLEAR : p > CYCLE * 0.55 && p < CYCLE - CLEAR
 }
 
+// How long a light has left before it changes, in seconds.
+export function remains(n: Node, way: number, t: number) {
+  if (n.avenue) return max(0, (0.93 - phaseAt(n.x, t)[0]) * 22)
+  if (!n.lights) return 1e3
+  const p = (((t + n.offset) % CYCLE) + CYCLE) % CYCLE
+  return (skew(way, n.axis) < 0.7 ? CYCLE * 0.55 : CYCLE) - CLEAR - p
+}
+// Cars stop this far short of the corner, clear of the crosswalk.
+const LINE = 3.6
+
 type Car = {
   e: Edge
   // 1 from a to b.
@@ -423,6 +440,8 @@ type Car = {
   wait: number
   // Could go this moment, if it were its turn.
   able: boolean
+  // Shoved out of its lane, and in no state to drive.
+  held?: boolean
 }
 const lanesOf = (e: Edge) =>
   e.one ? (e.half > 6.5 ? 3 : 2) : e.half > 6.5 ? 2 : 1
@@ -435,7 +454,7 @@ const laneAt = (e: Edge, dir: number, lane: number) => {
 
 // Everything with wheels.
 export function traffic(
-  { nodes, edges }: Network,
+  { nodes, edges, cross, rush }: Network,
   height: Height,
   many: number,
 ) {
@@ -639,8 +658,9 @@ export function traffic(
     t: number,
     dt: number,
     eye: { x: number; y: number; z: number; dx: number; dz: number },
-    who: P2 | null,
+    who: P2[] | null,
   ) {
+    rush.fill(0)
     // Who is behind whom.
     row.forEach((l) => (l.length = 0))
     inside.forEach((l) => (l.length = 0))
@@ -664,6 +684,11 @@ export function traffic(
         ux = x - eye.x,
         uz = z - eye.z,
         far = hypot(ux, uz)
+      if (c.held) {
+        c.v = 0
+        c.stuck = 0
+        return
+      }
       // Gone out of sight, so it comes back somewhere it is needed.
       if (far > reach * 1.15 || c.stuck > 30) {
         if (
@@ -683,11 +708,17 @@ export function traffic(
         want = cruise
       const front = c.long / 2
       if (c.arc) {
-        const a = c.arc
+        const a = c.arc,
+          onto = a.to.id * 2 + (a.dir > 0 ? 0 : 1)
         want = min(want, abs(a.long) < 16 ? 5.2 : 7.6)
+        // Turning gives way to whoever is on the crosswalk.
+        if (cross[onto]) {
+          gap = max(0.4, a.long - a.at - front - 1)
+          lead = 0
+        } else if (c.v > 1) rush[onto] = 1
         const l = last(a.to, a.dir, a.lane),
           s0 = a.to.short[a.dir > 0 ? 0 : 1]
-        if (l) {
+        if (l && a.long - a.at + (l.s - s0) - front - l.long / 2 < gap) {
           gap = a.long - a.at + (l.s - s0) - front - l.long / 2
           lead = l.v
         }
@@ -716,9 +747,21 @@ export function traffic(
         const n = nodes[c.dir > 0 ? c.e.b : c.e.a]
         if (left < 45) {
           let go = !!c.next
-          const a = c.next
+          const a = c.next,
+            here = c.e.id * 2 + end,
+            line = n.arms.length > 2 ? LINE : 0,
+            // Too late to stop at the line without standing on the brakes.
+            late = left - front - line < (c.v * c.v) / 11 && c.v > 2
           if (a && n.arms.length > 2) {
-            if (!green(n, a.way, t)) go = false
+            const ends = remains(n, a.way, t)
+            // Yellow: whoever can't stop carries on.
+            if (!green(n, a.way, t) && !(late && ends <= 0 && ends > -CLEAR))
+              go = false
+            // Somebody is crossing here, or on the street it is turning into.
+            if (!late && cross[here]) go = false
+            else if (go && cross[a.to.id * 2 + (a.dir > 0 ? 0 : 1)]) go = false
+            else if (go && c.v > 1.5 && left - front - line < 9 + c.v)
+              rush[here] = 1
             // Nobody crossing, nobody coming the other way if turning left.
             for (const k of inside[c.dir > 0 ? c.e.b : c.e.a]) {
               if (!k.arc) continue
@@ -759,17 +802,20 @@ export function traffic(
           }
           c.wait = left < 9 && c.v < 1 ? c.wait + dt : go ? c.wait : 0
           if (!go) {
-            if (left - front < gap) {
-              gap = left - front
+            // A little past the line already: up to the corner, then.
+            const room = left - front - line,
+              to = room > -1 ? max(0.4, room) : left - front
+            if (to < gap) {
+              gap = to
               lead = 0
             }
           } else if (a && a.long < 17) want = min(want, 5 + left * 0.3)
         }
       }
       // Somebody on foot in the way.
-      if (who) {
-        const a = who[0] - x,
-          b = who[1] - z,
+      for (let w = 0; who && w < who.length; w++) {
+        const a = who[w][0] - x,
+          b = who[w][1] - z,
           dx = turn[i * 2],
           dz = turn[i * 2 + 1],
           ahead = a * dx + b * dz
@@ -840,6 +886,7 @@ type Walker = {
   y: number
   dx: number
   dz: number
+  held?: boolean
   // Rounding a corner or crossing: from here to there.
   hop: null | {
     pts: number[]
@@ -851,11 +898,13 @@ type Walker = {
     way: number
     // Where along it the road begins.
     kerb: number
+    // Which end of which street they are crossing.
+    over: number
   }
   still: number
 }
 export function walkers(
-  { nodes, edges }: Network,
+  { nodes, edges, cross, rush }: Network,
   height: Height,
   many: number,
 ) {
@@ -985,6 +1034,7 @@ export function walkers(
         wait: ni,
         way: arm.way + PI / 2,
         kerb: hypot(ax - w.x, az - w.z) + 0.8,
+        over: arm.e.id * 2 + arm.end,
       }
       return
     }
@@ -1017,6 +1067,7 @@ export function walkers(
       wait: -1,
       way: 0,
       kerb: 0,
+      over: -1,
     }
     if (next.e.busy || closed(w.hop.then[0], w.hop.then[1])) {
       w.hop = null
@@ -1027,7 +1078,7 @@ export function walkers(
     t: number,
     dt: number,
     eye: { x: number; y: number; z: number },
-    who: P2 | null,
+    who: P2[] | null,
   ) {
     const reach = min(900, 330 + eye.y * 3)
     if (solid.ready && !sorted) {
@@ -1036,7 +1087,9 @@ export function walkers(
         if (closed(w.e, w.side)) settle(w, eye.x, eye.z, 60, reach)
       })
     }
+    cross.fill(0)
     folk.forEach((w, i) => {
+      if (w.held) return
       if (hypot(w.x - eye.x, w.z - eye.z) > reach * 1.2) {
         settle(w, eye.x, eye.z, eye.y > 40 ? 0 : 90, reach)
         w.x = 1e6
@@ -1047,7 +1100,23 @@ export function walkers(
         // Wait at the kerb for the light.
         if (h.wait >= 0 && h.at + go > h.kerb && h.at <= h.kerb) {
           const n = nodes[h.wait]
-          if ((n.lights || n.avenue) && !green(n, h.way, t)) go = 0
+          if (n.lights || n.avenue) {
+            // Only on a fresh light, with time to get across.
+            if (!green(n, h.way, t) || remains(n, h.way, t) < 4.5) go = 0
+          } else {
+            // Steps up, looks, and goes once whatever is coming has stopped.
+            cross[h.over] = 1
+            if (w.still < 0.7 || rush[h.over]) go = 0
+          }
+        } else if (h.over >= 0 && h.at > h.kerb && h.at < h.long - 1) {
+          cross[h.over] = 1
+          // Caught out by the light: a bit of a jog.
+          const n = nodes[h.wait]
+          if (
+            (n.lights || n.avenue) &&
+            remains(n, h.way, t) < (h.long - h.at) / w.pace
+          )
+            go *= 1.6
         }
         h.at += go
         w.still = go ? 0 : w.still + dt
@@ -1077,9 +1146,9 @@ export function walkers(
         const nx = -o[3] * w.side,
           nz = o[2] * w.side
         let push = 0
-        if (who) {
-          const a = o[0] - who[0],
-            b = o[1] - who[1],
+        for (let k = 0; who && k < who.length; k++) {
+          const a = o[0] - who[k][0],
+            b = o[1] - who[k][1],
             d = hypot(a, b)
           if (d < 1.5) push += (a * nx + b * nz >= 0 ? 1 : -1) * (1.5 - d) * 1.6
         }

@@ -145,6 +145,17 @@ export type Kit = {
     kind?: number,
   ) => void
   tree: (x: number, y: number, z: number, size: number, tile: number) => void
+  dome?: (
+    x: number,
+    y: number,
+    z: number,
+    r: number,
+    h: number,
+    rgb: number,
+    n: number,
+    m: number,
+    glow: number,
+  ) => void
 }
 const LAMPS = [0xffdaab, 0xffc49d, 0xffe5aa, 0xfee9bd]
 export type Cell = [color: number, kind?: number, glow?: number]

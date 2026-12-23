@@ -1,7 +1,7 @@
 import { doors } from "./interiors"
 import { errands, people } from "./story"
 import { boards } from "./spots"
-import { WALL } from "./yard"
+import { BOX, WALL } from "./yard"
 import type { Ground } from "./walk"
 
 // The map in free roam: the painted sheets, everything marked on it, and the way
@@ -189,6 +189,16 @@ const things: Poi[] = [
     line: "One mural, painted by everybody who visits.",
     go: "mural",
     label: "Paint the wall",
+  },
+  {
+    id: "jukebox",
+    name: "The jukebox",
+    kind: "do",
+    at: [BOX.x + 3.4, BOX.z + 2.8],
+    stand: [BOX.x + 1.4, BOX.z + 6.8],
+    line: "My real Spotify playlists. Put one on and the whole mall dances.",
+    go: "juke",
+    label: "Play the jukebox",
   },
   {
     id: "bells",
@@ -385,7 +395,13 @@ export const pois = (): Poi[] =>
         kind: "work",
         at: [b.at[0], b.at[2]],
         stand: b.stand,
-        y: /about|tools|skills|projects/.test(b.id) ? b.at[1] - 1 : undefined,
+        // The climbing wall's board is high up; people stand at the foot of it.
+        y:
+          b.id === "skills"
+            ? 9.5
+            : /about|tools|projects/.test(b.id)
+              ? b.at[1] - 1
+              : undefined,
         line: titles[b.id][1],
         go: "panel:" + b.id,
       })),

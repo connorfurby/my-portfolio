@@ -584,7 +584,7 @@ function Television() {
 const apps: Record<string, string> = {
   terminal: "Type commands at my portfolio",
   github: "What I’ve been pushing lately",
-  spotify: "Three playlists, one for each mood",
+  spotify: "Three playlists on tape, in a jukebox",
   linkedin: "Posts and the longer history",
   "ai-chat": "Ask it anything about my work",
 }
@@ -598,7 +598,14 @@ function Desktop() {
       <h2>Go ahead, use my computer</h2>
       <div className="apps">
         {toolTabs.map(([key, name]) => (
-          <button key={key} onClick={() => follow("#tools-" + key)}>
+          <button
+            key={key}
+            onClick={() =>
+              key === "spotify"
+                ? dispatchEvent(new CustomEvent("explore", { detail: "juke" }))
+                : follow("#tools-" + key)
+            }
+          >
             <Pixel name={key} />
             <b>{name}</b>
             <span>{apps[key]}</span>

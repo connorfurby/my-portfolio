@@ -12,6 +12,7 @@ import {
   DataTexture,
   DepthTexture,
   DoubleSide,
+  FrontSide,
   DynamicDrawUsage,
   Frustum,
   InstancedBufferAttribute,
@@ -44,7 +45,7 @@ import {
   SrcColorFactor,
   ZeroFactor,
 } from "three"
-import { network, walkers } from "./roads"
+import { network, point, walkers } from "./roads"
 import { drawLeaves, drawWood, habits, wood } from "./grow"
 import { pickCells, sortCells, STRIDE, WALLS } from "./cells"
 import { buildCampus, LIFT, MAP, terrain } from "./campus"
@@ -53,16 +54,26 @@ import {
   buildLiberty,
   cast,
   garland,
+  K,
   paintLife,
+  person,
   ration,
   ROWS,
   traffic,
 } from "./life"
+import {
+  bus as metro,
+  type Form,
+  formOf,
+  forms,
+  traffic as makes,
+} from "./forms"
 import { room } from "./morgridge"
 import { saucers } from "./wonders"
 import { buildSaucer, domeLines } from "./visitors"
 import { solid as walls_ } from "./solid"
 import { sightlines } from "./sight"
+import { lampVertex, signals } from "./signals"
 import { start, used, type Head } from "./files"
 import { buildRegion, REACH } from "./region"
 import { COLS, LINES, paintGround, readStreets } from "./streets"
@@ -1107,6 +1118,19 @@ export type Swarm = {
   draw(n: number): void
   drop(): void
 }
+// Something on the street, as a box.
+export type Wheels = {
+  i: number
+  x: number
+  y: number
+  z: number
+  yaw: number
+  long: number
+  wide: number
+  vx: number
+  vz: number
+  bus: boolean
+}
 // What the X-ray shows on the right of its split.
 export const xrays = ["raw", "wire", "pieces", "map", "depth"] as const
 // Somebody who isn't part of the scene: whoever is walking, and anyone else who
@@ -1300,6 +1324,8 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     uGrad: { value: Array.from({ length: 7 }, () => new Vector3()) },
     uLights: { value: Array.from({ length: 3 }, () => new Vector3()) },
     uFlash: { value: 0 },
+    // How hard the town is dancing, and to how many beats a second.
+    uGroove: { value: new Vector2(0, 2) },
     uCheer: { value: 0 },
     uBolt: { value: new Vector4() },
     uBurst: { value: new Vector4(...world.stadium, 1) },
@@ -1982,6 +2008,16 @@ void main(){ float r=dot(vQ,vQ); if(r>1.||uMirror>.5) discard;
   )
   pools.instanceCount = 0
   add(solid, new Mesh(pools, shadeInk)).renderOrder = 5
+  const cloth = /* glsl */ `// What each person is wearing.
+vec3 coat(float i,float fan){ if(fan>.5) return i<.66?hex(197.,32.,58.):i<.9?hex(238.,228.,232.):hex(120.,28.,48.);
+ return i<.2?hex(184.,40.,58.):i<.33?hex(58.,74.,138.):i<.45?hex(226.,200.,168.):i<.56?hex(74.,138.,110.):i<.67?hex(214.,150.,62.):i<.78?hex(106.,106.,160.):i<.89?hex(140.,72.,118.):hex(176.,168.,190.); }
+vec3 hair(float i){ return i<.36?hex(46.,32.,52.):i<.64?hex(108.,66.,58.):i<.82?hex(218.,170.,110.):hex(166.,80.,52.); }
+vec3 legs(float i){ return i<.45?hex(54.,66.,116.):i<.75?hex(40.,34.,66.):hex(134.,112.,112.); }
+vec3 flesh(float i){ return i<.45?hex(255.,190.,150.):i<.68?hex(226.,158.,116.):i<.86?hex(160.,102.,76.):hex(110.,68.,58.); }
+// Stripes, blocks of color, checks and plain cloth.
+float weave(float who,vec2 at,float hi){ float k=fract(who*41.3); if(hi<.9) return 1.; float y=mod(floor(at.y),40.);
+ if(k<.18) return mod(y,4.)<2.?1.:.66; if(k<.3) return y>16.?1.3:.8; if(k<.42) return mod(y,5.)<1.||mod(floor(at.x),5.)<1.?.7:1.08; return 1.; }
+`
   const spriteInk = material(
     /* glsl */ `
 attribute vec4 aSpot; attribute vec2 aKind; varying vec2 vT; varying vec3 vWorld; varying float vGlow,vKind,vHigh,vWho; uniform vec3 uEye; uniform vec4 uEmpty; uniform float uTime,uAlone,uSnow;
@@ -1995,16 +2031,7 @@ void main(){ vec2 d=normalize(aSpot.xz-uEye.xz); vec3 r=vec3(-d.y,0.,d.x)*aKind.
     /* glsl */ `
 ${common}
 varying vec2 vT; varying vec3 vWorld; varying float vGlow,vKind,vHigh,vWho; uniform sampler2D uSprites; uniform float uMirror; uniform vec3 uStadium;
-// What each person is wearing.
-vec3 coat(float i,float fan){ if(fan>.5) return i<.66?hex(197.,32.,58.):i<.9?hex(238.,228.,232.):hex(120.,28.,48.);
- return i<.2?hex(184.,40.,58.):i<.33?hex(58.,74.,138.):i<.45?hex(226.,200.,168.):i<.56?hex(74.,138.,110.):i<.67?hex(214.,150.,62.):i<.78?hex(106.,106.,160.):i<.89?hex(140.,72.,118.):hex(176.,168.,190.); }
-vec3 hair(float i){ return i<.36?hex(46.,32.,52.):i<.64?hex(108.,66.,58.):i<.82?hex(218.,170.,110.):hex(166.,80.,52.); }
-vec3 legs(float i){ return i<.45?hex(54.,66.,116.):i<.75?hex(40.,34.,66.):hex(134.,112.,112.); }
-vec3 flesh(float i){ return i<.45?hex(255.,190.,150.):i<.68?hex(226.,158.,116.):i<.86?hex(160.,102.,76.):hex(110.,68.,58.); }
-// Stripes, blocks of color, checks and plain cloth.
-float weave(float who,vec2 at,float hi){ float k=fract(who*41.3); if(hi<.9) return 1.; float y=mod(floor(at.y),40.);
- if(k<.18) return mod(y,4.)<2.?1.:.66; if(k<.3) return y>16.?1.3:.8; if(k<.42) return mod(y,5.)<1.||mod(floor(at.x),5.)<1.?.7:1.08; return 1.; }
-void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec4 t=texture2D(uSprites,vT); if(t.a<.5) discard;
+${cloth}void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec4 t=texture2D(uSprites,vT); if(t.a<.5) discard;
  // Nobody walks into the lens: up close people and leaves dither away.
  float reach=vKind<7.5?2.4:1.; if(hash(floor(gl_FragCoord.xy)+.5)<1.-smoothstep(1.3*reach,2.9*reach,length(vWorld-uEye))) discard;
  vec3 ray=vWorld-uEye, c=t.rgb; float hi=max(c.r,max(c.g,c.b));
@@ -2025,6 +2052,45 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec4 t=texture2D(uSprites,vT);
  gl_FragColor=vec4(mix(c,haze(ray),pool(length(ray),vWorld.y)*(vGlow>.5?.8:1.)),.6); }`,
     { side: DoubleSide },
   )
+  // Furniture and people that never move are pictures in the city's own list.
+  // They join the crowd, so they can be solid too.
+  const posts: {
+    at: number[]
+    kind: number
+    face: [number, number]
+    seed: number
+  }[] = []
+  {
+    const list = world.sprites,
+      tables: [number, number][] = []
+    for (let i = 0; i < list.length; i += 5)
+      if (floor(list[i + 4]) === 11) tables.push([list[i], list[i + 2]])
+    for (let i = 0; i < list.length; i += 5) {
+      if (list[i + 4] < 7.5 || !list[i + 3]) continue
+      const x = list[i],
+        z = list[i + 2]
+      // Chairs pull up to a table if there is one, and look at the lake if not.
+      let near = 5,
+        face: [number, number] = [sin(i) * 0.4, -1]
+      if (list[i + 4] < 11)
+        for (const [a, b] of tables) {
+          const d = hypot(a - x, b - z)
+          if (d > 0.3 && d < near) {
+            near = d
+            face = [(a - x) / d, (b - z) / d]
+          }
+        }
+      else face = [sin(i * 7.7), cos(i * 7.7)]
+      const l = hypot(face[0], face[1])
+      posts.push({
+        at: [x, list[i + 1], z, list[i + 3]],
+        kind: list[i + 4],
+        face: [face[0] / l, face[1] / l],
+        seed: i / 5,
+      })
+      list[i + 3] = 0
+    }
+  }
   {
     const all = [world.sprites, outskirts.trees]
     // No trunk stands in front of the lens: trees right beside a ride come out.
@@ -2086,10 +2152,158 @@ void main(){ float kind=floor(aKind.x+.001); vec2 d=normalize(uShadeL.xz); vec3 
       }
     }
   }
+  // ----------------------------------------------- pictures you can walk round
+  // One batch for each kind of thing, made the first time one comes near.
+  const MOST = 220
+  type Batch = {
+    form: Form
+    place: InstancedBufferAttribute
+    pose: InstancedBufferAttribute
+    tone: InstancedBufferAttribute
+    mesh: Mesh<InstancedBufferGeometry>
+    n: number
+  }
+  const solidInk = material(
+    /* glsl */ `
+attribute vec4 paint,aJoint,aPlace,aPose; attribute vec3 aTone; varying vec3 vWorld,vN,vP,vTone; varying vec4 vPaint; varying float vWho; uniform vec2 uGroove; uniform float uTime;
+void main(){ vec3 p=position, n=normal; float s=sin(aPose.z);
+ // Legs and arms swing about a level axle, wings about one running fore and aft.
+ if(aJoint.x>.5){ float a=aJoint.w*(aJoint.x>1.5&&aJoint.x<2.5?.25+s:s), c=cos(a), d=sin(a);
+  if(aJoint.x>1.5&&aJoint.x<2.5){ vec2 q=p.xy-aJoint.yz; p.xy=aJoint.yz+vec2(q.x*c-q.y*d,q.x*d+q.y*c); n.xy=vec2(n.x*c-n.y*d,n.x*d+n.y*c); }
+  else { vec2 q=p.yz-aJoint.yz; p.yz=aJoint.yz+vec2(q.x*c+q.y*d,-q.x*d+q.y*c); n.yz=vec2(n.y*c+n.z*d,-n.y*d+n.z*c); } }
+ // With a song on, everybody bounces, and so do the parked cars.
+ float hop=sin(uTime*uGroove.y*3.14159+floor(aPose.w*3.)*.5); p.y*=1.+uGroove.x*.075*abs(hop); p.x+=uGroove.x*.045*p.y*hop;
+ vP=position; vPaint=paint; vTone=aTone; vWho=aPose.w; vec2 f=aPose.xy;
+ vWorld=aPlace.xyz+aPlace.w*vec3(p.x*f.y+p.z*f.x,p.y,-p.x*f.x+p.z*f.y); vN=vec3(n.x*f.y+n.z*f.x,n.y,-n.x*f.x+n.z*f.y);
+ gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.); }`,
+    /* glsl */ `
+${common}
+varying vec3 vWorld,vN,vP,vTone; varying vec4 vPaint; varying float vWho; uniform float uMirror; uniform vec3 uStadium;
+${cloth}
+void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float away=length(ray);
+ if(hash(floor(gl_FragCoord.xy)+.5)<1.-smoothstep(1.,2.4,away)) discard;
+ vec3 c=vPaint.rgb, n=normalize(vN); float hi=max(c.r,max(c.g,c.b));
+ // The same four key colors as the pictures, so nobody changes their coat.
+ if(c.g<.02&&abs(c.r-c.b)<.02&&hi>.5) c=vTone.r>0.?vTone*1.12*hi:coat(vWho,0.)*weave(vWho,vec2(vP.x*14.,vP.y*14.),hi)*hi;
+ else if(c.r<.02&&hi>.5){ if(abs(c.g-c.b)<.02) c=hair(fract(vWho*7.3))*hi; else if(c.g<.02) c=legs(fract(vWho*13.7))*hi; else if(c.b<.02) c=flesh(fract(vWho*29.1))*hi; }
+ float lit=.5+.5*dot(n,normalize(vec3(sin(uSun.x+1.1),.9,-cos(uSun.x+1.1))));
+ vec3 raw=c; c*=lit>.72?1.1:lit>.42?.97:.8; c*=mix(vec3(1.),uGain,.22); if(vTone.r>0.) c=grade(c*mix(vec3(.86),uGain*.9,.5));
+ c*=mix(vec3(1.),uShadeT,shadeOnce(vWorld+vec3(0.,.4,0.),.8)*.8);
+ if(uSnow>.5&&n.y>.6&&vP.y>.2) c=mix(c,uSnowC,.35*step(.5,hash(floor(vP.xz*5.))));
+ c*=1.+uFlash*.5; c=mix(c*mix(1.,.82,uNight),raw,vPaint.a);
+ c+=c*exp(-dot(vWorld-uStadium,vWorld-uStadium)/52000.)*uNight*.7;
+ gl_FragColor=vec4(mix(c,haze(ray),pool(away,vWorld.y)*(.8-vPaint.a*.3)),.6); }`,
+    // They are all closed boxes, so nobody can see an inside.
+    { side: FrontSide },
+  )
+  const batches: (Batch | undefined)[] = []
+  // Each comes in two: all of it, and one for further off with the buttons, eyes
+  // and door handles left out, which would be smaller than a pixel by then.
+  function batch(k: number, lite = false): Batch {
+    const had = batches[k * 2 + +lite]
+    if (had) return had
+    const form = forms[k],
+      fine = (0.2 * form.tall) / 2.72,
+      parts = lite
+        ? form.parts.map((p) => ({
+            ...p,
+            bits: p.bits.filter(
+              ([, , , w, h, d]) =>
+                w + h + d - max(w, h, d) - min(w, h, d) >= fine,
+            ),
+          }))
+        : form.parts,
+      // Nobody sees the soles of their feet.
+      low = form.tall < 3,
+      n = parts.reduce((a, p) => a + p.bits.length, 0),
+      cube = new BoxGeometry(1, 1, 1),
+      cp = cube.attributes.position.array,
+      cn = cube.attributes.normal.array,
+      ci = cube.index!.array,
+      p = new Float32Array(n * 72),
+      q = new Float32Array(n * 72),
+      c = new Float32Array(n * 96),
+      j = new Float32Array(n * 96),
+      idx = new Uint16Array(n * 36)
+    let b = 0,
+      at = 0
+    parts.forEach(({ bits, joint }) =>
+      bits.forEach(([x, y, z, w, h, d, ink, glow = 0, turn = 0]) => {
+        const co = cos(turn),
+          si = sin(turn),
+          up = form.mode === 2 && joint?.[0] === 3,
+          [type, ja, jb, amp] = joint ?? [0, 0, 0, 0]
+        for (let i = 0; i < 24; i++) {
+          const v = b * 24 + i,
+            u = cp[i * 3] * w,
+            o = cp[i * 3 + 2] * d,
+            X = x + u * co - o * si
+          let Y = y + (cp[i * 3 + 1] + 0.5) * h,
+            Z = z + u * si + o * co,
+            ny = cn[i * 3 + 1],
+            nz = cn[i * 3] * si + cn[i * 3 + 2] * co
+          if (up) {
+            // Both arms straight up, and a little forward.
+            Y = 2 * ja - Y
+            Z = 2 * jb - Z + (Y - ja) * 0.24
+            ny = -ny
+            nz = -nz
+          }
+          p.set([X, Y, Z], v * 3)
+          q.set([cn[i * 3] * co - cn[i * 3 + 2] * si, ny, nz], v * 3)
+          c.set(
+            [
+              ((ink >> 16) & 255) / 255,
+              ((ink >> 8) & 255) / 255,
+              (ink & 255) / 255,
+              glow,
+            ],
+            v * 4,
+          )
+          j.set([type, ja, jb, form.mode === 1 ? 0 : amp], v * 4)
+        }
+        for (let i = 0; i < 36; i++)
+          if (!low || i < 18 || i > 23) idx[at++] = ci[i] + b * 24
+        b++
+      }),
+    )
+    cube.dispose()
+    const g = keep(new InstancedBufferGeometry())
+    g.setAttribute("position", new BufferAttribute(p, 3))
+    g.setAttribute("normal", new BufferAttribute(q, 3))
+    g.setAttribute("paint", new BufferAttribute(c, 4))
+    g.setAttribute("aJoint", new BufferAttribute(j, 4))
+    g.setIndex(new BufferAttribute(idx.subarray(0, at), 1))
+    const place = new InstancedBufferAttribute(new Float32Array(MOST * 4), 4),
+      pose = new InstancedBufferAttribute(new Float32Array(MOST * 4), 4),
+      tone = new InstancedBufferAttribute(new Float32Array(MOST * 3), 3)
+    tone.setUsage(DynamicDrawUsage)
+    g.setAttribute("aTone", tone)
+    place.setUsage(DynamicDrawUsage)
+    pose.setUsage(DynamicDrawUsage)
+    g.setAttribute("aPlace", place)
+    g.setAttribute("aPose", pose)
+    g.instanceCount = 0
+    const mesh = add(
+      solid,
+      new Mesh(g, solidInk),
+    ) as Mesh<InstancedBufferGeometry>
+    mesh.visible = false
+    return (batches[k * 2 + +lite] = { form, place, pose, tone, mesh, n: 0 })
+  }
   // ---------------------------------------------------------- the living city
   let theme: Theme = current.theme,
     fallen = 0
-  const troupe = sprites(ACTORS, true)
+  const CROWD = ACTORS + posts.length,
+    under = new Float32Array(CROWD * 4),
+    underKind = new Float32Array(CROWD * 2),
+    way = new Float32Array(ACTORS * 2)
+  // The first one is made now, so its paint is mixed before anybody moves.
+  batch(formOf[K.walk])
+  batch(formOf[K.walk], true)
+  // How far off things stay solid: further when the lens is long.
+  let reach = 1
+  const troupe = sprites(CROWD, true)
   troupe.kind.setUsage(DynamicDrawUsage)
   await breathe()
   // The streets, from the same file that paints them.
@@ -2139,7 +2353,10 @@ void main(){ float kind=floor(aKind.x+.001); vec2 d=normalize(uShadeL.xz); vec3 
     )
   ridePlace.setUsage(DynamicDrawUsage)
   rideTurn.setUsage(DynamicDrawUsage)
-  body.setAttribute("aPlace", ridePlace)
+  // Where each is drawn, which is nowhere once its solid self takes over.
+  const fleetAt = new InstancedBufferAttribute(new Float32Array(ALL * 3), 3)
+  fleetAt.setUsage(DynamicDrawUsage)
+  body.setAttribute("aPlace", fleetAt)
   body.setAttribute("aTurn", rideTurn)
   body.setAttribute("aPaint", ridePaint)
   body.instanceCount = RIDES
@@ -2184,6 +2401,27 @@ void main(){ if(uMirror>.5) discard; vec3 ray=vWorld-uEye; float lit=.62+.38*ste
  gl_FragColor=vec4(mix(c*(1.+uFlash*.5),haze(ray),pool(length(ray),vWorld.y)),.6); }`,
         { side: DoubleSide },
       ),
+    ),
+  )
+  // The lights those cars stop at.
+  const lampPosts = signals(net, world.height),
+    lampShape = keep(new BufferGeometry())
+  for (const [name, size] of [
+    ["position", 3],
+    ["normal", 3],
+    ["paint", 4],
+    ["lamp", 3],
+  ] as const)
+    lampShape.setAttribute(
+      name === "lamp" ? "aLamp" : name,
+      new BufferAttribute(lampPosts[name], size),
+    )
+  lampShape.setIndex(new BufferAttribute(lampPosts.index, 1))
+  const corners_ = add(
+    solid,
+    new Mesh(
+      lampShape,
+      material(lampVertex, toyInk.fragmentShader, { side: DoubleSide }),
     ),
   )
   const cars = keep(new BufferGeometry()),
@@ -2501,7 +2739,7 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
   sparks.add(drops)
 
   const seat: number[] = []
-  let afoot: [number, number] | null = null,
+  let afoot: [number, number][] | null = null,
     closed = false
   const rollOut = () => {
     const n = closed ? 0 : RIDES + buses.length
@@ -2509,7 +2747,14 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
     cars.setDrawRange(0, n * 2)
   }
   // Where everyone was last seen: x, y, z, size, picture and which way.
-  const known = new Float32Array(ACTORS * 6)
+  const known = new Float32Array(ACTORS * 6),
+    // Bumped into: how far each has been moved off their path, how many seconds
+    // behind they are because of it, and whether they are on the ground, which
+    // is somebody else's to draw.
+    aside_ = new Float32Array(ACTORS * 2),
+    behind = new Float32Array(ACTORS),
+    down = new Uint8Array(ACTORS)
+  let crowdNo = 0
   let tick = 0,
     walked = 0
   function live(
@@ -2532,6 +2777,8 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
       { x, y: max(0, y - max(0, world.height(x, z))), z, dx: fx, dz: fz },
     )
     ration()
+    const passed = min(0.1, max(0, t - walked)),
+      ease = Math.exp(-passed * 1.1)
     strollers.step(
       t,
       min(0.1, max(0, t - walked)),
@@ -2556,7 +2803,7 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
         k * 6,
       )
     })
-    ridePlace.needsUpdate = rideTurn.needsUpdate = carSpot.needsUpdate = true
+    rideTurn.needsUpdate = carSpot.needsUpdate = true
     {
       let n = 0
       const a = poolAt.array as Float32Array
@@ -2582,7 +2829,145 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
     const spot = troupe.spot.array as Float32Array,
       kind = troupe.kind.array as Float32Array
     tick++
-    let n = 0
+    let n = 0,
+      m = 0
+    batches.forEach((b) => b && (b.n = 0))
+    reach = min(3, max(1, uniforms.uZoom.value))
+    const empty = uniforms.uEmpty.value,
+      alone = uniforms.uAlone.value > 0.5
+    // Nothing outside the picture is worth drawing. The picture is taken as a
+    // cone from its corners, with some room for how big the thing is.
+    const half = Math.tan((lens.fov * PI) / 360),
+      spread = half * hypot(1, lens.aspect),
+      out = (X: number, Y: number, Z: number, size: number) => {
+        const a = X - x,
+          b = Y - y,
+          c = Z - z,
+          ahead = a * lx + b * ly + c * lz,
+          side = a * a + b * b + c * c - ahead * ahead,
+          wide = max(0, ahead) * spread + size * 1.6 + 5
+        return ahead < -12 - size * 2 || side > wide * wide
+      }
+    // Near enough to have a far side: true if it went in as a solid.
+    const put = (
+      k: number,
+      X: number,
+      Y: number,
+      Z: number,
+      size: number,
+      dx: number,
+      dz: number,
+      beat: number,
+      seed: number,
+      who: number,
+    ) => {
+      const f = k < 0 ? -1 - k : formOf[k]
+      if (f < 0) return false
+      const form = forms[f],
+        far = (form.near ?? 110) * reach,
+        d = (X - x) * (X - x) + (Y - y) * (Y - y) + (Z - z) * (Z - z)
+      if (d > far * far) return false
+      if (X > empty.x && X < empty.y && Z > empty.z && Z < empty.w) return false
+      if (
+        alone &&
+        ((k > 11 && k < 16) ||
+          (k > 29 && k < 38) ||
+          (k > 87 && k < 100) ||
+          (k > 115 && k < 124))
+      )
+        return false
+      const near = (13 + max(3.4, form.tall) * 5) * reach,
+        b = batch(f, d > near * near)
+      if (b.n === MOST) return false
+      const i = b.n++ * 4,
+        p = b.place.array as Float32Array,
+        q = b.pose.array as Float32Array,
+        l = hypot(dx, dz)
+      p[i] = X
+      p[i + 1] = Y
+      p[i + 2] = Z
+      p[i + 3] = size / form.tall
+      if (form.round || l < 1e-5) {
+        q[i] = sin(seed * 2.4)
+        q[i + 1] = cos(seed * 2.4)
+      } else {
+        q[i] = dx / l
+        q[i + 1] = dz / l
+      }
+      q[i + 2] = beat
+      q[i + 3] = who
+      if (k < 0) {
+        b.tone.array.set(
+          streets.rides[seed]?.tint ?? [0.94, 0.9, 0.93],
+          (b.n - 1) * 3,
+        )
+        return true
+      }
+      // Kept aside, for the shadow under it.
+      under[m * 4] = X
+      under[m * 4 + 1] = Y
+      under[m * 4 + 2] = Z
+      under[m * 4 + 3] = size
+      underKind[m * 2] = k + who
+      underKind[m * 2 + 1] = 1
+      m++
+      return true
+    }
+    // Cars and buses, which are plain boxes from far off.
+    const at = ridePlace.array,
+      to = rideTurn.array
+    for (let i = 0; i < body.instanceCount; i++) {
+      const X = at[i * 3],
+        Y = at[i * 3 + 1],
+        Z = at[i * 3 + 2],
+        big = i >= RIDES || streets.rides[i].bus
+      fleetAt.setXYZ(i, X, Y, Z)
+      if (
+        fleet.visible &&
+        Y > -50 &&
+        !out(X, Y, Z, big ? 9 : 3) &&
+        put(
+          -1 - (big ? metro : makes[i % makes.length]),
+          X,
+          Y,
+          Z,
+          1.4,
+          to[i * 2],
+          to[i * 2 + 1],
+          0,
+          i,
+          0,
+        )
+      )
+        fleetAt.setY(i, -90)
+    }
+    fleetAt.needsUpdate = true
+    for (const a of posts) {
+      const [X, Y, Z, size] = a.at
+      if (out(X, Y, Z, size)) continue
+      if (
+        put(
+          floor(a.kind),
+          X,
+          Y,
+          Z,
+          size,
+          a.face[0],
+          a.face[1],
+          0,
+          a.seed,
+          a.kind % 1,
+        )
+      )
+        continue
+      spot[n * 4] = X
+      spot[n * 4 + 1] = Y
+      spot[n * 4 + 2] = Z
+      spot[n * 4 + 3] = size
+      kind[n * 2] = a.kind
+      kind[n * 2 + 1] = a.seed % 2 ? 1 : -1
+      n++
+    }
     for (let i = 0; i < actors.length; i++) {
       const a = actors[i],
         o = i * 6,
@@ -2594,7 +2979,17 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
         idle = ahead < -12 || ux * ux + uz * uz > 90000
       if (!idle || fresh || (tick + i) % 8 === 0) {
         seat[5] = -1
-        a.go(t, seat)
+        if (down[i]) behind[i] += passed
+        else if (behind[i] > 0) behind[i] = max(0, behind[i] - passed * 0.3)
+        a.go(t - behind[i], seat)
+        if (aside_[i * 2] || aside_[i * 2 + 1]) {
+          if (!down[i]) {
+            aside_[i * 2] *= ease
+            aside_[i * 2 + 1] *= ease
+          }
+          seat[0] += aside_[i * 2]
+          seat[2] += aside_[i * 2 + 1]
+        }
         known[o] = seat[0]
         known[o + 1] = seat[1]
         known[o + 2] = seat[2]
@@ -2611,12 +3006,26 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
           ((a.seed * 0.618) % 1) * 0.92
         // Faces the way it is going, as seen from here.
         known[o + 5] = seat[3] * -fz + seat[4] * fx >= 0 ? 1 : -1
+        way[i * 2] = seat[3]
+        way[i * 2 + 1] = seat[4]
       }
+      if (down[i] || out(known[o], known[o + 1], known[o + 2], known[o + 3]))
+        continue
       if (
-        (known[o] - x) * lx +
-          (known[o + 1] - y) * ly +
-          (known[o + 2] - z) * lz <
-        -12 - known[o + 3] * 2
+        put(
+          floor(known[o + 4]),
+          known[o],
+          known[o + 1],
+          known[o + 2],
+          known[o + 3],
+          way[i * 2],
+          way[i * 2 + 1],
+          a.frames > 1
+            ? (((t - behind[i]) * a.rate + a.seed * 0.37) * PI * 2) / a.frames
+            : 0,
+          a.seed,
+          known[o + 4] % 1,
+        )
       )
         continue
       spot[n * 4] = known[o]
@@ -2628,7 +3037,23 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
       n++
     }
     fresh = false
+    batches.forEach((b) => {
+      if (!b) return
+      b.mesh.visible = b.n > 0
+      b.mesh.geometry.instanceCount = b.n
+      if (!b.n) return
+      for (const a of [b.place, b.pose, b.tone]) {
+        a.clearUpdateRanges()
+        a.addUpdateRange(0, b.n * a.itemSize)
+        a.needsUpdate = true
+      }
+    })
+    // The solids' shadows go on the end, where only the shadows look.
     troupe.mesh.geometry.instanceCount = n
+    m = min(m, CROWD - n)
+    spot.set(under.subarray(0, m * 4), n * 4)
+    kind.set(underKind.subarray(0, m * 2), n * 2)
+    n += m
     troupe.shade.geometry.instanceCount = n
     troupe.spot.clearUpdateRanges()
     troupe.kind.clearUpdateRanges()
@@ -2896,7 +3321,12 @@ void main(){
     finishUniforms.uBloom.value = theme.lamp < 0.9 ? 0.35 : 1
     // A pale edge on a dark city reads as wire, so the night looks get less.
     finishUniforms.uTrim.value = theme.stars > 1 ? 0.42 : 0.8
+    actors.forEach((a, i) => down[i] && a.who && (a.who.held = false))
     actors = cast(theme, world.height, [], strollers.folk)
+    aside_.fill(0)
+    behind.fill(0)
+    down.fill(0)
+    crowdNo++
     fresh = true
     monument.visible = !!theme.life.liberty
     uniforms.uStyle.value = styles[theme.style ?? "plain"]
@@ -3203,6 +3633,7 @@ void main(){
     const then = uniforms.uYear.value.x
     if (then || wound) {
       wound = !!then
+      corners_.visible = !then || then > 1928
       fleet.visible = lampsOn.visible =
         !theme.life.parked && (!then || then > 1908)
       fanfare.visible = !theme.life.empty && (!then || then > 1920)
@@ -3675,9 +4106,103 @@ void main(){
       closed = !on
       rollOut()
     },
-    // Somebody in the road, for traffic to stop for.
-    crossing(at: [number, number] | null) {
-      afoot = at
+    // Everybody in the road, for traffic to stop for. Nearest first.
+    crossing(at: [number, number][] | null) {
+      afoot = at?.length ? at : null
+    },
+    // The crowd, for whoever runs into it.
+    folk: {
+      // Changes when a new scene brings a new crowd, and old numbers mean nothing.
+      crowd: () => crowdNo,
+      near(x: number, z: number, r: number, to: number[]) {
+        to.length = 0
+        for (let i = 0; i < actors.length; i++) {
+          const u = known[i * 6] - x,
+            v = known[i * 6 + 2] - z
+          if (u > r || u < -r || v > r || v < -r || down[i]) continue
+          if (actors[i].kind >= 64 && actors[i].kind < 88) continue
+          if (person(actors[i].kind)) to.push(i)
+        }
+        return to
+      },
+      at: (i: number) => ({
+        x: known[i * 6],
+        y: known[i * 6 + 1],
+        z: known[i * 6 + 2],
+        kind: actors[i].kind,
+        seed: actors[i].seed,
+        // Stock still, or on the way somewhere.
+        busy: actors[i].rate > 0,
+      }),
+      // Off to one side, and back onto their path in their own time.
+      shove(i: number, dx: number, dz: number) {
+        aside_[i * 2] = max(-4, min(4, aside_[i * 2] + dx))
+        aside_[i * 2 + 1] = max(-4, min(4, aside_[i * 2 + 1] + dz))
+      },
+      take(i: number) {
+        down[i] = 1
+        const who = actors[i].who
+        if (who) who.held = true
+      },
+      // Back on their feet, from wherever they ended up.
+      give(i: number, x: number, z: number) {
+        if (!down[i]) return
+        down[i] = 0
+        const who = actors[i].who
+        if (who) who.held = false
+        aside_[i * 2] += x - known[i * 6]
+        aside_[i * 2 + 1] += z - known[i * 6 + 2]
+        known[i * 6] = x
+        known[i * 6 + 2] = z
+      },
+    },
+    // Places along the curb where things get left out, as x and z in turn.
+    curbs() {
+      const list: number[] = [],
+        o = [0, 0, 0, 0]
+      for (const e of net.edges)
+        for (
+          let s = e.short[0] + 6, k = 0;
+          s < e.long - e.short[1] - 6;
+          s += 34, k++
+        ) {
+          const n = abs(sin(e.id * 12.9 + k * 78.2) * 43758.5) % 1
+          if (n > 0.6) continue
+          point(e, s + n * 20, (k % 2 ? 1 : -1) * (e.half + 1.15), o)
+          list.push(o[0], o[1])
+        }
+      return list
+    },
+    // Everything with wheels near a spot, as boxes.
+    wheels(x: number, z: number, r: number) {
+      const at = ridePlace.array,
+        way = rideTurn.array,
+        list: Wheels[] = []
+      if (closed) return list
+      for (let i = 0; i < RIDES + buses.length; i++) {
+        const u = at[i * 3] - x,
+          v = at[i * 3 + 2] - z
+        if (u > r || u < -r || v > r || v < -r) continue
+        const big = i >= RIDES || streets.rides[i].bus,
+          own = i < RIDES
+        list.push({
+          i,
+          x: at[i * 3],
+          y: at[i * 3 + 1],
+          z: at[i * 3 + 2],
+          yaw: Math.atan2(way[i * 2], way[i * 2 + 1]),
+          long: big ? 9.3 : 2.8,
+          wide: big ? 1.5 : 1.25,
+          vx: own ? streets.speed[i * 2] : 0,
+          vz: own ? streets.speed[i * 2 + 1] : 0,
+          bus: big,
+        })
+      }
+      return list
+    },
+    // Sends one of them skidding.
+    knock(i: number, vx: number, vz: number, spin: number) {
+      if (i < RIDES) streets.knock(i, vx, vz, spin)
     },
     // Whether a spot is under something with wheels.
     struck(x: number, z: number, room = 0.4) {
@@ -3739,6 +4264,12 @@ void main(){
       company.shade.geometry.instanceCount = guests.length
     },
     // The buses that are really running right now.
+    // Beats a minute, or nothing to stand still.
+    groove(bpm: number) {
+      const g = uniforms.uGroove.value
+      g.x += ((bpm ? 1 : 0) - g.x) * 0.06
+      if (bpm) g.y = (bpm > 130 ? bpm / 2 : bpm) / 60
+    },
     buses(list: typeof buses) {
       buses = list.slice(0, REAL)
       rollOut()

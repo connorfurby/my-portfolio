@@ -297,32 +297,148 @@ export function traffic(height: Height, net: Network) {
     late = new Float64Array(rides.length),
     held = new Uint8Array(rides.length)
   let last = 0
+  // Shoved out of its lane by something, sliding to a stop, and then driving
+  // itself back.
+  type Hit = {
+    x: number
+    z: number
+    a: number
+    vx: number
+    vz: number
+    va: number
+    t: number
+  }
+  const hits: (Hit | null)[] = rides.map(() => null),
+    were = new Float32Array(rides.length * 2),
+    speed = new Float32Array(rides.length * 2)
+  const boxed = (i: number) => (rides[i].bus ? 9.4 : 2.9)
+  function knock(i: number, vx: number, vz: number, va: number) {
+    const h = (hits[i] ??= { x: 0, z: 0, a: 0, vx: 0, vz: 0, va: 0, t: 0 })
+    h.vx += vx
+    h.vz += vz
+    h.va = max(-3, min(3, h.va + va))
+    h.t = 0
+    if (i >= own_) town.cars[i - own_].held = true
+  }
+  function shunt(dt: number, place: Float32Array, turn: Float32Array) {
+    for (let i = 0; i < rides.length; i++) {
+      const h = hits[i],
+        x = place[i * 3],
+        z = place[i * 3 + 2]
+      if (h && dt > 0) {
+        h.t += dt
+        const v = hypot(h.vx, h.vz)
+        if (v > 0.2 || h.t < 1.8) {
+          const slow = max(0, 1 - (dt * 8.5) / max(0.01, v)),
+            u = h.x + h.vx * dt,
+            w = h.z + h.vz * dt
+          // Off a building, a tree or a bench.
+          if (solid.at(x + u, z + w)) {
+            h.vx *= -0.35
+            h.vz *= -0.35
+          } else {
+            h.x = u
+            h.z = w
+          }
+          h.vx *= slow
+          h.vz *= slow
+          h.a += h.va * dt
+          h.va *= max(0, 1 - dt * 3)
+          // Whatever it slides into gets a share.
+          if (v > 2)
+            for (let j = 0; j < rides.length; j++) {
+              if (j === i || (hits[j]?.t ?? 9) < 0.4) continue
+              const a = place[j * 3] + (hits[j]?.x ?? 0) - x - h.x,
+                b = place[j * 3 + 2] + (hits[j]?.z ?? 0) - z - h.z
+              if (abs(a) > 12 || abs(b) > 12) continue
+              const dx = turn[j * 2],
+                dz = turn[j * 2 + 1],
+                reach = 2.6
+              if (
+                abs(a * dx + b * dz) > boxed(j) + reach ||
+                abs(a * dz - b * dx) > 1.3 + reach * 0.7 ||
+                h.vx * a + h.vz * b < 0
+              )
+                continue
+              const share = rides[j].bus ? 0.18 : 0.6
+              knock(j, h.vx * share, h.vz * share, h.va * -0.5)
+              h.vx *= 0.35
+              h.vz *= 0.35
+              break
+            }
+        } else {
+          // Shaken but fine: straightens up and pulls back into the lane.
+          const far = hypot(h.x, h.z),
+            k = min(1, (dt * (1.2 + far)) / max(0.05, far))
+          h.x -= h.x * k
+          h.z -= h.z * k
+          let a = h.a % (PI * 2)
+          if (a > PI) a -= PI * 2
+          if (a < -PI) a += PI * 2
+          h.a = a * max(0, 1 - dt * 2.4)
+          if (far < 0.06 && abs(h.a) < 0.03) {
+            hits[i] = null
+            if (i >= own_) town.cars[i - own_].held = false
+          }
+        }
+      }
+      const g = hits[i]
+      if (g) {
+        const dx = turn[i * 2],
+          dz = turn[i * 2 + 1],
+          s = sin(g.a),
+          c = cos(g.a)
+        place[i * 3] = x + g.x
+        place[i * 3 + 2] = z + g.z
+        turn[i * 2] = dx * c - dz * s
+        turn[i * 2 + 1] = dx * s + dz * c
+      }
+      // How fast it is really going, for whoever it runs into.
+      if (dt > 0) {
+        const u = (place[i * 3] - were[i * 2]) / dt,
+          w = (place[i * 3 + 2] - were[i * 2 + 1]) / dt,
+          ok = hypot(u, w) < 40
+        speed[i * 2] = ok ? u : 0
+        speed[i * 2 + 1] = ok ? w : 0
+      }
+      were[i * 2] = place[i * 3]
+      were[i * 2 + 1] = place[i * 3 + 2]
+    }
+  }
   // Brakes for whoever is on foot in front, and for whoever is braking.
   function brake(
     t: number,
-    who: P2 | null,
+    who: P2[] | null,
     place: Float32Array,
     turn: Float32Array,
   ) {
     const dt = min(0.1, max(0, t - last))
     last = t
-    if (!who) return
     for (let i = 0; i < own_; i++) {
+      const was = held[i]
+      held[i] = hits[i] ? 1 : 0
+      if (held[i]) {
+        late[i] += dt
+        continue
+      }
+      if (!who?.length) continue
       const x = place[i * 3],
         z = place[i * 3 + 2],
-        u = who[0] - x,
-        v = who[1] - z
-      const was = held[i]
-      held[i] = 0
-      if (abs(u) > 150 || abs(v) > 150) continue
-      const dx = turn[i * 2],
+        dx = turn[i * 2],
         dz = turn[i * 2 + 1],
-        front = rides[i].bus ? 9.4 : 2.9,
-        ahead = u * dx + v * dz
+        front = rides[i].bus ? 9.4 : 2.9
+      if (abs(who[0][0] - x) > 150 || abs(who[0][1] - z) > 150) continue
       if (
-        ahead > front * 0.4 &&
-        ahead < front + (rides[i].bus ? 8 : 6) &&
-        abs(u * dz - v * dx) < 2.6
+        who.some(([a, b]) => {
+          const u = a - x,
+            v = b - z,
+            ahead = u * dx + v * dz
+          return (
+            ahead > front * 0.4 &&
+            ahead < front + (rides[i].bus ? 8 : 6) &&
+            abs(u * dz - v * dx) < 2.6
+          )
+        })
       )
         held[i] = 1
       else
@@ -350,7 +466,7 @@ export function traffic(height: Height, net: Network) {
     place: Float32Array,
     turn: Float32Array,
     lights: Float32Array,
-    who: P2 | null = null,
+    who: P2[] | null = null,
     eye: Eye = { x: -900, y: 0, z: 60, dx: 1, dz: 0 },
   ) {
     const dt = min(0.1, max(0, t - last))
@@ -424,8 +540,19 @@ export function traffic(height: Height, net: Network) {
         i * 6,
       )
     })
+    shunt(dt, place, turn)
+    hits.forEach((h, i) => {
+      if (!h) return
+      const x = place[i * 3],
+        y = place[i * 3 + 1],
+        z = place[i * 3 + 2],
+        half = boxed(i),
+        dx = turn[i * 2] * half,
+        dz = turn[i * 2 + 1] * half
+      lights.set([x + dx, y + 1, z + dz, x - dx, y + 1.1, z - dz], i * 6)
+    })
   }
-  return { rides, move }
+  return { rides, move, knock, speed, hits }
 }
 
 // -------------------------------------------------------------------- actors
@@ -487,6 +614,8 @@ type Actor = {
   // Fills x, y, z and the heading used to decide which way it faces. A fifth
   // value, when set, picks the picture.
   go: (t: number, o: number[]) => void
+  // The sidewalk's own walker behind it, if there is one.
+  who?: Passer
 }
 export const ACTORS = 10500
 export const person = (k: number) =>
@@ -497,7 +626,15 @@ export const person = (k: number) =>
   (k >= K.walk && k < K.walk + 16) ||
   (k >= K.phone && k < K.phone + 8)
 // Somebody the streets are looking after: see walkers in roads.ts.
-export type Passer = { x: number; y: number; z: number; dx: number; dz: number }
+export type Passer = {
+  x: number
+  y: number
+  z: number
+  dx: number
+  dz: number
+  // Flat on their back, so the walk waits for them.
+  held?: boolean
+}
 export function cast(
   theme: Theme,
   height: Height,
@@ -512,6 +649,7 @@ export function cast(
     go: Actor["go"],
     frames = 1,
     rate = 0,
+    who?: Passer,
   ) => {
     // In some scenes the streets belong to somebody else, or to nobody.
     if (life.folk === "none" && kind >= K.red && kind < 88) return
@@ -552,6 +690,7 @@ export function cast(
         frames: steps ? 4 : frames,
         rate: steps ? rate * 1.9 : rate,
         seed: list.length,
+        who,
       })
   }
   const still = (
@@ -660,7 +799,7 @@ export function cast(
         o[3] = w.dx
         o[4] = w.dz
       }
-    add(kind, 3.1, go, 2, 3.2)
+    add(kind, 3.1, go, 2, 3.2, w)
     if (i % 13 === 6)
       add(K.dog, 2.6, (_, o) => {
         go(0, o)
@@ -1903,19 +2042,15 @@ export function cast(
     for (let i = 0; i < 26; i++)
       still(K.fir, 7, -170 - i * 28, -7 - i * 0.38 + (i % 2 ? -8 : 8))
   }
+  // Saturday morning round the square: everybody walking the same way, slowly.
   if (life.market)
-    for (let i = 0; i < 72; i++) {
-      const side = floor(i / 18),
-        q = (i % 18) / 18 + 0.03,
-        [a, b] = [square[side], square[side + 1]],
-        k = 1.24
-      still(
-        i % 2 ? K.tentRed : K.tentBlue,
-        9,
-        (a[0] + (b[0] - a[0]) * q) * k,
-        (a[1] + (b[1] - a[1]) * q) * k,
-      )
-    }
+    crowd(
+      square.map(([x, z]): P2 => [x * 1.29, z * 1.29]),
+      round(150 * packed),
+      2.6,
+      undefined,
+      pavement,
+    )
   if (life.fans)
     for (let i = 0; i < 18; i++)
       still(

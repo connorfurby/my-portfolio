@@ -369,10 +369,31 @@ export function buildHill(k: Kit) {
   for (let i = 0; i < 4; i++)
     box(0, -2.6 + i * 0.3, 10 - i * 0.5, 5, 0.3, 3, 0x9a8c98)
   k.reset()
-  for (let x = -2030; x < -1950; x += 4) {
-    const z = -196 + (x + 1990) * 0.1,
-      y = up(x, z)
-    box(x, y, z, 4, 1.1, 0.7, pick([0x8a7a74, 0x9a8a80, 0x7d6f70]))
+  // The overlook wall keeps to the back of the sidewalk, on the lake side, and
+  // bends with it.
+  {
+    const run = drive.filter(([x]) => x > -2036 && x < -1938)
+    let left = 0
+    for (let i = 1; i < run.length; i++) {
+      const [a, b] = run[i - 1],
+        u = run[i][0] - a,
+        v = run[i][1] - b,
+        l = hypot(u, v),
+        turn = Math.atan2(v, u)
+      for (; left < l; left += 2.05) {
+        // To the right of the way west, above the lake.
+        const x = a + (u * left) / l - (-v / l) * -10.4,
+          z = b + (v * left) / l + (-u / l) * -10.4
+        // Open where the path comes down from the door.
+        if (Math.abs(x + 1997) < 4) continue
+        const y = up(x, z)
+        k.place(x, z, turn, y * k.LIFT)
+        box(0, -0.8, 0, 2.1, 1.75, 0.6, pick([0x8a7a74, 0x9a8a80, 0x7d6f70]))
+        box(0, 0.95, 0, 2.14, 0.16, 0.78, 0xb0a294)
+      }
+      left -= l
+    }
+    k.reset()
   }
   // The little student observatory next door.
   k.place(-1966, -178, 0, height(-1966, -178))

@@ -11,6 +11,7 @@ import { town } from "./town"
 import Tour from "./Tour"
 import type { Stopover } from "./guide"
 import { address } from "./travel"
+import { show as deck } from "./deck"
 import { furnish } from "./yard"
 import { keepSky, skyOn } from "./skyswitch"
 
@@ -32,6 +33,7 @@ const Roam = dynamic(() => import("./Roam"), { ssr: false }),
   PhotoMode = dynamic(() => import("./PhotoMode"), { ssr: false }),
   Builder = dynamic(() => import("./Builder"), { ssr: false }),
   Ask = dynamic(() => import("./Ask"), { ssr: false }),
+  Jukebox = dynamic(() => import("./Jukebox"), { ssr: false }),
   XRay = dynamic(() => import("./XRay"), { ssr: false }),
   TrueSky = dynamic(() => import("./TrueSky"), { ssr: false })
 type Mode = "" | "tour" | "roam" | "card" | "passport" | "game" | Trip
@@ -137,6 +139,8 @@ export default function Explore() {
         allow(riding())
         return robe(true)
       }
+      // The jukebox plays over whatever else is going on.
+      if (what === "juke") return deck(true)
       if (rides.includes(what) && !riding()) return open()
       go(what as Mode, which)
     }
@@ -161,6 +165,7 @@ export default function Explore() {
       late = window.setTimeout(() => {
         const [what, which] = halves(decodeURIComponent(location.hash.slice(1)))
         // These three don't need the city.
+        if (what === "juke") return deck(true)
         if (/^(mural|radio|ask)$/.test(what)) return go(what as Mode, which)
         if (!riding()) return
         if (asked.get("spot")?.startsWith("walk_")) go("roam")
@@ -192,6 +197,7 @@ export default function Explore() {
     start = (what: string) => {
       const [mode, which] = halves(what)
       if (mode === "wear") return robe(true)
+      if (mode === "juke") return deck(true)
       go(mode as Mode, which)
     }
   return (
@@ -271,6 +277,7 @@ export default function Explore() {
           }}
         />
       )}
+      <Jukebox />
       {robing && (
         <Wardrobe
           can={can}

@@ -16,6 +16,8 @@ import { doors } from "./interiors"
 import { won } from "./best"
 import { current } from "./themes"
 import { town } from "./town"
+import { crashes } from "./crash"
+import { fits, overlap, roll, type Rolling } from "./wheels"
 import { loadGround, type Ground } from "./walk"
 import { EVENT, mine, seated } from "./wardrobe"
 
@@ -123,6 +125,16 @@ export const garage = {
   },
 } as const
 export type Ride = keyof typeof garage
+// How heavy each one is, next to a car's 1.5.
+const mass: Record<Ride, number> = {
+  moped: 0.4,
+  bike: 0.25,
+  boat: 1,
+  cruiser: 1.5,
+  zamboni: 4,
+  plow: 5,
+  bus: 7,
+}
 // Where the driver sits, and the colour that a new paint job changes.
 const seats: Partial<Record<Ride, [number, number, number, boolean?]>> = {
     moped: [0, 1.15, -0.4, true],
@@ -623,22 +635,31 @@ export default function Drive({
             u < 1600 &&
             w > -1760 &&
             w < 1000
-          : map.floor(u, w, y + 0.4 + spec().long * 0.24) !== null &&
-            (within || !engine.struck(u, w, 0.1))
-      // Already touching something with wheels, so let them out.
-      let within = false
+          : map.floor(u, w, y + 0.4 + spec().long * 0.24) !== null
+      // The part of it that hits things.
+      const box: Rolling = {
+        x: 0,
+        z: 0,
+        yaw: 0,
+        long: 1,
+        wide: 1,
+        v: 0,
+        slip: 0,
+        deep: 0,
+        good: null,
+      }
+      const mess = crashes(engine, map)
+      mess.onKick(() => flight.sfx("thud"))
+      // Over it goes, with whoever is on it. Seconds since, and which way.
+      let wreck = 0,
+        flop = 1,
+        shake = 0,
+        dazed = 0,
+        stuck = 0,
+        anchor = [0, 0]
       const clear = (u: number, w: number, a: number) => {
         const { long, wide } = spec()
-        for (const s of [1, -1, 0])
-          for (const q of [1, -1])
-            if (
-              !open(
-                u + sin(a) * long * s + cos(a) * wide * q,
-                w + cos(a) * long * s - sin(a) * wide * q,
-              )
-            )
-              return false
-        return true
+        return fits(open, { x: u, z: w, yaw: a, long, wide }, u, w, a)
       }
       const floorAt = (u: number, w: number) =>
         spec().wet ? 0.05 : (map.floor(u, w, y + 1 + spec().long * 0.24) ?? y)
@@ -650,10 +671,23 @@ export default function Drive({
               pz = w + sin(g) * r * 0.8
             y = spec().wet ? 0 : (map.low(px, pz) ?? -99)
             if (y < -50 || !clear(px, pz, a)) continue
+            // Not into a dead end: it has to be able to pull out.
+            if (
+              r < 60 &&
+              !spec().wet &&
+              ![1, -1].some((q) =>
+                [4, 8].every((d) =>
+                  clear(px + sin(a) * d * q, pz + cos(a) * d * q, a),
+                ),
+              )
+            )
+              continue
             x = px
             z = pz
             yaw = a
-            v = slip = 0
+            v = slip = wreck = dazed = 0
+            box.deep = 0
+            box.good = [x, z, yaw]
             return
           }
       }
@@ -675,8 +709,10 @@ export default function Drive({
         token = null
         tell(null)
         engine.traffic(true)
+        mess.drop()
       }
-      let said_ = ""
+      let said_ = "",
+        hush = 0
       const sign_ = (v: number) => (v < 0 ? -1 : 1)
       const spark = (
         a: number,
@@ -891,7 +927,12 @@ export default function Drive({
       return {
         key(k) {
           if (k === "r") {
-            back.current()
+            const on =
+              !parts.current.course && !spec().wet && engine.street(x, z, yaw)
+            if (on) {
+              put(on.x, on.z, on.yaw)
+              flight.sfx("swish")
+            } else back.current()
             return true
           }
         },
@@ -910,6 +951,8 @@ export default function Drive({
             { x: sx, y: sy } = kit.steer(),
             held =
               kit.busy() ||
+              wreck > 0 ||
+              dazed > 0 ||
               (racing && (t < 0 || done)) ||
               (parts.current.curds && !to),
             gas = held ? 0 : sy,
@@ -935,44 +978,162 @@ export default function Drive({
           } else kick = max(0, kick - dt * 1.6)
           if (boostBar.current)
             boostBar.current.style.scale = tank.toFixed(3) + " 1"
-          within = !s.wet && engine.struck(x, z, s.long * 0.7)
+          dazed = max(0, dazed - dt)
+          shake *= exp(-dt * 6)
           // Reverse is slow, and brakes are better than engines.
           const brisk = gas * v < 0 ? s.go * 2.4 : s.go
           v += (gas * brisk + kick * s.go * 1.7) * dt
           v *= exp(-dt * (gas ? s.go / s.top : s.wet ? 0.25 : 0.7))
           v = max(-s.top * 0.3, min(s.top * (1 + kick * 0.42), v))
-          const bite = min(1, abs(v) / (s.top * 0.28)),
-            turned = pull * s.turn * bite * dt * (v < 0 ? 1 : -1)
+          // Enough grip to swing the nose round from a standstill.
+          const bite = max(
+              s.wet ? 0 : abs(gas) * 0.34,
+              min(1, abs(v) / (s.top * 0.28)),
+            ),
+            turned =
+              pull *
+              s.turn *
+              bite *
+              dt *
+              ((abs(v) > 0.4 ? v : gas || 1) < 0 ? 1 : -1)
           yaw += turned
           swing += (pull * bite - swing) * min(1, dt * 5)
           // On ice the hull keeps going the way it was going.
           slip += turned * abs(v) * (s.wet ? 0.9 : 0.12)
           slip *= exp(-dt * s.grip)
-          const side = slip * (s.wet ? 1.4 : 1),
-            dx = (sin(yaw) * v + cos(yaw) * side) * dt,
-            dz = (cos(yaw) * v - sin(yaw) * side) * dt,
-            steps = max(1, Math.ceil(hypot(dx, dz) / 0.35))
-          for (let i = 0; i < steps; i++) {
-            if (clear(x + dx / steps, z + dz / steps, yaw)) {
-              x += dx / steps
-              z += dz / steps
-              continue
-            }
-            // Slides along whatever it hit, and loses most of its speed.
-            if (abs(v) > 5) flight.sfx("crash")
-            for (let k = 0; k < 10; k++)
+          const light = s.wide < 0.6,
+            weight = mass[parts.current.ride]
+          Object.assign(box, {
+            x,
+            z,
+            yaw: yaw - turned,
+            long: s.long,
+            wide: s.wide,
+            v,
+            slip: slip * (s.wet ? 1.4 : 1),
+          })
+          const tried = box.v,
+            hard = roll(open, box, turned, dt)
+          x = box.x
+          z = box.z
+          yaw = box.yaw
+          v = box.v
+          slip = box.slip / (s.wet ? 1.4 : 1)
+          const nose = (n: number) => {
+            for (let k = 0; k < n; k++)
               spark(
-                x + sin(yaw) * s.long,
+                x + sin(yaw) * s.long * sign_(tried),
                 y + 1,
-                z + cos(yaw) * s.long,
-                0xffd98a,
-                4,
+                z + cos(yaw) * s.long * sign_(tried),
+                [0xffd98a, 0xfff4e0, 0xb8a8c8][k % 3],
+                4 + hard * 0.2,
               )
-            if (clear(x + dx / steps, z, yaw)) x += dx / steps
-            else if (clear(x, z + dz / steps, yaw)) z += dz / steps
-            else yaw -= turned
-            v *= abs(v) > 3 ? -0.28 : 0.4
-            break
+          }
+          // Two wheels and a wall only end one way.
+          const spill = (hit: number, dir: number) => {
+            shake = 1
+            if (light && hit > 9.5 && !wreck) {
+              wreck = 0.001
+              flop = dir
+              shout(["Ouch.", "Yard sale!", "Walk it off."][floor(hit) % 3])
+              setTimeout(() => shout(""), 1300)
+            } else if (hit > 13) dazed = 0.45
+          }
+          if (hard > 3) {
+            flight.sfx(hard > 6 ? "crash" : "thud")
+            nose(min(24, floor(hard * 1.6)))
+            shake = max(shake, min(1, hard / 14))
+            spill(hard, slip > 0 ? 1 : -1)
+          }
+          // Cars, buses, and whoever is parked: everybody gets a share of it.
+          if (!s.wet)
+            for (const w of engine.wheels(x, z, s.long + 12)) {
+              if (abs(w.y - y) > 4) continue
+              const o = overlap({ x, z, yaw, long: s.long, wide: s.wide }, w)
+              if (!o) continue
+              const vx = sin(yaw) * v + cos(yaw) * slip,
+                vz = cos(yaw) * v - sin(yaw) * slip,
+                theirs = w.bus ? 7 : 1.5,
+                closing = -((vx - w.vx) * o.x + (vz - w.vz) * o.z),
+                // The lighter one gives up more ground.
+                give = theirs / (theirs + weight)
+              const px = x + o.x * (o.deep * give + 0.02),
+                pz = z + o.z * (o.deep * give + 0.02)
+              if (clear(px, pz, yaw)) {
+                x = px
+                z = pz
+              } else engine.knock(w.i, -o.x * o.deep * 4, -o.z * o.deep * 4, 0)
+              if (closing > 0.4) {
+                const j = (1.3 * closing) / (1 / weight + 1 / theirs),
+                  ux = vx + (o.x * j) / weight,
+                  uz = vz + (o.z * j) / weight,
+                  // Where along its side the blow landed turns it.
+                  twist = -(x - w.x) * o.z + (z - w.z) * o.x
+                v = max(-s.top * 0.4, sin(yaw) * ux + cos(yaw) * uz)
+                slip = max(-6, min(6, cos(yaw) * ux - sin(yaw) * uz))
+                if (closing > 1.5)
+                  engine.knock(
+                    w.i,
+                    (-o.x * j) / theirs,
+                    (-o.z * j) / theirs,
+                    max(-2.4, min(2.4, (twist * j) / theirs / 14)),
+                  )
+                if (closing > 3) {
+                  flight.sfx("crash")
+                  if (closing > 5) flight.sfx("horn")
+                  nose(min(28, floor(closing * 1.8)))
+                  shake = max(shake, min(1, closing / 13))
+                  spill(closing * give * 1.2, slip > 0 ? 1 : -1)
+                }
+              }
+            }
+          // People, cones and whatever else is in the way.
+          if (!s.wet) {
+            const c = mess.step(dt, now, {
+              x,
+              y,
+              z,
+              yaw,
+              long: s.long,
+              wide: s.wide,
+              vx: sin(yaw) * v,
+              vz: cos(yaw) * v,
+              foot: false,
+              mass: weight * 4,
+            })
+            v *= c.keep
+            if (c.over) {
+              flight.sfx("thud")
+              shake = max(shake, 0.4)
+            }
+            if (c.said && !parts.current.course) {
+              nag("“" + c.said + "”")
+              hush = now + 3
+            } else if (hush && now > hush) {
+              hush = 0
+              nag("")
+            }
+          }
+          if (wreck > 0) {
+            wreck += dt
+            v *= exp(-dt * 3.5)
+            slip *= exp(-dt * 3)
+            if (wreck > 1.9) {
+              wreck = 0
+              v = slip = 0
+            }
+          }
+          // Foot down and going nowhere: after a while it is simply put back
+          // on the last street it was on.
+          if (hypot(x - anchor[0], z - anchor[1]) > 2.6 || wreck) {
+            anchor = [x, z]
+            stuck = 0
+          } else if (!held && abs(gas) > 0.4) stuck += dt
+          if (stuck > 4.5 && !s.wet) {
+            stuck = 0
+            const on = engine.street(x, z, yaw)
+            if (on) put(on.x, on.z, on.yaw)
+            flight.sfx("swish")
           }
           const f = floorAt(x + sin(yaw) * s.long, z + cos(yaw) * s.long),
             b = floorAt(x - sin(yaw) * s.long, z - cos(yaw) * s.long)
@@ -986,7 +1147,19 @@ export default function Drive({
               min(1, abs(v) / 8) -
               lean) *
             min(1, dt * 6)
-          me?.at(x, y + bob, z, yaw, tip - (s.wet ? v * 0.002 : 0), lean)
+          // Down on its side, a slide, and up again.
+          const lying =
+            wreck > 0
+              ? min(1, wreck * 4) * max(0, min(1, (1.9 - wreck) * 2.6))
+              : 0
+          me?.at(
+            x,
+            y + bob + lying * 0.25,
+            z,
+            yaw + lying * flop * 0.5,
+            tip - (s.wet ? v * 0.002 : 0),
+            lean + lying * flop * 1.35,
+          )
           // What the Zamboni leaves behind it.
           since += abs(v) * dt
           if (parts.current.ride === "zamboni" && since > 1.5) {
@@ -1000,9 +1173,9 @@ export default function Drive({
             laid = (laid + 1) % 70
           }
           const c = parts.current.course
-          engine.crossing(s.wet ? null : [x, z])
-          // Anybody on foot has already jumped out of the way.
-          if (!s.wet) engine.empty([x - 4, x + 4, z - 4, z + 4])
+          engine.crossing(
+            s.wet ? null : [[x, z] as [number, number], ...mess.lying()],
+          )
           if (boosting)
             for (let k = 0; k < 2; k++)
               spark(
@@ -1322,7 +1495,6 @@ export default function Drive({
                   "place-" + c.id,
                   6 - (1 + bots.filter((b) => b.home && b.home < t).length),
                 )
-                engine.empty(null)
                 count("/race/" + c.id)
                 if (!was || t < was.time)
                   try {
@@ -1371,7 +1543,11 @@ export default function Drive({
                 break
               }
           kit.view({
-            eye: [x - sin(a) * far, y + s.up, z - cos(a) * far],
+            eye: [
+              x - sin(a) * far + sin(now * 71) * shake * 0.3,
+              y + s.up + sin(now * 83) * shake * 0.34,
+              z - cos(a) * far + sin(now * 67) * shake * 0.3,
+            ],
             look: [x + sin(a) * 9, y + s.up * 0.42, z + cos(a) * 9],
             fov: 46 + (abs(v) / s.top) * 9 + kick * 9,
             room: false,
@@ -1390,7 +1566,7 @@ export default function Drive({
           tidy()
           dust.drop()
           engine.crossing(null)
-          engine.empty(null)
+          mess.drop()
           trail.forEach((p) => p?.drop())
         },
       }
@@ -1457,6 +1633,13 @@ export default function Drive({
           {(course || curds) && (
             <button onClick={() => again((n) => n + 1)}>Restart</button>
           )}
+          <button
+            onClick={() =>
+              dispatchEvent(new CustomEvent("explore", { detail: "juke" }))
+            }
+          >
+            Radio
+          </button>
           <button onClick={() => list(!menu)} aria-expanded={menu}>
             Garage
           </button>

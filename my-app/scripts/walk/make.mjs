@@ -113,7 +113,7 @@ let room = 1 << 24,
   src = new Int32Array(room)
 const head = new Int32Array(W * H).fill(-1)
 const grow = () => {
-  room *= 2
+  room = Math.ceil(room * 1.2)
   const more = (a) => {
     const b = new a.constructor(room)
     b.set(a)
@@ -231,12 +231,21 @@ console.log("spans", n)
 // Streets and pavements, as opposed to roofs and awnings.
 const paved = (s) => F[src[s] * 4] === 3
 // The floors in one column, lowest first.
-const spare = new Map()
+// Worked out once each and kept end to end in one array: fourteen million small
+// lists were more than the machine could hold.
+const from_ = new Int32Array(W * H).fill(-1),
+  many = new Uint8Array(W * H),
+  none = []
+let kept = new Float32Array(1 << 24),
+  used = 0
 function floors(c) {
-  let list = spare.get(c)
-  if (list) return list
-  list = []
-  if (!inside[c]) return list
+  if (!inside[c]) return none
+  if (from_[c] >= 0) {
+    const list = []
+    for (let i = 0; i < many[c]; i++) list.push(kept[from_[c] + i])
+    return list
+  }
+  const list = []
   const tops = ground[c] > 0.25 ? [ground[c]] : []
   for (let s = head[c]; s >= 0; s = next[s]) if (flat[s]) tops.push(high[s])
   tops.sort((a, b) => a - b)
@@ -264,29 +273,53 @@ function floors(c) {
     if (list.length && y - list[list.length - 1] < STEP) list.pop()
     list.push(y)
   }
-  spare.set(c, list)
-  return list
+  if (list.length > 16) list.length = 16
+  if (used + 16 > kept.length) {
+    const more = new Float32Array(Math.ceil(kept.length * 1.3))
+    more.set(kept)
+    kept = more
+  }
+  from_[c] = used
+  many[c] = list.length
+  for (let i = 0; i < list.length; i++) list[i] = kept[used++] = list[i]
+  return floors(c)
 }
 const cellAt = (x, z) =>
   Math.floor((z - Z0) / CELL) * W + Math.floor((x - X0) / CELL)
-const taken = new Map(),
-  queue = []
+// Which of a column's floors somebody can get to, one bit each.
+const been = new Uint16Array(W * H),
+  taken = {
+    size: 0,
+    get(c) {
+      return been[c]
+        ? floors(c).filter((_, i) => (been[c] >> i) & 1)
+        : undefined
+    },
+    forEach(use) {
+      for (let c = 0; c < W * H; c++) if (been[c]) use(taken.get(c), c)
+    },
+  }
+let queue = []
 function reach(c, y) {
-  let was = taken.get(c)
-  if (!was) taken.set(c, (was = []))
-  if (was.some((v) => Math.abs(v - y) < 0.05)) return
-  was.push(y)
+  const i = floors(c).findIndex((v) => Math.abs(v - y) < 0.05)
+  if (i < 0 || (been[c] >> i) & 1) return
+  if (!been[c]) taken.size++
+  been[c] |= 1 << i
   queue.push(c, y)
 }
 function flood() {
-  for (let q = 0; q < queue.length; q += 2) {
-    const c = queue[q],
-      y = queue[q + 1]
-    for (const d of [1, -1, W, -W])
-      for (const v of floors(c + d))
-        if (Math.abs(v - y) <= STEP) reach(c + d, v)
+  // Outward a ring at a time, so the waiting list stays short.
+  while (queue.length) {
+    const ring = queue
+    queue = []
+    for (let q = 0; q < ring.length; q += 2) {
+      const c = ring[q],
+        y = ring[q + 1]
+      for (const d of [1, -1, W, -W])
+        for (const v of floors(c + d))
+          if (Math.abs(v - y) <= STEP) reach(c + d, v)
+    }
   }
-  queue.length = 0
 }
 // Starts from the street, then from inside the rooms, in case a door is shut.
 const starts = [

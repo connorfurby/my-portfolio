@@ -20,6 +20,7 @@ const items = [
   ["Send a postcard", "#go-card"],
   ["Passport", "#go-passport"],
   ["Game: Field goal", "#go-game:kick"],
+  ["Jukebox: my Spotify playlists", "#go-juke"],
   ["Game: Ice boat", "#go-game:sail"],
   ["Game: Mt. Mendota", "#go-game:wall"],
   ["Ask Madison a question", "#go-ask"],

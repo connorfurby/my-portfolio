@@ -1,0 +1,644 @@
+"use client"
+import { useEffect, useRef, useState } from "react"
+import { count } from "./count"
+import {
+  beat,
+  catchUp,
+  deck,
+  hear,
+  next,
+  plug,
+  put,
+  seek,
+  show,
+  sway,
+  tapes,
+  toggle,
+  type Deck,
+} from "./deck"
+import { flight, type Track } from "./flight"
+import {
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
+  X,
+} from "./icons"
+import { setTheme } from "./themes"
+import { yard } from "./yard"
+
+// Every tick redraws, so anything reading the deck reads it from here.
+function useDeck() {
+  const [state, set] = useState(deck)
+  useEffect(() => hear(() => set(deck())), [])
+  return state
+}
+const time = (ms: number) => {
+  const s = Math.max(0, Math.floor(ms / 1000))
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
+}
+// Pictures by address, loaded once. They come from Spotify's own picture host,
+// which lets other sites read them.
+const prints = new Map<string, HTMLImageElement>()
+function print(src: string) {
+  if (!src) return null
+  let img = prints.get(src)
+  if (!img) {
+    img = new Image()
+    img.crossOrigin = "anonymous"
+    img.src = src
+    prints.set(src, img)
+  }
+  return img.complete && img.naturalWidth ? img : null
+}
+type Pen = CanvasRenderingContext2D
+const dab = (
+  c: Pen,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  ink: string,
+) => {
+  c.fillStyle = ink
+  c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h))
+}
+const disc = (c: Pen, x: number, y: number, r: number, ink: string) => {
+  for (let j = -Math.floor(r); j <= r; j++) {
+    const w = Math.round(Math.sqrt(Math.max(0, r * r + 0.6 - j * j)))
+    if (w) dab(c, x - w, y + j, w * 2, 1, ink)
+  }
+}
+// A small picture for each playlist, for when there is no album cover: a sun
+// over the lake, a lamp left on, a runner on the path.
+function scene(c: Pen, x: number, y: number, s: number, tape: number) {
+  const k = s / 24,
+    at = (u: number, v: number, w: number, h: number, ink: string) =>
+      dab(c, x + u * k, y + v * k, w * k, h * k, ink)
+  if (tape === 1) {
+    at(0, 0, 24, 24, "#1b1642")
+    for (const [u, v] of [
+      [3, 3],
+      [8, 6],
+      [19, 4],
+      [15, 2],
+      [21, 9],
+    ])
+      at(u, v, 1, 1, "#fff0c8")
+    at(0, 18, 24, 6, "#4a2c4c")
+    at(5, 11, 7, 7, "#6c5aa8")
+    at(6, 12, 5, 5, "#a8e8ff")
+    at(17, 8, 1, 10, "#d8d0ec")
+    at(14, 7, 6, 3, "#ffcf6a")
+    at(13, 10, 8, 1, "#ffe8a0")
+  } else if (tape === 2) {
+    at(0, 0, 24, 24, "#ff9a6a")
+    at(0, 9, 24, 6, "#2f8060")
+    at(0, 15, 24, 9, "#e8c49a")
+    at(12, 5, 3, 3, "#6e443a")
+    at(10, 8, 5, 5, "#1f8a72")
+    at(7, 9, 3, 1, "#6e443a")
+    at(15, 10, 3, 1, "#6e443a")
+    at(13, 13, 2, 4, "#282242")
+    at(15, 16, 3, 1, "#fff")
+    at(9, 13, 2, 3, "#282242")
+    at(6, 15, 3, 1, "#fff")
+    at(1, 19, 4, 1, "#fff6ec")
+    at(10, 21, 5, 1, "#fff6ec")
+  } else {
+    at(0, 0, 24, 24, "#ff8a5c")
+    at(0, 4, 24, 4, "#ffb36a")
+    at(8, 5, 8, 8, "#fff0b8")
+    at(7, 7, 10, 4, "#fff0b8")
+    at(0, 13, 24, 11, "#2f7aa8")
+    at(8, 14, 8, 1, "#ffe0a0")
+    at(9, 17, 6, 1, "#ffe0a0")
+    at(4, 10, 1, 6, "#4a2c34")
+    at(1, 12, 3, 3, "#fff6ec")
+    at(2, 16, 5, 1, "#c5203a")
+  }
+}
+function cover(c: Pen, x: number, y: number, s: number, d: Deck, art: string) {
+  const img = print(art)
+  if (img) {
+    // Squeezed small, then blown up, so it comes out in blocks.
+    c.imageSmoothingEnabled = true
+    c.drawImage(img, x, y, s, s)
+  } else scene(c, x, y, s, Math.max(0, d.tape))
+}
+// The machine: two speakers, a deck with turning reels, and a row of lights.
+const BW = 208,
+  BH = 108
+function boombox(c: Pen, d: Deck, t: number) {
+  const tape = tapes[Math.max(0, d.tape)],
+    per = beat() / 60,
+    hit = d.playing ? Math.pow(1 - ((t * per) % 1), 2.2) : 0,
+    half = d.playing ? Math.pow(1 - ((t * per * 2) % 1), 3) : 0
+  c.clearRect(0, 0, BW, BH)
+  // Handle and aerial.
+  dab(c, 44, 2, 120, 4, "#8f88a0")
+  dab(c, 44, 2, 5, 14, "#8f88a0")
+  dab(c, 159, 2, 5, 14, "#8f88a0")
+  dab(c, 44, 2, 120, 1, "#d7cfe6")
+  for (let i = 0; i < 26; i++)
+    dab(c, 180 + i * 0.7, 14 - i * 0.55, 2, 1, "#cfc8de")
+  // Body.
+  dab(c, 2, 14, 204, 92, "#0c0a1c")
+  dab(c, 4, 14, 200, 88, tape.tones[2])
+  dab(c, 4, 14, 200, 3, tape.tones[0])
+  dab(c, 4, 96, 200, 6, "#00000055")
+  dab(c, 4, 28, 200, 2, "#ffffff26")
+  // Lights along the top that chase the beat.
+  for (let i = 0; i < 24; i++) {
+    const on = d.playing && (Math.floor(t * per * 4) + i) % 6 < 2
+    dab(
+      c,
+      13 + i * 7.7,
+      20,
+      5,
+      4,
+      on ? ["#ff6d8a", "#ffc53a", "#7addd6"][i % 3] : "#0000004a",
+    )
+  }
+  for (const x of [38, 170]) {
+    disc(c, x, 64, 31, "#0c0a1c")
+    disc(c, x, 64, 29, "#8f88a0")
+    disc(c, x, 64, 27, "#1c1834")
+    disc(c, x, 64, 22 + hit * 2.4, "#2f2850")
+    for (let a = 0; a < 24; a++)
+      dab(
+        c,
+        x + Math.cos((a / 24) * 6.283) * (18 + hit * 2.4),
+        64 + Math.sin((a / 24) * 6.283) * (18 + hit * 2.4),
+        1,
+        1,
+        "#5a5088",
+      )
+    disc(c, x, 64, 12 + hit * 2.8, tape.tones[0])
+    disc(c, x, 64, 9 + hit * 2.4, tape.tones[2])
+    disc(c, x - 2, 61, 3 + hit, "#ffffff44")
+    // A tweeter in the corner.
+    disc(c, x + (x < 100 ? 24 : -24), 38, 6, "#0c0a1c")
+    disc(c, x + (x < 100 ? 24 : -24), 38, 3 + half * 1.4, "#cfc8de")
+  }
+  // The deck.
+  dab(c, 72, 32, 64, 42, "#0c0a1c")
+  dab(c, 74, 34, 60, 38, "#2b2546")
+  dab(c, 77, 37, 54, 32, tape.tones[0])
+  dab(c, 77, 37, 54, 2, "#ffffff50")
+  dab(c, 80, 41, 48, 14, tape.tones[1])
+  dab(c, 80, 45, 48, 1, tape.tones[0])
+  dab(c, 80, 49, 48, 1, tape.tones[0])
+  c.fillStyle = "#1a1433"
+  c.font = "8px " + face()
+  c.textBaseline = "alphabetic"
+  c.fillText("SIDE " + "ABC"[Math.max(0, d.tape)], 82, 48)
+  dab(c, 90, 52, 28, 12, "#1a1433")
+  const played = d.long ? d.at / d.long : 0
+  ;[
+    [96, 5.4 - played * 2.2],
+    [112, 3.2 + played * 2.2],
+  ].forEach(([x, r]) => {
+    disc(c, x, 58, r, "#6e443a")
+    disc(c, x, 58, 3, "#fff6ec")
+    const a = d.playing ? t * 3 : 0
+    for (let i = 0; i < 3; i++)
+      dab(
+        c,
+        x + Math.cos(a + i * 2.094) * 2,
+        58 + Math.sin(a + i * 2.094) * 2,
+        1,
+        1,
+        "#1a1433",
+      )
+  })
+  // Levels. Spotify keeps the sound itself to itself, so these keep time
+  // instead of measuring anything.
+  dab(c, 72, 77, 64, 16, "#0c0a1c")
+  for (let i = 0; i < 15; i++) {
+    const v = d.playing
+        ? 0.24 +
+          0.5 * hit * (i % 3 ? 0.7 : 1) +
+          0.32 * Math.abs(Math.sin(t * (2.3 + (i % 5) * 0.7) + i * 1.9)) +
+          0.14 * half
+        : 0.07,
+      h = Math.min(6, Math.round(v * 6))
+    for (let j = 0; j < h; j++)
+      dab(
+        c,
+        75 + i * 4,
+        90 - j * 2,
+        3,
+        1,
+        j > 4 ? "#ff6d8a" : j > 2 ? "#ffc53a" : "#7addd6",
+      )
+  }
+}
+let named = ""
+const face = () =>
+  (named ||=
+    getComputedStyle(document.documentElement).getPropertyValue(
+      "--font-pixel",
+    ) || "monospace")
+
+// What the one on Library Mall says. Someone else's song waits behind it.
+function facade(d: Deck, t: number) {
+  const sheet = yard.juke
+  if (!sheet) return
+  const c = sheet.getContext("2d")!,
+    mine = d.live?.playback,
+    on = d.playing || !!d.song,
+    head = d.playing
+      ? "NOW PLAYING"
+      : on
+        ? "PAUSED"
+        : mine?.state === "playing"
+          ? "CONNOR IS PLAYING"
+          : mine?.title
+            ? "CONNOR LAST PLAYED"
+            : "JUKEBOX",
+    title = on ? d.song : (mine?.title ?? "Press play"),
+    under = on ? d.by : (mine?.artist ?? "Three tapes inside"),
+    art = on ? d.art : (mine?.imageUrl ?? "")
+  dab(c, 0, 0, 128, 96, "#141032")
+  dab(c, 0, 0, 128, 15, "#ffc53a")
+  c.font = (head.length > 12 ? "10px " : "13px ") + face()
+  c.fillStyle = "#1a1433"
+  c.textBaseline = "alphabetic"
+  c.textAlign = "center"
+  c.fillText(head, 64, 11)
+  c.textAlign = "left"
+  cover(c, 6, 21, 44, d, art)
+  c.strokeStyle = "#7addd6"
+  c.lineWidth = 2
+  c.strokeRect(5, 20, 46, 46)
+  for (let i = 0; i < 8; i++) {
+    const h = d.playing
+      ? 5 + Math.abs(Math.sin(t * (2 + (i % 4)) + i * 2)) * 34
+      : 4
+    dab(c, 58 + i * 8.4, 66 - h, 6, h, ["#ff6d8a", "#ffc53a", "#7addd6"][i % 3])
+  }
+  const run = (text: string, y: number, size: number, ink: string) => {
+    c.font = size + "px " + face()
+    c.fillStyle = ink
+    const wide = c.measureText(text).width
+    c.fillText(
+      text,
+      wide < 118 ? 6 : 6 - ((t * 22) % (wide + 40)) + (wide < 118 ? 0 : 20),
+      y,
+    )
+  }
+  run(title, 80, 14, "#fff4e0")
+  run(under, 92, 11, "#cbbfe4")
+  yard.spin()
+}
+// A square picture in blocks.
+function Tile({
+  src,
+  n = 0,
+  size = 28,
+}: {
+  src: string
+  n?: number
+  size?: number
+}) {
+  const at = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    let left = 40,
+      timer = 0
+    const draw = () => {
+      const c = at.current?.getContext("2d")
+      if (!c) return
+      const img = print(src)
+      if (img) c.drawImage(img, 0, 0, size, size)
+      else {
+        scene(c, 0, 0, size, n % 3)
+        if (src && left--) timer = window.setTimeout(draw, 250)
+      }
+    }
+    draw()
+    return () => clearTimeout(timer)
+  }, [src, n, size])
+  return <canvas ref={at} width={size} height={size} aria-hidden />
+}
+
+export default function Jukebox() {
+  const d = useDeck()
+  // Once it has been brought out it stays, or closing it would stop the music.
+  return d.used ? <Machine d={d} /> : <Idle />
+}
+// Nobody has touched it, but the one on the mall still shows what I'm playing.
+function Idle() {
+  useFacade()
+  return null
+}
+function useFacade() {
+  useEffect(() => {
+    let last = 0,
+      asked = false
+    const track: Track = (engine) => {
+      if (!engine) return
+      const d = deck()
+      engine.groove(d.dance ? beat() : 0)
+      if (!yard.juke) return
+      if (!asked) {
+        asked = true
+        void catchUp()
+      }
+      const t = performance.now() / 1000
+      if (t - last < (d.playing ? 0.12 : 0.4)) return
+      last = t
+      facade(d, t)
+    }
+    flight.tracks.add(track)
+    return () => void flight.tracks.delete(track)
+  }, [])
+}
+function Machine({ d }: { d: Deck }) {
+  const box = useRef<HTMLDialogElement>(null),
+    slot = useRef<HTMLDivElement>(null),
+    art = useRef<HTMLCanvasElement>(null),
+    small = useRef<HTMLCanvasElement>(null),
+    [shelf, turn] = useState(0)
+  useFacade()
+  useEffect(() => {
+    if (slot.current) plug(slot.current)
+    count("/jukebox")
+  }, [])
+  useEffect(() => {
+    const el = box.current!
+    el.inert = !d.open
+    if (d.open && !el.open) {
+      el.showModal()
+      el.focus()
+    } else if (!d.open && el.open) el.close()
+    if (!d.open) return
+    void catchUp()
+    const timer = setInterval(() => void catchUp(), 30_000)
+    return () => clearInterval(timer)
+  }, [d.open])
+  useEffect(() => {
+    let frame = 0,
+      last = 0
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches,
+      draw = (now: number) => {
+        frame = requestAnimationFrame(draw)
+        if (now - last < 33) return
+        last = now
+        const s = deck(),
+          t = calm ? 0 : now / 1000
+        if (s.open) {
+          const c = art.current?.getContext("2d")
+          if (c) boombox(c, s, t)
+        } else if (s.uri) {
+          const c = small.current?.getContext("2d")
+          if (c) cover(c, 0, 0, 24, s, s.art)
+        }
+      }
+    frame = requestAnimationFrame(draw)
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  const tape = tapes[Math.max(0, d.tape)],
+    mine = d.live?.playback,
+    songs = d.live?.topTracks ?? [],
+    acts = d.live?.topArtists ?? [],
+    go = (detail: string) => {
+      show(false)
+      // After the dialog has let go of the page.
+      setTimeout(
+        () => dispatchEvent(new CustomEvent("explore", { detail })),
+        40,
+      )
+    }
+  return (
+    <>
+      <dialog
+        ref={box}
+        tabIndex={-1}
+        className="eggBook makeBox jukeBox"
+        aria-label="Jukebox"
+        onClose={() => show(false)}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) show(false)
+        }}
+      >
+        <header>
+          <h2>
+            Jukebox
+            <small>My real playlists. Put one on and keep exploring.</small>
+          </h2>
+          <button aria-label="Close" onClick={() => show(false)}>
+            <X size={20} />
+          </button>
+        </header>
+        <div className="jukeTop">
+          <canvas
+            ref={art}
+            width={BW}
+            height={BH}
+            className="boombox"
+            aria-hidden
+          />
+          <div className="jukeNow">
+            <Tile key={d.art} src={d.art} n={Math.max(0, d.tape)} size={32} />
+            <p aria-live="polite">
+              <b>{d.song || "Pick a tape"}</b>
+              <span>
+                {d.by ||
+                  (d.tape >= 0 && d.uri
+                    ? tape.name
+                    : "Three on the shelf below")}
+              </span>
+            </p>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={1000}
+            value={d.long ? Math.round((d.at / d.long) * 1000) : 0}
+            disabled={!d.long}
+            aria-label="Position in the song"
+            aria-valuetext={time(d.at) + " of " + time(d.long)}
+            onChange={(e) => seek(Number(e.target.value))}
+          />
+          <div className="jukeKeys">
+            <time>{time(d.at)}</time>
+            <button aria-label="Tape before" onClick={() => next(-1)}>
+              <ChevronLeft size={20} />
+            </button>
+            <button
+              className="main"
+              aria-label={d.playing ? "Pause" : "Play"}
+              onClick={toggle}
+            >
+              {d.playing ? <Pause size={22} /> : <Play size={22} />}
+            </button>
+            <button aria-label="Next tape" onClick={() => next(1)}>
+              <ChevronRight size={20} />
+            </button>
+            <time>{time(d.long)}</time>
+          </div>
+        </div>
+        <div className="jukeTabs" role="group" aria-label="Shelves">
+          {["Tapes", "Top songs", "Posters"].map((name, i) => (
+            <button
+              key={name}
+              aria-pressed={shelf === i}
+              onClick={() => turn(i)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        {shelf === 0 && (
+          <ul className="tapeShelf">
+            {tapes.map((t, i) => (
+              <li
+                key={t.uri}
+                data-on={d.tape === i && !!d.uri}
+                style={
+                  {
+                    "--a": t.tones[0],
+                    "--b": t.tones[1],
+                    "--c": t.tones[2],
+                  } as React.CSSProperties
+                }
+              >
+                <button
+                  className="tape"
+                  aria-label={"Play " + t.name}
+                  onClick={() => (d.uri === t.uri ? toggle() : put(t.uri, i))}
+                >
+                  <i aria-hidden />
+                  <i aria-hidden />
+                  <b>{t.name}</b>
+                </button>
+                <p>{t.line}</p>
+                <div>
+                  <button onClick={() => setTheme(t.scene[0])}>
+                    {t.scene[1]}
+                  </button>
+                  <button onClick={() => go(t.place[0])}>{t.place[1]}</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {shelf === 1 &&
+          (songs.length ? (
+            <>
+              {mine?.title && (
+                <p className="jukeLive" data-on={mine.state === "playing"}>
+                  {mine.state === "playing"
+                    ? "I’m listening right now: "
+                    : "Last thing I played: "}
+                  <b>{mine.title}</b>
+                  {mine.artist && " by " + mine.artist}
+                </p>
+              )}
+              <ol className="songShelf">
+                {songs.slice(0, 10).map((s, i) => (
+                  <li key={s.id} data-on={d.uri.endsWith(s.id)}>
+                    <button
+                      aria-label={`Play ${s.title} by ${s.artist}`}
+                      onClick={() =>
+                        put(
+                          "spotify:track:" + s.id,
+                          -1,
+                          s.title,
+                          s.artist,
+                          s.imageUrl ?? "",
+                        )
+                      }
+                    >
+                      <Tile src={s.imageUrl ?? ""} n={i} />
+                      <span>
+                        <b>{s.title}</b>
+                        {s.artist}
+                      </span>
+                      <em>{i + 1}</em>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : (
+            <Empty what="songs" live={d.live} />
+          ))}
+        {shelf === 2 &&
+          (acts.length ? (
+            <ul className="postShelf">
+              {acts.slice(0, 10).map((a, i) => (
+                <li key={a.id}>
+                  <a
+                    href={a.url ?? "https://open.spotify.com"}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <Tile src={a.imageUrl ?? ""} n={i} size={44} />
+                    <b>{a.name}</b>
+                    <span>
+                      {i === 0 ? "Headliner this month" : `Number ${i + 1}`}
+                      <ArrowUpRight size={14} />
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Empty what="artists" live={d.live} />
+          ))}
+        <label className="jukeSway">
+          <input
+            type="checkbox"
+            checked={d.dance}
+            onChange={(e) => sway(e.target.checked)}
+          />
+          <span>
+            Let the city dance
+            <small>People, tents and traffic bounce along to the tape.</small>
+          </span>
+        </label>
+        <div className="jukeSlot" ref={slot} />
+        <p className="makeNote">
+          {d.failed
+            ? "Spotify’s player didn’t load. A blocker or a slow connection can do that. The playlists still open on Spotify itself."
+            : "Played by Spotify. Signed in, you get whole songs; otherwise short previews. If a tape won’t start, press play on Spotify’s own player just above."}{" "}
+          <a
+            href={"https://open.spotify.com/playlist/" + tape.uri.split(":")[2]}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open in Spotify
+          </a>
+        </p>
+      </dialog>
+      {d.uri && !d.open && (
+        <div className="jukeMini" role="group" aria-label="Jukebox">
+          <button
+            className="jukeFace"
+            aria-label={"Open the jukebox. On now: " + d.song}
+            onClick={() => show(true)}
+          >
+            <canvas ref={small} width={24} height={24} aria-hidden />
+            <span>
+              <b>{d.song || tape.name}</b>
+              {d.by && <small>{d.by}</small>}
+            </span>
+          </button>
+          <button aria-label={d.playing ? "Pause" : "Play"} onClick={toggle}>
+            {d.playing ? <Pause size={18} /> : <Play size={18} />}
+          </button>
+        </div>
+      )}
+    </>
+  )
+}
+const Empty = ({ what, live }: { what: string; live: Deck["live"] }) => (
+  <p className="jukeLive">
+    {live
+      ? `Spotify isn’t sharing my top ${what} right now. The tapes still work.`
+      : "Asking Spotify…"}
+  </p>
+)

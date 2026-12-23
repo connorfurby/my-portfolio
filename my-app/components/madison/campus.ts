@@ -21,6 +21,7 @@ import { blocks, SPAN } from "./blocks"
 import { buildKohl, onKohl } from "./kohl"
 import { buildBakke, onBakke } from "./bakke"
 import { buildMorgridge, buildOrchard, inMorgridge } from "./morgridge"
+import { buildDetails } from "./details"
 import { buildDorm, lakeshoreStone, onDorm, rebuilt } from "./dorm"
 import { buildGarden } from "./garden"
 import { buildHalls, buildOld, clad, hallIds } from "./halls"
@@ -1264,6 +1265,7 @@ export function buildCampus(
     gable,
     hip,
     arch,
+    dome,
     letters,
     tree: (x, y, z, size, tile) => {
       if (!inAirway(x, z)) kept.push(x, y - 0.4, z, size * 1.3, tile)
@@ -2551,6 +2553,7 @@ export function buildCampus(
   buildBakke(kit)
   buildMorgridge(kit)
   buildOrchard(kit)
+  buildDetails(kit)
   // Drop whatever a neighbor hides, and brick up the windows it cuts through.
   // A list made for another version of the city is left alone.
   if (tidy && tidy[0] === corners) {
@@ -2629,6 +2632,11 @@ export function buildCampus(
     )
   // Trees and signs that ended up standing in a road.
   const inRoad = [
+    // And ones that hid a door or a statue.
+    [-1198, -143],
+    [-106, -8],
+    [-97, -8],
+    [-98, 9],
     [-598, -18.4],
     [-1335.6, -174],
     [-1335.6, -122],
@@ -2646,7 +2654,7 @@ export function buildCampus(
   ]
   let clearOf = 0
   for (let i = 0; i < kept.length; i += 5) {
-    if (inRoad.some(([x, z]) => hypot(kept[i] - x, kept[i + 2] - z) < 0.6))
+    if (inRoad.some(([x, z]) => hypot(kept[i] - x, kept[i + 2] - z) < 0.9))
       continue
     for (let k = 0; k < 5; k++) kept[clearOf + k] = kept[i + k]
     clearOf += 5
