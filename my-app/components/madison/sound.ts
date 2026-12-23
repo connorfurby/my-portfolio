@@ -439,6 +439,21 @@ export const sounds = {
   badger: s.bikeBell,
   everyone: s.cheer,
   swish: s.whoosh,
+  // The games.
+  toss: s.pass,
+  thud: s.pads,
+  splat: s.splash,
+  whistle: s.whistle,
+  horn: s.horn,
+  roar: s.erupt,
+  gasp: s.gasp,
+  step: s.step,
+  door: s.door,
+  coin: s.ding,
+  skid: s.skate,
+  crash: s.plates,
+  grab: s.grab,
+  sip: s.espresso,
 } satisfies Record<string, Hit>
 export type SoundName = keyof typeof sounds
 

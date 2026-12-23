@@ -22,6 +22,15 @@ export type Picture = {
   draw(c: CanvasRenderingContext2D, t: number): void
   live?: boolean
 }
+export type Folk = {
+  at: [number, number]
+  face: number
+  seed: number
+  seat?: boolean
+  wave?: boolean
+  name?: string
+  say?: string[]
+}
 export type Room = {
   id: string
   name: string
@@ -38,6 +47,10 @@ export type Room = {
   lid: number
   spots: Spot[]
   words: string
+  // Who is in there, and what they have to say.
+  folk?: Folk[]
+  // Where the camera may go, when it isn't one of the four below.
+  inside?(x: number, z: number): boolean
 }
 const { sin, cos, PI, hypot, max, floor, abs } = Math
 const turnTo = (a: number) => a + PI / 2
@@ -1009,6 +1022,7 @@ export const groundOf = (room: Room): Ground => {
   const inside = (x: number, z: number) => {
     const u = x - PLACE[0],
       v = z - PLACE[2]
+    if (room.inside) return room.inside(u, v)
     return room.id === "rotunda"
       ? hypot(u, v) < R - 1
       : room.id === "dome"

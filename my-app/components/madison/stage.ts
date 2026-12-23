@@ -19,12 +19,17 @@ export type Kit = {
   zoom(): number
   // Whether a dialog is open, so nothing should move.
   busy(): boolean
+  // Whether the mouse is steering the view rather than pointing at it.
+  locked(): boolean
   view(free: Free): void
 }
 type Run = (kit: Kit) => {
   frame(dt: number, time: number): void
   key?(k: string): boolean | void
   tap?(x: number, y: number): void
+  // The main button, down and up: a mouse button once the mouse is steering, or
+  // a quick tap on the picture. Having this is what makes a click grab the mouse.
+  press?(down: boolean): void
   stop?(): void
 }
 export function useStage(on: boolean, run: Run, leave: () => void) {
@@ -46,9 +51,13 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
       press = { id: -1, x: 0, y: 0, far: 0, at: 0 }
     set("loading")
     html.dataset.roam = "true"
-    const busy = () => !!document.querySelector("dialog[open]")
+    // Looked up every few frames, since it means searching the whole page.
+    let shut = false,
+      beats = 0
+    const busy = () => shut
     const track: Track = (engine, leg, dt) => {
       if (leg !== "roam" || !engine || !alive) return
+      if (beats++ % 8 === 0) shut = !!document.querySelector("dialog[open]")
       play ??= latest.current.run({
         engine,
         held,
@@ -75,6 +84,7 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
           return z
         },
         busy,
+        locked: () => !!document.pointerLockElement,
         view: (free) => void (flight.free = free),
       })
       set("ready")
@@ -88,7 +98,7 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
       const k = e.key.toLowerCase()
       if (k === "escape") return latest.current.leave()
       if (!e.repeat && play?.key?.(k)) return e.preventDefault()
-      if (/^(w|a|s|d|q|e|shift| |arrow(up|down|left|right))$/.test(k)) {
+      if (/^(w|a|s|d|q|e|c|shift| |arrow(up|down|left|right))$/.test(k)) {
         if (k === " " && el.closest?.("button")) return
         held.add(k)
         e.preventDefault()
@@ -96,8 +106,41 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
     }
     const up = (e: KeyboardEvent) => held.delete(e.key.toLowerCase()),
       drop = () => held.clear()
+    // Browsers that won't hand over the mouse still get to drag.
+    let grab = !!document.documentElement.requestPointerLock
+    let took = 0
+    const lockOn = () => (took = performance.now())
     const feel = (e: PointerEvent) => {
       const el = e.target as HTMLElement
+      if (document.pointerLockElement && e.pointerType === "mouse") {
+        if (e.type === "pointermove") {
+          // The first report after the mouse is taken can be a leap from
+          // wherever it was, and some mice throw one in later too.
+          if (e.timeStamp - took > 60 && Math.abs(e.movementX) < 260) {
+            moved.x += e.movementX
+            moved.y += Math.max(-160, Math.min(160, e.movementY))
+          }
+        } else if (e.button === 0)
+          play?.press?.(e.type === "pointerdown" && !busy())
+        return
+      }
+      if (
+        e.type === "pointerdown" &&
+        e.pointerType === "mouse" &&
+        e.button === 0 &&
+        play?.press &&
+        grab &&
+        !busy() &&
+        el.closest?.("[data-view]")
+      ) {
+        try {
+          const asked = (el as HTMLElement).requestPointerLock() as unknown
+          if (asked instanceof Promise) asked.catch(() => (grab = false))
+          return
+        } catch {
+          grab = false
+        }
+      }
       if (e.type === "pointerdown") {
         const grip = el.closest?.("[data-pad]")
         if (grip) {
@@ -151,8 +194,11 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
           e.pointerId === press.id &&
           press.far < 8 &&
           e.timeStamp - press.at < 500
-        )
+        ) {
           play?.tap?.(e.clientX / innerWidth, e.clientY / innerHeight)
+          play?.press?.(true)
+          play?.press?.(false)
+        }
       }
     }
     const wheel = (e: WheelEvent) => {
@@ -165,6 +211,7 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
     addEventListener("keydown", down)
     addEventListener("keyup", up)
     addEventListener("blur", drop)
+    document.addEventListener("pointerlockchange", lockOn)
     void flight.ready().then(() => {
       if (!alive) return
       flight.free = {
@@ -185,6 +232,7 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
     return () => {
       alive = false
       play?.stop?.()
+      if (document.pointerLockElement) document.exitPointerLock()
       flight.tracks.delete(track)
       flight.free = null
       delete html.dataset.roam
@@ -195,6 +243,7 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
       removeEventListener("keydown", down)
       removeEventListener("keyup", up)
       removeEventListener("blur", drop)
+      document.removeEventListener("pointerlockchange", lockOn)
       set("")
       if (back.leg !== "home")
         scrollTo({ top: flight.whereAt(back.leg, back.p), behavior: "instant" })

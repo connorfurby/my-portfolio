@@ -1,18 +1,36 @@
 "use client"
 import { useCallback, useEffect, useRef, useState } from "react"
-import type { Engine, Prop } from "./engine"
+import type { Bit, Engine, Figure, Prop, Swarm } from "./engine"
+import { pois, stations, way, type Poi } from "./atlas"
+import { bowl } from "./bowl"
+import CityMap, { type Told } from "./CityMap"
+import { bodyOf, ease, gait, stance, turned } from "./figures"
+import {
+  bicycle,
+  chair,
+  doorMark,
+  keep,
+  outfits,
+  playMark,
+  rack,
+  recall,
+  strays,
+  tones,
+} from "./finds"
+import { buys, doorOf, doors, tradeOf } from "./interiors"
 import { count } from "./count"
 import { flight, type Track } from "./flight"
-import { Check, ChevronRight, MapPin, X } from "./icons"
+import { Check, MapPin, X } from "./icons"
 import { stateLine } from "./mall"
 import { base as lobby, room as inHall } from "./morgridge"
-import { places, type Place } from "./spawns"
+import { places } from "./spawns"
 import { views } from "./places"
 import { boards } from "./spots"
 import { sectionOf, stops } from "./stops"
 import { looks, town } from "./town"
+import { drawMini } from "./minimap"
 import { mark } from "./models"
-import { groundOf, PLACE, rooms, type Room } from "./rooms"
+import { groundOf, PLACE, type Room } from "./rooms"
 import {
   day,
   errands,
@@ -93,7 +111,8 @@ type Talk = {
   then?: () => void
 }
 type Near = { key: string; label: string; act: () => void }
-const slot = "madison-look"
+const slot = "madison-look",
+  SUIT = "madison-suit"
 export default function Roam({
   on,
   start = "",
@@ -113,17 +132,38 @@ export default function Roam({
     [over, end] = useState(false),
     [list, open] = useState(false),
     [look, wear] = useState(0),
-    [hint, tell] = useState(true)
+    [dress, clothe] = useState(0),
+    [hint, tell] = useState(true),
+    [found, mark_] = useState<Set<string>>(() => new Set()),
+    [target, head] = useState<Poi | null>(null),
+    [riding_, saddle] = useState(false),
+    [inside_, indoors] = useState(false),
+    [task, order] = useState("")
   const pad = useRef<HTMLDivElement>(null),
     knob = useRef<HTMLElement>(null),
     view = useRef<HTMLDivElement>(null),
-    jump = useRef<(place: Place) => void>(() => {}),
+    chart = useRef<HTMLCanvasElement>(null),
+    asked = useRef(false),
+    told = useRef<() => Told>(() => ({
+      x: 0,
+      z: 0,
+      yaw: 0,
+      way: null,
+      goal: null,
+      others: [],
+    })),
+    lead = useRef<(p: Poi | null) => void>(() => {}),
+    jump = useRef<(p: Poi) => void>(() => {}),
+    restyle = useRef(() => {}),
     act = useRef<() => void>(() => {}),
     hop = useRef<() => void>(() => {}),
     talk = useRef<Talk | null>(null),
     answer = useRef<(i: number) => void>(() => {}),
+    dismount = useRef(() => {}),
     needle = useRef<HTMLElement>(null),
     far = useRef<HTMLSpanElement>(null)
+  const tellMap = useCallback(() => told.current(), [])
+  asked.current = list
   const out = useRef(leave)
   out.current = leave
   const pick = useCallback((i: number) => {
@@ -132,6 +172,7 @@ export default function Roam({
     try {
       localStorage.setItem(slot, String(i))
     } catch {}
+    restyle.current()
   }, [])
   useEffect(() => {
     if (!on) return
@@ -141,7 +182,8 @@ export default function Roam({
       city: Ground | null = null,
       room: Room | null = null,
       engine: Engine | null = null,
-      furniture: Prop[] = [],
+      furniture: { drop(): void }[] = [],
+      crew: { body: Figure; f: NonNullable<Room["folk"]>[number] }[] = [],
       sheets: (() => void)[] = [],
       painted = 0,
       alive = true
@@ -155,6 +197,15 @@ export default function Roam({
     } catch {}
     if (!looks[saved]) saved = 0
     wear(saved)
+    const seen = recall(),
+      chairs = () => strays.filter((_, i) => seen.has("chair-" + i)).length
+    mark_(new Set(seen))
+    let suit = 0
+    try {
+      suit = Number(localStorage.getItem(SUIT)) || 0
+    } catch {}
+    if (!outfits[suit] || outfits[suit].need > chairs()) suit = 0
+    clothe(suit)
     const me = {
         id: "1000",
         x: 0,
@@ -184,8 +235,52 @@ export default function Roam({
       // From reaching a goal until the next one is set.
       between = false,
       lookUp = 0,
-      pins: Prop[] = []
-    const flags = new Map<string, Prop>()
+      pins: Prop[] = [],
+      // The person, and everybody else who can be seen from here.
+      body: Figure | null = null,
+      cycle: Prop | null = null,
+      dots: Swarm | null = null,
+      carried: Prop | null = null,
+      carriedAt = 0,
+      riding = false,
+      beat = 0,
+      wave = 0,
+      facing = -PI / 2,
+      ticks = 0,
+      game: ReturnType<typeof bowl> | null = null,
+      // The way to wherever they asked for: points along the ground.
+      trail: [number, number, number][] = [],
+      along = 0,
+      line: [number, number][] | null = null,
+      aimed: Poi | null = null,
+      lost = 0,
+      wants = ""
+    const flags = new Map<string, Prop>(),
+      bodies = new Map<string, Figure>(),
+      props = new Map<string, Prop>(),
+      beats = new Map<string, number>(),
+      spots = pois(),
+      things = spots.filter((p) => p.kind === "do")
+    const dressUp = () => {
+      body?.drop()
+      body = null
+    }
+    restyle.current = () => {
+      try {
+        suit = Number(localStorage.getItem(SUIT)) || 0
+      } catch {}
+      dressUp()
+    }
+    // Somewhere new.
+    const find = (id: string, text?: string) => {
+      if (seen.has(id)) return false
+      seen.add(id)
+      keep(seen)
+      mark_(new Set(seen))
+      if (text) toast(text)
+      flight.sfx("coin")
+      return true
+    }
     let complete = finished()
     tick(complete)
     end(false)
@@ -212,13 +307,89 @@ export default function Roam({
       me.dz = cos(yaw)
       pitch = 0.12
     }
-    jump.current = ({ at, see, y }) => {
+    jump.current = (p) => {
       if (room) enter(null)
-      if (!ground || !land(at[0], at[1], y)) return
-      turn(see[0], see[1])
+      const place = doorOf(p.id)
+          ? undefined
+          : places.find((q) => q.name === p.name),
+        at = p.stand ?? place?.at ?? p.at,
+        see = p.stand ? p.at : (place?.see ?? null)
+      if (!ground || !land(at[0], at[1], p.y ?? place?.y)) return
+      if (see) turn(see[0], see[1])
+      else if (p.kind === "inside" || p.kind === "shop") {
+        // A few steps back from the door, facing it.
+        const d = doorOf(p.id),
+          away = d?.room().out ?? 0
+        land(at[0] + sin(away) * 4.6, at[1] + cos(away) * 4.6)
+        turn(at[0], at[1])
+      } else {
+        for (let i = 0; i < 12; i++) {
+          const a = i * 0.52,
+            u = at[0] + cos(a) * 3.6,
+            v = at[1] + sin(a) * 3.6,
+            h = ground.low(u, v)
+          if (h !== null && abs(h - me.y) < 1.5) {
+            land(u, v)
+            break
+          }
+        }
+        turn(at[0], at[1])
+      }
       boom = 3
+      riding = false
+      saddle(false)
       open(false)
+      if (aimed?.id === p.id) lead.current(null)
       flight.sfx("swish")
+    }
+    // Works out a way there and lays it on the ground.
+    const plot = (to: [number, number]) => {
+      const g = city
+      trail = []
+      along = 0
+      line = g ? way(g, [me.x, me.z], to) : null
+      if (!g || !line) return
+      let px = me.x,
+        pz = me.z
+      line.forEach(([x, z]) => {
+        const l = hypot(x - px, z - pz),
+          n = max(1, Math.round(l / 2.2))
+        for (let i = 1; i <= n; i++) {
+          const u = px + ((x - px) * i) / n,
+            v = pz + ((z - pz) * i) / n,
+            h = g.low(u, v)
+          if (h !== null) trail.push([u, h, v])
+        }
+        px = x
+        pz = z
+      })
+    }
+    lead.current = (p) => {
+      aimed = p
+      head(p)
+      wants = ""
+      trail = []
+      line = null
+      if (p) {
+        open(false)
+        flight.sfx("found")
+      }
+    }
+    told.current = () => {
+      const g = goalNow(),
+        where = room ? room.door : [me.x, me.z]
+      return {
+        x: where[0],
+        z: where[1],
+        yaw,
+        way: line,
+        goal: g
+          ? g.room
+            ? (doorOf(g.room)?.door ?? null)
+            : (g.at ?? g.grab?.[0] ?? null)
+          : null,
+        others: town.others.map((o): [number, number] => [o.x, o.z]),
+      }
     }
     // Talking. The picture holds still until the last line is read.
     const speak = (lines: Line[], then?: () => void) => {
@@ -262,6 +433,7 @@ export default function Roam({
     }
     act.current = () => {
       if (talk.current) return next()
+      if (game) return game.press()
       spot?.act()
     }
     // Through a door, either way.
@@ -269,10 +441,16 @@ export default function Roam({
       const from = room
       furniture.forEach((p) => p.drop())
       furniture = []
+      crew = []
+      game = null
+      order("")
+      indoors(!!to)
+      riding = false
+      saddle(false)
+      flight.sfx("door")
       sheets = []
       room = to
       town.indoors = !!to
-      flight.sfx("swish")
       if (!to) {
         ground = city
         if (from) {
@@ -284,9 +462,15 @@ export default function Roam({
       ground = groundOf(to)
       const [X, Y, Z] = PLACE
       if (engine) {
-        const shell = engine.make(to.bits, true)
+        const shell = engine.make(to.bits, true),
+          e = engine
         shell.at(X, Y, Z)
         furniture.push(shell)
+        crew = (to.folk ?? []).map((f) => {
+          const body = e.figure(bodyOf(0, f.seed))
+          furniture.push(body)
+          return { body, f }
+        })
         to.pictures.forEach((p) => {
           const c = document.createElement("canvas")
           c.width = p.w
@@ -311,9 +495,11 @@ export default function Roam({
       grounded = true
       boom = 4
       turn(me.x + sin(to.start[2]), me.z + cos(to.start[2]))
+      pitch = 0.24
       name((said = to.name))
       count("/room/" + to.id)
       toast(to.words)
+      find(to.id)
     }
     let fade = 0
     const toast = (text: string) => {
@@ -397,16 +583,20 @@ export default function Roam({
         else if (g?.jumps) aim(`${g.name} (${jumps})`)
       }
     }
-    const busy = () => !!document.querySelector("dialog[open]")
+    // Looking through the page for an open dialog is slow enough to notice.
+    let shut = false
+    const busy = () => shut || asked.current
     const track: Track = (e, leg, dt) => {
       if (leg !== "roam" || !e || !ground) return
       engine = e
+      ticks++
+      if (ticks % 6 === 0) shut = !!document.querySelector("dialog[open]")
       if (waiting && html.dataset.flight === "on") {
         const to = waiting
         waiting = ""
         if (to === "day") wakeUp()
       }
-      const still = busy() || !!talk.current
+      const still = busy() || !!talk.current || !!game
       let sx = stick.x,
         sy = stick.y
       if (held.has("a") || held.has("arrowleft")) sx -= 1
@@ -417,20 +607,33 @@ export default function Roam({
       // Turning the feet slowly turns the head after them.
       if (push > 0.1) {
         const go = atan2(sx, sy)
-        yaw -= sin(go) * (cos(go) < -0.6 ? 0 : 1) * dt * 1.15 * push
+        if (!document.pointerLockElement)
+          yaw -=
+            sin(go) *
+            (cos(go) < -0.6 ? 0 : 1) *
+            dt *
+            (riding ? 1.7 : 1.15) *
+            push
         const a = yaw - go,
           fast =
-            (held.has("shift") || hypot(stick.x, stick.y) > 0.92 ? 13 : 6.4) *
-            push,
-          k = 1 - exp(-dt * 12)
+            (held.has("shift") || hypot(stick.x, stick.y) > 0.92
+              ? riding
+                ? 23
+                : 13
+              : riding
+                ? 15
+                : 6.4) * push,
+          k = 1 - exp(-dt * (riding ? 3.2 : 12))
         me.dx += (sin(a) - me.dx) * k
         me.dz += (cos(a) - me.dz) * k
         me.pace += (fast - me.pace) * k
-      } else me.pace *= exp(-dt * 14)
+      } else me.pace *= exp(-dt * (riding ? 2.2 : 14))
+      const under_ = !!room || e.struck(me.x, me.z)
       // Small moves, so nobody gets through a wall between two frames.
       const n = max(1, Math.ceil((me.pace * dt) / 0.2)),
         stand = (x: number, z: number) => {
-          if (!room && walled(x, z)) return null
+          if (!room && (walled(x, z) || (!under_ && e.struck(x, z))))
+            return null
           let top = -1e9
           for (const [u, v] of [
             [0.28, 0],
@@ -444,14 +647,38 @@ export default function Roam({
           }
           return top
         }
+      // Traffic stops for people, but it isn't made of air.
+      if (ticks % 2 === 0) e.crossing(room ? null : [me.x, me.z])
+      // The party at 237 makes room for whoever is walking through it.
+      const packed = !room && hypot(me.x + 773, me.z + 119) < 45
+      if (packed || parted)
+        e.empty(packed ? [me.x - 3, me.x + 3, me.z - 3, me.z + 3] : null)
+      parted = packed
       for (let i = 0; i < n && me.pace > 0.05; i++) {
         const u = (me.dx * me.pace * dt) / n,
           v = (me.dz * me.pace * dt) / n
         if (stand(me.x + u, me.z + v) !== null) {
           me.x += u
           me.z += v
-        } else if (stand(me.x + u, me.z) !== null) me.x += u
-        else if (stand(me.x, me.z + v) !== null) me.z += v
+        } else if (abs(u) > 1e-4 && stand(me.x + u, me.z) !== null) me.x += u
+        else if (abs(v) > 1e-4 && stand(me.x, me.z + v) !== null) me.z += v
+        else {
+          // Square into something: the brakes, and a word at the very edge.
+          if (riding) me.pace *= 0.6
+          if (
+            !room &&
+            !edge &&
+            ground.low(me.x + me.dx * 3, me.z + me.dz * 3) === null &&
+            spots.every((p) => hypot(p.at[0] - me.x, p.at[1] - me.z) > 25) &&
+            ground.over(me.x + me.dx * 4, me.z + me.dz * 4, me.y + 2) !== null
+          ) {
+            edge = 1
+            toast(
+              "That’s as far as this goes. The bright part of the map is all open.",
+            )
+          }
+          break
+        }
       }
       const floor = ground.floor(me.x, me.z, me.y) ?? me.y
       rise -= 19 * dt
@@ -469,7 +696,15 @@ export default function Roam({
         fy = -sin(pitch),
         fz = cos(yaw) * cos(pitch),
         ey = high + EYES,
-        most = room ? (room.id === "rotunda" ? 6 : 4.4) : inside ? 3.7 : 7.2
+        most = room
+          ? room.id === "rotunda" || room.id === "overture"
+            ? 6
+            : 4.8
+          : inside
+            ? 3.7
+            : riding
+              ? 9.5
+              : 7.2
       let free = most,
         lid = 1e9
       for (let d = 0.4; d <= most; d += 0.25) {
@@ -490,20 +725,81 @@ export default function Roam({
           ground.floor(x, z, me.y) ??
           (bank !== null && bank < me.y + 6 ? bank : null),
         y = max(min(ey - fy * boom, lid), (under ?? high) + 0.6)
+      const now_ = game?.frame(dt)
       flight.free = {
-        eye: [x, y, z],
-        look: [me.x + fx * 6, ey + fy * 6 + 0.25, me.z + fz * 6],
-        fov: 46,
+        eye: now_ ? now_.eye : [x, y, z],
+        look: now_
+          ? now_.look
+          : [me.x + fx * 6, ey + fy * 6 + 0.25, me.z + fz * 6],
+        fov: riding ? 46 + min(8, me.pace * 0.36) : 46,
         room: inside,
         away: !!room,
       }
       if (room) flight.free.night = 0.5
       else town.last = { x: me.x, y: me.y, z: me.z, yaw }
       // Up close it is the camera's own body, so it gets out of the way.
-      town.me = boom < 1.6 ? null : me
+      town.me = me
+      town.solid.clear()
+      town.solid.add(me.id)
+      const clock = performance.now() / 1000,
+        pace = me.pace / 5
+      body ??= e.figure(me.look ? bodyOf(me.look) : outfits[suit].limbs())
+      body.show(boom > 1.5 && !game)
+      facing = turned(facing, atan2(me.dx, me.dz), ease(riding ? 7 : 14, dt))
+      const stepped = Math.floor(beat / PI)
+      beat += me.pace * dt * (riding ? 0.5 : 1.7)
+      if (
+        !riding &&
+        grounded &&
+        me.pace > 1.5 &&
+        Math.floor(beat / PI) !== stepped
+      )
+        flight.sfx("step")
+      wave = max(0, wave - dt)
+      const airy = !grounded && me.y > floor + 0.12,
+        g_ = gait(beat, riding ? 0 : pace),
+        lean = riding ? 0.16 : g_.lean
+      body.pose({
+        x: me.x,
+        y: me.y + g_.bob + (riding ? 0.28 : 0),
+        z: me.z,
+        yaw: facing,
+        pitch: lean,
+        floor: floor,
+        ...stance(
+          {
+            beat,
+            pace: riding ? 0 : pace,
+            air: airy ? 1 : 0,
+            wave: wave > 0 || clock - me.hop < 1.5 ? 1 : 0,
+            hold: carried && !riding ? 0.9 : 0,
+            seat: riding ? 0.62 : 0,
+          },
+          clock,
+        ),
+      })
+      if (riding) {
+        cycle ??= e.make(bicycle)
+        cycle.at(me.x, me.y, me.z, facing)
+      }
+      cycle?.show(riding && boom > 1.5)
+      if (carried) {
+        const a = facing,
+          away = riding || clock - carriedAt > 60
+        carried.at(
+          me.x + sin(a) * 0.95,
+          me.y + 1.5 + g_.bob,
+          me.z + cos(a) * 0.95,
+          a,
+        )
+        if (away) {
+          carried.drop()
+          carried = null
+        }
+      }
       let best = "",
         d = 75
-      if (!room)
+      if (!room && ticks % 12 === 0)
         for (const v of known) {
           const e = hypot(v.at[0] - me.x, v.at[1] - me.z)
           if (e < d) {
@@ -517,6 +813,43 @@ export default function Roam({
       const time = performance.now() / 1000,
         [X, Y, Z] = room ? PLACE : [0, 0, 0]
       town.extra = []
+      // Everyone near enough to have a face. The rest stay painted.
+      const drawn = new Set<string>()
+      const bodyFor = (id: string, look: number, seed: number) => {
+        drawn.add(id)
+        let b = bodies.get(id)
+        if (!b) bodies.set(id, (b = e.figure(bodyOf(look, seed))))
+        return b
+      }
+      if (!room)
+        town.others.forEach((o) => {
+          if (hypot(o.x - me.x, o.z - me.z) > 60) return
+          town.solid.add(o.id)
+          const b = bodyFor(
+              "o" + o.id + o.look,
+              o.look,
+              2 + (parseInt(o.id.slice(0, 5), 16) % 900 || 0),
+            ),
+            step = (beats.get(o.id) ?? 0) + o.pace * dt * 1.7,
+            p = o.pace / 5
+          beats.set(o.id, step)
+          b.pose({
+            x: o.x,
+            y: o.y + gait(step, p).bob,
+            z: o.z,
+            yaw: atan2(o.dx, o.dz),
+            pitch: gait(step, p).lean,
+            floor: o.y,
+            ...stance(
+              {
+                beat: step,
+                pace: p,
+                wave: clock - o.hop < 1.5 ? 1 : 0,
+              },
+              clock,
+            ),
+          })
+        })
       let nearest: Near | null = null,
         close = 1e9
       const offer = (d: number, r: number, n: Near) => {
@@ -525,6 +858,32 @@ export default function Roam({
           nearest = n
         }
       }
+      crew.forEach(({ body: b, f }, i) => {
+        const x = X + f.at[0],
+          z = Z + f.at[1],
+          near = !f.seat && f.say && hypot(me.x - x, me.z - z) < 6
+        b.pose({
+          x,
+          y: Y + (f.seat ? -0.12 : 0),
+          z,
+          yaw: near ? atan2(me.x - x, me.z - z) : f.face,
+          floor: Y,
+          ...stance(
+            { beat: 0, pace: 0, seat: f.seat ? 1 : 0, wave: f.wave ? 1 : 0 },
+            clock + i * 1.7,
+          ),
+        })
+        if (f.say)
+          offer(hypot(me.x - x, me.z - z), 4.4, {
+            key: "crew" + i,
+            label:
+              "Talk to " +
+              (f.name ?? "them")
+                .replace(/^(The|A|At|Behind) /, (v) => v.toLowerCase())
+                .replace(/^(at|behind) .*/, "them"),
+            act: () => speak(f.say!.map((text) => ({ who: f.name, text }))),
+          })
+      })
       people.forEach((p) => {
         const here = (p.room ?? "") === (room?.id ?? ""),
           asks = !!p.errand && !errand && !complete.includes(p.errand) && here
@@ -537,21 +896,31 @@ export default function Roam({
           d = hypot(me.x - x, me.z - z),
           y = room ? Y : (city?.low(x, z) ?? 0)
         flag?.at(x, y + 3.3 + sin(time * 3) * 0.15, z, time * 1.5)
-        if (d > 160) return
+        if (d > 90) return
         if (p.kind) {
-          const a = d < 12 ? atan2(me.x - x, me.z - z) : p.face
-          town.extra.push({
+          const a = d < 12 ? atan2(me.x - x, me.z - z) : p.face,
+            hops = p.id === "bucky" && errand?.id === "jump",
+            up = hops ? abs(sin(time * 6)) * 0.8 : 0
+          bodyFor(
+            "p" + p.id,
+            p.id === "bucky" ? 1 : 0,
+            3 + p.id.charCodeAt(0) * 7,
+          ).pose({
             x,
-            y:
-              y +
-              (p.id === "bucky" && errand?.id === "jump"
-                ? abs(sin(time * 6)) * 0.8
-                : 0),
+            y: y + up,
             z,
-            size: p.size,
-            kind: p.kind,
-            dx: sin(a),
-            dz: cos(a),
+            yaw: a,
+            floor: y,
+            size: p.id === "bucky" ? 1.12 : 1,
+            ...stance(
+              {
+                beat: 0,
+                pace: 0,
+                air: up > 0.1 ? 1 : 0,
+                wave: asks && d < 26 && d > 7 ? 1 : 0,
+              },
+              time,
+            ),
           })
         }
         if (abs(me.y - y) < 4)
@@ -584,19 +953,59 @@ export default function Roam({
               if (s.act === "internships")
                 return openPanel(sectionOf("internships"))
               if (s.act === "order")
-                return speak(people.find((p) => p.id === "keeper")!.chat)
+                return speak(people.find((p) => p.id === "keeper")!.chat, () =>
+                  hold(buys.sweet[0][1]),
+                )
+              if (s.act === "buy") {
+                const [what, bits] = buys[tradeOf(here.id)][0]
+                hold(bits)
+                flight.sfx("coin")
+                return toast(`You got ${what}. It’s on me.`)
+              }
+              if (s.act === "bowl") return play()
+              if (/^(leadership|projects|education|skills|honors)$/.test(s.act))
+                return openPanel(sectionOf(s.act))
               toast("Ninety years of wet mittens have dried right here.")
             },
           }),
         )
       } else {
-        rooms.forEach((r) =>
-          offer(hypot(me.x - r.door[0], me.z - r.door[1]), 6.5, {
-            key: r.id,
-            label: r.label,
-            act: () => enter(r),
-          }),
-        )
+        doors().forEach((r) => {
+          const d = hypot(me.x - r.door[0], me.z - r.door[1])
+          if (d < 7)
+            offer(d, r.shop ? 6 : 6.6, {
+              key: r.id,
+              label: r.label,
+              act: () => enter(r.room()),
+            })
+        })
+        things.forEach((p) => {
+          const d = hypot(me.x - p.at[0], me.z - p.at[1])
+          if (d < 6 && p.id !== "wall")
+            offer(d, 5.4, {
+              key: p.id,
+              label: p.label!,
+              act: () => {
+                find(p.id)
+                launch(p.go!)
+              },
+            })
+        })
+        if (!riding)
+          stations.forEach(([x, z], i) => {
+            const d = hypot(me.x - x, me.z - z)
+            if (d < 5.5)
+              offer(d, 5, {
+                key: "bike" + i,
+                label: "Take a bike",
+                act: () => {
+                  riding = true
+                  saddle(true)
+                  find("bike-" + i)
+                  flight.sfx("grab")
+                },
+              })
+          })
         if (abs(me.x - WALL.x) < 9)
           offer(abs(me.z - WALL.z - 3), 7, {
             key: "wall",
@@ -630,7 +1039,8 @@ export default function Roam({
           if (
             ahead > -1 &&
             hypot(u, v) < max(9, b.wide * 1.15) &&
-            abs(me.y + 2 - b.at[1]) < (b.id === "honors" ? 40 : 14)
+            abs(me.y + 2 - b.at[1]) <
+              (b.id === "honors" ? 40 : /about|tools/.test(b.id) ? 3.6 : 14)
           )
             nearest = {
               key: b.id,
@@ -641,6 +1051,13 @@ export default function Roam({
       const was = spot?.key
       spot = nearest as Near | null
       if (spot?.key !== was) face(spot)
+      scatter(e, time)
+      bodies.forEach((b, k) => {
+        if (drawn.has(k)) return
+        b.drop()
+        bodies.delete(k)
+      })
+      sketch()
       // The goal: a mark over it, and an arrow that knows the way there.
       const g = goalNow()
       if (g && !talk.current && !between) {
@@ -665,7 +1082,7 @@ export default function Roam({
                   Z + room.spots.find((s) => s.act === "out")!.at[1],
                 ] as const)
               : g.room
-                ? rooms.find((r) => r.id === g.room)!.door
+                ? doorOf(g.room)!.door
                 : ([to[0], to[1]] as const)
         const shown = g.grab && here ? left : aimAt ? [aimAt] : []
         shown.forEach((s, i) => {
@@ -707,11 +1124,236 @@ export default function Roam({
           if (far.current) far.current.textContent = ""
           if (needle.current) needle.current.hidden = true
         }
+        if (!aimed && aimAt && !room && !g.grab)
+          guide([aimAt[0], aimAt[1]], g.name)
       }
+      if (aimed && !room) {
+        const d = hypot(aimed.at[0] - me.x, aimed.at[1] - me.z)
+        guide(aimed.stand ?? aimed.at, aimed.id)
+        if (!g || talk.current) {
+          if (far.current) far.current.textContent = Math.round(d) + " m"
+          if (needle.current) {
+            const p = trail[min(trail.length - 1, along + 5)] ?? [
+              aimed.at[0],
+              0,
+              aimed.at[1],
+            ]
+            needle.current.hidden = false
+            needle.current.style.rotate =
+              (yaw - atan2(p[0] - me.x, p[2] - me.z)).toFixed(2) + "rad"
+          }
+        }
+        if (
+          d < 7 ||
+          (aimed.stand &&
+            hypot(aimed.stand[0] - me.x, aimed.stand[1] - me.z) < 5)
+        ) {
+          toast("You’re here. " + aimed.name)
+          find(aimed.id)
+          lead.current(null)
+        }
+      } else if (!g) wants = ""
+      lay(time)
       if (lookUp > 0) {
         lookUp -= dt
         pitch += ((lookUp > 0.8 ? -1.15 : 0.1) - pitch) * min(1, dt * 2)
       }
+    }
+    let edge = 0,
+      parted = false
+    const hold = (bits: Bit[]) => {
+      carried?.drop()
+      carried = engine?.make(bits) ?? null
+      carriedAt = performance.now() / 1000
+    }
+    const play = () => {
+      if (!engine) return
+      const b = bowl(
+        engine,
+        (s) => flight.sfx(s),
+        (text) => {
+          order(text)
+        },
+        (score) => {
+          game = null
+          b.drop()
+          furniture = furniture.filter((f) => f !== b)
+          order("")
+          find("score-bowl")
+          toast(
+            `${score} over three frames. ${score > 26 ? "Somebody get this person a jacket." : score > 14 ? "Respectable." : "The shoes were wrong."}`,
+          )
+        },
+      )
+      game = b
+      furniture.push(b)
+    }
+    // Keeps the way up to date, without working it out every frame.
+    const guide = (to: [number, number], id: string) => {
+      const p = trail[along]
+      if (p && hypot(p[0] - me.x, p[2] - me.z) > 26) lost++
+      else lost = 0
+      if (wants === id && lost < 40) return
+      wants = id
+      lost = 0
+      plot(to)
+    }
+    // Lights along the ground, from here on.
+    const lay = (time: number) => {
+      if (!engine) return
+      dots ??= engine.swarm(64)
+      let n = 0
+      if (trail.length && !room && wants) {
+        // The nearest point a little way ahead is where they've got to.
+        let best = along,
+          d = 1e9
+        for (let i = along; i < min(trail.length, along + 40); i++) {
+          const e = hypot(trail[i][0] - me.x, trail[i][2] - me.z)
+          if (e < d) {
+            d = e
+            best = i
+          }
+        }
+        along = best
+        for (let i = along + 1; i < min(trail.length, along + 34); i++) {
+          const [x, y, z] = trail[i],
+            on = (i * 0.5 - time * 5) % 6,
+            hot = on < 0 ? on + 6 : on
+          dots.set(
+            n++,
+            x,
+            y + 0.16,
+            z,
+            hot < 1.2 ? 0.46 : 0.28,
+            hot < 1.2 ? 0xffffff : 0xffd04a,
+            1,
+          )
+        }
+      }
+      dots.draw(n)
+    }
+    // Chairs, bike racks and marks over doors, only the ones close by.
+    const scatter = (e: Engine, time: number) => {
+      const near = new Set<string>(),
+        put = (
+          id: string,
+          bits: Bit[],
+          x: number,
+          y: number,
+          z: number,
+          turn = 0,
+          size = 1,
+        ) => {
+          near.add(id)
+          let p = props.get(id)
+          if (!p) props.set(id, (p = e.make(bits)))
+          p.at(x, y, z, turn, 0, 0, size)
+        }
+      if (!room && city) {
+        const g = city
+        strays.forEach(([at], i) => {
+          const id = "chair-" + i,
+            far = hypot(at[0] - me.x, at[1] - me.z)
+          if (seen.has(id) || far > 110) return
+          const [x, y, z] = settle(id, at, g)
+          put(
+            id,
+            chair(tones[i % 3]),
+            x,
+            y + 0.1 + sin(time * 2 + i) * 0.1,
+            z,
+            time * 0.8,
+            1.15,
+          )
+          if (hypot(x - me.x, z - me.z) < 2.4) {
+            const n = chairs() + 1,
+              won = outfits.find((o) => o.need === n)
+            find(
+              id,
+              `Chair ${n} of ${strays.length}.` +
+                (won ? ` New outfit: ${won.name}. It’s in the map menu.` : ""),
+            )
+            if (won) flight.sfx("all")
+          }
+        })
+        stations.forEach((at, i) => {
+          if (hypot(at[0] - me.x, at[1] - me.z) > 120) return
+          const [x, y, z] = settle("bike-" + i, at, g)
+          put("bike-" + i, rack, x, y, z, i % 2 ? 0.4 : PI / 2)
+        })
+        // Marks over the nearest doors.
+        doors().forEach((d) => {
+          const far = hypot(d.door[0] - me.x, d.door[1] - me.z)
+          if (far > (d.shop ? 26 : 90) || far < 1) return
+          const [x, y, z] = settle(d.id, d.door, g)
+          put(
+            "d" + d.id,
+            doorMark,
+            x,
+            y + 3.5 + sin(time * 2.4 + x) * 0.12,
+            z,
+            atan2(me.x - x, me.z - z),
+            d.shop ? 0.72 : 1.15,
+          )
+        })
+        things.forEach((p) => {
+          if (hypot(p.at[0] - me.x, p.at[1] - me.z) > 90) return
+          const [x, y, z] = settle(p.id, p.at, g)
+          put(
+            "t" + p.id,
+            playMark,
+            x,
+            y + 3.1 + sin(time * 2.4 + x) * 0.12,
+            z,
+            atan2(me.x - x, me.z - z),
+            1.15,
+          )
+        })
+      }
+      props.forEach((p, k) => {
+        if (near.has(k)) return
+        p.drop()
+        props.delete(k)
+      })
+    }
+    // The nearest bit of floor to somewhere, worked out once.
+    const settled = new Map<string, [number, number, number]>()
+    const settle = (id: string, [x, z]: [number, number], g: Ground) => {
+      let at = settled.get(id)
+      if (at) return at
+      at = [x, me.y, z]
+      search: for (let r = 0; r < 12; r += 0.5)
+        for (let a = 0; a < 6.2; a += 0.5) {
+          const u = x + cos(a) * r,
+            v = z + sin(a) * r,
+            h = g.low(u, v)
+          if (h !== null) {
+            at = [u, h, v]
+            break search
+          }
+        }
+      settled.set(id, at)
+      return at
+    }
+    // The little map: it turns so that ahead is always up.
+    let sketched = 0
+    const sketch = () => {
+      const el = chart.current,
+        time = performance.now()
+      if (!el || room || time - sketched < 45) return
+      sketched = time
+      const g = goalNow()
+      drawMini(el, {
+        x: me.x,
+        z: me.z,
+        yaw,
+        zoom: riding ? 0.72 : 1.05,
+        line: line ? trail : undefined,
+        from: along,
+        pois: spots,
+        dots: town.others.map((o) => ({ x: o.x, z: o.z, ink: "#a9d8ff" })),
+        to: aimed?.at ?? (g?.room ? doorOf(g.room)?.door : g?.at),
+      })
     }
     // The day starts in last year's bed.
     let waiting = start
@@ -731,7 +1373,20 @@ export default function Roam({
       if (e.metaKey || e.ctrlKey || busy()) return held.clear()
       if ((e.target as HTMLElement).closest?.("input,textarea")) return
       const k = e.key.toLowerCase()
+      if (asked.current) {
+        if (k === "escape" || k === "m") {
+          e.preventDefault()
+          open(false)
+        }
+        return
+      }
       if (k === "escape") return out.current()
+      if (k === "m" && !talk.current) {
+        document.exitPointerLock?.()
+        return open(true)
+      }
+      if (k === "b" || k === "f") return dismount.current()
+      if (k === "q") return void (wave = 1.6)
       if (talk.current && /^[1-4]$/.test(k))
         return answer.current(Number(k) - 1)
       if (k === "e" || (k === "enter" && e.target === document.body))
@@ -754,14 +1409,45 @@ export default function Roam({
     const eye = view.current!,
       thumb = pad.current!,
       grip = { look: -1, x: 0, y: 0, feet: -1 }
+    let grabs = !!eye.requestPointerLock
+    // On and off the bike, anywhere there's a sky.
+    dismount.current = () => {
+      if (room || talk.current || roofed(me.x, me.z)) return
+      riding = !riding
+      saddle(riding)
+      if (!riding) me.pace = min(me.pace, 5)
+      flight.sfx(riding ? "coin" : "grab")
+    }
     const down = (e: PointerEvent) => {
       if (grip.look >= 0) return
+      if (e.pointerType === "mouse" && !document.pointerLockElement && grabs) {
+        try {
+          const p = eye.requestPointerLock() as unknown
+          if (p instanceof Promise) p.catch(() => (grabs = false))
+          tell(false)
+          return
+        } catch {
+          grabs = false
+        }
+      }
+      if (document.pointerLockElement) return act.current()
       grip.look = e.pointerId
       grip.x = e.clientX
       grip.y = e.clientY
       eye.setPointerCapture(e.pointerId)
     }
+    let took = 0
+    const gotIt = () => {
+      took = performance.now()
+      eye.dataset.held = String(!!document.pointerLockElement)
+    }
     const drag = (e: PointerEvent) => {
+      if (document.pointerLockElement) {
+        if (e.timeStamp - took < 60 || abs(e.movementX) > 260) return
+        yaw -= e.movementX * 0.0026
+        pitch = min(0.95, max(-0.6, pitch + e.movementY * 0.0021))
+        return
+      }
       if (e.pointerId !== grip.look) return
       const slow = e.pointerType === "mouse" ? 0.0042 : 0.0064
       yaw -= (e.clientX - grip.x) * slow
@@ -790,6 +1476,7 @@ export default function Roam({
       knob.current!.style.translate =
         (stick.x * 34).toFixed(1) + "% " + (-stick.y * 34).toFixed(1) + "%"
     }
+    document.addEventListener("pointerlockchange", gotIt)
     eye.addEventListener("pointerdown", down)
     eye.addEventListener("pointermove", drag)
     eye.addEventListener("pointerup", up)
@@ -850,15 +1537,29 @@ export default function Roam({
       .catch(() => alive && set("failed"))
     return () => {
       alive = false
+      if (document.pointerLockElement) document.exitPointerLock()
+      document.removeEventListener("pointerlockchange", gotIt)
       flight.free = null
       town.me = null
+      engine?.crossing(null)
+      engine?.empty(null)
+      town.solid.clear()
+      body?.drop()
+      cycle?.drop()
+      dots?.drop()
+      carried?.drop()
+      bodies.forEach((b) => b.drop())
+      props.forEach((p) => p.drop())
+      furniture.forEach((p) => p.drop())
+      order("")
+      head(null)
+      indoors(false)
+      saddle(false)
       town.extra = []
       town.indoors = false
       talk.current = null
       clearTimeout(fade)
-      furniture
-        .concat(pins, Array.from(flags.values()))
-        .forEach((p) => p.drop())
+      pins.concat(Array.from(flags.values())).forEach((p) => p.drop())
       say(null)
       aim("")
       toastUp("")
@@ -882,6 +1583,7 @@ export default function Roam({
     }
   }, [on, start])
   if (!on) return null
+  const strayed = strays.filter((_, i) => found.has("chair-" + i)).length
   return (
     <div className="roam" role="application" aria-label="Walk around Madison">
       <div className="roamView" ref={view} />
@@ -894,81 +1596,165 @@ export default function Roam({
             : where || "Madison"}
       </p>
       <div className="roamTop">
-        <button
-          onClick={() => open(!list)}
-          aria-expanded={list}
-          aria-controls="roam-places"
-        >
-          Go to
-        </button>
         <button onClick={leave} aria-label="Leave free roam">
           <X size={20} /> <span>Leave</span>
         </button>
       </div>
+      {!inside_ && state === "ready" && (
+        <button
+          className="miniMap"
+          onClick={() => {
+            document.exitPointerLock?.()
+            open(true)
+          }}
+          aria-label="Open the map"
+        >
+          <canvas ref={chart} aria-hidden />
+          <span>
+            <kbd>M</kbd> Map
+          </span>
+        </button>
+      )}
       {list && (
-        <div className="roamList" id="roam-places">
-          <h2>Go to</h2>
-          <ul>
-            {places.map((p) => (
-              <li key={p.name}>
-                <button onClick={() => jump.current(p)}>
-                  {p.name} <ChevronRight size={18} />
+        <CityMap
+          told={tellMap}
+          found={found}
+          target={target}
+          walk={(p) => lead.current(p)}
+          jump={(p) => jump.current(p)}
+          clear={() => lead.current(null)}
+          close={() => open(false)}
+        >
+          <section>
+            <h3>
+              Errands, {done.filter((d) => d !== "day").length} of{" "}
+              {errands.length}
+            </h3>
+            <ul>
+              <li>
+                <button
+                  onClick={() => {
+                    open(false)
+                    launch("roam:day")
+                  }}
+                >
+                  <b>A day at UW</b>
+                  <span>
+                    {done.includes("day") ? <Check size={18} /> : "Start"}
+                  </span>
                 </button>
               </li>
-            ))}
-          </ul>
-          <h2>
-            Errands, {done.filter((d) => d !== "day").length} of{" "}
-            {errands.length}
-          </h2>
-          <ul>
-            <li>
-              <button
-                onClick={() => {
-                  open(false)
-                  launch("roam:day")
-                }}
-              >
-                A day at UW {done.includes("day") && <Check size={18} />}
-              </button>
-            </li>
-            {errands.map((q) => {
-              const p = people.find((p) => p.errand === q.id)!
-              return (
-                <li key={q.id}>
-                  <button
-                    onClick={() =>
-                      jump.current({
-                        name: p.name,
-                        at: [p.at[0] + 4, p.at[1] + 1],
-                        see: p.at,
-                      })
-                    }
-                  >
-                    {q.name} {done.includes(q.id) && <Check size={18} />}
-                  </button>
+              {errands.map((q) => {
+                const p = people.find((p) => p.errand === q.id)!
+                return (
+                  <li key={q.id}>
+                    <button
+                      onClick={() => {
+                        const at = pois().find((v) => v.id === "who-" + p.id)
+                        if (at) lead.current(at)
+                      }}
+                    >
+                      <b>{q.name}</b>
+                      <span>
+                        {done.includes(q.id) ? (
+                          <Check size={18} />
+                        ) : (
+                          "Find " + p.name.split(",")[0]
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+          <section>
+            <h3>
+              Stray Terrace chairs, {strayed} of {strays.length}
+            </h3>
+            <p>
+              Twelve sunburst chairs wandered off. Walk into one to pick it up.
+            </p>
+            <ul>
+              {strays.map(([, where], i) => (
+                <li key={where}>
+                  <p>
+                    <b>{where}</b>
+                    <span>
+                      {found.has("chair-" + i) ? (
+                        <Check size={18} />
+                      ) : (
+                        "Missing"
+                      )}
+                    </span>
+                  </p>
                 </li>
-              )
-            })}
-          </ul>
-          <h2>Walk as</h2>
-          <div className="roamLooks">
-            {looks.map((l, i) => (
-              <button
-                key={l.id}
-                aria-pressed={i === look}
-                onClick={() => pick(i)}
-              >
-                {l.name}
-              </button>
-            ))}
-          </div>
-        </div>
+              ))}
+            </ul>
+          </section>
+          <section>
+            <h3>Walk as</h3>
+            <div className="roamLooks">
+              {looks.map((l, i) => (
+                <button
+                  key={l.id}
+                  aria-pressed={i === look}
+                  onClick={() => pick(i)}
+                >
+                  {l.name}
+                </button>
+              ))}
+            </div>
+            <h3>Outfit</h3>
+            <div className="roamLooks">
+              {outfits.map((o, i) => (
+                <button
+                  key={o.name}
+                  aria-pressed={i === dress}
+                  disabled={strayed < o.need}
+                  onClick={() => {
+                    clothe(i)
+                    try {
+                      localStorage.setItem(SUIT, String(i))
+                    } catch {}
+                    pick(0)
+                  }}
+                >
+                  {o.name}
+                  {strayed < o.need && `, ${o.need} chairs`}
+                </button>
+              ))}
+            </div>
+          </section>
+        </CityMap>
       )}
-      {near && !list && !said && !over && (
+      {near && !list && !said && !over && !task && (
         <button className="roamOpen" onClick={() => act.current()}>
           <kbd>E</kbd> {near.label}
         </button>
+      )}
+      {task && !said && (
+        <button className="roamOpen" onClick={() => act.current()}>
+          <kbd>E</kbd> {task}
+        </button>
+      )}
+      {!inside_ && state === "ready" && !said && !list && (
+        <button
+          className="roamOff"
+          aria-pressed={riding_}
+          onClick={() => dismount.current()}
+        >
+          <kbd>B</kbd> {riding_ ? "Get off" : "Bike"}
+        </button>
+      )}
+      {!goal && target && !said && !inside_ && (
+        <p className="goal" role="status">
+          <i ref={needle} hidden aria-hidden>
+            ↑
+          </i>
+          <b>{target.name}</b>
+          <span ref={far} />
+        </p>
       )}
       {goal && !said && (
         <p className="goal" role="status">
@@ -1026,10 +1812,12 @@ export default function Roam({
       {hint && state === "ready" && !list && !said && !goal && !over && (
         <p className="roamHint">
           <span className="forKeys">
-            WASD to walk, Shift to run, Space to jump. Drag to look around.
+            WASD to walk, Shift to run, Space to jump. Click to look around with
+            the mouse. M is the map, B is a bike.
           </span>
           <span className="forThumbs">
-            Left thumb walks. Drag anywhere else to look around.
+            Left thumb walks. Drag anywhere else to look. Tap the map to open
+            it.
           </span>
         </p>
       )}

@@ -214,7 +214,8 @@ export function buildHill(k: Kit) {
       }
     }
   for (let i = 0; i < 22; i++) {
-    const x = -1396 - rand() * 150,
+    // Below the flat ground where the snowball fights are.
+    const x = -1394 - rand() * 50,
       z = -70 + (rand() - 0.5) * 44,
       y = up(x, z) + 0.18,
       c = pick([0xb8283a, 0x3b7fc0, 0xffd166, 0x7a4fa0, 0xfff0dc, 0x3f9a6a])

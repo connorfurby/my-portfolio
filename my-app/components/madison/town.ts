@@ -64,6 +64,8 @@ export const town = {
   me: null as Walker | null,
   others: [] as Walker[],
   indoors: false,
+  // Whoever is drawn in the round this frame, so they aren't painted as well.
+  solid: new Set<string>(),
   // Anyone else on foot: people with something to say, or everybody in a
   // snowball fight, who then have the hill to themselves.
   extra: [] as Guest[],

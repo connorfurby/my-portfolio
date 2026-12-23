@@ -90,7 +90,13 @@ export async function yearSheet(height: (x: number, z: number) => number) {
     px = img.data
   for (let k = 3; k < px.length; k += 4) px[k] = 255
   const seen = new Set<string>()
-  const paint = (p: [number, number][], year: number, low: number) => {
+  // How far past its outline a building may reach, for porches and wings.
+  const paint = (
+    p: [number, number][],
+    year: number,
+    low: number,
+    past = 3.2,
+  ) => {
     let x0 = 1e9,
       x1 = -1e9,
       z0 = 1e9,
@@ -102,13 +108,13 @@ export async function yearSheet(height: (x: number, z: number) => number) {
       z1 = max(z1, z)
     })
     for (
-      let j = max(0, floor((z0 - 4 - MAP.z0) / 2));
-      j <= min(H - 1, (z1 + 4 - MAP.z0) / 2);
+      let j = max(0, floor((z0 - past - 1 - MAP.z0) / 2));
+      j <= min(H - 1, (z1 + past + 1 - MAP.z0) / 2);
       j++
     )
       for (
-        let i = max(0, floor((x0 - 4 - MAP.x0) / 2));
-        i <= min(W - 1, (x1 + 4 - MAP.x0) / 2);
+        let i = max(0, floor((x0 - past - 1 - MAP.x0) / 2));
+        i <= min(W - 1, (x1 + past + 1 - MAP.x0) / 2);
         i++
       ) {
         const x = MAP.x0 + i * 2 + 1,
@@ -128,13 +134,15 @@ export async function yearSheet(height: (x: number, z: number) => number) {
           near = min(near, hypot(u + dx * k - x, v + dz * k - z))
         }
         const at = (j * W + i) * 4
-        if (!is && (near > 3.2 || px[at + 2])) continue
+        if (!is && (near > past || px[at + 2])) continue
         px[at] = year - 1840
         px[at + 1] = max(0, min(255, low * 4))
         px[at + 2] = 255
       }
   }
-  const well: { p: [number, number][]; year: number; low: number }[] = []
+  type Lot = { p: [number, number][]; year: number; low: number }
+  const well: Lot[] = [],
+    rest: Lot[] = []
   plans.forEach(({ p, tall }, i) => {
     let x = 0,
       z = 0,
@@ -155,7 +163,10 @@ export async function yearSheet(height: (x: number, z: number) => number) {
     if (known) {
       seen.add(known.name)
       well.push({ p, year, low })
-    } else paint(p, year, low)
+    } else {
+      paint(p, year, low)
+      rest.push({ p, year, low })
+    }
     all.push({ year, name: known?.name })
   })
   // The landmarks go on last, so a neighbour can't date them.
@@ -176,6 +187,8 @@ export async function yearSheet(height: (x: number, z: number) => number) {
     all.push({ year: d.year, name: d.name })
   })
   well.forEach((w) => paint(w.p, w.year, w.low))
+  // Then whatever sticks out further goes with the nearest thing standing.
+  well.concat(rest).forEach((w) => paint(w.p, w.year, w.low, 11))
   c.putImageData(img, 0, 0)
   return { sheet, count: (y: number) => all.filter((b) => b.year <= y).length }
 }

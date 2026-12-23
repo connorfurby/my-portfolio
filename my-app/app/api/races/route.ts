@@ -2,7 +2,7 @@ import { allowed, body, change, clean, fine, read, say } from "@/lib/shared"
 
 // The last ten runs of each course, to race against, and the ten fastest.
 export const dynamic = "force-dynamic"
-const courses = { state: 22, drive: 26, regatta: 24, mall: 16 } as Record<
+const courses = { state: 22, drive: 26, regatta: 24, mall: 16, avenue: 24, langdon: 24 } as Record<
   string,
   // Nobody honest is quicker than this, in seconds.
   number

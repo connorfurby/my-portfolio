@@ -1044,29 +1044,6 @@ html[data-motion="on"] .cardWrap[data-ready="true"] canvas {
 .versus b:last-child {
   background: #2f62a8;
 }
-.sights {
-  position: absolute;
-  left: 50%;
-  top: 44%;
-  width: 22px;
-  height: 22px;
-  translate: -50% -50%;
-  background:
-    linear-gradient(#fff4e0 0 0) 50% 0 / 4px 7px no-repeat,
-    linear-gradient(#fff4e0 0 0) 50% 100% / 4px 7px no-repeat,
-    linear-gradient(#fff4e0 0 0) 0 50% / 7px 4px no-repeat,
-    linear-gradient(#fff4e0 0 0) 100% 50% / 7px 4px no-repeat;
-  filter: drop-shadow(1px 1px #14102c);
-  pointer-events: none;
-}
-.myScore {
-  position: absolute;
-  right: 18px;
-  bottom: calc(24px + env(safe-area-inset-bottom));
-  margin: 0;
-  font-size: 18px;
-  text-shadow: 2px 2px #14102c;
-}
 /* A strip of controls along the bottom. */
 .slate,
 .tray {
@@ -1258,9 +1235,6 @@ html[data-xray]
   .dash {
     top: calc(74px + env(safe-area-inset-top));
     bottom: auto;
-  }
-  .myScore {
-    bottom: calc(160px + env(safe-area-inset-bottom));
   }
 }
 

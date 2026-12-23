@@ -27,7 +27,7 @@ const CELL = 0.5,
   Z0 = -960,
   W = 7168,
   H = 3584,
-  REACH = 78,
+  REACH = 125,
   // How high somebody steps, and how much room they need above that.
   STEP = 0.62,
   HEAD = 2.4
@@ -47,6 +47,16 @@ const inside = new Uint8Array(W * H),
       if (to > from) inside.fill(1, j * W + from, j * W + to)
     }
   }
+  // And these, whether or not a ride goes there: the Capitol square, the middle
+  // of campus, and the blocks down to the Kohl Center.
+  for (const [a, b, c, d] of [
+    [-190, -190, 190, 190],
+    [-2960, -330, -850, 300],
+    [-1330, 300, -830, 690],
+    [-900, -260, -160, 130],
+  ])
+    for (let z = b; z <= d; z += 30)
+      for (let x = a; x <= c; x += 30) stamp(x, z, Math.round(24 / CELL))
   for (const leg of ["work", "skills"]) {
     const { keys } = takes[leg]
     keys.forEach(({ pos: [x, y, z] }, i) => {

@@ -1,0 +1,583 @@
+import { doors } from "./interiors"
+import { errands, people } from "./story"
+import { boards } from "./spots"
+import { WALL } from "./yard"
+import type { Ground } from "./walk"
+
+// The map in free roam: the painted sheets, everything marked on it, and the way
+// from one place to another. scripts/atlas paints the sheets from the city.
+export const SHEET = { x0: -3280, z0: -760, wide: 3520, deep: 1600, px: 2 }
+const TILE = 320,
+  EACH = TILE / SHEET.px
+type P2 = [number, number]
+export type Kind = "inside" | "work" | "do" | "talk" | "shop" | "bike" | "see"
+export type Poi = {
+  id: string
+  name: string
+  kind: Kind
+  at: P2
+  line: string
+  // What to open from here, and the button that does it.
+  go?: string
+  label?: string
+  // Where to be set down, if that isn't the spot itself.
+  stand?: P2
+  y?: number
+}
+export const kinds: Record<
+  Kind,
+  { name: string; one: string; ink: string; dark: string; d: string }
+> = {
+  inside: {
+    name: "Go inside",
+    one: "You can go in",
+    ink: "#ffcf8a",
+    dark: "#5a3010",
+    d: "M4 2h8v12H4zM10 8h1v2h-1z",
+  },
+  work: {
+    name: "My work",
+    one: "Part of my portfolio",
+    ink: "#fb829c",
+    dark: "#4a1030",
+    d: "M8 1l2 4 5 .5-3.700 3.400 1.100 4.900L8 11.300 3.600 13.800l1.100-4.900L1 5.500 6 5z",
+  },
+  do: {
+    name: "Things to do",
+    one: "Something to do",
+    ink: "#7addd6",
+    dark: "#0c3f44",
+    d: "M5 2l9 6-9 6z",
+  },
+  talk: {
+    name: "People",
+    one: "Somebody to talk to",
+    ink: "#b8e986",
+    dark: "#24480c",
+    d: "M2 2h12v9H8l-4 3v-3H2z",
+  },
+  shop: {
+    name: "Shops",
+    one: "A shop you can go into",
+    ink: "#ffd9b0",
+    dark: "#6a3a20",
+    d: "M2 3h12l1 4h-1v7H9v-4H7v4H2V7H1z",
+  },
+  bike: {
+    name: "Bikes",
+    one: "Take a bike",
+    ink: "#ff8a5c",
+    dark: "#4a1808",
+    d: "M1 8h5v5H1zM10 8h5v5h-5zM5 4h2v2h3V3h3v2h-1v3H9L7 11H6L5 6z",
+  },
+  see: {
+    name: "Sights",
+    one: "To look at from outside",
+    ink: "#d8d0ec",
+    dark: "#2e2650",
+    d: "M1 8l3-3h8l3 3-3 3H4zM6 6v4h4V6z",
+  },
+}
+const inWorld: Poi[] = [
+  {
+    id: "morgridge",
+    name: "Morgridge Hall",
+    kind: "inside",
+    at: [-1812, 187],
+    line: "The computer science building. Walk in, take the stairs, go all the way up.",
+  },
+  {
+    id: "swenson",
+    name: "Swenson House",
+    kind: "inside",
+    at: [-2530, -372],
+    line: "Last year’s dorm. Second floor, first door on the left.",
+  },
+  {
+    id: "bakke",
+    name: "The Bakke",
+    kind: "inside",
+    at: [-2952, -241],
+    line: "Courts, a pool, an ice rink and a climbing wall.",
+  },
+  {
+    id: "randall",
+    name: "Camp Randall",
+    kind: "inside",
+    at: [-2322, 505],
+    line: "Stand on the field. Jump around if you like.",
+  },
+]
+const things: Poi[] = [
+  {
+    id: "fight",
+    name: "Snowball fight",
+    kind: "do",
+    at: [-1446, -56],
+    line: "Five a side on Bascom Hill, first to fifteen.",
+    go: "fight",
+    label: "Join the snowball fight",
+  },
+  {
+    id: "kick",
+    name: "Field goal",
+    kind: "do",
+    at: [-2322, 566],
+    line: "Fourth quarter. Wind off the lake. One kick.",
+    go: "game:kick",
+    label: "Kick a field goal",
+  },
+  {
+    id: "climb",
+    name: "Mt. Mendota",
+    kind: "do",
+    at: [-2985, -284],
+    line: "Forty feet of climbing wall. Climb it yourself.",
+    go: "game:wall",
+    label: "Climb Mt. Mendota",
+  },
+  {
+    id: "sail",
+    name: "Ice boat",
+    kind: "do",
+    at: [-1262, -262],
+    line: "Dodge everything on Lake Mendota.",
+    go: "game:sail",
+    label: "Take out an ice boat",
+  },
+  {
+    id: "race",
+    name: "State Street race",
+    kind: "do",
+    at: [-186, -10],
+    line: "Any vehicle, down State Street, against the clock and the others.",
+    go: "drive:state",
+    label: "Race down State Street",
+  },
+  {
+    id: "drive",
+    name: "Bus depot",
+    kind: "do",
+    at: [-1757, 161],
+    line: "Take out a Metro bus, a moped, an ice boat or a Zamboni.",
+    go: "drive:moped",
+    label: "Take something out for a drive",
+  },
+  {
+    id: "dive",
+    name: "Skydive",
+    kind: "do",
+    at: [-1186, -30],
+    line: "Three thousand feet up, and down through the rings.",
+    go: "dive",
+    label: "Go up in the plane",
+  },
+  {
+    id: "wall",
+    name: "The shared wall",
+    kind: "do",
+    at: [WALL.x, WALL.z + 4],
+    line: "One mural, painted by everybody who visits.",
+    go: "mural",
+    label: "Paint the wall",
+  },
+  {
+    id: "bells",
+    name: "The Carillon",
+    kind: "do",
+    at: [-1663, -106],
+    line: "Fifty-six bells. Write a tune and play it from the top.",
+    go: "carillon",
+    label: "Play the bells",
+  },
+  {
+    id: "birds",
+    name: "Flamingo guestbook",
+    kind: "do",
+    at: [-1420, -84],
+    line: "Plant a flamingo on the hill with a note on it.",
+    go: "flamingos",
+    label: "Plant a flamingo",
+  },
+  {
+    id: "time",
+    name: "Historical Society",
+    kind: "do",
+    at: [-1186, -52],
+    line: "Wind the whole city back to 1848.",
+    go: "time",
+    label: "Open the time machine",
+  },
+  {
+    id: "radio",
+    name: "Vilas Hall radio",
+    kind: "do",
+    at: [-1112, 134],
+    line: "Six campus stations, and the static in between.",
+    go: "radio",
+    label: "Tune in the radio",
+  },
+  {
+    id: "post",
+    name: "Terrace mailbox",
+    kind: "do",
+    at: [-1236, -236],
+    line: "Send somebody a postcard of wherever you’re standing.",
+    go: "card",
+    label: "Send a postcard",
+  },
+]
+export const stations: P2[] = [
+  [-172, -22],
+  [-480, -14],
+  [-756, -10],
+  [-1010, -12],
+  [-1010, -136],
+  [-800, -84],
+  [-1192, -224],
+  [-1204, 30],
+  [-1385, 146],
+  [-1640, 146],
+  [-1880, 300],
+  [-2322, 455],
+  [-1620, -52],
+  [-1955, -134],
+  [-2280, -224],
+  [-2520, -384],
+  [-2930, -232],
+]
+const sights: Poi[] = [
+  {
+    id: "abe",
+    name: "Abe Lincoln",
+    kind: "see",
+    at: [-1586, -70],
+    line: "Rub his left foot before an exam.",
+  },
+  {
+    id: "sciencehall",
+    name: "Science Hall",
+    kind: "see",
+    at: [-1372, -118],
+    line: "Red brick, turrets, and at least one ghost story.",
+  },
+  {
+    id: "redgym",
+    name: "The Red Gym",
+    kind: "see",
+    at: [-1144, -196],
+    line: "A castle, built in 1894 as an armory.",
+  },
+  {
+    id: "fountain",
+    name: "Hagenah Fountain",
+    kind: "see",
+    at: [-1212, -62],
+    line: "The middle of Library Mall. Everybody meets here.",
+  },
+  {
+    id: "liberty",
+    name: "End of the pier",
+    kind: "see",
+    at: [-1246, -262],
+    line: "The best sunset in the state, most nights.",
+  },
+  {
+    id: "garden",
+    name: "Allen Centennial Garden",
+    kind: "see",
+    at: [-2310, -236],
+    line: "Two and a half acres, and a Victorian house in the middle.",
+  },
+  {
+    id: "kohl",
+    name: "Kohl Center",
+    kind: "see",
+    at: [-1030, 470],
+    line: "Basketball and hockey, under one very large lid.",
+  },
+  {
+    id: "picnic",
+    name: "Lakeshore Path",
+    kind: "see",
+    at: [-2660, -430],
+    line: "Trees on one side, the lake on the other.",
+  },
+  {
+    id: "chem",
+    name: "Chemistry",
+    kind: "see",
+    at: [-1425, 150],
+    line: "The new tower. Smells fine, usually.",
+  },
+]
+const titles: Record<string, [string, string]> = {
+  internships: ["Internships", "On the Orpheum’s marquee."],
+  jobs: ["Jobs", "On a billboard by the Capitol end of State."],
+  projects: ["Projects", "On the wall inside Morgridge Hall."],
+  leadership: ["Leadership", "On the lawn at 237 Langdon."],
+  education: ["Education", "At the top of Bascom Hill."],
+  about: ["About me", "On the television in room 201."],
+  tools: ["Live tools", "On the monitor in room 201."],
+  skills: ["Skills", "On the climbing wall."],
+}
+let made: Poi[] | null = null
+export const pois = (): Poi[] =>
+  (made ??= [
+    ...sights,
+    ...stations.map((at, i): Poi => ({
+      id: "bike-" + i,
+      name: "Bike station",
+      kind: "bike",
+      at,
+      line: "Twice as fast as running. Leave it wherever you like.",
+    })),
+    ...doors()
+      .filter((d) => d.shop)
+      .map((d): Poi => ({
+        id: d.id,
+        name: d.name,
+        kind: "shop",
+        at: d.door,
+        line: d.line,
+      })),
+    ...things,
+    ...people
+      .filter((p) => !p.room)
+      .map((p): Poi => ({
+        id: "who-" + p.id,
+        name: p.name,
+        kind: "talk",
+        at: p.at,
+        line:
+          "Has an errand: " +
+          (errands.find((e) => e.id === p.errand)?.name ?? "something small") +
+          ".",
+      })),
+    ...boards
+      .filter((b) => titles[b.id])
+      .map((b): Poi => ({
+        id: "work-" + b.id,
+        name: titles[b.id][0],
+        kind: "work",
+        at: [b.at[0], b.at[2]],
+        stand: b.stand,
+        y: /about|tools|skills|projects/.test(b.id) ? b.at[1] - 1 : undefined,
+        line: titles[b.id][1],
+        go: "panel:" + b.id,
+      })),
+    ...inWorld,
+    ...doors()
+      .filter((d) => !d.shop)
+      .map((d): Poi => ({
+        id: d.id,
+        name: d.name,
+        kind: "inside",
+        at: d.door,
+        line: d.line,
+      })),
+  ])
+// --------------------------------------------------------------- the sheets
+const cols = (SHEET.wide * SHEET.px) / TILE,
+  rows = (SHEET.deep * SHEET.px) / TILE
+const got = new Map<string, HTMLImageElement>()
+let whole: HTMLImageElement | null = null
+const fetchSheet = (name: string, then: () => void) => {
+  const i = new Image()
+  i.decoding = "async"
+  i.onload = then
+  i.src = "/map/atlas/" + name + ".webp"
+  return i
+}
+const ready = (i: HTMLImageElement | null | undefined) =>
+  !!i && i.complete && i.naturalWidth > 0
+// Paints whatever part of the map falls in a box of metres. The context should
+// already be set up so that one unit is one metre.
+export function paint(
+  c: CanvasRenderingContext2D,
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  // Screen pixels to the metre, to know which sheets are worth having.
+  zoom: number,
+  fresh: () => void,
+) {
+  whole ??= fetchSheet("all", fresh)
+  if (!whole.complete) whole.addEventListener("load", fresh, { once: true })
+  const { x0: X, z0: Z, wide, deep } = SHEET
+  if (ready(whole)) c.drawImage(whole, X, Z, wide, deep)
+  if (zoom < 0.62) return
+  const i0 = Math.max(0, Math.floor((x0 - X) / EACH)),
+    i1 = Math.min(cols - 1, Math.floor((x1 - X) / EACH)),
+    j0 = Math.max(0, Math.floor((z0 - Z) / EACH)),
+    j1 = Math.min(rows - 1, Math.floor((z1 - Z) / EACH))
+  for (let j = j0; j <= j1; j++)
+    for (let i = i0; i <= i1; i++) {
+      const k = i + "_" + j
+      let t = got.get(k)
+      if (!t) got.set(k, (t = fetchSheet(k, fresh)))
+      // A hair over, so no seams show between them.
+      if (ready(t))
+        c.drawImage(t, X + i * EACH, Z + j * EACH, EACH + 0.12, EACH + 0.12)
+    }
+}
+const shapes = new Map<string, Path2D>()
+// A mark, centred on a point, in screen pixels.
+export function stampMark(
+  c: CanvasRenderingContext2D,
+  kind: Kind,
+  x: number,
+  y: number,
+  size: number,
+  on = false,
+  dull = false,
+) {
+  const k = kinds[kind]
+  let p = shapes.get(kind)
+  if (!p) shapes.set(kind, (p = new Path2D(k.d)))
+  const s = Math.round(size)
+  x = Math.round(x - s / 2)
+  y = Math.round(y - s / 2)
+  c.fillStyle = on ? "#ffffff" : "#17102d"
+  c.fillRect(x - 3, y - 1, s + 6, s + 2)
+  c.fillRect(x - 1, y - 3, s + 2, s + 6)
+  c.fillStyle = dull ? "#a79fc0" : k.ink
+  c.fillRect(x - 1, y - 1, s + 2, s + 2)
+  c.save()
+  c.translate(x, y)
+  c.scale(s / 16, s / 16)
+  c.fillStyle = k.dark
+  c.fill(p)
+  c.restore()
+}
+// ------------------------------------------------------------------ the way
+// Four-metre squares, looked up as the search gets to them.
+const CELL = 4,
+  GW = SHEET.wide / CELL,
+  GH = SHEET.deep / CELL
+let lie: Float32Array | null = null
+const SHUT = -999
+function open(g: Ground, i: number) {
+  lie ??= new Float32Array(GW * GH).fill(NaN)
+  const was = lie[i]
+  if (was === was) return was
+  const x = SHEET.x0 + ((i % GW) + 0.5) * CELL,
+    z = SHEET.z0 + (Math.floor(i / GW) + 0.5) * CELL
+  let h = g.low(x, z) ?? SHUT
+  // Room to get through, not only to stand.
+  if (h !== SHUT)
+    for (const [u, v] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const o = g.low(x + u, z + v)
+      if (o === null || Math.abs(o - h) > 1.4) h = SHUT
+      if (h === SHUT) break
+    }
+  return (lie[i] = h)
+}
+export function way(g: Ground, from: P2, to: P2): P2[] | null {
+  const cell = ([x, z]: P2) => {
+    const a = Math.floor((x - SHEET.x0) / CELL),
+      b = Math.floor((z - SHEET.z0) / CELL)
+    for (let r = 0; r < 7; r++)
+      for (let v = -r; v <= r; v++)
+        for (let u = -r; u <= r; u++) {
+          if (Math.max(Math.abs(u), Math.abs(v)) !== r) continue
+          const i = a + u,
+            j = b + v
+          if (i < 1 || j < 1 || i >= GW - 1 || j >= GH - 1) continue
+          if (open(g, j * GW + i) !== SHUT) return j * GW + i
+        }
+    return -1
+  }
+  const start = cell(from),
+    end = cell(to)
+  if (start < 0 || end < 0) return null
+  const cost = new Float32Array(GW * GH).fill(1e9),
+    came = new Int32Array(GW * GH).fill(-1),
+    heap: number[] = [],
+    rank: number[] = [],
+    ex = end % GW,
+    ey = Math.floor(end / GW),
+    push = (i: number, f: number) => {
+      let k = heap.length
+      while (k) {
+        const p = (k - 1) >> 1
+        if (rank[p] <= f) break
+        heap[k] = heap[p]
+        rank[k] = rank[p]
+        k = p
+      }
+      heap[k] = i
+      rank[k] = f
+    },
+    pop = () => {
+      const top = heap[0],
+        i = heap.pop()!,
+        f = rank.pop()!,
+        n = heap.length
+      if (n) {
+        let k = 0
+        for (;;) {
+          let c = k * 2 + 1
+          if (c >= n) break
+          if (c + 1 < n && rank[c + 1] < rank[c]) c++
+          if (rank[c] >= f) break
+          heap[k] = heap[c]
+          rank[k] = rank[c]
+          k = c
+        }
+        heap[k] = i
+        rank[k] = f
+      }
+      return top
+    }
+  cost[start] = 0
+  push(start, 0)
+  const steps = [1, -1, GW, -GW, GW + 1, GW - 1, -GW + 1, -GW - 1]
+  while (heap.length) {
+    const i = pop()
+    if (i === end) break
+    const h = open(g, i),
+      c = cost[i]
+    for (let k = 0; k < 8; k++) {
+      const n = i + steps[k]
+      if (n < 0 || n >= GW * GH) continue
+      const o = open(g, n)
+      if (o === SHUT || Math.abs(o - h) > 2.4) continue
+      if (
+        k > 3 &&
+        (open(g, i + (steps[k] > 0 ? GW : -GW)) === SHUT ||
+          open(g, i + (k % 2 ? -1 : 1)) === SHUT)
+      )
+        continue
+      const d = c + (k > 3 ? 1.414 : 1)
+      if (d >= cost[n] - 0.001) continue
+      cost[n] = d
+      came[n] = i
+      const u = Math.abs((n % GW) - ex),
+        v = Math.abs(Math.floor(n / GW) - ey)
+      push(n, d + (Math.max(u, v) + 0.414 * Math.min(u, v)) * 1.08)
+    }
+  }
+  if (came[end] < 0 && end !== start) return null
+  const line: P2[] = []
+  for (let i = end; i >= 0; i = came[i])
+    line.push([
+      SHEET.x0 + ((i % GW) + 0.5) * CELL,
+      SHEET.z0 + (Math.floor(i / GW) + 0.5) * CELL,
+    ])
+  line.reverse()
+  line.push(to)
+  // Straighter, by leaving out every step that isn't a turn.
+  return line.filter((p, i) => {
+    if (!i || i === line.length - 1) return true
+    const [a, b] = line[i - 1],
+      [c, d] = line[i + 1]
+    return Math.abs((p[0] - a) * (d - p[1]) - (p[1] - b) * (c - p[0])) > 0.01
+  })
+}

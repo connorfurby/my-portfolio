@@ -311,15 +311,70 @@ export function traffic(height: Height) {
       },
       c,
     )
-  const o: number[] = []
+  const o: number[] = [],
+    // Seconds each one has spent waiting for somebody to get out of the road.
+    late = new Float64Array(rides.length),
+    held = new Uint8Array(rides.length)
+  let last = 0
+  // Brakes for whoever is on foot in front, and for whoever is braking.
+  function brake(
+    t: number,
+    who: P2 | null,
+    place: Float32Array,
+    turn: Float32Array,
+  ) {
+    const dt = min(0.1, max(0, t - last))
+    last = t
+    if (!who) return
+    for (let i = 0; i < rides.length; i++) {
+      const x = place[i * 3],
+        z = place[i * 3 + 2],
+        u = who[0] - x,
+        v = who[1] - z
+      const was = held[i]
+      held[i] = 0
+      if (abs(u) > 150 || abs(v) > 150) continue
+      const dx = turn[i * 2],
+        dz = turn[i * 2 + 1],
+        front = rides[i].bus ? 9.4 : 2.9,
+        ahead = u * dx + v * dz
+      if (
+        ahead > front * 0.4 &&
+        ahead < front + (rides[i].bus ? 8 : 6) &&
+        abs(u * dz - v * dx) < 2.6
+      )
+        held[i] = 1
+      else
+        for (let j = 0; j < rides.length; j++) {
+          if (j === i || (!held[j] && !was)) continue
+          const a = place[j * 3] - x,
+            b = place[j * 3 + 2] - z,
+            far = a * dx + b * dz
+          if (
+            far > 0 &&
+            far < front + (rides[j].bus ? 9.4 : 2.9) + 2.4 &&
+            abs(a * dz - b * dx) < 2 &&
+            turn[j * 2] * dx + turn[j * 2 + 1] * dz > 0.5
+          ) {
+            held[i] = 1
+            break
+          }
+        }
+      if (held[i]) late[i] += dt
+    }
+  }
   // Writes x y z, heading, then the same car's lights at both ends.
   function move(
     t: number,
     place: Float32Array,
     turn: Float32Array,
     lights: Float32Array,
+    who: P2 | null = null,
   ) {
+    brake(t, who, place, turn)
+    const clock = t
     rides.forEach((r, i) => {
+      const t = clock - late[i]
       if (r.run) {
         const x = enter - r.run(t),
           half = r.bus ? 9.4 : 2.9,

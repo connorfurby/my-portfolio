@@ -129,13 +129,13 @@ const shelves: { name: string; items: Item[] }[] = [
       {
         id: "roam",
         name: "Free roam",
-        line: "Walk anywhere, talk to people, run their errands.",
+        line: "Walk or bike the city with a map. Over ninety doors open.",
         go: "roam",
       },
       {
         id: "drive",
         name: "Drive",
-        line: "Take anything out, or race the last ten people.",
+        line: "Race four others through town, or just drive around.",
         go: "drive:moped",
         more: [
           ["drive:bus", "Metro bus"],
@@ -143,18 +143,20 @@ const shelves: { name: string; items: Item[] }[] = [
           ["drive:zamboni", "Zamboni"],
           ["drive:state", "Race State Street"],
           ["drive:regatta", "Race the lake"],
+          ["drive:avenue", "Race University"],
+          ["drive:langdon", "Race Langdon"],
         ],
       },
       {
         id: "dive",
         name: "Skydive",
-        line: "Three thousand feet up. Land on Bascom Hill.",
+        line: "Fourteen rings between the plane and Bascom Hill.",
         go: "dive",
       },
       {
         id: "fight",
         name: "Snowball fight",
-        line: "Red against blue on the hill, with whoever’s here.",
+        line: "Five a side on Bascom Hill. First to fifteen.",
         go: "fight",
       },
       {
@@ -395,6 +397,8 @@ export default function Explore() {
     [only, some] = useState<Stopover[] | null>(null)
   const box = useRef<HTMLDialogElement>(null),
     pins = useRef<(HTMLButtonElement | null)[]>([])
+  const now = useRef<Mode>(""),
+    afoot = useRef(false)
   const go = useCallback((next: Mode, which?: string) => {
     box.current?.close()
     document
@@ -402,6 +406,11 @@ export default function Explore() {
       .forEach((d) => d.close())
     if (next === "game" && which) load(which as Cabinet)
     detail(which ?? "")
+    // Anything started on foot puts them back on the same spot afterwards.
+    if (next && next !== "roam")
+      afoot.current = afoot.current || now.current === "roam"
+    else afoot.current = false
+    now.current = next
     if (next === "tour") some(null)
     set(next)
     if (next && next !== "game") count("/" + next)
@@ -462,9 +471,14 @@ export default function Explore() {
     out = live.fleet.length,
     others = town.others.length,
     leave = useCallback(() => {
+      if (afoot.current) {
+        town.put = town.last
+        return go("roam")
+      }
+      now.current = ""
       set("")
       if (/^#[a-z]+:/.test(location.hash)) address("/")
-    }, []),
+    }, [go]),
     hop = useCallback(() => {
       town.put = town.last
       go("roam")

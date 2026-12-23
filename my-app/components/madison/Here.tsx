@@ -168,10 +168,12 @@ export default function Here() {
         s.dx = moving ? (x - s.x) / far : Math.sin(s.way)
         s.dz = moving ? (z - s.z) / far : Math.cos(s.way)
       })
-      const list = town.others.map((w) => dressed(w, time))
+      const list = town.others
+        .filter((w) => !town.solid.has(w.id))
+        .map((w) => dressed(w, time))
       if (town.me && leg === "roam") {
         town.me.hop = town.me.hop > time ? -9 : town.me.hop
-        list.unshift(dressed(town.me, time))
+        if (!town.solid.has(town.me.id)) list.unshift(dressed(town.me, time))
       }
       e.guests(town.only ?? town.extra.concat(list))
       // Names over the nearest few.

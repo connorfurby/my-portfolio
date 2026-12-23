@@ -998,6 +998,44 @@ export type Prop = {
   show(on: boolean): void
   drop(): void
 }
+// Somebody made of boxes, with joints: six pieces, each hung from a point.
+export type Limb = { at: [number, number, number]; bits: Bit[] }
+export type Pose = {
+  x: number
+  y: number
+  z: number
+  yaw: number
+  pitch?: number
+  roll?: number
+  size?: number
+  // Each limb's swing forward and out to the side, in radians.
+  swing?: number[]
+  side?: number[]
+  // How white they have gone, 0 to 1.
+  frost?: number
+  // The ground under them, for the shadow, when that isn't where their feet are.
+  floor?: number
+}
+export type Figure = {
+  pose(p: Pose): void
+  show(on: boolean): void
+  drop(): void
+}
+// A lot of small blocks in one go: snow, sparks, coins, a trail to follow.
+export type Swarm = {
+  set(
+    i: number,
+    x: number,
+    y: number,
+    z: number,
+    size: number,
+    ink: number,
+    glow?: number,
+  ): void
+  // How many of them to draw.
+  draw(n: number): void
+  drop(): void
+}
 // What the X-ray shows on the right of its split.
 export const xrays = ["raw", "wire", "pieces", "map", "depth"] as const
 // Somebody who isn't part of the scene: whoever is walking, and anyone else who
@@ -1215,6 +1253,8 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     uDot: { value: 1 },
     uStyle: { value: 0 },
     uAlone: { value: 0 },
+    // A patch of town with nobody in it: west, east, north, south.
+    uEmpty: { value: new Vector4(0, 0, 0, 0) },
     uSky: { value: sky },
     uMap: { value: mask },
     uStreets: { value: paint },
@@ -1533,7 +1573,40 @@ void main(){ vPaint=paint; vU=uv; vWorld=(modelMatrix*vec4(position,1.)).xyz; vN
  float grain=hash(floor(vWorld.xz*5.)+floor(vWorld.y*5.)); vec3 c=vPaint.rgb*lit*(.97+.06*grain); c=mix(c,vPaint.rgb*1.08,vPaint.a); gl_FragColor=vec4(c*mix(1.,.8,clamp(d/60.,0.,1.)*(1.-vPaint.a)),.8); }`,
       { side: DoubleSide },
     )
-  function make(bits: Bit[], lamps = false): Prop {
+  // People, and anything small that flies about. They are lit a little brighter
+  // than the town, so whoever is playing never gets lost in it.
+  const litFigure = `float lit=.5+.5*dot(n,normalize(vec3(sin(uSun.x+1.1),.9,-cos(uSun.x+1.1))));
+ vec3 c=vPaint.rgb*(lit>.72?1.16:lit>.42?1.:.82); c=mix(c*mix(vec3(1.),uGain,.22)*mix(1.,.9,uNight),vPaint.rgb,vPaint.a);
+ // The rooms stand by themselves a long way east, and light their own.
+ bool indoors=vWorld.x>6000.; if(indoors) c=mix(vPaint.rgb*(n.y>.5?1.02:n.y<-.5?.62:.84+.12*n.x),vPaint.rgb,vPaint.a);`,
+    figureVertex = /* glsl */ `attribute vec4 paint; attribute float aLimb; varying vec3 vWorld,vN; varying vec4 vPaint; varying float vUp; uniform vec3 uHang[6]; uniform vec2 uBend[6];
+void main(){ int k=int(aLimb+.5); vec3 h=uHang[k], q=position-h, m=normal; vec2 b=uBend[k];
+ float c=cos(b.x), s=sin(b.x), e=cos(b.y), f=sin(b.y);
+ q=vec3(q.x,q.y*c+q.z*s,-q.y*s+q.z*c); m=vec3(m.x,m.y*c+m.z*s,-m.y*s+m.z*c);
+ q=vec3(q.x*e-q.y*f,q.x*f+q.y*e,q.z); m=vec3(m.x*e-m.y*f,m.x*f+m.y*e,m.z);
+ vPaint=paint; vUp=position.y; vWorld=(modelMatrix*vec4(q+h,1.)).xyz; vN=normalize(mat3(modelMatrix)*m); gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.); }`,
+    figureFragment = `${common} varying vec3 vWorld,vN; varying vec4 vPaint; varying float vUp; uniform float uMirror,uFrost;
+void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 n=normalize(vN), ray=vWorld-uEye; float far=length(ray);
+ if(hash(floor(gl_FragCoord.xy)+.5)<1.-smoothstep(.7,1.5,far)) discard;
+ ${litFigure}
+ c=mix(c,vec3(.95,.97,1.)*(lit>.42?1.:.86),step(hash(floor(mod(vWorld.xz,97.)*7.)+floor(vWorld.y*7.)*3.1)+.004,uFrost));
+ gl_FragColor=indoors?vec4(c,.8):vec4(mix(c*(1.+uFlash*.5),haze(ray),pool(far,vWorld.y)),.6); }`,
+    // Whatever somebody is riding, or has to find.
+    playInk = material(
+      toyVertex,
+      toyHead +
+        `void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 n=normalize(vN), ray=vWorld-uEye; ${litFigure}
+ gl_FragColor=indoors?vec4(c,.8):vec4(mix(c*(1.+uFlash*.5),haze(ray),pool(length(ray),vWorld.y)*(1.-vPaint.a*.4)),.6); }`,
+      { side: DoubleSide },
+    ),
+    dustInk = material(
+      /* glsl */ `attribute vec4 aAt,paint; varying vec3 vWorld,vN; varying vec4 vPaint;
+void main(){ vPaint=paint; vN=normal; vWorld=aAt.xyz+position*aAt.w; gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.); }`,
+      `${common} varying vec3 vWorld,vN; varying vec4 vPaint; uniform float uMirror;
+void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 n=vN, ray=vWorld-uEye; ${litFigure}
+ gl_FragColor=indoors?vec4(c,.8):vec4(mix(c,haze(ray),pool(length(ray),vWorld.y)*(1.-vPaint.a*.5)),.6); }`,
+    )
+  function make(bits: Bit[], lamps: boolean | "bright" = false): Prop {
     const p = new Float32Array(bits.length * 72),
       n = new Float32Array(bits.length * 72),
       c = new Float32Array(bits.length * 96),
@@ -1573,7 +1646,10 @@ void main(){ vPaint=paint; vU=uv; vWorld=(modelMatrix*vec4(position,1.)).xyz; vN
     g.setAttribute("normal", new BufferAttribute(n, 3))
     g.setAttribute("paint", new BufferAttribute(c, 4))
     g.setIndex(new BufferAttribute(idx, 1))
-    return raiseUp(new Mesh(g, lamps ? roomInk : toyInk), g)
+    return raiseUp(
+      new Mesh(g, lamps === "bright" ? playInk : lamps ? roomInk : toyInk),
+      g,
+    )
   }
   function raiseUp(mesh: Mesh, ...bin: { dispose(): void }[]): Prop {
     add(solid, mesh)
@@ -1594,6 +1670,149 @@ void main(){ vPaint=paint; vU=uv; vWorld=(modelMatrix*vec4(position,1.)).xyz; vN
     }
   }
   const extras = new Set<Mesh>()
+  const JOINTS = 6,
+    shadows = new Set<{
+      x: number
+      y: number
+      z: number
+      size: number
+      on: boolean
+    }>()
+  function figure(limbs: Limb[]): Figure {
+    const bits = limbs.flatMap((l) => l.bits),
+      p = new Float32Array(bits.length * 72),
+      n = new Float32Array(bits.length * 72),
+      c = new Float32Array(bits.length * 96),
+      j = new Float32Array(bits.length * 24),
+      idx = new Uint16Array(bits.length * 36),
+      cube = new BoxGeometry(1, 1, 1),
+      cp = cube.attributes.position.array,
+      cn = cube.attributes.normal.array,
+      ci = cube.index!.array
+    let b = 0
+    limbs.forEach((l, limb) =>
+      l.bits.forEach(([x, y, z, w, h, d, ink, glow = 0, turn = 0]) => {
+        const co = cos(turn),
+          si = sin(turn)
+        for (let i = 0; i < 24; i++) {
+          const v = b * 24 + i,
+            k = v * 3,
+            u = cp[i * 3] * w,
+            q = cp[i * 3 + 2] * d
+          p[k] = x + u * co - q * si
+          p[k + 1] = y + (cp[i * 3 + 1] + 0.5) * h
+          p[k + 2] = z + u * si + q * co
+          n[k] = cn[i * 3] * co - cn[i * 3 + 2] * si
+          n[k + 1] = cn[i * 3 + 1]
+          n[k + 2] = cn[i * 3] * si + cn[i * 3 + 2] * co
+          c[v * 4] = ((ink >> 16) & 255) / 255
+          c[v * 4 + 1] = ((ink >> 8) & 255) / 255
+          c[v * 4 + 2] = (ink & 255) / 255
+          c[v * 4 + 3] = glow
+          j[v] = limb
+        }
+        for (let i = 0; i < 36; i++) idx[b * 36 + i] = ci[i] + b * 24
+        b++
+      }),
+    )
+    cube.dispose()
+    const g = new BufferGeometry()
+    g.setAttribute("position", new BufferAttribute(p, 3))
+    g.setAttribute("normal", new BufferAttribute(n, 3))
+    g.setAttribute("paint", new BufferAttribute(c, 4))
+    g.setAttribute("aLimb", new BufferAttribute(j, 1))
+    g.setIndex(new BufferAttribute(idx, 1))
+    const hang = Array.from({ length: JOINTS }, (_, i) => {
+        const at = limbs[i]?.at ?? [0, 0, 0]
+        return new Vector3(at[0], at[1], at[2])
+      }),
+      bend = Array.from({ length: JOINTS }, () => new Vector2()),
+      frost = { value: 0 },
+      ink = new ShaderMaterial({
+        uniforms: {
+          ...uniforms,
+          uHang: { value: hang },
+          uBend: { value: bend },
+          uFrost: frost,
+        },
+        vertexShader: figureVertex,
+        fragmentShader: figureFragment,
+        side: DoubleSide,
+      }),
+      mesh = new Mesh(g, ink),
+      prop = raiseUp(mesh, g, ink)
+    const pool_ = { x: 0, y: -90, z: 0, size: 3, on: true }
+    shadows.add(pool_)
+    return {
+      pose({
+        x,
+        y,
+        z,
+        yaw,
+        pitch = 0,
+        roll = 0,
+        size = 1,
+        swing,
+        side,
+        frost: f = 0,
+        floor: under = y,
+      }) {
+        Object.assign(pool_, { x, y: under, z, size: size * 3.1 })
+        prop.at(x, y, z, yaw, pitch, roll, size)
+        for (let i = 0; i < JOINTS; i++)
+          bend[i].set(swing?.[i] ?? 0, side?.[i] ?? 0)
+        frost.value = f
+      },
+      show(on) {
+        prop.show(on)
+        pool_.on = on
+      },
+      drop() {
+        prop.drop()
+        shadows.delete(pool_)
+      },
+    }
+  }
+  function swarm(most: number): Swarm {
+    const g = new InstancedBufferGeometry(),
+      cube = new BoxGeometry(1, 1, 1)
+    g.setAttribute("position", cube.attributes.position)
+    g.setAttribute("normal", cube.attributes.normal)
+    g.setIndex(cube.index)
+    const at = new InstancedBufferAttribute(new Float32Array(most * 4), 4),
+      ink = new InstancedBufferAttribute(new Float32Array(most * 4), 4)
+    at.setUsage(DynamicDrawUsage)
+    ink.setUsage(DynamicDrawUsage)
+    g.setAttribute("aAt", at)
+    g.setAttribute("paint", ink)
+    g.instanceCount = 0
+    const p = at.array as Float32Array,
+      c = ink.array as Float32Array,
+      { drop } = raiseUp(new Mesh(g, dustInk), g, cube)
+    return {
+      set(i, x, y, z, size, rgb, glow = 0) {
+        const k = i * 4
+        p[k] = x
+        p[k + 1] = y
+        p[k + 2] = z
+        p[k + 3] = size
+        c[k] = ((rgb >> 16) & 255) / 255
+        c[k + 1] = ((rgb >> 8) & 255) / 255
+        c[k + 2] = (rgb & 255) / 255
+        c[k + 3] = glow
+      },
+      draw(n) {
+        g.instanceCount = min(n, most)
+        if (!n) return
+        at.clearUpdateRanges()
+        ink.clearUpdateRanges()
+        at.addUpdateRange(0, n * 4)
+        ink.addUpdateRange(0, n * 4)
+        at.needsUpdate = ink.needsUpdate = true
+      },
+      drop,
+    }
+  }
   // A picture on a flat panel, redrawn whenever its canvas changes.
   // `out` is for one that stands outdoors, in whatever light there is.
   function panel(
@@ -1657,13 +1876,13 @@ void main(){ vPaint=paint; vU=uv; vWorld=(modelMatrix*vec4(position,1.)).xyz; vN
   // Long and soft, away from the sun, and never under anything that flies.
   const shadeInk = material(
     /* glsl */ `
-attribute vec4 aSpot; attribute vec2 aKind; varying vec2 vQ; varying float vFar,vLean; uniform vec3 uEye,uSun;
+attribute vec4 aSpot; attribute vec2 aKind; varying vec2 vQ; varying float vFar,vLean; uniform vec3 uEye,uSun; uniform vec4 uEmpty;
 void main(){ float k=floor(aKind.x+.001), s=aSpot.w, tree=step(2.5,k)*step(k,7.5);
  float off=step(k,2.5)+step(15.5,k)*step(k,17.5)+step(39.5,k)*step(k,42.5)+step(48.5,k)*step(k,56.5)+step(60.5,k)*step(k,61.5)+step(62.5,k)*step(k,63.5)+step(175.5,k);
  vec2 q=vec2(position.x/.4,position.y*2.-1.), d=-vec2(sin(uSun.x),-cos(uSun.x)), e=vec2(-d.y,d.x);
  vec2 size=mix(vec2(.17,.34),vec2(.36,.5),tree)*s; vQ=q;
  vec3 p=aSpot.xyz+vec3(0.,mix(.07,.75,tree),0.); p.xz+=e*q.x*size.x+d*(q.y+.72)*size.y;
- vFar=length(p-uEye); vLean=smoothstep(.02,.07,(uEye.y-p.y)/vFar); if(off>.5||vFar>mix(170.,420.,tree)) p=vec3(0.,-90.,0.);
+ vFar=length(p-uEye); vLean=smoothstep(.02,.07,(uEye.y-p.y)/vFar); if(off>.5||vFar>mix(170.,420.,tree)||(k>7.5&&aKind.y<5.&&aSpot.x>uEmpty.x&&aSpot.x<uEmpty.y&&aSpot.z>uEmpty.z&&aSpot.z<uEmpty.w)) p=vec3(0.,-90.,0.);
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
     /* glsl */ `
 precision highp float; varying vec2 vQ; varying float vFar,vLean; uniform float uNight,uMirror,uOver;
@@ -1680,14 +1899,39 @@ void main(){ float r=dot(vQ,vQ); if(r>1.||uMirror>.5) discard;
       blendDstAlpha: OneFactor,
     },
   )
+  // Shadows for people who aren't sprites.
+  const FIGURES = 64,
+    pools = keep(new InstancedBufferGeometry())
+  pools.setAttribute(
+    "position",
+    new BufferAttribute(
+      new Float32Array([-0.4, 0, 0, 0.4, 0, 0, 0.4, 1, 0, -0.4, 1, 0]),
+      3,
+    ),
+  )
+  pools.setIndex([0, 1, 2, 0, 2, 3])
+  const poolAt = new InstancedBufferAttribute(new Float32Array(FIGURES * 4), 4)
+  poolAt.setUsage(DynamicDrawUsage)
+  pools.setAttribute("aSpot", poolAt)
+  pools.setAttribute(
+    "aKind",
+    new InstancedBufferAttribute(
+      // The nine says it isn't one of the townspeople who get sent home.
+      new Float32Array(FIGURES * 2).map((_, i) => (i % 2 ? 9 : 100)),
+      2,
+    ),
+  )
+  pools.instanceCount = 0
+  add(solid, new Mesh(pools, shadeInk)).renderOrder = 5
   const spriteInk = material(
     /* glsl */ `
-attribute vec4 aSpot; attribute vec2 aKind; varying vec2 vT; varying vec3 vWorld; varying float vGlow,vKind,vHigh,vWho; uniform vec3 uEye; uniform float uTime,uAlone;
+attribute vec4 aSpot; attribute vec2 aKind; varying vec2 vT; varying vec3 vWorld; varying float vGlow,vKind,vHigh,vWho; uniform vec3 uEye; uniform vec4 uEmpty; uniform float uTime,uAlone;
 void main(){ vec2 d=normalize(aSpot.xz-uEye.xz); vec3 r=vec3(-d.y,0.,d.x)*aKind.y; vec3 p=aSpot.xyz+r*position.x*aSpot.w+vec3(0.,position.y*aSpot.w,0.);
  if(aKind.x<7.5) p+=r*sin(uTime*1.1+aSpot.x)*.022*aSpot.w*position.y;
  float kind=floor(aKind.x+.001); vWho=aKind.x-kind; vec2 t=vec2(mod(kind,8.),floor(kind/8.)); vT=vec2((t.x+position.x/.8+.5)/8.,1.-(t.y+1.-position.y)/${ROWS}.); vKind=kind; vHigh=position.y; vWorld=p; vGlow=step(7.5,aKind.x);
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  // Where somebody else has the town, the regulars painted into it stay home.
+ if(kind>7.5&&aSpot.x>uEmpty.x&&aSpot.x<uEmpty.y&&aSpot.z>uEmpty.z&&aSpot.z<uEmpty.w) gl_Position=vec4(2.,2.,2.,1.);
  if(uAlone>.5&&((kind>11.5&&kind<17.5)||(kind>29.5&&kind<37.5)||(kind>87.5&&kind<99.5)||(kind>115.5&&kind<123.5))) gl_Position=vec4(2.,2.,2.,1.); }`,
     /* glsl */ `
 ${common}
@@ -2161,6 +2405,13 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
   sparks.add(drops)
 
   const seat: number[] = []
+  let afoot: [number, number] | null = null,
+    closed = false
+  const rollOut = () => {
+    const n = closed ? 0 : RIDES + buses.length
+    body.instanceCount = n
+    cars.setDrawRange(0, n * 2)
+  }
   // Where everyone was last seen: x, y, z, size, picture and which way.
   const known = new Float32Array(ACTORS * 6)
   let tick = 0
@@ -2180,6 +2431,7 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
       ridePlace.array as Float32Array,
       rideTurn.array as Float32Array,
       carSpot.array as Float32Array,
+      afoot,
     )
     buses.forEach((b, i) => {
       const k = RIDES + i,
@@ -2199,6 +2451,20 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
       )
     })
     ridePlace.needsUpdate = rideTurn.needsUpdate = carSpot.needsUpdate = true
+    {
+      let n = 0
+      const a = poolAt.array as Float32Array
+      shadows.forEach((s) => {
+        if (!s.on || n === FIGURES) return
+        a[n * 4] = s.x
+        a[n * 4 + 1] = s.y
+        a[n * 4 + 2] = s.z
+        a[n * 4 + 3] = s.size
+        n++
+      })
+      pools.instanceCount = n
+      if (n) poolAt.needsUpdate = true
+    }
     guests.forEach((g, i) => {
       company.spot.array.set([g.x, g.y, g.z, g.size], i * 4)
       company.kind.array.set(
@@ -3089,7 +3355,42 @@ void main(){
       return [x, z, x + f.x * 20, z + f.z * 20, y]
     },
     make,
+    figure,
+    swarm,
     panel,
+    // Sends everybody home from one rectangle of the map. Null brings them back.
+    // Streets get closed for a race.
+    traffic(on: boolean) {
+      closed = !on
+      rollOut()
+    },
+    // Somebody in the road, for traffic to stop for.
+    crossing(at: [number, number] | null) {
+      afoot = at
+    },
+    // Whether a spot is under something with wheels.
+    struck(x: number, z: number, room = 0.4) {
+      const at = ridePlace.array,
+        way = rideTurn.array
+      if (closed) return false
+      for (let i = 0; i < RIDES + buses.length; i++) {
+        const u = x - at[i * 3],
+          v = z - at[i * 3 + 2]
+        if (abs(u) > 12 || abs(v) > 12) continue
+        const dx = way[i * 2],
+          dz = way[i * 2 + 1],
+          long = i < RIDES ? (streets.rides[i].bus ? 9.4 : 2.8) : 9.4
+        if (
+          abs(u * dx + v * dz) < long + room &&
+          abs(u * dz - v * dx) < 1.4 + room
+        )
+          return true
+      }
+      return false
+    },
+    empty(box: [number, number, number, number] | null) {
+      uniforms.uEmpty.value.set(...(box ?? [0, 0, 0, 0]))
+    },
     // What the right side of the screen shows, and where it starts.
     xray(layer: number, split: number) {
       xray.layer = layer
@@ -3125,8 +3426,7 @@ void main(){
     // The buses that are really running right now.
     buses(list: typeof buses) {
       buses = list.slice(0, REAL)
-      body.instanceCount = RIDES + buses.length
-      cars.setDrawRange(0, (RIDES + buses.length) * 2)
+      rollOut()
     },
     // Where a spot in the city falls on the screen, 0 to 1, and how far off.
     spot(x: number, y: number, z: number, flat = false) {

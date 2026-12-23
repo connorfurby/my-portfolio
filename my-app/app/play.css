@@ -1,0 +1,731 @@
+/* The games, and everything on screen while somebody is out in the city. */
+
+/* ------------------------------------------------------------ Snowball fight */
+.sights {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  pointer-events: none;
+  background:
+    linear-gradient(#fff, #fff) 50% 0 / 4px 9px,
+    linear-gradient(#fff, #fff) 50% 100% / 4px 9px,
+    linear-gradient(#fff, #fff) 0 50% / 9px 4px,
+    linear-gradient(#fff, #fff) 100% 50% / 9px 4px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 1px #14102c) drop-shadow(0 2px 0 #14102c);
+}
+.sights::before {
+  content: "";
+  position: absolute;
+  left: 15px;
+  top: 15px;
+  width: 4px;
+  height: 4px;
+  background: #fff;
+}
+.sights b {
+  position: absolute;
+  left: -4px;
+  bottom: -14px;
+  width: calc(var(--draw, 0) * 42px);
+  height: 6px;
+  background: #ffcf8a;
+}
+.sights[data-on="true"] {
+  filter: drop-shadow(0 0 0 #ff5f78) drop-shadow(0 2px 0 #14102c);
+  background-image:
+    linear-gradient(#ff8a9c, #ff8a9c), linear-gradient(#ff8a9c, #ff8a9c),
+    linear-gradient(#ff8a9c, #ff8a9c), linear-gradient(#ff8a9c, #ff8a9c);
+}
+.sights::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  opacity: 0;
+  background:
+    linear-gradient(45deg, #0000 45%, #fff 45% 55%, #0000 55%),
+    linear-gradient(-45deg, #0000 45%, #fff 45% 55%, #0000 55%);
+  mask:
+    linear-gradient(#000, #000) 0 0/14px 14px no-repeat,
+    linear-gradient(#000, #000) 100% 0/14px 14px no-repeat,
+    linear-gradient(#000, #000) 0 100%/14px 14px no-repeat,
+    linear-gradient(#000, #000) 100% 100%/14px 14px no-repeat;
+}
+.sights[data-hit="true"]::after {
+  opacity: 1;
+}
+.sights[data-out="true"]::after {
+  opacity: 1;
+  inset: -14px;
+  background:
+    linear-gradient(45deg, #0000 44%, #ffd04a 44% 56%, #0000 56%),
+    linear-gradient(-45deg, #0000 44%, #ffd04a 44% 56%, #0000 56%);
+}
+.radar {
+  position: absolute;
+  right: 14px;
+  top: calc(72px + env(safe-area-inset-top));
+  width: 84px;
+  height: 150px;
+  background: #161229b8;
+  box-shadow: 0 0 0 3px #453a78;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.feed {
+  position: absolute;
+  right: 112px;
+  top: calc(72px + env(safe-area-inset-top));
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.feed li {
+  padding: 3px 10px 6px;
+  background: #191834d9;
+  font-size: 16px;
+  box-shadow: inset 4px 0 #ff5f78;
+}
+.feed li[data-team="1"] {
+  box-shadow: inset 4px 0 #6fa8ff;
+}
+.stock {
+  position: absolute;
+  left: 18px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 8px;
+  pointer-events: none;
+}
+.stock span {
+  display: flex;
+  gap: 5px;
+}
+.stock i {
+  width: 18px;
+  height: 18px;
+  background: #ffffff30;
+  box-shadow: 0 0 0 2px #14102c80;
+}
+.stock [data-kind="hp"] i {
+  width: 34px;
+}
+.stock [data-kind="hp"] i[data-on="true"] {
+  background: #ff5f78;
+  box-shadow:
+    0 0 0 2px #14102c,
+    inset 0 -4px #00000030;
+}
+.stock [data-kind="ammo"] i[data-on="true"] {
+  background: #fff;
+  box-shadow:
+    0 0 0 2px #14102c,
+    inset 0 -4px #9fb8dc;
+}
+.stock i[data-big="true"][data-on="true"] {
+  outline: 3px solid #ffd04a;
+  outline-offset: 2px;
+}
+.stock em {
+  font-style: normal;
+  font-size: 16px;
+  text-shadow: 2px 2px #14102c;
+}
+/* Snow creeping in from the edges, and which way the last one came from. */
+.chill {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+  box-shadow: inset 0 0 0 0 #fff;
+  background: radial-gradient(ellipse at center, #0000 52%, #f4f8ffcc 100%);
+}
+.chill[data-hp="2"] {
+  opacity: 0.4;
+}
+.chill[data-hp="1"] {
+  opacity: 0.85;
+}
+.chill[data-hp="0"] {
+  opacity: 1;
+}
+.pain {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  rotate: var(--from, 0rad);
+  opacity: 0;
+  pointer-events: none;
+}
+.pain i {
+  position: absolute;
+  left: -52px;
+  top: calc(-1 * min(34vh, 220px));
+  width: 104px;
+  height: 14px;
+  background: #ff5f78;
+  clip-path: polygon(0 100%, 12% 40%, 30% 0, 70% 0, 88% 40%, 100% 100%);
+}
+.lobby {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: min(560px, calc(100vw - 28px));
+  max-height: calc(100svh - 150px);
+  padding: 22px 24px 24px;
+  overflow: auto;
+  background: #161229f2;
+  box-shadow: 0 0 0 4px #75669a;
+}
+.lobby h2 {
+  margin: 0 0 6px;
+  font:
+    400 30px/1.15 var(--font-shore),
+    monospace;
+}
+.lobby p {
+  margin: 0 0 16px;
+  font-size: 18px;
+  line-height: 1.4;
+  color: #e6dbe8;
+}
+.lobby > button {
+  width: 100%;
+}
+.lobbyKeys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.keyList {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 18px 0 0;
+  font-size: 17px;
+}
+.keyList dt {
+  color: #ffcf8a;
+}
+.keyList dd {
+  margin: 0;
+  color: #cfc8de;
+}
+.lobby .forThumbs {
+  margin: 16px 0 0;
+}
+.ranks {
+  width: 100%;
+  margin: 10px 0 14px;
+  border-collapse: collapse;
+  font-size: 17px;
+}
+.ranks th {
+  padding: 2px 8px;
+  text-align: left;
+  font-weight: 400;
+  color: #b9aed0;
+}
+.ranks td {
+  padding: 5px 8px 7px;
+  background: #241c40;
+  border-bottom: 2px solid #161229;
+}
+.ranks td:first-child {
+  box-shadow: inset 5px 0 #ff5f78;
+  padding-left: 16px;
+}
+.ranks tr[data-team="1"] td:first-child {
+  box-shadow: inset 5px 0 #6fa8ff;
+}
+.ranks tr[data-me="true"] td {
+  background: #453a78;
+}
+.ranks :is(td, th):not(:first-child) {
+  width: 74px;
+  text-align: right;
+}
+.clickIn {
+  bottom: auto;
+  top: calc(50% + 60px);
+}
+.roam .roamJump.throw {
+  background: #ffcf8a;
+  color: #17102d;
+  touch-action: none;
+}
+@media (hover: none) {
+  .clickIn {
+    display: none;
+  }
+  .stock {
+    left: 18px;
+    bottom: auto;
+    top: calc(76px + env(safe-area-inset-top));
+  }
+  .roam .roamJump.throw {
+    width: 104px;
+    height: 104px;
+    bottom: calc(40px + env(safe-area-inset-bottom));
+  }
+  .roam .roamJump.second {
+    right: 142px;
+    bottom: calc(40px + env(safe-area-inset-bottom));
+    width: 72px;
+    height: 62px;
+  }
+  .roam .roamJump.third {
+    right: 40px;
+    bottom: calc(158px + env(safe-area-inset-bottom));
+    width: 72px;
+    height: 62px;
+  }
+}
+@media (max-width: 640px) {
+  .lobbyKeys {
+    grid-template-columns: 1fr;
+  }
+  .radar {
+    width: 62px;
+    height: 110px;
+  }
+  .feed {
+    right: 88px;
+  }
+  .feed li {
+    font-size: 15px;
+  }
+}
+
+/* ------------------------------------------------------------- Getting about */
+.roam .miniMap {
+  position: absolute;
+  right: 14px;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  display: block;
+  width: 192px;
+  height: 192px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #2e5c92;
+  box-shadow:
+    0 0 0 4px #17102d,
+    0 0 0 8px #75669a;
+  clip-path: none;
+}
+.roam .miniMap:is(:hover, :focus-visible) {
+  box-shadow:
+    0 0 0 4px #17102d,
+    0 0 0 8px #ffcf8a;
+}
+.miniMap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-pixel);
+}
+.miniMap span {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 3px 9px 6px 5px;
+  background: #17102d;
+  font-size: 15px;
+  color: #fff4e0;
+}
+.miniMap kbd {
+  font: inherit;
+  color: #ffcf8a;
+}
+.roamView[data-held="true"] {
+  cursor: none;
+}
+.roam .roamOff {
+  position: absolute;
+  left: 18px;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+}
+.roamOff kbd {
+  padding: 1px 7px 3px;
+  background: #ffcf8a;
+  color: #17102d;
+  font: inherit;
+}
+.roam .roamLooks button:disabled {
+  opacity: 0.55;
+}
+.atlas {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background: #17102d;
+  color: #fff4e0;
+}
+.atlas header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+}
+.atlas h2 {
+  margin: 0 auto 0 0;
+  font:
+    400 30px/1 var(--font-shore),
+    monospace;
+}
+.atlas h2 small {
+  display: block;
+  margin-top: 5px;
+  font: 400 16px/1 var(--font-pixel);
+  color: #cfc8de;
+}
+.atlasTabs {
+  display: flex;
+  gap: 4px;
+}
+.roam .atlasTabs button[aria-pressed="true"] {
+  background: #ffcf8a;
+  color: #17102d;
+}
+.atlasBody {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+.atlas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  font-family: var(--font-pixel);
+}
+.atlas canvas:active {
+  cursor: grabbing;
+}
+.atlasKey {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: grid;
+  gap: 3px;
+}
+.roam .atlasKey button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 4px 12px 6px 8px;
+  background: #17102de8;
+  font-size: 16px;
+  text-align: left;
+}
+.atlas svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.roam .atlasKey button[aria-pressed="false"] {
+  color: #9c91b8;
+  text-decoration: line-through;
+}
+.atlasKey button[aria-pressed="false"] svg {
+  opacity: 0.35;
+}
+.atlasZoom {
+  position: absolute;
+  right: 12px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 4px;
+}
+.roam .atlasZoom button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 4px 10px 8px;
+  background: #17102de8;
+  font-size: 22px;
+}
+.roam .atlasZoom button:last-child {
+  font-size: 16px;
+}
+.atlasNote {
+  position: absolute;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  margin: 0;
+  padding: 8px 16px 11px;
+  translate: -50% 0;
+  background: #17102de8;
+  font-size: 17px;
+  pointer-events: none;
+}
+.atlasCard {
+  position: absolute;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  width: min(440px, calc(100% - 150px));
+  padding: 16px 18px 18px;
+  translate: -50% 0;
+  background: #17102df5;
+  box-shadow: 0 0 0 4px #ffcf8a;
+}
+.atlasCard h3 {
+  margin: 4px 0 4px;
+  font:
+    400 26px/1.1 var(--font-shore),
+    monospace;
+}
+.atlasCard p {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.35;
+}
+.atlasCard .atlasKind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  color: #cfc8de;
+}
+.atlasCard > div {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+.atlasCard > div button {
+  flex: 1;
+}
+.atlasList {
+  position: absolute;
+  inset: 0;
+  padding: 16px max(18px, calc(50% - 480px))
+    calc(24px + env(safe-area-inset-bottom));
+  overflow: auto;
+  background: #17102d;
+  overscroll-behavior: contain;
+}
+.atlasList input {
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 8px;
+  padding: 6px 14px 9px;
+  border: 0;
+  border-radius: 0;
+  background: #fff4e0;
+  color: #17102d;
+  font: 400 18px var(--font-pixel);
+}
+.atlasList section > p {
+  margin: 0 0 8px;
+  font-size: 17px;
+  color: #cfc8de;
+}
+.atlasList h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0 8px;
+  font: 400 20px/1.2 var(--font-pixel);
+  color: #ffcf8a;
+}
+.atlasList ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.atlasList li > * {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  padding: 6px 12px 9px;
+  background: #241c40;
+  font-size: 17px;
+  text-align: left;
+}
+.atlasList li b {
+  font-weight: 400;
+}
+.atlasList li span {
+  flex: none;
+  color: #b8e986;
+}
+.roam:has(.atlas)
+  :is(.roamPlace, .roamTop, .roamPad, .roamJump, .goal, .toast) {
+  visibility: hidden;
+}
+@media (hover: hover) and (min-width: 641px) {
+  .roam:has(.miniMap) .roamHint {
+    max-width: calc(100% - 470px);
+  }
+}
+/* The pad takes the bottom corners on a phone, so the map goes up top. */
+@media (hover: none), (max-width: 640px) {
+  .roam .miniMap {
+    right: 12px;
+    top: calc(74px + env(safe-area-inset-top));
+    bottom: auto;
+    width: 128px;
+    height: 128px;
+  }
+  .miniMap kbd,
+  .roamOff kbd {
+    display: none;
+  }
+  .roam .roamOff {
+    left: auto;
+    right: 24px;
+    bottom: calc(136px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 640px) {
+  .atlas header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .atlas header > button {
+    order: 1;
+  }
+  .atlasTabs {
+    order: 2;
+    width: 100%;
+  }
+  .atlasTabs button {
+    flex: 1;
+  }
+  .atlasKey {
+    right: 8px;
+    left: 8px;
+    top: 8px;
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .roam .atlasKey button {
+    flex: none;
+  }
+  .atlasCard {
+    width: calc(100% - 20px);
+  }
+  .atlas:has(.atlasCard) .atlasZoom {
+    display: none;
+  }
+  .atlasNote {
+    left: 10px;
+    width: calc(100% - 90px);
+    translate: none;
+  }
+}
+
+/* Driving */
+.miniMap.still {
+  position: absolute;
+  right: 18px;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  width: 184px;
+  height: 184px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 4px #17102d,
+    0 0 0 8px #75669a;
+  pointer-events: none;
+}
+.takeover:has(.miniMap) .dash {
+  right: 226px;
+}
+.dash .tank {
+  width: 132px;
+  height: 14px;
+  margin-top: 4px;
+  padding: 3px;
+  background: #17102d;
+}
+.tank i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #ffd04a;
+  transform-origin: 0 50%;
+}
+.goal.gateway {
+  top: calc(74px + env(safe-area-inset-top));
+}
+@media (hover: none), (max-width: 640px) {
+  .miniMap.still {
+    right: 14px;
+    top: calc(80px + env(safe-area-inset-top));
+    bottom: auto;
+    width: 116px;
+    height: 116px;
+  }
+  .takeover:has(.miniMap) .dash {
+    right: auto;
+    left: 18px;
+    top: calc(84px + env(safe-area-inset-top));
+    justify-items: start;
+  }
+  .goal.gateway {
+    top: calc(222px + env(safe-area-inset-top));
+  }
+}
+@media (hover: none) {
+  .keyList {
+    display: none;
+  }
+  .roam:has(.roamOpen) .roamHint {
+    bottom: calc(290px + env(safe-area-inset-bottom));
+  }
+}
+@media (hover: none), (max-width: 640px) {
+  .roam:not(.takeover) .goal {
+    left: 12px;
+    right: 156px;
+    top: calc(74px + env(safe-area-inset-top));
+    width: fit-content;
+    max-width: none;
+    translate: none;
+  }
+  .roam:not(.takeover) .toast {
+    top: calc(222px + env(safe-area-inset-top));
+  }
+}
+@media (hover: none) and (orientation: portrait) {
+  .stock {
+    top: calc(160px + env(safe-area-inset-top));
+  }
+}
+@media (hover: none) and (orientation: landscape) {
+  .stock {
+    top: calc(64px + env(safe-area-inset-top));
+  }
+  .radar {
+    width: 56px;
+    height: 100px;
+  }
+  .feed {
+    right: 84px;
+  }
+}
