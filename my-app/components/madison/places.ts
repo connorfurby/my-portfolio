@@ -521,7 +521,7 @@ export const views: Record<string, View[]> = {
         inRoom(-2541.5, -356.4),
         2,
         6,
-        -16,
+        -5,
         1,
         0,
         inRoom(-2542.05, -356.4),

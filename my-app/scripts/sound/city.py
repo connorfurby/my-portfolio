@@ -126,11 +126,6 @@ bed("fan", mood("ceiling-fan", t=14), 11)
 bed("gym", one(mood("dryer", ss=4, t=20), "low", 2400))
 bed("harbor", mood("sailboat", ss=30, t=26), 20)
 bed("site", mood("construction-site", ss=20, t=26), 20)
-hall = room(3.2, 3200)[:, 0]
-c1, c2 = mood("crowd", ss=8, t=30), mood("crowded-bar", ss=8, t=30)
-pack = c1[: 28 * SR] + 0.8 * c2[: 28 * SR]
-pack = pack + 0.8 * np.interp(np.arange(len(pack)) * 0.84, np.arange(len(pack)), np.roll(pack, 7 * SR))
-bed("stadium", fftconvolve(pack, hall)[: len(pack)] * 0.9 + pack * 0.4, 20)
 bed("rink", echo(one(mood("laundry-room", ss=4, t=20), "low", 900), 2.6, 0.7, 2600)[: 19 * SR])
 pool = mood("rowing-boat", ss=2, t=20)[: 19 * SR] * 0.8 + 0.5 * mood("crowd", ss=30, t=20)[: 19 * SR]
 bed("pool", fftconvolve(pool, room(3.4, 3000)[:, 0])[: len(pool)] + pool * 0.25)
@@ -243,13 +238,8 @@ y = piece("found", 120, 3, [(8, [(0, 72, 0.5, 0.7), (0.25, 76, 0.5, 0.7), (0.5, 
 shot("found1", y[: int(SR * 2.2)], 0.42, 1.0)
 y = piece("all", 132, 8, [(56, [(0, 67, 0.5, 0.8), (0.5, 67, 0.4, 0.7), (1, 72, 1, 0.9), (2, 76, 1, 0.9), (3, 79, 3, 1)], dict(gain=0.9, send=0.4)), (57, [(1, 60, 1, 0.8), (2, 64, 1, 0.8), (3, 67, 3, 0.9), (3, 55, 3, 0.8)], dict(gain=0.7, send=0.4)), (0, grid("xxxxX...", 38, start=0, vel=0.6) + [(3, 49, 3, 0.9), (3, 36, 1, 1)], dict(drums, gain=0.8, send=0.3))], 2.2, loop=False)
 shot("all1", y[: int(SR * 4)], 0.6, 1.6)
-# Applause from the sound bank, with a real crowd under it.
-roar = one(mood("crowd", ss=20, t=5), "high", 200)
-for i in range(3):
-    y = piece("clap", 60, 4, [(126, [(0, 60 + i * 2, 3, 0.8), (0.1, 64 + i, 3, 0.8)], dict(gain=1, send=0.3))], 1.4, loop=False)[: int(SR * 3.4)]
-    k = np.linspace(0, 1, len(y))
-    r = roar[: len(y)] / np.abs(roar).max() * np.sin(np.pi * k) ** 0.6
-    shot(f"cheer{i + 1}", y / np.abs(y).max() * np.sin(np.pi * np.minimum(1, k * 1.1 + 0.08)) + r * 0.9, 0.5, 1.4, 0.2)
+# Applause from the sound bank. The crowds at Camp Randall come from football.py.
+y = piece("clap", 60, 4, [(126, [(0, 64, 3, 0.8), (0.1, 66, 3, 0.8)], dict(gain=1, send=0.3))], 1.4, loop=False)[: int(SR * 3.4)]
 shot("clap1", y / np.abs(y).max(), 0.32, 1.6, 0.05)
 
 # ------------------------------------------------------------ games and rooms
@@ -283,8 +273,6 @@ for i in range(2):
 for i, n in enumerate([98, 101]):
     y = piece("bikebell", 60, 3, [(9, [(0, n, 0.5, 0.6), (0.17, n, 0.8, 0.7)], dict(gain=1, send=0.2))], 0.8, loop=False)
     shot(f"bikebell{i + 1}", y[: int(SR * 1.2)], 0.24, 0.7)
-y = drum([(0, 72, 0.4)], 0.9, 1.8, 1.0, low=5200)
-shot("whistle1", y, 0.16, 0.6)
 y = piece("loon", 60, 6, [(79, [(0, 69, 0.7, 0.6), (0.62, 74, 1.5, 0.7), (2.0, 69, 0.9, 0.45)], dict(gain=0.7, send=1.6, loose=0))], 4.5, loop=False)
 shot("loon1", one(y[: int(SR * 5)], "low", 2400), 0.3, 2.0, 0.1)
 y = piece("loon", 60, 6, [(79, [(0, 71, 0.4, 0.5), (0.38, 76, 0.4, 0.6), (0.76, 71, 0.4, 0.5), (1.14, 76, 0.4, 0.6), (1.5, 71, 0.9, 0.4)], dict(gain=0.7, send=1.6, loose=0))], 4.5, loop=False)

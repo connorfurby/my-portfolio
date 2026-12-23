@@ -2430,7 +2430,7 @@ export function buildCampus(data: ArrayBuffer, map: MapData) {
   const position = new Float32Array(pos),
     kinds = pad(fx, 2, new Uint8Array(fx.length * 2)),
     ground3 = new Float32Array(gp),
-    land = sortCells(position, new Uint32Array(idx), kinds, 60),
+    land = sortCells(position, new Uint32Array(idx), kinds, 60, true),
     soil = sortCells(ground3, new Uint32Array(gi), null, 240)
   return {
     position,

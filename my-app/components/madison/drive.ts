@@ -13,7 +13,6 @@ import { langdon } from "./langdon"
 import {
   DOOR,
   ENTRY,
-  HELLO,
   homeEye,
   homeward,
   inRoom,
@@ -145,6 +144,9 @@ type Plan = {
   // Places to look at: from, to, x, z, and how firmly.
   // A sixth value sets how long the turn toward it takes.
   gaze?: [number, number, number, number, number, number?][]
+  // Which way it faces on tight corners, whatever the line does: point on the
+  // line, and degrees clockwise from north.
+  face?: Table
   views: View[]
   // How far down the line it looks when there is nothing to look at.
   ahead?: Table
@@ -200,6 +202,7 @@ function film(p: Plan): Take {
     while (yaw - was < -PI) yaw += 2 * PI
     return yaw
   }
+  let wound: number | undefined
   const stops = line.map(([x, z], i): Stop => {
     const [u, v] = line[min(end, i + lead(i))]
     if (i < end - 4) was = near(atan2(u - x, z - v))
@@ -225,12 +228,19 @@ function film(p: Plan): Take {
         w = ease(a, a + span, i) * (b >= end ? 1 : 1 - ease(b - span, b, i)) * k
       if (w > 0) yaw = mix(yaw, near(atan2(gx - x, z - gz)), w)
     }
+    // The head picks its own way round, so a doorway never sets it spinning.
+    const held =
+      p.face && i >= p.face[0][0] && i <= p.face[p.face.length - 1][0]
+    if (held) {
+      wound ??= near(p.face![0][1] * (PI / 180)) - p.face![0][1] * (PI / 180)
+      yaw = was = along(p.face!, i) * (PI / 180) + wound
+    }
     for (const s of shots) {
       if (s.loose || i < s.from || i >= s.until) continue
       const [gx, gz] = s.at,
         far = hypot(gx - x, gz - z),
         aim = near(atan2(gx - x, z - gz))
-      yaw = aim
+      if (!held) yaw = aim
       tilt = max(
         s.low ?? -0.8,
         min(
@@ -689,27 +699,21 @@ export function hill(): Take {
   l.turn(well, STAIR.head, half, PI, PI)
   l.to(STAIR.down, -361.6)
   const second = l.length
-  l.through(
-    [STAIR.down, -360, 0.7],
-    [DOOR, -360, 0.7],
-    [...inRoom(-2542.8, -357.6), 0.8],
-    inRoom(-2542.05, -356.4),
-  )
-  // A slow look around, then straight out the open window.
+  l.through([STAIR.down, -360, 0.7], [DOOR, -360, 0.7], [DOOR, -363])
+  // Straight in to the television, over to the desk, and back to the window.
   const cosy = l.length
-  l.turn(...inRoom(-2541.5, -356.4), 0.55, 0, -2 * PI)
+  l.to(...inRoom(-2542.83, -354.83))
   const seen = l.length
-  // To the television, over to the desk, and back to the window.
   l.through(
-    [...inRoom(-2542.2, -355.5), 0.3],
-    inRoom(-2542.83, -354.83),
     [...inRoom(-2542.3, -355.35), 0.2],
     [...inRoom(-2541, -355.3), 0.5],
     inRoom(-2539.95, -354.8),
     [...inRoom(-2540.55, -354.9), 0.1],
     [WINDOW.x, WINDOW.z],
   )
-  const sill = l.length
+  const sill = l.length,
+    door = l.find(DOOR, -360, second),
+    typing = l.find(...inRoom(-2539.95, -354.8), seen)
   l.to(WINDOW.x, WINDOW.z - 2)
   l.fine = 1
   // Over the roofs to the Lakeshore Path, around the point, down Willow Drive.
@@ -768,13 +772,31 @@ export function hill(): Take {
     turn: 0.24,
     bearing: -2.35,
     views: views.skills,
-    // Hello to whoever is in the hall.
-    gaze: [[second - 1, second + 17, ...HELLO, 0.95, 4]],
+    // Half a turn at the foot of the stair, a glance back down the flight at the
+    // top, and never the long way round.
+    face: [
+      [porch, 180],
+      [first - 3, 180],
+      [first + 16, 360],
+      [landing - 1, 360],
+      [landing + 19, 494],
+      [second - 4, 488],
+      [second + 6, 452],
+      [door - 8, 450],
+      [door + 5, 360],
+      [cosy + 1, 360],
+      [seen - 1, 450],
+      [seen + 2, 450],
+      [typing - 2, 270],
+      [typing + 1, 270],
+      [sill - 1, 360],
+      [sill + 5, 360],
+    ],
     spans: [
-      [first - 3, first + 15, 1.35],
-      [landing - 3, landing + 15, 1.35],
-      [second - 3, second + 8, 1.7],
-      [cosy, seen, 3],
+      [first - 3, first + 16, 2.3],
+      [landing - 1, landing + 19, 2],
+      [second - 4, second + 6, 0.8],
+      [door - 8, door + 5, 1.5],
     ],
     // Indoors it only looks a step or two ahead.
     ahead: [
@@ -1020,10 +1042,13 @@ export function lake(): Take {
     views: views.contact,
     bearing: 1.9,
     // Lady Liberty when the lake is frozen, and the Terrace when it isn't.
-    gaze: [
-      [0, 330, -1086, -446, 0.85, 90],
-      // Up and back to see the whole skyline off.
-      [moor + 2, end, -60, 0, 1, 30],
+    gaze: [[0, 330, -1086, -446, 0.85, 90]],
+    // Backing up and away, with the whole skyline ahead.
+    face: [
+      [moor + 1, 109],
+      [moor + 14, 112],
+      [moor + 80, 142],
+      [end, 142],
     ],
     high: [
       [0, 74],

@@ -6,6 +6,7 @@ import { fountain as mallFountain } from "./mall"
 import { HEART, room } from "./morgridge"
 import * as s from "./samples"
 import type { Bed, Hit } from "./samples"
+import { FIELD, saturday } from "./saturday"
 import { tracks } from "./score"
 const { hypot, min, max, random } = Math
 const clamp = (v: number, a = 0, b = 1) => min(b, max(a, v))
@@ -26,6 +27,8 @@ export type Ear = {
   flash: number
   // How hard the crowd at Camp Randall is going, and whether shells are up.
   roar: number
+  // Where the last play is, 0 at the snap to 1. Far below zero elsewhere.
+  play: number
   show: number
   jets: boolean
   // Metres to the nearest water.
@@ -162,12 +165,12 @@ const sources: Source[] = [
     bed: s.chatter,
     hits: [4, 9, s.cheer],
   },
-  { at: [-2322, 500], reach: 420, level: 1.4, bed: s.stadium },
+  { at: FIELD, reach: 420, level: 1.2, bed: s.stadium },
   {
     at: [-2322, 520],
     reach: 200,
     level: 0.75,
-    hits: [4, 9, s.cheer, s.clap, s.cheer, s.whistle],
+    hits: [6, 12, s.cheer, s.clap, s.chant],
   },
   // Langdon Street
   { at: [-560, -340], reach: 110, level: 0.45, hits: [1.5, 6, s.step, s.door] },
@@ -550,7 +553,9 @@ export function createSound(mix: Mix) {
     flying = false,
     pace = 0,
     crowd = 0,
-    asleep = false
+    asleep = false,
+    suited = false
+  const saturdays = saturday(c, city, once)
 
   function hear(ear: Ear | null) {
     if (c.state !== "running") return
@@ -560,7 +565,15 @@ export function createSound(mix: Mix) {
     lastAt = now
     begin()
     // The city keeps its voice down while there is something to read.
-    glideTo(city.gain, ear ? 1 - ear.reading * 0.45 : 0, ear ? 0.35 : 0.5)
+    glideTo(
+      city.gain,
+      ear
+        ? (1 - ear.reading * (ear.play > 0 ? 0.3 : 0.45)) *
+            // Seventy thousand people are loud enough as they are.
+            (1 - 0.36 * clamp(ear.play + 1.5))
+        : 0,
+      ear ? 0.35 : 0.5,
+    )
     if (!ear) {
       if (last) {
         last = null
@@ -580,7 +593,9 @@ export function createSound(mix: Mix) {
     last = ear
     glideTo(air.frequency, 15000 - inside * 5000, 0.3)
     glideTo(echoed.gain, 0.05 + inside * 0.5, 0.3)
-    const out2 = 1 - inside * 0.92,
+    // A full stadium drowns out the street and the crickets.
+    const out2 =
+        (1 - inside * 0.92) * (1 - 0.9 * clamp((ear.play + 1.8) / 0.8)),
       up = clamp((high - 8) / 90)
     glideTo(
       bedAt.wind.gain,
@@ -660,7 +675,15 @@ export function createSound(mix: Mix) {
         l.next = at + a + random() * (b - a)
       }
     }
-    glideTo(aside.gain, 1 - clamp(band * 1.8 * mix.effects) * 0.88, 0.7)
+    glideTo(
+      aside.gain,
+      1 -
+        max(
+          clamp(band * 1.8 * mix.effects) * 0.88,
+          clamp(ear.play + 1.4) * min(1, mix.effects * 2) * 0.8,
+        ),
+      0.7,
+    )
     cues.forEach(([at, within, hit, level], i) => {
       const { d } = place(at[0], at[1], y)
       if (d < within && !armed.has(i)) {
@@ -699,13 +722,21 @@ export function createSound(mix: Mix) {
     if (ear.flash > 0.8 && flashed < 0.4)
       once(s.thunder, 0.9, 0.3 + random() * 1.1)
     flashed = ear.flash
-    if (ear.show > 0.2 && now > boom) {
+    if (ear.show > 0.2 && ear.play < 0.7 && now > boom) {
       once(s.shell, 0.5 * ear.show * out2, 0, random() * 1.4 - 0.7)
       boom = now + 0.5 + random() * 1.3
     }
-    if (ear.jets && !flying) once(s.jets, 1)
+    if (ear.jets && !flying) once(s.jets, 0.75)
     flying = ear.jets
-    if (ear.roar > 0.3 && now > crowd) {
+    if (ear.play > -4 && !suited) {
+      suited = true
+      s.suitUp(c)
+    }
+    const game = saturdays.hear(ear.play, now, dt, (u, v) => {
+      const { side } = place(FIELD[0] + u, FIELD[1] + v)
+      return side * 0.8
+    })
+    if (ear.roar > 0.3 && (!game || ear.play < 0.7) && now > crowd) {
       once(s.cheer, 0.9 * ear.roar, 0, random() - 0.5)
       crowd = now + 0.45 + random() * 0.5
     }
@@ -729,7 +760,7 @@ export function createSound(mix: Mix) {
     pan.pan.value = side
     g.connect(pan).connect(city)
     hit(c, g, c.currentTime + 0.02 + wait)
-    setTimeout(() => pan.disconnect(), (wait + 8) * 1000)
+    setTimeout(() => pan.disconnect(), (wait + 9) * 1000)
   }
   // ------------------------------------------------------------------- music
   let deck: { id: string; g: GainNode; stop: () => void } | null = null,

@@ -1771,9 +1771,6 @@ html[data-motion="on"]:not([data-flight="off"]) {
     height: 0;
   }
 }
-html:has(dialog.panel[open]) {
-  overflow: hidden;
-}
 @keyframes panelUp {
   from {
     translate: 0 46px;
@@ -1825,4 +1822,14 @@ html:has(dialog.panel[open]) {
 }
 .upright .placard p {
   font-size: 16.5px;
+}
+/* The wireframe city, unfolded under the project it belongs to. */
+.bench {
+  grid-column: 1 / -1;
+  padding: 18px 12px 24px;
+  background: #0f0d22;
+  text-align: center;
+  & svg {
+    max-height: 42svh;
+  }
 }

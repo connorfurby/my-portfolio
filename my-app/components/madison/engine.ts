@@ -43,7 +43,7 @@ import {
   SrcColorFactor,
   ZeroFactor,
 } from "three"
-import { pickCells, sortCells, STRIDE } from "./cells"
+import { pickCells, sortCells, STRIDE, WALLS } from "./cells"
 import { buildCampus, LIFT, MAP, terrain, type MapData } from "./campus"
 import {
   ACTORS,
@@ -1001,6 +1001,8 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     raw = gl.getContext() as WebGL2RenderingContext,
     many = raw.getExtension("WEBGL_multi_draw"),
     drawn = { faces: 0, calls: 0 }
+  // Whether the camera is in a room.
+  let walled = false
   const celled = (mesh: Mesh, cells: Float32Array) => {
     const most = cells.length / STRIDE,
       out = {
@@ -1026,6 +1028,7 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
         eye,
         uniforms.uPx.value * (uniforms.uMirror.value ? 2.2 : 0.85),
         out,
+        walled ? WALLS : undefined,
       )
       mesh.geometry.setDrawRange(
         n ? out.starts[0] / 4 : 0,
@@ -1969,6 +1972,7 @@ void main(){
     reading: 0,
     night: 0,
     roar: 0,
+    play: -9,
     x: 0,
     y: 0,
     z: 0,
@@ -2130,6 +2134,7 @@ void main(){
     const indoors =
       (leg === "skills" && (p > doors || (p > home[0] && p < home[1]))) ||
       (leg === "work" && p > within[0] && p < within[1])
+    walled = indoors
     motes.visible = fallen > 0 && fallen !== 2 && !indoors
     drops.visible = fallen === 2 && !indoors
     // The party on Langdon has its own fireworks.
@@ -2180,6 +2185,7 @@ void main(){
 
     Object.assign(ear, { leg, inside: depth, night: clamp(dark), x, y, z })
     ear.reading = read
+    ear.play = leg === "work" ? play : -9
     ear.roar = max(hopping ? 1 : 0, roar)
     lens.position.set(x, y, z)
     look.set(ax, ay, az)
@@ -2328,6 +2334,7 @@ void main(){
         rain: fallen === 2,
         flash: uniforms.uFlash.value,
         roar: ear.roar,
+        play: ear.play,
         show: uniforms.uShow.value,
         jets: flight.visible,
         shore,

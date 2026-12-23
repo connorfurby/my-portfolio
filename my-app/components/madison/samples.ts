@@ -83,28 +83,54 @@ const shot = (
   takes: number,
   level: number,
   drift: number,
+  // How long to wait for the file before letting it go.
+  late = 0.6,
 ): Hit => {
   let before = 0
   return (c, out, at) => {
     let n = 1 + floor(random() * takes)
     if (n === before) n = (n % takes) + 1
     before = n
-    load(c, `city/${name}${n}`)
-      .then((buffer) => {
-        // Too late to be worth hearing.
-        if (c.currentTime > at + 0.6) return
-        const node = c.createBufferSource(),
-          g = c.createGain()
-        node.buffer = buffer
-        node.playbackRate.value = 1 + (random() * 2 - 1) * drift
-        g.gain.value = level * (0.8 + random() * 0.2)
-        node.connect(g).connect(out)
-        node.start(Math.max(at, c.currentTime))
-        node.onended = () => g.disconnect()
-      })
-      .catch(() => {})
+    one(
+      c,
+      out,
+      at,
+      name + n,
+      level * (0.8 + random() * 0.2),
+      1 + (random() * 2 - 1) * drift,
+      late,
+    )
   }
 }
+function one(
+  c: Ctx,
+  out: Out,
+  at: number,
+  name: string,
+  level: number,
+  rate: number,
+  late = 0.6,
+) {
+  load(c, `city/${name}`)
+    .then((buffer) => {
+      // Too late to be worth hearing.
+      if (c.currentTime > at + late) return
+      const node = c.createBufferSource(),
+        g = c.createGain()
+      node.buffer = buffer
+      node.playbackRate.value = rate
+      g.gain.value = level
+      node.connect(g).connect(out)
+      node.start(Math.max(at, c.currentTime))
+      node.onended = () => g.disconnect()
+    })
+    .catch(() => {})
+}
+// Has the big moments ready before the snap, since they can't be late.
+export const suitUp = (c: Ctx) =>
+  "touchdown1,erupt1,gasp1,pass1,grab1,grab2,snap1,pile1,pile2,pads1,pads2,pads3,pads4,pads5,pads6,cleat1,cleat2,cleat3,cleat4,hut1,hut2,hut3,hut4,whistle1,horn1,shell1,shell2,shell3,shell4,all1"
+    .split(",")
+    .forEach((n) => load(c, `city/${n}`).catch(() => {}))
 
 // ----------------------------------------------------------------------- beds
 export const wind = bed("wind", 20)
@@ -124,7 +150,8 @@ export const fan = bed("fan", 11)
 export const gym = bed("gym", 16)
 export const harbor = bed("harbor", 20)
 export const site = bed("site", 20)
-export const stadium = bed("stadium", 20)
+export const stadium = bed("stadium", 15.5)
+export const roar = bed("roar", 17)
 export const rink = bed("rink", 16)
 export const pool = bed("pool", 16)
 export const bubbling = bed("bubbling", 4.2)
@@ -159,6 +186,30 @@ export const bells = shot("bells", 3, 0.9, 0)
 export const ding = shot("ding", 1, 0.7, 0)
 export const found = shot("found", 1, 1, 0)
 export const all = shot("all", 1, 1, 0)
+// Game day
+export const fourth = shot("fourth", 1, 1, 0)
+export const touchdown = shot("touchdown", 1, 1, 0, 4)
+const count =
+  (n: number): Hit =>
+  (c, out, at) =>
+    one(c, out, at, `hut${n}`, 0.9, 1)
+export const down = count(1)
+export const set = count(2)
+export const hut: Hit = (c, out, at) => {
+  count(3)(c, out, at)
+  count(4)(c, out, at + 0.42)
+}
+export const snap = shot("snap", 1, 1, 0.05)
+export const pads = shot("pads", 6, 1, 0.1)
+export const pile = shot("pile", 2, 1, 0.06)
+export const pass = shot("pass", 1, 1, 0.04)
+export const grab = shot("grab", 2, 1, 0.04)
+export const cleat = shot("cleat", 4, 1, 0.15)
+export const gasp = shot("gasp", 1, 1, 0.03)
+export const erupt = shot("erupt", 1, 1, 0.02, 3)
+export const horn = shot("horn", 1, 1, 0)
+export const chant = shot("chant", 1, 1, 0.02)
+export const fanfare = shot("all", 1, 1, 0)
 export const cheer = shot("cheer", 3, 1.1, 0.12)
 export const clap = shot("clap", 1, 1.2, 0.08)
 export const bounce = shot("bounce", 3, 1, 0.08)

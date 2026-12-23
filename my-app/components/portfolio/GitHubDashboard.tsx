@@ -301,7 +301,11 @@ export default function GitHubDashboard() {
     }
     syncTab()
     window.addEventListener("hashchange", syncTab)
-    return () => window.removeEventListener("hashchange", syncTab)
+    window.addEventListener("show", syncTab)
+    return () => {
+      window.removeEventListener("hashchange", syncTab)
+      window.removeEventListener("show", syncTab)
+    }
   }, [])
 
   function chooseTool(key: string) {

@@ -67,9 +67,10 @@ The color button opens the theme panel. Each theme changes the light, weather, t
 Sound is off until someone turns it on, and nothing loads before then. After that, each file is fetched the first time the camera gets near something that needs it.
 
 - `sound.ts` places the sources on the map. Each has a spot, how far it carries, and a steady bed or occasional hits. The engine reports where the camera is (`hear()`), and distance sets the volume, direction sets the speaker, and walls muffle it. The city drops back at a board, and the soundtrack drops back near a band.
+- `saturday.ts` plays the football game. Every sound is tied to a moment in the play from `football.ts`, so it keeps time with the scroll and goes quiet in reverse.
 - `samples.ts` names every sound, `score.ts` lists the six loops, and `Mixer.tsx` is the panel.
-- `scripts/sound/music.py` composes and renders the soundtrack to `public/audio/music`. `scripts/sound/city.py` cuts the recordings and the bands to `public/audio/city`, and prints the lengths that `samples.ts` needs. Both need Python with numpy and scipy, FluidSynth and ffmpeg.
-- Recordings come from [Moodist](https://github.com/remvze/moodist) (Pixabay Content License and CC0), a CC0 stream by gluckose through [Blanket](https://github.com/rafaelmardojai/blanket), and [Kenney](https://kenney.nl) interface sounds (CC0). Instruments are GeneralUser GS by S. Christian Collins.
+- `scripts/sound/music.py` composes and renders the soundtrack to `public/audio/music`. `scripts/sound/city.py` cuts the recordings and the bands to `public/audio/city`, and prints the lengths that `samples.ts` needs. Both need Python with numpy and scipy, FluidSynth and ffmpeg. `scripts/sound/football.py` makes the announcer, the stadium crowd and the hits, and lists the files it needs at the top.
+- Recordings come from [Moodist](https://github.com/remvze/moodist) (Pixabay Content License and CC0), a CC0 stream by gluckose through [Blanket](https://github.com/rafaelmardojai/blanket), and [Kenney](https://kenney.nl) interface sounds (CC0). Instruments are GeneralUser GS by S. Christian Collins. Stadium crowds and the referee's whistle come from [Kodu Game Lab](https://github.com/scoy/KoduGameLab) (MIT, Microsoft) and [Ultimate Glove Ball](https://github.com/oculus-samples/Unity-UltimateGloveBall) (MIT, Meta), and the hits are built from Kenney's impact sounds (CC0). The announcer is a synthetic voice made with [Kokoro](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0).
 
 ## Sections in the city
 

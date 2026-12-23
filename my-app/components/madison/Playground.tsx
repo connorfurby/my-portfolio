@@ -17,15 +17,27 @@ import {
 } from "./icons"
 import { projects, passions } from "../portfolio/data"
 import { gallery, print } from "./gallery"
+import Blueprint from "./Blueprint"
 import { Arrows, Switcher } from "./Career"
+import { address } from "./travel"
 const Hub = dynamic(() => import("../portfolio/GitHubDashboard"), {
   ssr: false,
   loading: () => <p role="status">Loading tools…</p>,
 })
+// To the top of whatever scrolls it: its panel, or the page. scrollIntoView would
+// move the city behind the panel as well.
+function bring(el: Element | null) {
+  const panel = el?.closest<HTMLDialogElement>("dialog.panel")
+  if (!el || !panel) return el?.scrollIntoView({ block: "start" })
+  if (panel.open)
+    panel.scrollTop +=
+      el.getBoundingClientRect().top - panel.getBoundingClientRect().top - 60
+}
 export default function Projects() {
   const [index, set] = useState(0),
     [pos, move] = useState(0),
-    [details, show] = useState(false)
+    [details, show] = useState(false),
+    [seed, build] = useState(0)
   const modal = useRef<HTMLDialogElement>(null),
     stage = useRef<HTMLDivElement>(null)
   const item = projects[index],
@@ -35,6 +47,7 @@ export default function Projects() {
     set(i)
     move(0)
     show(false)
+    build(0)
   }
   useEffect(() => {
     function openGallery() {
@@ -48,17 +61,15 @@ export default function Projects() {
       )
       if (match < 0) return
       change(match)
-      setTimeout(
-        () =>
-          document
-            .getElementById("gallery")
-            ?.scrollIntoView({ block: "start" }),
-        60,
-      )
+      setTimeout(() => bring(document.getElementById("gallery")), 60)
     }
     openGallery()
     window.addEventListener("hashchange", openGallery)
-    return () => window.removeEventListener("hashchange", openGallery)
+    window.addEventListener("show", openGallery)
+    return () => {
+      window.removeEventListener("hashchange", openGallery)
+      window.removeEventListener("show", openGallery)
+    }
   }, [])
   const step = (n: number) =>
     move((p) => (p + n + item.images.length) % item.images.length)
@@ -113,11 +124,7 @@ export default function Projects() {
         change={(i) => {
           change(i)
           if (location.hash.startsWith("#gallery-")) {
-            history.replaceState(
-              history.state,
-              "",
-              "#gallery-" + gallery[i].key,
-            )
+            address("#gallery-" + gallery[i].key)
           }
         }}
       />
@@ -191,12 +198,32 @@ export default function Projects() {
               ))}
             </ul>
           )}
-          {gallery[index].link && (
+          {gallery[index].link === "#studio" && (
+            <button
+              className="caseLink"
+              aria-expanded={!!seed}
+              onClick={() => build(seed ? 0 : 1848)}
+            >
+              {seed ? "Put it away" : gallery[index].go}
+            </button>
+          )}
+          {gallery[index].link?.match(/^[/h]/) && (
             <a href={gallery[index].link} className="caseLink">
               {gallery[index].go} <ArrowUpRight />
             </a>
           )}
         </div>
+        {seed > 0 && (
+          <div className="bench">
+            <Blueprint seed={seed} />
+            <button
+              className="textControl"
+              onClick={() => build((n) => n + 137)}
+            >
+              Change seed <span>{seed}</span>
+            </button>
+          </div>
+        )}
         <dialog
           className="viewer"
           aria-label={item.title + " media"}
@@ -241,13 +268,15 @@ export function Tools() {
     function openRequestedTool() {
       if (!requestedTool()) return
       ready(true)
-      ref.current?.scrollIntoView({ block: "start" })
+      bring(ref.current)
     }
     openRequestedTool()
     window.addEventListener("hashchange", openRequestedTool)
+    window.addEventListener("show", openRequestedTool)
     return () => {
       observer.disconnect()
       window.removeEventListener("hashchange", openRequestedTool)
+      window.removeEventListener("show", openRequestedTool)
     }
   }, [])
   return (
