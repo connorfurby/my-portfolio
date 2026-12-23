@@ -329,9 +329,44 @@ export default function Flyover() {
         seam = Math.min(0, (ruler.offsetHeight || innerHeight) - h) + h
       return y - seam + p * (el.offsetHeight + seam - H * 0.9)
     }
-    function trim() {
+    // Drops to a softer picture only when that really buys speed. A phone saving
+    // its battery runs at half rate whatever it draws, so there the sharp one
+    // comes straight back and stays.
+    let trial = 0,
+      sure = false,
+      easy = 0,
+      soft = false,
+      busy = false,
+      pace = 0
+    const refit = () => engine?.resize(canvas.clientWidth, canvas.clientHeight)
+    function trim(stuck = false) {
       heavy = false
-      if (engine?.ease()) engine.resize(canvas.clientWidth, canvas.clientHeight)
+      if (sure || !engine?.ease(stuck)) return
+      trial = pace
+      soft = true
+      refit()
+    }
+    function judge(took: number) {
+      pace = took
+      if (trial) {
+        if (took > trial * 0.88) {
+          engine?.sharpen()
+          sure = true
+          refit()
+        }
+        trial = 0
+        return
+      }
+      if (sure) return
+      if (took > 0.042) trim(true)
+      else if (took > 0.024) heavy = true
+      // A rough patch that has passed.
+      else if (soft && took < 0.0185 && ++easy > 5) {
+        engine?.sharpen()
+        easy = 0
+        soft = false
+        refit()
+      }
     }
     // Stop scrolling just short of a board, or just past it, and the camera
     // finishes the move by itself. It never backs up against the next scroll:
@@ -434,15 +469,18 @@ export default function Flyover() {
       flight.hear?.(engine.hear())
       if (move) {
         if (settling) {
-          slow += dt
-          if (++count === 45) {
+          // The first frame after a rest was slow on purpose.
+          if (busy) {
+            slow += dt
             // Wait for a cut, or a stop, before changing resolution. Anything
             // truly stuck can't wait.
-            if (slow / count > 0.021) heavy = true
-            if (slow / count > 0.042) trim()
-            slow = count = 0
+            if (++count === 45) {
+              judge(slow / count)
+              slow = count = 0
+            }
           }
         }
+        busy = settling
         if (heavy && !home && (kit?.reading(leg, now)?.k ?? 0) > 0.9) trim()
         request()
       }

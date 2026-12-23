@@ -1955,12 +1955,16 @@ void main(){
   }
   let width = 0,
     tall = 0,
-    detail = 1
+    // How sharp the picture is. Only a machine that is truly stuck goes past the
+    // third step.
+    level = 0
+  const SHARP = [1, 0.86, 0.74, 0.6]
   let css: [number, number] = [4, 4]
   function resize(cssWidth: number, cssHeight: number) {
     css = [cssWidth, cssHeight]
     // The print is 540 pixels tall, so the flight is too.
-    const unit = max(1, cssHeight / (cssWidth < cssHeight ? 620 : 540)) / detail
+    const unit =
+      max(1, cssHeight / (cssWidth < cssHeight ? 620 : 540)) / SHARP[level]
     width = max(120, round(cssWidth / unit))
     tall = max(120, round(cssHeight / unit))
     gl.setSize(width, tall, false)
@@ -2296,18 +2300,20 @@ void main(){
     // slow one, and a slow device picks its resolution before anyone sees it.
     async warm(shot: Shot) {
       const probe = new Uint8Array(4),
-        ctx = gl.getContext()
+        ctx = gl.getContext(),
+        took: number[] = []
       for (let i = 0; i < 9; i++) {
         const from = performance.now()
         draw(shot)
         ctx.readPixels(0, 0, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, probe)
-        const spent = performance.now() - from
+        if (i > 3) took.push(performance.now() - from)
         await new Promise((done) => requestAnimationFrame(done))
-        if (i > 1 && i % 2 === 0 && spent > 15 && detail > 0.62) {
-          detail *= 0.82
-          resize(...css)
-        }
       }
+      // Reading a pixel back has a cost of its own, so this only catches the
+      // very slow. The ride keeps watch after that.
+      took.sort((a, b) => a - b)
+      if (took[2] > 34) level = 1
+      resize(...css)
     },
     setTheme,
     around,
@@ -2407,9 +2413,15 @@ void main(){
     wake(what: string) {
       if (what in woke) woke[what as keyof typeof woke] = uniforms.uTime.value
     },
-    ease() {
-      if (detail < 0.6) return false
-      detail *= 0.82
+    // One step softer, or one step back.
+    ease(stuck: boolean) {
+      if (level >= (stuck ? 3 : 2)) return false
+      level++
+      return true
+    },
+    sharpen() {
+      if (!level) return false
+      level--
       return true
     },
     dispose() {
