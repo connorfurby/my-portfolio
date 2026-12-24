@@ -19,7 +19,7 @@ const { outputText } = ts.transpileModule(source, {
 const track = (c) => "spotify:track:" + c.repeat(22)
 const tick = () => new Promise(setImmediate)
 
-function setup(request) {
+function setup(request, ids = []) {
   const frames = [],
     children = [],
     timers = new Map()
@@ -44,7 +44,9 @@ function setup(request) {
       spotifyPlaylists: Array.from({ length: 9 }, (_, i) => ({
         label: "Tape " + i,
         description: "",
-        src: "https://open.spotify.com/embed/playlist/" + String(i).repeat(22),
+        src:
+          "https://open.spotify.com/embed/playlist/" +
+          (ids[i] ?? String(i).repeat(22)),
       })),
     },
   }
@@ -351,4 +353,132 @@ test("transient errors retry and delayed playlist data cannot overwrite a switch
   await tick()
   assert.equal(x.deck().song, "Recovered")
   assert.equal(x.artwork(x.deck()), x.tapes[2].cover)
+})
+
+const longTapes = [
+  "4moPgBwt9bJWz3UgFhJTd3",
+  "48LiOY4hhigjbcIFvzOsPd",
+  "1mVVns1bUDQBd14TnNOu1I",
+]
+test("original tapes load exact track IDs even without song events", async () => {
+  for (const i of [0, 1, 2]) {
+    const x = setup(catalog, longTapes)
+    x.connect()
+    x.pick(i)
+    await tick()
+    const frame = x.frames[0]
+    assert.equal(frame.uri, track("a"))
+    assert.equal(x.deck().song, rows[0].song)
+    assert.equal(x.deck().by, rows[0].by)
+    frame.send("ready")
+    frame.send("playback_update", {
+      isPaused: false,
+      duration: 30000,
+      position: 2200,
+    })
+    x.show(false)
+    assert.equal(x.deck().by, rows[0].by)
+    const artwork = x.artwork(x.deck())
+    x.chooseSong(1)
+    assert.equal(x.frames[1].uri, track("b"))
+    assert.equal(x.deck().by, rows[1].by)
+    assert.equal(x.deck().song, rows[1].song)
+    frame.play("a")
+    assert.equal(x.deck().song, rows[1].song)
+    assert.equal(x.artwork(x.deck()), artwork)
+    x.nativePlayer()
+    assert.equal(x.deck().by, rows[1].by)
+    assert.equal(
+      x.children[0].src,
+      "https://open.spotify.com/embed/track/" +
+        rows[1].id +
+        "?utm_source=generator",
+    )
+    x.stop()
+    assert.equal(x.deck().queue, null)
+  }
+})
+test("a delayed playlist response never replaces a later tape", async () => {
+  let finish
+  const x = setup(
+    async (url) =>
+      url.includes(longTapes[0])
+        ? new Promise((r) => {
+            finish = r
+          })
+        : catalog(),
+    longTapes,
+  )
+  x.connect()
+  x.pick(0)
+  x.pick(1)
+  await tick()
+  finish(await catalog())
+  await tick()
+  assert.equal(x.deck().tape, 1)
+  assert.equal(x.frames.length, 1)
+  x.pick(4)
+  await tick()
+  assert.equal(x.deck().queue, null)
+  assert.equal(x.frames[1].uri, x.tapes[4].uri)
+})
+test("an ordinary pause stays on the song, completion advances the queue", async () => {
+  const x = setup(catalog, longTapes)
+  x.connect()
+  x.pick(1)
+  await tick()
+  const frame = x.frames[0]
+  frame.send("ready")
+  frame.send("playback_update", {
+    isPaused: false,
+    position: 500,
+    duration: 30000,
+  })
+  frame.send("playback_update", {
+    isPaused: true,
+    position: 1000,
+    duration: 30000,
+  })
+  assert.equal(x.frames.length, 1)
+  frame.send("playback_update", {
+    isPaused: false,
+    position: 29200,
+    duration: 30000,
+  })
+  frame.send("playback_update", {
+    isPaused: true,
+    position: 30000,
+    duration: 30000,
+  })
+  assert.equal(x.frames.length, 2)
+  assert.equal(x.deck().song, rows[1].song)
+})
+test("a catalog outage keeps the exact title paired with the fallback track", async () => {
+  const x = setup(async () => ({ ok: false }), longTapes)
+  x.connect()
+  x.pick(2)
+  await tick()
+  assert.equal(x.frames[0].uri, "spotify:track:15hJmqqEtASVXl6sM7i4UF")
+  assert.equal(x.deck().song, "trademark usa")
+  assert.equal(x.deck().by, "Baby Keem")
+  assert.equal(x.deck().queue.error, true)
+})
+test("playlist pagination appends tracks without restarting playback", async () => {
+  const x = setup(
+    async (url) => ({
+      ok: true,
+      json: async () =>
+        url.includes("offset=50")
+          ? { tracks: [rows[1]], next: null }
+          : { tracks: [rows[0]], next: 50 },
+    }),
+    longTapes,
+  )
+  x.connect()
+  x.pick(0)
+  await tick()
+  await x.moreSongs()
+  assert.equal(x.deck().queue.rows.length, 2)
+  assert.equal(x.frames.length, 1)
+  assert.equal(x.deck().queue.next, null)
 })

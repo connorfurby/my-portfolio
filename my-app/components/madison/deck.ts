@@ -136,6 +136,7 @@ export type Deck = {
   uri: string
   tape: number
   track: string
+  queue: Queue | null
   song: string
   by: string
   art: string
@@ -155,6 +156,7 @@ let state: Deck = {
   uri: "",
   tape: 0,
   track: "",
+  queue: null,
   song: "",
   by: "",
   art: "",
@@ -188,6 +190,235 @@ const known = new Map<string, Details>()
 let lookup: AbortController | undefined
 
 type Entry = { id: string; song: string; by: string; ms: number }
+// For these longer playlists the embed often reports only its playlist URI.
+// Choose a concrete track before loading the player. Only the transport uses
+// this URI; the cassette, artwork and outbound link still use the playlist.
+type Queue = {
+  rows: Entry[]
+  index: number
+  next: number | null
+  loading: boolean
+  error: boolean
+}
+const initialTracks: Record<string, Entry[]> = {
+  "spotify:playlist:4moPgBwt9bJWz3UgFhJTd3": [
+    {
+      id: "2bSF5Qs8IQE9RRaZIef7mO",
+      song: "High (feat. Danny Brown)",
+      by: "Freddie Gibbs, Madlib, Danny Brown",
+      ms: 177640,
+    },
+    {
+      id: "40jxatV29fk82SAziDsPqN",
+      song: "Rose Golden",
+      by: "Kid Cudi, WILLOW",
+      ms: 277813,
+    },
+    {
+      id: "15hJmqqEtASVXl6sM7i4UF",
+      song: "trademark usa",
+      by: "Baby Keem",
+      ms: 270670,
+    },
+    {
+      id: "7GeTsDIc5ykNB6lORO6Cee",
+      song: "Circo Loco",
+      by: "Drake, 21 Savage",
+      ms: 236795,
+    },
+  ],
+  "spotify:playlist:48LiOY4hhigjbcIFvzOsPd": [
+    {
+      id: "0GAyuCo975IHGxxiLKDufB",
+      song: "l e t . g o . m y . h a n d (with Bas & 6LACK)",
+      by: "J. Cole, Bas, 6LACK",
+      ms: 266291,
+    },
+    {
+      id: "2w9htZtkcbR48NCWzXjfvb",
+      song: "Fight the Feeling",
+      by: "Mac Miller, Kendrick Lamar, Iman Omari",
+      ms: 301769,
+    },
+    {
+      id: "4cYmKI4OiHA3unLbUuPhUl",
+      song: "Online",
+      by: "Domo Genesis",
+      ms: 275520,
+    },
+    {
+      id: "0M5pEUmRD3b4nP31L88IdL",
+      song: "Why Worry",
+      by: "Isaiah Rashad",
+      ms: 150561,
+    },
+  ],
+  "spotify:playlist:1mVVns1bUDQBd14TnNOu1I": [
+    {
+      id: "15hJmqqEtASVXl6sM7i4UF",
+      song: "trademark usa",
+      by: "Baby Keem",
+      ms: 270670,
+    },
+    {
+      id: "7GeTsDIc5ykNB6lORO6Cee",
+      song: "Circo Loco",
+      by: "Drake, 21 Savage",
+      ms: 236795,
+    },
+    {
+      id: "32UFpdMU175RexrHuUl88j",
+      song: "All That",
+      by: "Mac Miller, Bun B",
+      ms: 196420,
+    },
+    {
+      id: "2tUL6dZf1mywCj5WvCPZw6",
+      song: "No Friends In The Industry",
+      by: "Drake",
+      ms: 204346,
+    },
+  ],
+}
+type Page = { rows: Entry[]; next: number | null }
+const pages = new Map<string, { until: number; task: Promise<Page> }>()
+function page(uri: string, offset: number) {
+  const url =
+    "/api/spotify/playlist?id=" +
+    uri.slice("spotify:playlist:".length) +
+    "&offset=" +
+    offset
+  const hit = pages.get(url)
+  if (hit && hit.until > Date.now()) return hit.task
+  const task = (async () => {
+    const ctl = new AbortController()
+    const timeout = setTimeout(() => ctl.abort(), 7000)
+    try {
+      const response = await fetch(url, { signal: ctl.signal })
+      if (!response.ok) throw new Error("Playlist unavailable")
+      const body = (await response.json()) as {
+        tracks: (Entry | null)[]
+        next?: number | null
+      }
+      const rows = body.tracks.filter(
+        (row): row is Entry =>
+          !!row && /^[a-zA-Z0-9]{22}$/.test(row.id) && !!row.song && !!row.by,
+      )
+      const next = body.next === offset + 50 ? body.next : null
+      if (!rows.length && !next) throw new Error("No playable tracks")
+      return { rows, next }
+    } finally {
+      clearTimeout(timeout)
+    }
+  })()
+  pages.set(url, { task, until: Date.now() + 900000 })
+  void task.catch(() => {
+    if (pages.get(url)?.task === task) pages.delete(url)
+  })
+  return task
+}
+export function warmTape(uri: string) {
+  if (initialTracks[uri]) void page(uri, 0).catch(() => {})
+}
+let selection = 0
+function selectedSource() {
+  return state.queue ? state.track : state.uri
+}
+function cue(queue: Queue, autoplay = true) {
+  const row = queue.rows[queue.index]
+  if (!row) return
+  dispose()
+  if (autoplay) duck(true, stop)
+  set({
+    queue,
+    track: "spotify:track:" + row.id,
+    song: row.song,
+    by: row.by,
+    art: "",
+    playing: false,
+    waiting: true,
+    started: false,
+    ready: false,
+    failed: false,
+    at: 0,
+    long: 0,
+  })
+  prepare(autoplay)
+}
+
+async function openQueue(uri: string, token: number, autoplay: boolean) {
+  let first: Page
+  let error = false
+  try {
+    first = await page(uri, 0)
+    while (!first.rows.length && first.next !== null && token === selection)
+      first = await page(uri, first.next)
+  } catch {
+    // Verified Spotify entries keep a tape playable through a catalog outage.
+    first = { rows: initialTracks[uri], next: 0 }
+    error = true
+  }
+  if (token !== selection || uri !== state.uri) return
+  cue({ ...first, index: 0, loading: false, error }, autoplay || pendingPlay)
+}
+
+export async function moreSongs() {
+  const q = state.queue
+  if (!q || q.loading || q.next === null) return
+  const token = selection,
+    offset = q.next
+  set({ queue: { ...q, loading: true, error: false } })
+  try {
+    const result = await page(state.uri, offset)
+    if (token !== selection || !state.queue) return
+    const current = state.queue
+    if (offset === 0) {
+      // A successful retry can replace the starter list. Keep the playing song.
+      const active = current.rows[current.index]
+      const index = result.rows.findIndex((row) => row.id === active.id)
+      set({
+        queue: {
+          ...result,
+          rows: index < 0 ? [active, ...result.rows] : result.rows,
+          index: Math.max(index, 0),
+          loading: false,
+          error: false,
+        },
+      })
+    } else
+      set({
+        queue: {
+          ...current,
+          rows: [...current.rows, ...result.rows],
+          next: result.next,
+          loading: false,
+        },
+      })
+  } catch {
+    if (token === selection && state.queue)
+      set({ queue: { ...state.queue, loading: false, error: true } })
+  }
+}
+export function chooseSong(index: number) {
+  const q = state.queue
+  if (!q || !q.rows[index]) return
+  if (q.index === index && !state.failed) return toggle()
+  cue({ ...q, index })
+  if (q.rows.length - index <= 4 && q.next !== null && !q.error)
+    void moreSongs()
+}
+export function retrySong() {
+  if (state.queue) cue(state.queue)
+  else
+    put(
+      state.uri,
+      state.tape,
+      state.tape < 0 ? state.song : "",
+      state.by,
+      state.art,
+    )
+}
+
 let items: (Entry | null)[] = []
 let lastIndex: number | undefined
 let firstPlay = false
@@ -343,18 +574,18 @@ function dispose() {
 }
 
 export function nativePlayer() {
-  if (!host || !state.uri) return
+  if (!host || !state.uri || (initialTracks[state.uri] && !state.queue)) return
   dispose()
   const frame = document.createElement("iframe")
   frame.src =
     "https://open.spotify.com/embed/" +
-    state.uri.slice(8).replace(":", "/") +
+    selectedSource().slice(8).replace(":", "/") +
     "?utm_source=generator"
   frame.title = "Spotify player"
   frame.allow =
     "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
   frame.width = "100%"
-  frame.height = "352"
+  frame.height = state.queue ? "152" : "352"
   host.append(frame)
   set({
     failed: true,
@@ -364,7 +595,7 @@ export function nativePlayer() {
     started: false,
     at: 0,
     long: 0,
-    ...(state.tape >= 0 ? { track: "", ...blank } : {}),
+    ...(state.tape >= 0 && !state.queue ? { track: "", ...blank } : {}),
   })
   duck(true, stop)
 }
@@ -396,6 +627,40 @@ function requestPlay() {
   }
 }
 
+// A single-song embed may omit track information entirely. It can only
+// update the transport, never the selected title, artist or cassette.
+function updateSong(data: Update, playing: boolean, buffering: boolean) {
+  const q = state.queue
+  if (!q) return
+  const long = data.duration && data.duration > 0 ? data.duration : state.long
+  const at = Math.max(0, data.position ?? state.at)
+  const finished =
+    state.started &&
+    !buffering &&
+    data.isPaused === true &&
+    long > 0 &&
+    (at >= long - 100 || (at === 0 && state.at >= long - 1000))
+  if (playing) {
+    clearTimeout(deadline)
+    pendingPlay = false
+    duck(true, stop)
+  } else if (buffering && state.ready && !state.waiting) {
+    const id = generation
+    clearTimeout(deadline)
+    deadline = setTimeout(() => {
+      if (id === generation && state.waiting) set({ waiting: false })
+    }, 8000)
+  }
+  set({
+    playing,
+    started: state.started || playing,
+    waiting: buffering,
+    at: long ? Math.min(long, at) : at,
+    long,
+  })
+  if (finished && q.rows[q.index + 1]) chooseSong(q.index + 1)
+}
+
 function update(data: Update, startedEvent = false) {
   const buffering = !!data.isBuffering
   const playing =
@@ -404,6 +669,7 @@ function update(data: Update, startedEvent = false) {
   // The first paused update describes the idle frame. It mustn't cancel a
   // queued play or make a preselected first track look like a paused song.
   if (!playing && !buffering && !state.started) return
+  if (state.queue) return updateSong(data, playing, buffering)
   const id = trackId(data)
   const changed = !!id && state.track !== "spotify:track:" + id
   const newDuration =
@@ -476,14 +742,21 @@ function update(data: Update, startedEvent = false) {
 }
 
 function mount() {
-  if (!host || !sdk || !state.uri || state.failed) return
+  if (
+    !host ||
+    !sdk ||
+    !state.uri ||
+    state.failed ||
+    (initialTracks[state.uri] && !state.queue)
+  )
+    return
   const id = generation
   const el = document.createElement("div")
   host.append(el)
   try {
     sdk.createController(
       el,
-      { uri: state.uri, width: "100%", height: 352 },
+      { uri: selectedSource(), width: "100%", height: state.queue ? 152 : 352 },
       (c) => {
         if (id !== generation) {
           try {
@@ -529,7 +802,12 @@ function loadApi() {
     if (script !== s || sdk) return
     script = undefined
     s.remove()
-    if (state.uri && !state.failed) nativePlayer()
+    if (
+      state.uri &&
+      !state.failed &&
+      (!initialTracks[state.uri] || state.queue)
+    )
+      nativePlayer()
   }
   document.body.append(s)
 }
@@ -555,6 +833,10 @@ export function plug(slot: HTMLElement) {
   const resume = state.playing || pendingPlay
   dispose()
   host = slot
+  if (initialTracks[state.uri] && !state.queue) {
+    loadApi()
+    return
+  }
   if (state.uri) {
     set({ ready: false, failed: false, playing: false, waiting: true })
     prepare(resume)
@@ -570,6 +852,7 @@ export function put(
   autoplay = true,
 ) {
   if (uri === state.uri && !state.failed) return toggle()
+  const token = ++selection
   dispose()
   if (autoplay) duck(true, stop)
   if (song) known.set(uri, { song, by, art })
@@ -580,6 +863,7 @@ export function put(
     by,
     art,
     track: song ? uri : "",
+    queue: null,
     playing: false,
     waiting: true,
     started: false,
@@ -588,8 +872,12 @@ export function put(
     at: 0,
     long: 0,
   })
-  if (tape >= 0) void loadTape(uri, generation)
   if (autoplay) count("/jukebox/play")
+  if (initialTracks[uri]) {
+    void openQueue(uri, token, autoplay)
+    return
+  }
+  if (tape >= 0) void loadTape(uri, generation)
   prepare(autoplay)
 }
 export function toggle(): void {
@@ -612,6 +900,7 @@ export function toggle(): void {
   } else if (!state.waiting) requestPlay()
 }
 export function stop() {
+  selection++
   dispose()
   set({
     ...blank,
@@ -622,6 +911,7 @@ export function stop() {
     failed: false,
     uri: "",
     track: "",
+    queue: null,
     tape: 0,
     at: 0,
     long: 0,

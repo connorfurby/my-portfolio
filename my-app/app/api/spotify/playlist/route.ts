@@ -103,13 +103,24 @@ export async function GET(request: Request) {
   const src = covers.get(id)
   if (!src) return new NextResponse(null, { status: 404 })
   if (params.get("cover") === "1") return cover(id, src)
-  // Load the first page for the embedded player, without user profiles,
-  // playback tokens, or preview URLs.
+  const offset = Number(params.get("offset") ?? "0")
+  if (
+    !Number.isInteger(offset) ||
+    offset < 0 ||
+    offset > 10000 ||
+    offset % 50 !== 0
+  )
+    return new NextResponse(null, { status: 400 })
   try {
-    const response = await catalogGet("playlists/" + id + "/items?limit=50")
+    const response = await catalogGet(
+      "playlists/" + id + "/items?limit=50&offset=" + offset,
+    )
     if (response?.ok) {
-      const data: { items: { item?: Item; track?: Item }[] } =
-        await response.json()
+      const data: {
+        total?: number
+        next?: string | null
+        items: { item?: Item; track?: Item }[]
+      } = await response.json()
       const tracks = data.items.map((row) => {
         const t = row.item ?? row.track
         if (!t?.id || !t.name || !t.artists?.length) return null
@@ -120,9 +131,14 @@ export async function GET(request: Request) {
           ms: t.duration_ms ?? 0,
         }
       })
-      if (tracks.some(Boolean))
+      const next =
+        data.items.length &&
+        (data.next || (data.total ?? 0) > offset + data.items.length)
+          ? offset + 50
+          : null
+      if (next || tracks.some(Boolean))
         return NextResponse.json(
-          { tracks },
+          { tracks, next },
           {
             headers: {
               "Cache-Control":
