@@ -152,3 +152,17 @@ export function openSpot(
   }
   return second
 }
+
+// How much of their pace a hill leaves them: less going up, a little less coming
+// down, and everything on the flat.
+export function hilly(
+  foot: (x: number, z: number) => number,
+  x: number,
+  z: number,
+  dx: number,
+  dz: number,
+) {
+  const up =
+    (foot(x + dx * 0.8, z + dz * 0.8) - foot(x - dx * 0.8, z - dz * 0.8)) / 1.6
+  return up > 0 ? max(0.6, 1 - up * 1.5) : max(0.85, 1 + up * 0.4)
+}

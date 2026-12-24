@@ -93,6 +93,15 @@ export function sidestep(
   }
   for (let i = 0; i < n; i++)
     out[i] = (wide[max(0, i - 1)] + wide[i] * 2 + wide[min(n - 1, i + 1)]) / 4
+  // Nobody hops sideways: further out means setting off for it sooner.
+  const most = EVERY * 0.75
+  for (let i = 1; i < n; i++)
+    out[i] = max(out[i - 1] - most, min(out[i - 1] + most, out[i]))
+  for (let i = n - 2; i >= 0; i--) {
+    const v = out[i + 1]
+    if (abs(v) - most > abs(out[i]) || out[i] * v < 0)
+      out[i] = max(v - most, min(v + most, out[i]))
+  }
   return { line: out, lost: lost / n }
 }
 export const aside = (line: Float32Array | null, d: number) => {

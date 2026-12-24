@@ -28,7 +28,15 @@ import type { SoundName } from "./sound"
 import { current } from "./themes"
 import { town } from "./town"
 import { crashes } from "./crash"
-import { fits, overlap, roll, type Rolling } from "./wheels"
+import { perch, smoothed } from "./underfoot"
+import {
+  fits,
+  overlap,
+  ride as bounce,
+  roll,
+  sprung,
+  type Rolling,
+} from "./wheels"
 import { loadGround, type Ground } from "./walk"
 import { EVENT, mine, seated } from "./wardrobe"
 
@@ -189,7 +197,10 @@ export default function Drive({
     ready,
     (kit) => {
       const { engine } = kit,
-        map = ground.current!
+        map = smoothed(ground.current!, engine.foot),
+        // The body on its springs, and the road under it.
+        body = sprung(),
+        seat = [0, 0, 0]
       let me: Prop | null = null,
         // How fast the others go, and what comes out of the back.
         pace_ = 20,
@@ -201,7 +212,6 @@ export default function Drive({
         yaw = 0,
         v = 0,
         slip = 0,
-        tip = 0,
         lean = 0,
         swing = 0,
         peek = 0.0,
@@ -512,6 +522,7 @@ export default function Drive({
             x = px
             z = pz
             yaw = a
+            Object.assign(body, sprung(y))
             v = slip = wreck = dazed = 0
             box.deep = 0
             box.good = [x, z, yaw]
@@ -813,7 +824,15 @@ export default function Drive({
           shake *= exp(-dt * 6)
           // Reverse is slow, and brakes are better than engines.
           const brisk = gas * v < 0 ? s.go * 2.4 * s.stop : s.go
-          v += (gas * brisk + kick * s.go * 1.7) * dt
+          // Nothing to push against in the air.
+          const flying = body.air > 0.05
+          if (!flying) v += (gas * brisk + kick * s.go * 1.7) * dt
+          // Hills pull. Left alone on one it stays put, brake on.
+          if (!s.wet && !flying) {
+            if (abs(gas) < 0.05 && abs(v) < 0.7) v *= exp(-dt * 9)
+            else v -= sin(body.nose) * 8.5 * dt
+            slip += sin(body.side) * -3 * dt * min(1, abs(v) / 6)
+          }
           v *= exp(-dt * (gas ? s.go / s.top : s.wet ? 0.25 : 0.7))
           v = max(-s.top * 0.3, min(s.top * (1 + kick * 0.42), v))
           // Enough grip to swing the nose round from a standstill.
@@ -826,6 +845,7 @@ export default function Drive({
               (sliding ? 1.5 : 1) *
               s.turn *
               bite *
+              (flying ? 0.15 : 1) *
               dt *
               ((abs(v) > 0.4 ? v : gas || 1) < 0 ? 1 : -1)
           yaw += turned
@@ -978,10 +998,26 @@ export default function Drive({
             if (on) put(on.x, on.z, on.yaw)
             flight.sfx("swish")
           }
-          const f = floorAt(x + sin(yaw) * s.long, z + cos(yaw) * s.long),
-            b = floorAt(x - sin(yaw) * s.long, z - cos(yaw) * s.long)
-          y += ((f + b) / 2 - y) * min(1, dt * 9)
-          tip += (-atan2(f - b, s.long * 2) - tip) * min(1, dt * 7)
+          // Down where the wheels are, a little in from the corners.
+          perch(
+            floorAt,
+            x,
+            z,
+            sin(yaw),
+            cos(yaw),
+            s.long * 0.66,
+            s.long * 0.66,
+            light ? 0 : s.wide * 0.8,
+            seat,
+          )
+          bounce(body, seat[0], seat[1], seat[2], v, dt)
+          y = body.y
+          const b = seat[0]
+          if (body.bump > 3) {
+            flight.sfx("thud")
+            shake = max(shake, min(0.8, body.bump / 12))
+            nose(min(14, floor(body.bump * 2)))
+          }
           const bob =
             s.wet && current.theme.ice < 0.4 ? sin(now * 1.7) * 0.12 : 0
           lean +=
@@ -1000,8 +1036,8 @@ export default function Drive({
             y + bob + lying * 0.25,
             z,
             yaw + lying * flop * 0.5,
-            tip - (s.wet ? v * 0.002 : light ? 0 : squat),
-            lean + lying * flop * 1.35,
+            -body.nose - (s.wet ? v * 0.002 : light ? 0 : squat),
+            lean - body.side + lying * flop * 1.35,
           )
           // What the Zamboni leaves behind it.
           since += abs(v) * dt
@@ -1171,12 +1207,24 @@ export default function Drive({
               b.yaw += turn * min(1, dt * 6)
               b.x = u
               b.z = w
+              if (!s.wet)
+                perch(
+                  engine.foot,
+                  u,
+                  w,
+                  sin(b.yaw),
+                  cos(b.yaw),
+                  s.long * 0.66,
+                  s.long * 0.66,
+                  0,
+                  seat,
+                )
               b.prop.at(
                 u,
-                h,
+                s.wet || abs(seat[0] - h) > 0.6 ? h : seat[0],
                 w,
                 b.yaw,
-                0,
+                s.wet ? 0 : -seat[1],
                 max(-0.4, min(0.4, turn)) *
                   (parts.current.ride === "moped" ||
                   parts.current.ride === "bike"

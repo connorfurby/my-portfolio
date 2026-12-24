@@ -59,7 +59,8 @@ import {
 import { overhang } from "./tops"
 import { WALL, walled, yard } from "./yard"
 import { crashes, type Crashes } from "./crash"
-import { footing, openSpot, unstick, walk } from "./feet"
+import { hilly, footing, openSpot, unstick, walk } from "./feet"
+import { smoothed } from "./underfoot"
 import { overlap } from "./wheels"
 import { loadGround, type Ground } from "./walk"
 
@@ -791,7 +792,9 @@ export default function Roam({
                 : 13
               : riding
                 ? 15
-                : 6.4) * push,
+                : 6.4) *
+            push *
+            (room ? 1 : hilly(e.foot, me.x, me.z, me.dx, me.dz)),
           k = 1 - exp(-dt * (riding ? 3.2 : 12))
         me.dx += (sin(a) - me.dx) * k
         me.dz += (cos(a) - me.dz) * k
@@ -2019,7 +2022,8 @@ export default function Roam({
     void Promise.all([loadGround(), flight.ready()])
       .then(([g]) => {
         if (!alive) return
-        ground = city = g
+        // Steps and floors from the map, the lie of the hill from the city.
+        ground = city = smoothed(g, (x, z) => engine?.foot(x, z) ?? NaN)
         const asked = /^walk_(-?\d+)_(-?\d+)_(-?\d+)_(-?\d+)$/.exec(
             new URLSearchParams(location.search).get("spot") ?? "",
           ),

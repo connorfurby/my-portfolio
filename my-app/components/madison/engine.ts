@@ -47,6 +47,7 @@ import {
   ZeroFactor,
 } from "three"
 import { network, point, walkers } from "./roads"
+import { perch, underfoot } from "./underfoot"
 import { drawLeaves, drawWood, habits, wood } from "./grow"
 import { pickCells, sortCells, STRIDE, WALLS } from "./cells"
 import { buildCampus, LIFT, MAP, terrain } from "./campus"
@@ -2256,19 +2257,23 @@ void main(){ float kind=floor(aKind.x+.001); vec2 d=normalize(uShadeL.xz); vec3 
     place: InstancedBufferAttribute
     pose: InstancedBufferAttribute
     tone: InstancedBufferAttribute
+    // Nose up, right side up, and how long a stride.
+    tilt: InstancedBufferAttribute
     mesh: Mesh<InstancedBufferGeometry>
     n: number
   }
   const solidInk = material(
     /* glsl */ `
-attribute vec4 paint,aJoint,aPlace,aPose; attribute vec3 aTone; varying vec3 vWorld,vN,vP,vTone; varying vec4 vPaint; varying float vWho; uniform vec2 uGroove; uniform float uTime;
+attribute vec4 paint,aJoint,aPlace,aPose; attribute vec3 aTone,aTilt; varying vec3 vWorld,vN,vP,vTone; varying vec4 vPaint; varying float vWho; uniform vec2 uGroove; uniform float uTime;
 void main(){ vec3 p=position, n=normal; float s=sin(aPose.z);
  // Legs and arms swing about a level axle, wings about one running fore and aft.
- if(aJoint.x>.5){ float a=aJoint.w*(aJoint.x>1.5&&aJoint.x<2.5?.25+s:s), c=cos(a), d=sin(a);
+ if(aJoint.x>.5){ float a=aJoint.w*(aJoint.x>1.5&&aJoint.x<2.5?.25+s:s*aTilt.z), c=cos(a), d=sin(a);
   if(aJoint.x>1.5&&aJoint.x<2.5){ vec2 q=p.xy-aJoint.yz; p.xy=aJoint.yz+vec2(q.x*c-q.y*d,q.x*d+q.y*c); n.xy=vec2(n.x*c-n.y*d,n.x*d+n.y*c); }
   else { vec2 q=p.yz-aJoint.yz; p.yz=aJoint.yz+vec2(q.x*c+q.y*d,-q.x*d+q.y*c); n.yz=vec2(n.y*c+n.z*d,-n.y*d+n.z*c); } }
  // With a song on, everybody bounces, and so do the parked cars.
  float hop=sin(uTime*uGroove.y*3.14159+floor(aPose.w*3.)*.5); p.y*=1.+uGroove.x*.075*abs(hop); p.x+=uGroove.x*.045*p.y*hop;
+ // Nose up, then right side up. Small angles, so a slant will do.
+ p.z-=p.y*aTilt.x; p.y+=p.z*aTilt.x-p.x*aTilt.y; p.x+=p.y*aTilt.y; n=normalize(vec3(n.x+n.y*aTilt.y,n.y+n.z*aTilt.x-n.x*aTilt.y,n.z-n.y*aTilt.x));
  vP=position; vPaint=paint; vTone=aTone; vWho=aPose.w; vec2 f=aPose.xy;
  vWorld=aPlace.xyz+aPlace.w*vec3(p.x*f.y+p.z*f.x,p.y,-p.x*f.x+p.z*f.y); vN=vec3(n.x*f.y+n.z*f.x,n.y,-n.x*f.x+n.z*f.y);
  gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.); }`,
@@ -2379,9 +2384,12 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float aw
     g.setIndex(new BufferAttribute(idx.subarray(0, at), 1))
     const place = new InstancedBufferAttribute(new Float32Array(MOST * 4), 4),
       pose = new InstancedBufferAttribute(new Float32Array(MOST * 4), 4),
-      tone = new InstancedBufferAttribute(new Float32Array(MOST * 3), 3)
+      tone = new InstancedBufferAttribute(new Float32Array(MOST * 3), 3),
+      tilt = new InstancedBufferAttribute(new Float32Array(MOST * 3), 3)
     tone.setUsage(DynamicDrawUsage)
+    tilt.setUsage(DynamicDrawUsage)
     g.setAttribute("aTone", tone)
+    g.setAttribute("aTilt", tilt)
     place.setUsage(DynamicDrawUsage)
     pose.setUsage(DynamicDrawUsage)
     g.setAttribute("aPlace", place)
@@ -2392,7 +2400,15 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float aw
       new Mesh(g, solidInk),
     ) as Mesh<InstancedBufferGeometry>
     mesh.visible = false
-    return (batches[k * 2 + +lite] = { form, place, pose, tone, mesh, n: 0 })
+    return (batches[k * 2 + +lite] = {
+      form,
+      place,
+      pose,
+      tone,
+      tilt,
+      mesh,
+      n: 0,
+    })
   }
   // ---------------------------------------------------------- the living city
   let theme: Theme = current.theme,
@@ -2443,17 +2459,18 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float aw
     })
   }
   // The streets, from the same file that paints them.
-  const net = network(readStreets(files.streets), world.height),
-    strollers = walkers(net, world.height, 420)
+  const foot = underfoot(world),
+    net = network(readStreets(files.streets)),
+    strollers = walkers(net, foot, 420)
   void walls_.load(root)
-  let actors = cast(theme, world.height, [], strollers.folk, stood),
+  let actors = cast(theme, foot, [], strollers.folk, stood, world.height),
     fresh = true
   const company = sprites(GUESTS, true)
   company.kind.setUsage(DynamicDrawUsage)
   company.mesh.geometry.instanceCount = company.shade.geometry.instanceCount = 0
   let guests: Guest[] = [],
     buses: { x: number; z: number; dx: number; dz: number }[] = []
-  const streets = traffic(world.height, net),
+  const streets = traffic(foot, net),
     RIDES = streets.rides.length,
     ALL = RIDES + REAL
   // Two boxes make a car, or one long bus.
@@ -2479,6 +2496,8 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float aw
   }
   const ridePlace = new InstancedBufferAttribute(new Float32Array(ALL * 3), 3),
     rideTurn = new InstancedBufferAttribute(new Float32Array(ALL * 2), 2),
+    // How far its nose is up, and its right side.
+    rideTilt = new InstancedBufferAttribute(new Float32Array(ALL * 2), 2),
     ridePaint = new InstancedBufferAttribute(
       new Float32Array(
         streets.rides
@@ -2489,11 +2508,13 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float aw
     )
   ridePlace.setUsage(DynamicDrawUsage)
   rideTurn.setUsage(DynamicDrawUsage)
+  rideTilt.setUsage(DynamicDrawUsage)
   // Where each is drawn, which is nowhere once its solid self takes over.
   const fleetAt = new InstancedBufferAttribute(new Float32Array(ALL * 3), 3)
   fleetAt.setUsage(DynamicDrawUsage)
   body.setAttribute("aPlace", fleetAt)
   body.setAttribute("aTurn", rideTurn)
+  body.setAttribute("aTilt", rideTilt)
   body.setAttribute("aPaint", ridePaint)
   body.instanceCount = RIDES
   const fleet = add(
@@ -2501,10 +2522,10 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float aw
     new Mesh(
       body,
       material(
-        /* glsl */ `attribute float aTop; attribute vec3 aPlace; attribute vec2 aTurn; attribute vec4 aPaint; varying vec3 vWorld,vN,vP,vL,vF; varying vec4 vPaint; varying float vTop,vH;
+        /* glsl */ `attribute float aTop; attribute vec3 aPlace; attribute vec2 aTurn,aTilt; attribute vec4 aPaint; varying vec3 vWorld,vN,vP,vL,vF; varying vec4 vPaint; varying float vTop,vH;
 void main(){ float bus=aPaint.a; vec3 size=mix(aTop<.5?vec3(5.6,1.5,2.5):vec3(3.2,1.3,2.2),aTop<.5?vec3(18.6,1.3,3.):vec3(18.6,2.2,3.),bus);
- vec3 p=position*size; p.y+=size.y*.5+(aTop>.5?mix(1.5,1.3,bus):0.)+.35; p.x-=aTop*(1.-bus)*.4;
- vec3 f=vec3(aTurn.x,0.,aTurn.y), s=vec3(-f.z,0.,f.x); vWorld=aPlace+f*p.x+s*p.z+vec3(0.,p.y,0.); vN=f*normal.x+s*normal.z+vec3(0.,normal.y,0.); vP=vec3(position.x*size.x,position.y,normal.y); vL=position; vF=normal; vH=p.y; vPaint=aPaint; vTop=aTop;
+ vec3 p=position*size; p.y+=size.y*.5+(aTop>.5?mix(1.5,1.3,bus):0.)+.05; p.x-=aTop*(1.-bus)*.4;
+ vec3 f=vec3(aTurn.x,0.,aTurn.y), s=vec3(-f.z,0.,f.x); vWorld=aPlace+f*(p.x-p.y*aTilt.x)+s*(p.z-p.y*aTilt.y)+vec3(0.,p.y+p.x*aTilt.x+p.z*aTilt.y,0.); vN=f*normal.x+s*normal.z+vec3(0.,normal.y,0.); vP=vec3(position.x*size.x,position.y,normal.y); vL=position; vF=normal; vH=p.y; vPaint=aPaint; vTop=aTop;
  gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.); }`,
         /* glsl */ `
 ${common}
@@ -2890,7 +2911,10 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
     // is somebody else's to draw.
     aside_ = new Float32Array(ACTORS * 2),
     behind = new Float32Array(ACTORS),
-    down = new Uint8Array(ACTORS)
+    down = new Uint8Array(ACTORS),
+    // Where they were last time, how fast they are going, how far round their
+    // stride has got, how steep it is, and when they were last looked at.
+    step_ = new Float32Array(ACTORS * 6)
   // Who gives way to whom, how far off it matters, and who never moves.
   const polite = manners(ACTORS),
     MIND = 62,
@@ -2919,6 +2943,7 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
       t,
       ridePlace.array as Float32Array,
       rideTurn.array as Float32Array,
+      rideTilt.array as Float32Array,
       carSpot.array as Float32Array,
       afoot,
       { x, y: max(0, y - max(0, world.height(x, z))), z, dx: fx, dz: fz },
@@ -2929,28 +2954,31 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
     strollers.step(
       t,
       min(0.1, max(0, t - walked)),
-      { x, y: max(0, y - max(0, world.height(x, z))), z },
+      { x, y: max(0, y - max(0, world.height(x, z))), z, dx: fx, dz: fz },
       afoot,
     )
     walked = t
     buses.forEach((b, i) => {
-      const k = RIDES + i,
-        high = max(1.5, world.height(b.x, b.z)) + 0.3
+      const k = RIDES + i
+      perch(foot, b.x, b.z, b.dx, b.dz, 6.2, 6, 1.3, seat)
+      const [high, nose, side] = seat,
+        up = Math.tan(nose) * 9.4
       ridePlace.array.set([b.x, high, b.z], k * 3)
       rideTurn.array.set([b.dx, b.dz], k * 2)
+      rideTilt.array.set([nose, side], k * 2)
       carSpot.array.set(
         [
           b.x + b.dx * 9.4,
-          high + 1,
+          high + 1 + up,
           b.z + b.dz * 9.4,
           b.x - b.dx * 9.4,
-          high + 1.1,
+          high + 1.1 - up,
           b.z - b.dz * 9.4,
         ],
         k * 6,
       )
     })
-    rideTurn.needsUpdate = carSpot.needsUpdate = true
+    rideTurn.needsUpdate = rideTilt.needsUpdate = carSpot.needsUpdate = true
     {
       let n = 0
       const a = poolAt.array as Float32Array
@@ -3007,6 +3035,9 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
       beat: number,
       seed: number,
       who: number,
+      nose = 0,
+      side = 0,
+      stride = 1,
     ) => {
       const f = k < 0 ? -1 - k : formOf[k]
       if (f < 0) return false
@@ -3043,6 +3074,11 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
       }
       q[i + 2] = beat
       q[i + 3] = who
+      const e = b.tilt.array as Float32Array,
+        j = (b.n - 1) * 3
+      e[j] = nose
+      e[j + 1] = side
+      e[j + 2] = stride
       if (k < 0) {
         b.tone.array.set(
           streets.rides[seed]?.tint ?? [0.94, 0.9, 0.93],
@@ -3063,7 +3099,8 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
     wood.see(x, y, z, reach, uniforms.uSnow.value > 0.5, out)
     // Cars and buses, which are plain boxes from far off.
     const at = ridePlace.array,
-      to = rideTurn.array
+      to = rideTurn.array,
+      lean = rideTilt.array
     for (let i = 0; i < body.instanceCount; i++) {
       const X = at[i * 3],
         Y = at[i * 3 + 1],
@@ -3085,6 +3122,8 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
           0,
           i,
           0,
+          lean[i * 2],
+          lean[i * 2 + 1],
         )
       )
         fleetAt.setY(i, -90)
@@ -3175,10 +3214,22 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
                 : 0)) +
           0.04 +
           ((a.seed * 0.618) % 1) * 0.92
-        // Faces the way it is going, as seen from here.
+        // Nobody spins round on the spot.
+        {
+          const turn = fresh ? 1 : min(1, (t - step_[o + 5]) * 9),
+            u = way[i * 2],
+            v = way[i * 2 + 1],
+            l = hypot(seat[3], seat[4]) || 1,
+            c = seat[3] / l,
+            d = seat[4] / l,
+            back = u * c + v * d < -0.8 && turn < 1,
+            e = back ? u - v * turn : u + (c - u) * turn,
+            g = back ? v + u * turn : v + (d - v) * turn,
+            m = hypot(e, g) || 1
+          way[i * 2] = seat[3] = e / m
+          way[i * 2 + 1] = seat[4] = g / m
+        }
         known[o + 5] = seat[3] * -fz + seat[4] * fx >= 0 ? 1 : -1
-        way[i * 2] = seat[3]
-        way[i * 2 + 1] = seat[4]
         // Close enough to notice if they walked through somebody.
         const k = floor(known[o + 4])
         if (
@@ -3204,14 +3255,58 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
     }
     polite.settle(passed, rolling, fresh || leapt)
     for (const i of minded) {
-      known[i * 6] += polite.push[i * 2]
-      known[i * 6 + 2] += polite.push[i * 2 + 1]
+      const u = polite.push[i * 2],
+        v = polite.push[i * 2 + 1],
+        o = i * 6
+      if (abs(u) + abs(v) < 0.02) continue
+      const high = known[o + 1] - foot(known[o], known[o + 2])
+      known[o] += u
+      known[o + 2] += v
+      // Down the kerb, if that is where they were pushed.
+      if (abs(high) < 0.5) known[o + 1] = foot(known[o], known[o + 2]) + high
     }
     for (let i = 0; i < actors.length; i++) {
       const a = actors[i],
         o = i * 6
       if (down[i] || out(known[o], known[o + 1], known[o + 2], known[o + 3]))
         continue
+      const kind_ = floor(known[o + 4]),
+        // Anybody on two feet, or four with a lead on.
+        walks =
+          kind_ === K.dog ||
+          (kind_ >= K.walk && kind_ < K.walk + 16) ||
+          (kind_ >= K.phone && kind_ < K.phone + 8)
+      if (walks) {
+        // Feet turn over as fast as the ground goes by, and stop when it does.
+        const gone = t - step_[o + 5],
+          u = known[o] - step_[o],
+          v = known[o + 2] - step_[o + 1],
+          far = hypot(u, v)
+        if (gone > 0) {
+          if (gone < 0.6 && far < gone * 9 + 0.05) {
+            const pace = far / gone,
+              ease = min(1, gone * 6)
+            step_[o + 2] += (pace - step_[o + 2]) * ease
+            const quick = 5.4 + step_[o + 2] * 0.9
+            step_[o + 3] += gone * (kind_ === K.dog ? quick * 1.7 : quick)
+            if (far > 0.004) {
+              const c = way[i * 2],
+                d = way[i * 2 + 1],
+                X = known[o],
+                Z = known[o + 2],
+                slope =
+                  foot(X + c * 0.6, Z + d * 0.6) -
+                  foot(X - c * 0.6, Z - d * 0.6)
+              step_[o + 4] +=
+                (max(-0.4, min(0.4, slope / 1.2)) - step_[o + 4]) * ease
+            }
+          }
+          step_[o] = known[o]
+          step_[o + 1] = known[o + 2]
+          step_[o + 5] = t
+        }
+      } else step_[o + 5] = t
+      const quick = step_[o + 2]
       if (
         put(
           floor(known[o + 4]),
@@ -3221,11 +3316,19 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
           known[o + 3],
           way[i * 2],
           way[i * 2 + 1],
-          a.frames > 1
-            ? (((t - behind[i]) * a.rate + a.seed * 0.37) * PI * 2) / a.frames
-            : 0,
+          walks && !a.stands
+            ? step_[o + 3] + a.seed
+            : a.frames > 1
+              ? (((t - behind[i]) * a.rate + a.seed * 0.37) * PI * 2) / a.frames
+              : 0,
           a.seed,
           known[o + 4] % 1,
+          // Into the hill going up, and a little back coming down.
+          walks ? -step_[o + 4] * 0.3 - min(0.12, quick * 0.02) : 0,
+          0,
+          walks && !a.stands
+            ? min(1.15, (quick * 5.3) / ((5.4 + quick * 0.9) * 2.38) + 0.02)
+            : 1,
         )
       )
         continue
@@ -3243,7 +3346,7 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
       b.mesh.visible = b.n > 0
       b.mesh.geometry.instanceCount = b.n
       if (!b.n) return
-      for (const a of [b.place, b.pose, b.tone]) {
+      for (const a of [b.place, b.pose, b.tone, b.tilt]) {
         a.clearUpdateRanges()
         a.addUpdateRange(0, b.n * a.itemSize)
         a.needsUpdate = true
@@ -3524,7 +3627,7 @@ void main(){
     // A pale edge on a dark city reads as wire, so the night looks get less.
     finishUniforms.uTrim.value = theme.stars > 1 ? 0.42 : 0.8
     actors.forEach((a, i) => down[i] && a.who && (a.who.held = false))
-    actors = cast(theme, world.height, [], strollers.folk, stood)
+    actors = cast(theme, foot, [], strollers.folk, stood, world.height)
     aside_.fill(0)
     behind.fill(0)
     down.fill(0)
@@ -4267,6 +4370,8 @@ void main(){
     setTheme,
     around,
     height: world.height,
+    // What a shoe or a wheel would be standing on, out of doors.
+    foot,
     // The right-hand lane of the nearest street, pointing whichever way is closer
     // to where somebody was already facing.
     street(x: number, z: number, yaw: number) {
