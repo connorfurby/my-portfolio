@@ -8,7 +8,7 @@ import { areaOf, inset, SKIN, SPAN } from "./blocks"
 import { across, PANE, STOREY } from "./panes"
 type V = [number, number, number]
 type P2 = [number, number]
-type Face = (
+export type Face = (
   pts: V[],
   rgb: number,
   kind: number,
@@ -16,7 +16,7 @@ type Face = (
   coords: number[],
   seed: number,
 ) => void
-type Cap = (plan: P2[], y: number, rgb: number) => void
+export type Cap = (plan: P2[], y: number, rgb: number) => void
 const { hypot, min, max, floor, round, atan2 } = Math
 
 // Outlines these replace.
@@ -24,6 +24,17 @@ export const towerIds = [
   980, 988, 1004, 1040, 1047, 1080, 1119, 1153, 1163, 1185, 1217, 1232, 1327,
   1630, 1842, 2031, 3059, 3236, 4082, 4098, 4105, 4112, 4113, 4114, 4115, 4117,
   4118, 4120, 4122, 4123, 4126,
+]
+// The foot of oLiv, which is narrower than the lot.
+export const OLIV: P2[] = [
+  [-672, 58],
+  [-648, 36],
+  [-560, 30],
+  [-546, 42],
+  [-596, 93],
+  [-612, 86],
+  [-628, 84],
+  [-650, 84],
 ]
 type Strip = {
   // Metres between strips, how wide, and how far the first is from the corner.
@@ -37,7 +48,7 @@ type Strip = {
   y0?: number
   y1?: number
 }
-type Mass = {
+export type Mass = {
   rgb: number
   skin?: number
   // How many rows of windows, when it isn't the usual height for one.
@@ -57,7 +68,8 @@ const lum = (c: number, f: number) =>
   (min(255, ((c >> 8) & 255) * f) << 8) |
   min(255, (c & 255) * f)
 
-export function buildTowers(k: Kit, face: Face, cap: Cap, plans: P2[][]) {
+// The tools the towers and the bars are both put together with.
+export function mason(k: Kit, face: Face, cap: Cap) {
   const { WINDOWS, PLAIN, LIGHT, LIFT, height, quad, box, rand } = k
   const { sign } = tools(k)
   k.reset()
@@ -342,6 +354,37 @@ export function buildTowers(k: Kit, face: Face, cap: Cap, plans: P2[][]) {
     box(w * 0.2, h, 0, 1.6, 0.9, 1.6, 0x8c8894)
     k.reset()
   }
+  return {
+    plan,
+    box4,
+    slab,
+    site,
+    patch,
+    windows,
+    mass,
+    band,
+    on,
+    name,
+    lobby,
+    pool,
+    plant,
+    sign,
+    // How high the ground is here, in the kit's own metres.
+    base: () => ground,
+  }
+}
+export type Mason = ReturnType<typeof mason>
+
+export function buildTowers(k: Kit, face: Face, cap: Cap, plans: P2[][]) {
+  const { PLAIN, LIGHT, LIFT, quad, box } = k
+  const m = mason(k, face, cap)
+  const { plan, box4, slab, patch, windows, mass, band, on, name } = m
+  const { lobby, pool, plant } = m
+  let ground = 0
+  const site = (p: P2[]) => {
+    m.site(p)
+    ground = m.base()
+  }
   const glassy = 0x35506a,
     char = 0x24262e,
     deck = 0x565062
@@ -449,16 +492,7 @@ export function buildTowers(k: Kit, face: Face, cap: Cap, plans: P2[][]) {
     const lot = plans[988]
     site(lot)
     const roof = deck,
-      base = plan([
-        [-672, 58],
-        [-648, 36],
-        [-560, 30],
-        [-546, 42],
-        [-596, 93],
-        [-612, 86],
-        [-628, 84],
-        [-650, 84],
-      ])
+      base = plan(OLIV)
     mass(base, 0, 5.4, {
       rgb: 0x5a4640,
       skin: SKIN.shop,
