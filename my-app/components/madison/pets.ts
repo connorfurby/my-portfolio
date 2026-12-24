@@ -8,7 +8,7 @@ import type { Ground } from "./walk"
 const ink = 0x1a1433,
   white = 0xfff6ec,
   pink = 0xff9ab0
-const { sin, cos, hypot, atan2, min, max, abs, floor, exp, PI } = Math
+const { sin, cos, hypot, atan2, min, max, abs, PI } = Math
 const pair = (make: (s: number) => Bit[]) => [-1, 1].flatMap(make)
 const eyes = (x: number, y: number, z: number, s = 0.09): Bit[] =>
   pair((k) => [
@@ -558,6 +558,14 @@ export function following(engine: Engine, id: string) {
         const far = hypot(me.x - x, me.z - z),
           near = 1.7 + p.size * 0.4
         let want = 0
+        // Whoever has stopped gets company at their side, not underfoot.
+        const su = me.x + cos(me.yaw) * 1.5 + sin(me.yaw) * 0.5,
+          sv = me.z - sin(me.yaw) * 1.5 + cos(me.yaw) * 0.5,
+          sh =
+            me.pace < 0.4 && far < near + 1.6
+              ? ground.floor(su, sv, me.y + 0.5)
+              : null,
+          sl = hypot(su - x, sv - z)
         if (far > near) {
           // The next step they took that is still ahead.
           while (
@@ -575,6 +583,22 @@ export function following(engine: Engine, id: string) {
           x += ((u - x) / l) * go
           z += ((v - z) / l) * go
           still = 0
+        } else if (sh !== null && abs(sh - me.y) < 0.7 && sl > 0.35) {
+          // Round them, never through them.
+          const u =
+              (su - x) / sl + ((x - me.x) / (far || 1)) * max(0, 1.3 - far),
+            v = (sv - z) / sl + ((z - me.z) / (far || 1)) * max(0, 1.3 - far),
+            l = hypot(u, v) || 1,
+            go = min(sl, pace * dt),
+            nx = x + (u / l) * go,
+            nz = z + (v / l) * go
+          want = 2.4
+          yaw = turned(yaw, atan2(u, v), ease(11, dt))
+          if (ground.floor(nx, nz, me.y + 0.5) !== null) {
+            x = nx
+            z = nz
+            still = 0
+          } else still += dt
         } else still += dt
         pace += (want - pace) * ease(want > pace ? 9 : 13, dt)
         const h = ground.floor(x, z, max(y, me.y) + 0.5)

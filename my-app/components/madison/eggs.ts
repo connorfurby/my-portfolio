@@ -309,7 +309,7 @@ export const eggs: Egg[] = [
   {
     id: "skijump",
     name: "Ski jump",
-    line: "There was a real one here until 1957. People landed on the lake.",
+    line: "There was a real one here until 1957. Four thousand people came to watch it open.",
     hint: "On foot: stand on top of Muir Knoll and trust it",
     effect: "snow",
     afoot: true,

@@ -44,7 +44,7 @@ import type { Ground } from "./walk"
 // Roam.tsx calls step once a frame and leaves the rest to this.
 annex.cabinet = cabinet
 annex.den = den
-const { sin, cos, hypot, atan2, abs, min, max, PI, random } = Math
+const { sin, cos, hypot, atan2, abs, min, PI, random } = Math
 export const MOOD = "madison-mood"
 export type Host = {
   speak(lines: Line[], then?: () => void): void
@@ -96,6 +96,7 @@ export function company(
     dust = engine.swarm(80),
     out = new Map<string, Prop>(),
     spots = new Map<string, [number, number, number] | null>()
+  const owed: (() => void)[] = []
   let offer: Offer = () => {},
     got = kept().got,
     pet: Following | null = null,
@@ -107,7 +108,6 @@ export function company(
     ticks = 0,
     specks: Dust[] = [],
     was = "",
-    owed: (() => void)[] = [],
     // The gallery, while somebody is in it.
     show: Map<string, Prop> | null = null,
     guide: Figure | null = null,
@@ -356,7 +356,6 @@ export function company(
       odd.jumped(now)
       if (mood && !moodOf(mood)?.long) mood = ""
     },
-    // Lines for the map: how many are left, and the nearest hint.
     step(s: Step, dt: number, time: number, ask: Offer) {
       now = time
       offer = ask
@@ -385,7 +384,7 @@ export function company(
         const at = pet.at(),
           d = hypot(at.x - me.x, at.z - me.z)
         if (!s.riding && at.still > 0.8)
-          offer(max(d, 1.9), 2.4, {
+          offer(d < 2.6 ? 2.35 : 9, 2.4, {
             key: "pet",
             label: `Pet the ${petId === "lunch" ? "rover" : petId === "cub" ? "badger cub" : petId === "calf" ? "tiny cow" : petId}`,
             act: () => {
@@ -529,7 +528,7 @@ export function company(
         p[0] += p[3] * dt
         p[1] += p[4] * dt
         p[2] += p[5] * dt
-        dust.set(i, p[0], p[1], p[2], 0.13 * min(1, p[6] * 2), p[7], 1)
+        dust.set(i, p[0], p[1], p[2], 0.1 * min(1, p[6] * 2), p[7], 1)
       })
       dust.draw(specks.length)
       talk.step(engine, time)

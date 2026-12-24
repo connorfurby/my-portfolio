@@ -163,9 +163,9 @@ export type Seen = {
   quiet: boolean
 }
 export function passers(engine: Engine, ground: Ground, chat: Bubbles) {
-  const { folk } = engine
+  const { folk } = engine,
+    list: number[] = []
   let out: Out[] = [],
-    list: number[] = [],
     hush = 5,
     talk = 18,
     waved = false,

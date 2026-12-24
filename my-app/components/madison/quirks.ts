@@ -115,7 +115,7 @@ export const quirks: Quirk[] = [
   },
   {
     egg: "lap",
-    at: [-1581.5, -70],
+    at: [-1587, -72.5],
     r: 2.8,
     label: "Climb into Abe’s lap",
   },
@@ -308,7 +308,10 @@ export function oddities(
           const p = engine.make(q.bits)
           // Set a step back from where people stand to look at it.
           const yaw = q.see ? atan2(q.see[0] - at[0], q.see[1] - at[2]) : 0
-          p.at(at[0], at[1], at[2], yaw)
+          const step = q.see && q.egg !== "skijump" ? 1.2 : 0,
+            x = at[0] - sin(yaw) * step,
+            z = at[2] - cos(yaw) * step
+          p.at(x, ground.low(x, z) ?? at[1], z, yaw)
           props.set(q.egg, p)
         }
         if (d < q.r && abs(at[1] - me.y) < 3 && !quiet)
@@ -322,8 +325,8 @@ export function oddities(
               if (q.egg === "ducks") feeding = 14
               if (q.egg === "lap")
                 perch = {
-                  x: -1585.6,
-                  y: at[1] + 4.2,
+                  x: -1597.2,
+                  y: at[1] + 7.9,
                   z: -70,
                   yaw: PI / 2,
                   left: 7,

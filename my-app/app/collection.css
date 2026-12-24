@@ -235,16 +235,15 @@
 /* ------------------------------------------------------- Something found */
 .findCard {
   position: absolute;
-  left: 50%;
-  bottom: calc(188px + env(safe-area-inset-bottom));
+  left: 18px;
+  bottom: calc(186px + env(safe-area-inset-bottom));
   z-index: 2;
   display: grid;
   grid-template-columns: 104px 1fr;
   align-items: center;
   gap: 16px;
-  width: min(540px, calc(100vw - 24px));
+  width: min(460px, calc(100vw - 24px));
   padding: 12px 18px 14px 12px;
-  translate: -50% 0;
   color: #e6dcf4;
   background: #161229f5;
   box-shadow: 0 0 0 4px var(--tone);
@@ -302,6 +301,13 @@
   display: none;
 }
 
+/* The note about an easter egg, out of the way of what it paid. */
+html[data-roam] .eggNews {
+  top: auto;
+  left: 18px;
+  bottom: calc(186px + env(safe-area-inset-bottom));
+  translate: none;
+}
 /* ------------------------------------------------ Things people say aloud */
 .chatter {
   position: absolute;
@@ -461,6 +467,7 @@
   .findCard {
     grid-template-columns: 78px 1fr;
     gap: 12px;
+    left: 12px;
     bottom: auto;
     top: calc(136px + env(safe-area-inset-top));
     font-size: 16px;
@@ -468,6 +475,13 @@
   .findCard > canvas {
     width: 78px;
     height: 78px;
+  }
+}
+@media (max-width: 760px) {
+  html[data-roam] .eggNews {
+    left: 4%;
+    top: calc(196px + env(safe-area-inset-top));
+    bottom: auto;
   }
 }
 @media (hover: none) {
@@ -479,5 +493,11 @@
   .findCard,
   .chatter p {
     animation: none;
+  }
+}
+/* Three buttons up there now, so the name of the place gets less of the row. */
+@media (max-width: 760px) {
+  .roam .roamPlace {
+    max-width: calc(100% - 206px);
   }
 }

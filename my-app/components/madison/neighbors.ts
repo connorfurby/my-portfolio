@@ -166,6 +166,8 @@ type Walker = {
   pace: number
   beat: number
   here: boolean
+  // Seconds left waiting at their post for whoever came looking.
+  stay: number
 }
 export type Near = { key: string; label: string; act: () => void }
 export type Host = {
@@ -189,6 +191,7 @@ export function neighbors(engine: Engine, ground: Ground, talk: Bubbles) {
     pace: 0,
     beat: 0,
     here: false,
+    stay: 0,
   }))
   let hour = hourThere(),
     ticks = 0,
@@ -199,6 +202,7 @@ export function neighbors(engine: Engine, ground: Ground, talk: Bubbles) {
       t: number
     } = null,
     rest = 6,
+    seenAt: P2 | null = null,
     turnOf = 0
   const lay = (from: P2, to: P2): Path | null => {
     const line = way(ground, from, to)
@@ -258,6 +262,9 @@ export function neighbors(engine: Engine, ground: Ground, talk: Bubbles) {
         next = running ? undefined : nextFavor(done),
         target = favors.find((f) => f.id === running)?.goals.slice(-1)[0].at
       let budget = 1
+      // Set down here from the map, rather than walked.
+      const dropped = !seenAt || hypot(seenAt[0] - me.x, seenAt[1] - me.z) > 40
+      seenAt = [me.x, me.z]
       all.forEach((w) => {
         const { r } = w,
           stops = r.rounds[part],
@@ -272,9 +279,13 @@ export function neighbors(engine: Engine, ground: Ground, talk: Bubbles) {
           w.body = w.flag = null
           return
         }
+        w.stay = max(0, w.stay - dt)
+        if (dropped && hypot(r.post[0] - me.x, r.post[1] - me.z) < 16)
+          w.stay = 90
         const asks = next?.by === r.id,
           held =
             asks ||
+            w.stay > 0 ||
             (!!target && target[0] === r.post[0] && target[1] === r.post[1])
         let x = r.post[0],
           y = 0,

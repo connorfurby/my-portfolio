@@ -227,7 +227,7 @@ const views: Record<SetId, Paint> = {
   ),
 }
 const vitrine = (x: number, z: number, tone: number, got: boolean[]): Bit[] => {
-  const { wide: w, deep: d, top } = CASE
+  const { wide: w, deep: d } = CASE
   return [
     [x, 0, z, w - 0.3, 0.24, d - 0.3, ink],
     [x, 0.24, z, w, 0.8, d, 0x3a2f5c],
