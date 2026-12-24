@@ -25,6 +25,7 @@ export async function city(esbuild, tidy = null) {
     entry,
     `export { buildCampus, terrain } from "./components/madison/.campus-check"
 export { levelRoads } from "./components/madison/level"
+export { beds } from "./components/madison/rails"
 export { paintGround, readPaved, readStreets, replant } from "./components/madison/streets"
 export { takes } from "./components/madison/drive"
 export { boards } from "./components/madison/spots"
@@ -67,12 +68,10 @@ export { stateLine as line } from "./components/madison/mall"`,
       h,
     }
   // The streets are cut into the hills first, as the site does it.
-  map.level = rest.levelRoads(
-    rest.readStreets(
-      ways.buffer.slice(ways.byteOffset, ways.byteOffset + ways.length),
-    ),
-    rest.terrain(map),
+  map.ways = rest.readStreets(
+    ways.buffer.slice(ways.byteOffset, ways.byteOffset + ways.length),
   )
+  map.level = rest.levelRoads([...map.ways, ...rest.beds()], rest.terrain(map))
   const made = buildCampus(
     bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length),
     map,

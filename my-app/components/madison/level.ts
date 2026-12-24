@@ -26,7 +26,7 @@ export function levelRoads(
     far = new Float32Array(size).fill(1e9),
     want = new Float32Array(size),
     met: number[] = []
-  for (const { half, kind, mark, line } of streets) {
+  for (const { half, kind, mark, line, ...bed } of streets) {
     if (kind > 2 || half < 2) continue
     // A point every six metres or so, and a profile without bumps.
     const pts: [number, number][] = [],
@@ -45,7 +45,8 @@ export function levelRoads(
       y = y.map((v, i) =>
         i && i < y.length - 1 ? (y[i - 1] + v * 2 + y[i + 1]) / 4 : v,
       )
-    const flat = half + (mark === DRIVE || half < 2.8 ? 1.2 : 4.8),
+    if (bed.raise) y = y.map((v, i) => v + bed.raise!(...pts[i]))
+    const flat = bed.flat ?? half + (mark === DRIVE || half < 2.8 ? 1.2 : 4.8),
       reach = flat + BANK
     met.length = 0
     for (let k = 1; k < pts.length; k++) {
@@ -67,6 +68,7 @@ export function levelRoads(
             d = hypot(px - ux * t, pz - uz * t),
             q = j * WIDE + i
           if (d >= far[q] || d > reach) continue
+          if (bed.gap?.(MAP.x0 + i * STEP, MAP.z0 + j * STEP)) continue
           if (far[q] > 1e8) met.push(q)
           far[q] = d
           want[q] = y[k - 1] + (y[k] - y[k - 1]) * t
@@ -92,8 +94,8 @@ export function levelRoads(
     // The lake, and anything that crosses it, stay as they are.
     if (h < 0.6) continue
     out[q] = max(
-      -500,
-      min(500, round((sum[q] / weight[q] - h) * pull[q] * PART)),
+      -900,
+      min(900, round((sum[q] / weight[q] - h) * pull[q] * PART)),
     )
   }
   return out

@@ -28,6 +28,11 @@ export type Street = {
   kind: number
   mark: number
   line: [number, number][]
+  // For the railroad, whose bed is graded along with the streets: how far to
+  // each side is level, how high it is banked up, and where it leaves a gap.
+  flat?: number
+  raise?: (x: number, z: number) => number
+  gap?: (x: number, z: number) => boolean
 }
 export const curve = (pts: [number, number][]) => {
   for (let k = 0; k < 2; k++)

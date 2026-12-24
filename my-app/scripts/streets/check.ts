@@ -16,6 +16,7 @@ import fs from "node:fs"
 import { execFileSync } from "node:child_process"
 import { terrain, type MapData } from "../../components/madison/campus"
 import { levelRoads } from "../../components/madison/level"
+import { beds } from "../../components/madison/rails"
 import { cast, person, traffic } from "../../components/madison/life"
 import { hire, patrol } from "../../components/madison/patrol"
 import { network, walkers } from "../../components/madison/roads"
@@ -48,7 +49,7 @@ const [, , dir, app, secs = "60", only = ""] = process.argv,
     h,
   }
 map.level = levelRoads(
-  readStreets(raw(app + "/public/map/streets.bin")),
+  [...readStreets(raw(app + "/public/map/streets.bin")), ...beds()],
   terrain(map),
 )
 const height = terrain(map),

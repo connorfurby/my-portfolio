@@ -13,6 +13,8 @@ import {
 import { glyphs, spell } from "./glyphs"
 import { buildBoards } from "./frames"
 import { LIFT, rise } from "./ground"
+import { buildRails, MAIN, onTracks } from "./rails"
+import type { Street } from "./streets"
 import { cut, STEP, WIDE, type Level } from "./level"
 export { LIFT, rise }
 import { buildHill, inAirway } from "./hill"
@@ -56,6 +58,8 @@ export type MapData = {
   h: number
   // How far the streets are cut into the hills, once that is known.
   level?: Level | null
+  // And the streets themselves, for whatever has to meet them.
+  ways?: Street[]
 }
 export function terrain({ pixels, w, h, level }: MapData) {
   const shore = (x: number, z: number) => {
@@ -708,6 +712,12 @@ export function buildCampus(
   const BITS = cell / STEP,
     finer = new Int32Array(nx * nz).fill(-1)
   let bits = 0
+  // And wherever the railroad runs, so its bed sits right.
+  const bed = new Set(
+    MAIN.map(
+      ([x, z]) => floor((z - MAP.z0) / cell) * nx + floor((x - MAP.x0) / cell),
+    ),
+  )
   if (map.level)
     for (let j = 1; j < nz - 1; j++)
       for (let i = 1; i < nx - 1; i++) {
@@ -722,7 +732,7 @@ export function buildCampus(
         const x = MAP.x0 + i * cell,
           z = MAP.z0 + j * cell
         if (
-          most - least > 45 &&
+          (most - least > 45 || bed.has(j * nx + i)) &&
           !(x > -3066 && x < -2814 && z > -366 && z < -204) &&
           !(abs(x + 2322) < 100 && abs(z - 521) < 120)
         )
@@ -2591,6 +2601,7 @@ export function buildCampus(
   buildBakke(kit)
   buildMorgridge(kit)
   buildOrchard(kit)
+  buildRails(kit, map.ways ?? [])
   buildDetails(kit)
   buildEntries(kit)
   buildKiosks(kit)
@@ -2698,6 +2709,7 @@ export function buildCampus(
   for (let i = 0; i < kept.length; i += 5) {
     if (inRoad.some(([x, z]) => hypot(kept[i] - x, kept[i + 2] - z) < 0.9))
       continue
+    if (onTracks(kept[i], kept[i + 2])) continue
     for (let k = 0; k < 5; k++) kept[clearOf + k] = kept[i + k]
     clearOf += 5
   }

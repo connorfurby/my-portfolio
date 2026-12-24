@@ -96,6 +96,7 @@ import {
 import { ENTRY, WINDOW } from "./dorm"
 import { palette } from "./palette"
 import { levelRoads } from "./level"
+import { beds } from "./rails"
 import { around, floorAt, passing, reading, takes, when } from "./drive"
 import { ASPECT, boards, TALL } from "./spots"
 export { reading, takes }
@@ -1289,7 +1290,10 @@ async function raise({ files, built }: Head): Promise<City> {
   const { data, map, streets, cover, tidy, paved } = files,
     city = await built
   if (city) map.level = city.level
-  else map.level = levelRoads(readStreets(streets), terrain(map))
+  else {
+    map.ways = readStreets(streets)
+    map.level = levelRoads([...map.ways, ...beds()], terrain(map))
+  }
   return city
     ? { ...city, height: terrain(map) }
     : {
