@@ -488,7 +488,7 @@ export function skate(w: Field): Sport {
         p.swing[5] = 0.35
         p.pitch = -over_
         if (flips) {
-          p.swing[4] = p.swing[5] = -1.5
+          p.swing[4] = p.swing[5] = 1.6
           p.y += 0.5 * sin(min(PI, over_ / 2))
         } else if (touch > 0) {
           const o = clamp(touch * 6)

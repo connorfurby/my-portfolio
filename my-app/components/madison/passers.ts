@@ -3,12 +3,15 @@ import type { Engine, Figure } from "./engine"
 import { bodyOf, ease, stance, turned } from "./figures"
 import { K } from "./life"
 import { moodOf, type Mood } from "./moods"
+import type { Near } from "./neighbors"
+import { bumped, chatWith, nameOf } from "./strangers"
+import type { Line } from "./story"
 import type { Look } from "./wardrobe"
 import type { Ground } from "./walk"
 
 // What ordinary people on the sidewalk make of you: they wave back, join in,
 // and have opinions about the hat. Never more than a couple at a time.
-const { random, floor, hypot, atan2, max, abs } = Math
+const { random, floor, hypot, atan2, max, min, abs, sin } = Math
 const any = <T>(a: readonly T[]) => a[floor(random() * a.length)]
 const hellos = [
     "Hey!",
@@ -51,6 +54,21 @@ const hellos = [
       "Computer science got one working.",
       "Beep. Sorry. Couldn’t help it.",
     ],
+    "who:dino": ["Those arms! I can’t!", "Extinct? He looks fine to me."],
+    "who:cow": [
+      "Moo. Sorry. Everyone does that, don’t they?",
+      "Is that a Holstein?",
+    ],
+    "who:astronaut": [
+      "One small step for man, one big hill for you.",
+      "Is it cold out there or in there?",
+    ],
+    "who:knight": [
+      "Is the Renaissance fair in town?",
+      "Watch the buses, sir knight.",
+    ],
+    "who:skeleton": ["Eat something, please.", "Finals week got another one."],
+    "who:wedge": ["Did that cheese just wave at me?", "Aged to perfection."],
     "hat:cheese": ["Nice cheese.", "Is that a real wedge?"],
     "hat:crown": ["Your Majesty.", "Is there a king now?"],
     "hat:wizard": [
@@ -135,6 +153,40 @@ const hellos = [
     ["What’s on at the Orpheum?", "A resume, I think."],
     ["It’s getting dark at four.", "It’s getting dark at lunch."],
   ]
+// Hands, while they are making a point: palms up, on the hips, or thrown in the
+// air, and an ordinary sort of gesturing for an ordinary sort of talk.
+function talks(
+  s: { swing?: number[]; side?: number[]; flex?: number },
+  cross: number,
+  t: number,
+  since: number,
+) {
+  const { swing: q, side: o } = s,
+    in_ = min(1, since * 5)
+  if (!q || !o) return
+  s.flex = 0.9 * in_
+  if (cross > 2) {
+    s.flex = 0.8 + sin(t * 3.1) * 0.35
+    q[2] = 0.55 + sin(t * 2.3) * 0.3
+    q[3] = 0.15 + max(0, sin(t * 1.3 + 2)) * 0.6
+    q[1] = sin(t * 1.7) * 0.06
+    o[2] = -0.15 - sin(t * 1.9) * 0.12
+  } else if (cross > 1) {
+    q[2] = q[3] = (2.3 + sin(t * 9) * 0.25) * in_
+    o[2] = -0.5 * in_
+    o[3] = 0.5 * in_
+  } else if (cross > 0) {
+    // Fists on the hips.
+    s.flex = 1.35 * in_
+    q[2] = q[3] = -0.3 * in_
+    o[2] = -0.75 * in_
+    o[3] = 0.75 * in_
+  } else {
+    q[2] = q[3] = 0.55 * in_
+    o[2] = -0.4 * in_
+    o[3] = 0.4 * in_
+  }
+}
 type Out = {
   i: number
   crowd: number
@@ -148,6 +200,8 @@ type Out = {
   // Waving, or dancing whatever the visitor is dancing.
   mood: Mood | null
   lag: number
+  // Having a word: how put out they are, 0 to 2, or 3 for a proper chat.
+  cross?: number
 }
 export type Seen = {
   x: number
@@ -182,7 +236,7 @@ export function passers(engine: Engine, ground: Ground, chat: Bubbles) {
     o.body.drop()
   }
   // Walking people only: not on a bike, not already out.
-  const near = (me: Seen, r: number) =>
+  const near = (me: { x: number; y: number; z: number }, r: number) =>
     folk
       .near(me.x, me.z, r, list)
       .map((i) => ({ i, p: folk.at(i) }))
@@ -199,7 +253,7 @@ export function passers(engine: Engine, ground: Ground, chat: Bubbles) {
       )
   const turnOut = (
     i: number,
-    me: Seen,
+    me: { x: number; z: number },
     long: number,
     mood: Mood | null,
     lag: number,
@@ -220,7 +274,52 @@ export function passers(engine: Engine, ground: Ground, chat: Bubbles) {
       lag,
     })
   }
+  // Who they have met today, and who they keep walking into.
+  const met = new Map<number, number>(),
+    knocks = new Map<number, number>()
+  let chatting: Out | null = null
   return {
+    // Walked into, but not over.
+    bumped(i: number, me: { x: number; y: number; z: number }) {
+      if (out.length > 4 || out.some((o) => o.i === i)) return
+      const { seed } = folk.at(i),
+        n = knocks.get(seed) ?? 0
+      knocks.set(seed, n + 1)
+      turnOut(i, me, 2.1 + min(2, n) * 0.4, null, 0)
+      out[out.length - 1].cross = min(2, n)
+      chat.say("w" + i, bumped(n), headOf(i, folk.crowd()), n > 1)
+    },
+    // Somebody to stop and talk to, if they have stopped too.
+    greet(
+      me: { x: number; y: number; z: number; pace: number },
+      offer: (d: number, r: number, n: Near) => void,
+      go: (lines: Line[], then: () => void) => void,
+      then: (tip: string | undefined, pay: number, who: string) => void,
+    ) {
+      if (me.pace > 0.6 || chatting) return
+      const who = near(me, 2.6)[0]
+      if (!who) return
+      const { i, p } = who,
+        seed = p.seed,
+        n = met.get(seed) ?? 0
+      // Last in line: anything else within reach is offered first.
+      offer(0.96, 1, {
+        key: "folk-" + i,
+        label: n ? "Talk to " + nameOf(seed) : "Say hello",
+        act: () => {
+          turnOut(i, me, 600, null, 0)
+          chatting = out[out.length - 1]
+          chatting.cross = 3
+          met.set(seed, n + 1)
+          const told = chatWith(seed, n)
+          go(told.lines, () => {
+            if (chatting) chatting.long = chatting.t + 1.2
+            chatting = null
+            then(told.tip?.id, told.pay ?? 0, nameOf(seed))
+          })
+        },
+      })
+    },
     // How many people this one dance has pulled in.
     dancers: () => count,
     step(me: Seen, dt: number, time: number) {
@@ -300,7 +399,7 @@ export function passers(engine: Engine, ground: Ground, chat: Bubbles) {
         // Everybody goes back to what they were doing.
         if (
           o.t > o.long ||
-          far > 34 ||
+          far > (o.cross === undefined ? 34 : 9) ||
           (o.mood && me.mood !== o.mood.id && o.t > 0.8)
         ) {
           back(o)
@@ -310,9 +409,14 @@ export function passers(engine: Engine, ground: Ground, chat: Bubbles) {
         const t = max(0, o.t - o.lag),
           m = o.mood?.at(me.moodT + o.lag),
           s = stance(
-            { beat: 0, pace: 0, wave: !o.mood && t > 0.2 ? 1 : 0 },
+            {
+              beat: 0,
+              pace: 0,
+              wave: !o.mood && o.cross === undefined && t > 0.2 ? 1 : 0,
+            },
             time,
           )
+        if (o.cross !== undefined) talks(s, o.cross, time + o.i, t)
         o.body.pose({
           x: o.x,
           y: o.y + (m?.lift ?? 0),
@@ -321,6 +425,7 @@ export function passers(engine: Engine, ground: Ground, chat: Bubbles) {
           pitch: m?.pitch ?? 0,
           roll: m?.roll ?? 0,
           floor: o.y,
+          flex: m ? undefined : s.flex,
           swing: m?.swing ?? s.swing,
           side: m?.side ?? s.side,
         })

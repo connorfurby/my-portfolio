@@ -1,5 +1,6 @@
 import type { Bit, Limb } from "./engine"
 import { bucky, goose, rover, turkey } from "./figures"
+import { isSuit, suits } from "./suits"
 import { backMore, faceMore, handMore, hatMore, more } from "./trims"
 
 // Everything somebody can wear. A look is a handful of short words and colours,
@@ -32,6 +33,12 @@ export type Body =
   | "golden"
   | "snowman"
   | "robot"
+  | "dino"
+  | "cow"
+  | "astronaut"
+  | "knight"
+  | "skeleton"
+  | "wedge"
 type Choice = { id: string; name: string }
 const list = (s: string): Choice[] =>
   s.split(",").map((v) => {
@@ -39,7 +46,7 @@ const list = (s: string): Choice[] =>
     return { id, name }
   })
 export const bodies = list(
-  "person:Person,bucky:Bucky,goose:Goose,rover:Lunch rover,turkey:Turkey,snowman:Snowman,robot:Robot,golden:Golden Bucky",
+  "person:Person,bucky:Bucky,goose:Goose,rover:Lunch rover,turkey:Turkey,snowman:Snowman,robot:Robot,golden:Golden Bucky,dino:Dinosaur,cow:Dairy cow,astronaut:Astronaut,knight:Knight,skeleton:Skeleton,wedge:Cheese wedge",
 ) as { id: Body; name: string }[]
 export const options = {
   hair: list(
@@ -410,6 +417,16 @@ export function dressed(l: Look): Limb[] {
     }))
   if (l.who === "snowman") return withTrim(snowman, l)
   if (l.who === "robot") return withTrim(robot(l), l)
+  if (isSuit(l.who)) {
+    const suit = suits[l.who](l)
+    // Nothing sits on top of a dinosaur or a wedge, but they can carry things.
+    return withTrim(
+      suit,
+      /dino|wedge|astronaut/.test(l.who)
+        ? { ...l, hat: "none", face: "none" }
+        : { ...l, face: "none" },
+    )
+  }
   const head: Bit[] = [
     [0, 1.86, 0, 0.72, 0.66, 0.66, l.skin],
     [-0.17, 2.12, 0.34, 0.12, 0.16, 0.03, ink],

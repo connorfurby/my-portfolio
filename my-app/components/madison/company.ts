@@ -53,6 +53,8 @@ export type Host = {
   sound(s: SoundName): void
   launch(what: string): void
   leap(v: number): void
+  // Puts a place on the map, as somewhere to head for.
+  mark(id: string, who: string): void
 }
 export type Step = {
   me: { x: number; y: number; z: number; pace: number }
@@ -115,6 +117,7 @@ export function company(
     gz = -12,
     gyaw = 0,
     gbeat = 0,
+    at_: Step["me"] | null = null,
     said = 0,
     flag: Prop | null = null,
     flagged = true
@@ -352,6 +355,9 @@ export function company(
         side: q.side ?? p.side,
       }
     },
+    bumped(i: number) {
+      if (at_) folk.bumped(i, at_)
+    },
     jumped() {
       odd.jumped(now)
       if (mood && !moodOf(mood)?.long) mood = ""
@@ -359,6 +365,7 @@ export function company(
     step(s: Step, dt: number, time: number, ask: Offer) {
       now = time
       offer = ask
+      at_ = s.me
       ticks++
       const { me, room } = s,
         m = moodOf(mood)
@@ -448,6 +455,11 @@ export function company(
           dt,
           time,
         )
+        if (!s.busy && !s.riding)
+          folk.greet(me, offer, host.speak, (tip, pay, who) => {
+            if (pay) earn("loose", pay, "From " + who)
+            if (tip) host.mark(tip, who)
+          })
         // -------------------------------------------------- things to pick up
         treasures.forEach((t) => {
           const rough = hypot(t.at[0] - me.x, t.at[1] - me.z)

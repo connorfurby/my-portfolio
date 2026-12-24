@@ -43,6 +43,8 @@ export type Crash = {
   // How many people went over, and what they had to say about it.
   over: number
   said: string
+  // Whoever was only walked into, or nobody.
+  bumped: number
   // How much of its speed the mover keeps.
   keep: number
 }
@@ -181,7 +183,7 @@ export function crashes(engine: Engine, ground: Ground) {
     f.wheels?.drop()
   }
   function step(dt: number, time: number, me: Mover | null): Crash {
-    const out: Crash = { over: 0, said: "", keep: 1 }
+    const out: Crash = { over: 0, said: "", keep: 1, bumped: -1 }
     quiet = max(0, quiet - dt)
     if (me) {
       const reach = hypot(me.long, me.wide) + 1.2,
@@ -227,9 +229,13 @@ export function crashes(engine: Engine, ground: Ground) {
             (-s * q + (w / l) * 0.6) * push * dt * 2.2,
           )
           if (me.foot) out.keep = min(out.keep, 1 - dt * 1.6)
-          if (speed > 2 && quiet <= 0 && random() < 0.25) {
-            quiet = 9
-            out.said = soft[floor(random() * soft.length)]
+          if (speed > 2 && quiet <= 0 && random() < (me.foot ? 0.5 : 0.25)) {
+            quiet = 2.5
+            if (me.foot) out.bumped = i
+            else {
+              quiet = 9
+              out.said = soft[floor(random() * soft.length)]
+            }
           }
         }
       }

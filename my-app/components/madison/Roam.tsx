@@ -55,6 +55,7 @@ import { views } from "./places"
 import { boards } from "./spots"
 import { sectionOf, stops } from "./stops"
 import { town } from "./town"
+import { skill } from "./training"
 import { trailing } from "./trails"
 import { drawMini } from "./minimap"
 import { mark } from "./models"
@@ -160,6 +161,7 @@ type Talk = {
   then?: () => void
 }
 type Near = { key: string; label: string; act: () => void }
+type V3_ = [number, number, number]
 export default function Roam({
   on,
   start = "",
@@ -314,6 +316,12 @@ export default function Roam({
     let yaw = -PI / 2,
       pitch = 0.16,
       rise = 0,
+      // Tricks on foot: over something low, over in the air, and over on landing.
+      over_: { t: number; from: V3_; to: V3_ } | null = null,
+      flip = 0,
+      flipped = false,
+      turnsLeft = 0,
+      tuck = 0,
       grounded = true,
       boom = 6,
       high = 0,
@@ -604,6 +612,11 @@ export default function Roam({
       const t = talk.current,
         a = t?.lines[t.i].ask?.[i]
       if (!t || !a || t.reply) return
+      if (a.on) {
+        flight.sfx("tap")
+        talk.current = { lines: a.on, i: 0, then: t.then }
+        return say(talk.current)
+      }
       if (!a.right) {
         talk.current = { ...t, reply: a.reply ?? "Try again." }
         return say(talk.current)
@@ -1011,12 +1024,25 @@ export default function Roam({
     hop.current = () => {
       if (talk.current) return next()
       if (grounded) {
-        rise = 6.4
+        rise = 6.4 + skill("springs") * 0.75
         grounded = false
         along_?.jumped()
         const g = goalNow()
         if (g?.jumps && ++jumps >= g.jumps) setTimeout(reached, 500)
         else if (g?.jumps) aim(`${g.name} (${jumps})`)
+      } else if (
+        (!flipped || (flip > 4.6 && turnsLeft > 0)) &&
+        !riding &&
+        !spill &&
+        !game &&
+        !over_
+      ) {
+        turnsLeft = flipped ? turnsLeft - 1 : skill("air")
+        // Again in the air goes right over.
+        flipped = true
+        flip = 0.001
+        rise = max(rise, 4.9)
+        flight.sfx("swish")
       }
     }
     // Looking through the page for an open dialog is slow enough to notice.
@@ -1093,15 +1119,16 @@ export default function Roam({
             dt *
             (riding ? 1.7 : 1.15) *
             push
-        const a = yaw - go,
+        const quick = [1, 1.06, 1.12, 1.2][skill("legs")],
+          a = yaw - go,
           fast =
             (held.has("shift") || hypot(stick.x, stick.y) > 0.92
               ? riding
                 ? 23
-                : 13
+                : 13 * quick
               : riding
                 ? 15
-                : 6.4) *
+                : 6.4 * quick) *
             push *
             (room ? 1 : hilly(e.foot, me.x, me.z, me.dx, me.dz)),
           k = 1 - exp(-dt * (riding ? 3.2 : 12))
@@ -1112,6 +1139,39 @@ export default function Roam({
       const g0 = ground
       if (!room && city) mess ??= crashes(e, city)
       // Small moves, so nobody gets through a wall between two frames.
+      // Somewhere to come down on the far side of something low, if there is one.
+      const hurdle = (
+        e_: Engine,
+        x: number,
+        y: number,
+        z: number,
+        dx: number,
+        dz: number,
+      ): V3_ | null => {
+        const l = hypot(dx, dz) || 1,
+          u = dx / l,
+          v = dz / l
+        let low = false
+        for (let d = 0.3; d < 3; d += 0.2) {
+          const px = x + u * d,
+            pz = z + v * d,
+            h = g0.floor(px, pz, y + 0.5)
+          if (
+            h !== null &&
+            abs(h - y) < 1 &&
+            footing(g0, px, pz, y + 0.5) !== null
+          ) {
+            if (low && !walled(px, pz)) return [px + u * 0.2, h, pz + v * 0.2]
+            continue
+          }
+          // Too tall to get a leg over, or water.
+          if (g0.over(px, pz, y + 1.35) === null || overhang(px, pz, 1.5))
+            return null
+          if (e_.height(px, pz) < -0.3) return null
+          low = true
+        }
+        return null
+      }
       const can = (x: number, z: number) =>
         !(!room && walled(x, z)) && footing(g0, x, z, me.y) !== null
       // Traffic stops for people, on their feet or not.
@@ -1160,8 +1220,20 @@ export default function Roam({
           mercy = 1.6
         }
       } else if (me.pace > 0.05 && !riding) {
-        const hit = walk(can, me, me.dx, me.dz, me.pace * dt)
-        if (hit > 0.92) {
+        const hit = over_ ? 0 : walk(can, me, me.dx, me.dz, me.pace * dt),
+          clear =
+            hit > 0.55 &&
+            me.pace > 3.4 &&
+            push > 0.6 &&
+            !riding &&
+            !room &&
+            grounded
+              ? hurdle(e, me.x, me.y, me.z, me.dx, me.dz)
+              : null
+        if (clear) {
+          over_ = { t: 0, from: [me.x, me.y, me.z], to: clear }
+          flight.sfx("grab")
+        } else if (hit > 0.92) {
           // Square into something.
           if (riding && me.pace > 11) {
             toast("Over the handlebars.")
@@ -1255,7 +1327,8 @@ export default function Roam({
             if (c.over > 2) tumble(-me.dx * 1.5, -me.dz * 1.5, 1.4)
           }
           me.pace *= c.keep
-          if (c.said) toast("“" + c.said + "”")
+          if (c.bumped >= 0) along_?.bumped(c.bumped)
+          else if (c.said) toast("“" + c.said + "”")
         }
       }
       if (
@@ -1294,11 +1367,30 @@ export default function Roam({
         }
       }
       const floor = riding ? me.y : (ground.floor(me.x, me.z, me.y) ?? me.y)
-      if (!riding) {
+      if (over_) {
+        // Hands down, legs through.
+        over_.t += dt / (skill("hands") > 1 ? 0.34 : 0.46)
+        const q = min(1, over_.t),
+          { from: a, to: b } = over_
+        me.x = a[0] + (b[0] - a[0]) * q
+        me.z = a[2] + (b[2] - a[2]) * q
+        me.y = a[1] + (b[1] - a[1]) * q + sin(q * PI) * 1.05
+        rise = 0
+        if (q >= 1) over_ = null
+      } else if (!riding) {
         rise -= 19 * dt
         me.y += rise * dt
       }
-      if (me.y <= floor || (grounded && me.y - floor < 0.7)) {
+      const fell = rise
+      if (over_) grounded = false
+      else if (me.y <= floor || (grounded && me.y - floor < 0.7)) {
+        if (!grounded && !riding) {
+          // Down from high up with some speed on: roll out of it.
+          if (fell < -8.6 && me.pace > 4) tuck = 1
+          if (flipped && flip > 5 && !spill) cry("Front flip")
+          flipped = false
+          flip = 0
+        }
         me.y = floor
         rise = 0
         grounded = true
@@ -1441,7 +1533,36 @@ export default function Roam({
           clock,
         ),
       }
-      body.pose(spill || riding ? how : (along_?.hold(how, clock) ?? how))
+      if (flipped) flip = min(PI * 2, flip + dt * 9.4)
+      tuck = max(0, tuck - dt * 1.9)
+      if (!spill && !riding && (over_ || (flip && flip < PI * 2) || tuck)) {
+        const q = over_ ? min(1, over_.t) : 0,
+          turn_ = tuck ? (1 - tuck) * PI * 2 : flip,
+          up = 0.95
+        if (over_) {
+          how.pitch = 0.55 * sin(q * PI)
+          how.swing = [
+            0,
+            0,
+            1.9 - q * 2.4,
+            1.2 - q * 1.4,
+            1.7 * sin(q * PI),
+            1.4 * sin(q * PI),
+          ]
+          how.side = [0, 0, -0.1, 0.1, 0.6 * sin(q * PI), 0.75 * sin(q * PI)]
+        } else {
+          // Around their middle rather than their feet.
+          how.pitch = turn_
+          how.y += (1 - cos(turn_)) * (tuck ? 0.5 : up)
+          how.x -= sin(turn_) * sin(facing) * (tuck ? 0.4 : up)
+          how.z -= sin(turn_) * cos(facing) * (tuck ? 0.4 : up)
+          how.swing = [0, 0, 1.1, 1.1, 1.8, 1.8]
+          how.side = [0, 0, 0.2, -0.2, 0, 0]
+        }
+        how.flex = undefined
+        body.pose(how)
+      } else
+        body.pose(spill || riding ? how : (along_?.hold(how, clock) ?? how))
       wake ??= trailing(e)
       wake.step(outfit.trail, me.x, me.y, me.z, me.pace, dt)
       if (carried) {
@@ -1797,6 +1918,12 @@ export default function Roam({
           toast,
           launch,
           sound: (s) => flight.sfx(s),
+          mark(id, who) {
+            const p = pois().find((v) => v.id === id)
+            if (!p || errand || outing) return
+            lead.current(p)
+            toast(`${who} marked ${p.name} on your map. Follow the dots.`)
+          },
           leap: (v) => {
             rise = v
             grounded = false

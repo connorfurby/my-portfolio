@@ -5,7 +5,8 @@ import { flight } from "./flight"
 import { X } from "./icons"
 import Mirror from "./Mirror"
 import { priceOf, prized, racked } from "./prices"
-import { buy, owns } from "./purse"
+import { buy, improve, owns } from "./purse"
+import { skills } from "./training"
 import { earned, needs, tally } from "./records"
 import { Balance, Curd, usePurse } from "./Wallet"
 import {
@@ -92,6 +93,7 @@ const racks: {
   },
   { name: "Hands", part: "hand", zoom: 1.1, drop: 0, yaw: 0.6 },
   { name: "Trail", part: "trail" },
+  { name: "Training" },
 ]
 const hex = (n: number) => "#" + n.toString(16).padStart(6, "0")
 // What each trail looks like, since they only show on the move.
@@ -181,7 +183,7 @@ export default function Closet({
       )
   const r = racks[rack],
     // Hats and packs fit everybody. Trousers don't fit a goose.
-    animal = /goose|rover|turkey|golden/.test(look.who),
+    animal = /goose|rover|turkey|golden|dino|wedge/.test(look.who),
     shaped = look.who !== "person",
     useless =
       (shaped && /Hair|Face|Tops|Bottoms/.test(r.name)) ||
@@ -318,6 +320,37 @@ export default function Closet({
                 ))}
               </div>
             ))}
+          {r.name === "Training" && (
+            <ul className="closetSkills">
+              {skills.map((k) => {
+                const at = Math.min(3, p.up["foot:" + k.id] ?? 0),
+                  cost = k.price[at]
+                return (
+                  <li key={k.id}>
+                    <b>{k.name}</b>
+                    <span className="pips" role="img" aria-label={`${at} of 3`}>
+                      {[0, 1, 2].map((i) => (
+                        <span key={i} data-on={i < at} />
+                      ))}
+                    </span>
+                    <span>{k.gives[Math.min(2, at)]}</span>
+                    {at < 3 ? (
+                      <button
+                        disabled={p.curds < cost}
+                        onClick={() => {
+                          if (improve("foot:" + k.id, cost)) flight.sfx("coin")
+                        }}
+                      >
+                        <Curd size={16} /> {cost}
+                      </button>
+                    ) : (
+                      <em>Done</em>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
           <div className="closetGrid">
             {r.name === "Outfits" &&
               sets.map(({ o, l, ok }) => (

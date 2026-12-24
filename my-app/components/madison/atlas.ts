@@ -611,15 +611,17 @@ export const pois = (): Poi[] =>
       })),
     ...things,
     // Every sport out in the city.
-    ...Object.values(pastimes).map((p): Poi => ({
-      id: "out-" + p.id,
-      name: p.name,
-      kind: "do",
-      at: p.start,
-      line: p.line,
-      go: "roam:out-" + p.id,
-      label: p.label,
-    })),
+    ...Object.values(pastimes)
+      .filter((p) => !p.tucked)
+      .map((p): Poi => ({
+        id: "out-" + p.id,
+        name: p.name,
+        kind: "do",
+        at: p.start,
+        line: p.line,
+        go: "roam:out-" + p.id,
+        label: p.label,
+      })),
     ...people
       .filter((p) => !p.room)
       .map((p): Poi => ({

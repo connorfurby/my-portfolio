@@ -775,3 +775,55 @@
     height: 40px;
   }
 }
+.eggBook .closetSkills {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.closetSkills li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 14px 16px;
+  color: #cbbfe4;
+  background: #1d1735;
+}
+.eggBook .closetSkills b {
+  font: 400 20px/1.2 var(--font-pixel);
+  color: #fff4e0;
+}
+.closetSkills .pips {
+  display: flex;
+  gap: 4px;
+  justify-self: end;
+}
+.closetSkills .pips > span {
+  width: 18px;
+  height: 10px;
+  background: #3a2f63;
+}
+.closetSkills [data-on="true"] {
+  background: #ffcf8a;
+}
+.closetSkills button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-width: 92px;
+  min-height: 44px;
+  color: #17102d;
+  background: #ffcf8a;
+  font: 400 17px/1 var(--font-pixel);
+}
+.closetSkills button:disabled {
+  color: #cbbfe4;
+  background: #3a2f63;
+}
+.closetSkills em {
+  font-style: normal;
+  color: #7addd6;
+}

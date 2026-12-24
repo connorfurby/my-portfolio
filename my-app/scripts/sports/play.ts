@@ -28,6 +28,20 @@ import { eights, rhythm } from "../../components/madison/crew"
 import { scooping } from "../../components/madison/cone"
 import { digging } from "../../components/madison/bones"
 import { skate } from "../../components/madison/rink"
+import { freerun, plans, type Plan } from "../../components/madison/vault"
+import {
+  eightBall,
+  choose,
+  racked,
+  roll as knock,
+  type Told,
+} from "../../components/madison/pool"
+import { pingPong } from "../../components/madison/pong"
+import {
+  fourTable,
+  chessTable,
+  checkerTable,
+} from "../../components/madison/tables"
 import { rally } from "../../components/madison/rally"
 
 const thing = () => ({ at() {}, show() {}, drop() {}, pose() {} })
@@ -310,3 +324,140 @@ play("skate flips", skate, (f, t) => ({
   main: t % 4 < 0.6,
   second: t % 4 > 0.68 && t % 4 < 0.72,
 }))
+
+// ------------------------------------------------- free running, by the drawings
+let runs = 0
+const seen: string[] = []
+play("free run", freerun, (f, t, k, said) => {
+  const plan = plans.find((q: Plan) => f.small.includes(q.name))!,
+    p = people[0],
+    dx = p.x - plan.origin[0],
+    dz = p.z - plan.origin[1],
+    a = dx * Math.sin(plan.yaw) + dz * Math.cos(plan.yaw),
+    s = -dx * Math.cos(plan.yaw) + dz * Math.sin(plan.yaw),
+    decks = plan.blocks.filter(
+      (b) => b.kind !== "bar" && b.kind !== "crate" && b.kind !== "wall",
+    ),
+    here = decks.find((b) => a > b.a0 - 0.3 && a < b.a1 + 0.3),
+    next = decks.find((b) => b.a0 > a),
+    sway = (b: (typeof decks)[0]) =>
+      b.s +
+      (b.kind === "sway" ? Math.sin(t * 1.1 + (b.at ?? 0)) * (b.way ?? 0) : 0),
+    bar = plan.blocks.find(
+      (b) => b.kind === "bar" && b.a0 > a && b.a0 - a < 2.4,
+    ),
+    wall = plan.blocks.find(
+      (b) => b.kind === "wall" && a > b.a0 - 2 && a < b.a1,
+    ),
+    line = plan.lines.find((l) => l.from[0] > a - 1 && l.from[0] - a < 6),
+    edge = here ? here.a1 - a : 0,
+    want =
+      wall && f.main !== "Jump off"
+        ? wall.s + Math.sign((here ?? next)!.s - wall.s) * 0.4
+        : line
+          ? line.from[2]
+          : here && edge > 1.5
+            ? sway(here)
+            : next
+              ? sway(next)
+              : 0,
+    // Off a wall as late as it allows.
+    off = f.main === "Jump off" && !!next && next.a0 - a < 5,
+    jump =
+      off ||
+      (!!here &&
+        !!next &&
+        edge < 0.7 &&
+        next.a0 - here.a1 > 0.6 &&
+        f.second === "Slide")
+  if (f.small.includes(plan.name) && !seen.includes(plan.name))
+    seen.push(plan.name)
+  runs = Math.max(runs, a)
+  const wait =
+    !!next &&
+    next.kind === "sway" &&
+    edge < 1.4 &&
+    Math.abs(sway(next) - s) > 1.6
+  return {
+    y: wait ? 0 : 1,
+    x: Math.max(-1, Math.min(1, (want - s) * 1.4)),
+    main:
+      (jump && !wait) ||
+      (k.main && f.second === "Flip" && f.main === "Jump" && t % 1 < 0.9),
+    second: !!bar && t % 0.4 < 0.2,
+  }
+})
+console.log("courses reached", seen)
+
+// ------------------------------------------------------------- the games room
+{
+  // Every ball stays on the table or goes in a hole, however hard it is hit.
+  let sunk = 0,
+    bad = 0,
+    long = 0
+  for (let g = 0; g < 200; g++) {
+    const b = racked(),
+      told: Told = { first: 0, sunk: [], rail: false, knock: 0 }
+    b[0].vx = rnd(-0.4, 0.4)
+    b[0].vz = rnd(3, 5.6)
+    let t = 0
+    for (; t < 20 && b.some((v) => v.vx || v.vz); t += 0.003)
+      knock(b, 0.003, told)
+    long = Math.max(long, t)
+    sunk += told.sunk.length
+    if (
+      b.some(
+        (v) =>
+          !v.in &&
+          (Math.abs(v.x) > 1.4 ||
+            Math.abs(v.z) > 2.72 ||
+            !Number.isFinite(v.x)),
+      )
+    )
+      bad++
+    choose(
+      b.map((v) => ({ ...v, in: v.n ? v.in : false })),
+      1,
+    )
+  }
+  console.log(
+    "breaks: sunk",
+    sunk / 200,
+    "lost balls",
+    bad,
+    "longest",
+    long.toFixed(1),
+  )
+}
+play(
+  "pool, hits anything",
+  eightBall,
+  (f, t) => ({ main: f.main === "Hold" && t % 1.6 < 1, x: 0 }),
+  2400,
+)
+for (const [name, slop] of [
+  ["pong good", 0.03],
+  ["pong rough", 0.2],
+] as const) {
+  let miss = 0
+  play(name, pingPong, (f, t) => {
+    if (f.main === "Serve") return { main: t % 0.6 < 0.3, x: Math.sin(t * 3) }
+    if (f.bar < 0.1) miss = rnd(-slop, slop)
+    return { main: f.bar >= 0.78 + miss && f.bar < 1, x: Math.sin(t * 5) }
+  })
+}
+for (const [name, make] of [
+  ["four", fourTable],
+  ["chess", chessTable],
+  ["checkers", checkerTable],
+] as const)
+  play(
+    name + " at random",
+    make as (w: Field) => Sport,
+    (f, t) => ({
+      main: Math.floor(t * 6) % 2 === 0 && Math.random() < 0.9,
+      x: Math.floor(t * 5) % 3 === 0 ? 0 : Math.random() < 0.5 ? -1 : 1,
+      y: Math.floor(t * 5) % 3 === 0 ? 0 : Math.random() < 0.5 ? -1 : 1,
+    }),
+    4000,
+  )

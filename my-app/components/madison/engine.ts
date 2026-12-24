@@ -1,6 +1,7 @@
 // Paints the campus in the style of the opening skyline. The scene is drawn at
 // the same pixel scale, roof edges get a one-pixel highlight, haze separates it
 // into flat layers, and every colour snaps to the skyline's own palette.
+import { foldGlsl, jointed } from "./joints"
 import {
   AdditiveBlending,
   BoxGeometry,
@@ -1194,6 +1195,8 @@ export type Pose = {
   side?: number[]
   // How white they have gone, 0 to 1.
   frost?: number
+  // How bent the elbows are. Left out, they go by the swing.
+  flex?: number
   // The ground under them, for the shadow, when that isn't where their feet are.
   floor?: number
 }
@@ -1778,8 +1781,9 @@ void main(){ vPaint=paint; vU=uv; vWorld=(modelMatrix*vec4(position,1.)).xyz; vN
  vec3 c=vPaint.rgb*(lit>.72?1.16:lit>.42?1.:.82); c=mix(c*mix(vec3(1.),uGain,.22)*mix(1.,.9,uNight),vPaint.rgb,vPaint.a); c*=mix(vec3(1.),uShadeT,shadeOnce(vWorld+vec3(0.,.3,0.),.8)*.8);
  // The rooms stand by themselves a long way east, and light their own.
  bool indoors=vWorld.x>6000.; if(indoors) c=mix(vPaint.rgb*(n.y>.5?1.02:n.y<-.5?.62:.84+.12*n.x),vPaint.rgb,vPaint.a); if(vWorld.x>16000.) c=under(c,vWorld,n,vPaint.a);`,
-    figureVertex = /* glsl */ `attribute vec4 paint; attribute float aLimb; varying vec3 vWorld,vN; varying vec4 vPaint; varying float vUp; uniform vec3 uHang[6]; uniform vec2 uBend[6];
-void main(){ int k=int(aLimb+.5); vec3 h=uHang[k], q=position-h, m=normal; vec2 b=uBend[k];
+    figureVertex = /* glsl */ `attribute vec4 paint; attribute float aLimb; varying vec3 vWorld,vN; varying vec4 vPaint; varying float vUp; uniform vec3 uHang[6]; uniform vec2 uBend[6]; uniform float uPump;
+${foldGlsl}
+void main(){ int k=int(aLimb+.5); vec3 h=uHang[k], q=position-h, m=normal; vec2 b=uBend[k]; fold(aLimb,h.y,b.x,uPump,q,m);
  float c=cos(b.x), s=sin(b.x), e=cos(b.y), f=sin(b.y);
  q=vec3(q.x,q.y*c+q.z*s,-q.y*s+q.z*c); m=vec3(m.x,m.y*c+m.z*s,-m.y*s+m.z*c);
  q=vec3(q.x*e-q.y*f,q.x*f+q.y*e,q.z); m=vec3(m.x*e-m.y*f,m.x*f+m.y*e,m.z);
@@ -1882,7 +1886,8 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 n=vN, ray=vWorld-uEye; ${
       on: boolean
     }>()
   function figure(limbs: Limb[]): Figure {
-    const bits = limbs.flatMap((l) => l.bits),
+    const parts = jointed(limbs),
+      bits = parts.flatMap((l) => l.bits),
       p = new Float32Array(bits.length * 72),
       n = new Float32Array(bits.length * 72),
       c = new Float32Array(bits.length * 96),
@@ -1893,7 +1898,7 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 n=vN, ray=vWorld-uEye; ${
       cn = cube.attributes.normal.array,
       ci = cube.index!.array
     let b = 0
-    limbs.forEach((l, limb) =>
+    parts.forEach((l) =>
       l.bits.forEach(([x, y, z, w, h, d, ink, glow = 0, turn = 0]) => {
         const co = cos(turn),
           si = sin(turn)
@@ -1912,7 +1917,7 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 n=vN, ray=vWorld-uEye; ${
           c[v * 4 + 1] = ((ink >> 8) & 255) / 255
           c[v * 4 + 2] = (ink & 255) / 255
           c[v * 4 + 3] = glow
-          j[v] = limb
+          j[v] = l.k
         }
         for (let i = 0; i < 36; i++) idx[b * 36 + i] = ci[i] + b * 24
         b++
@@ -1931,12 +1936,14 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 n=vN, ray=vWorld-uEye; ${
       }),
       bend = Array.from({ length: JOINTS }, () => new Vector2()),
       frost = { value: 0 },
+      pump = { value: -1 },
       ink = new ShaderMaterial({
         uniforms: {
           ...uniforms,
           uHang: { value: hang },
           uBend: { value: bend },
           uFrost: frost,
+          uPump: pump,
         },
         vertexShader: figureVertex,
         fragmentShader: figureFragment,
@@ -1958,6 +1965,7 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 n=vN, ray=vWorld-uEye; ${
         swing,
         side,
         frost: f = 0,
+        flex = -1,
         floor: under = y,
       }) {
         Object.assign(pool_, { x, y: under, z, size: size * 3.1 })
@@ -1965,6 +1973,7 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 n=vN, ray=vWorld-uEye; ${
         for (let i = 0; i < JOINTS; i++)
           bend[i].set(swing?.[i] ?? 0, side?.[i] ?? 0)
         frost.value = f
+        pump.value = flex
       },
       show(on) {
         prop.show(on)

@@ -11,6 +11,7 @@ import {
   type IUniform,
 } from "three"
 import type { Bit, Limb } from "./engine"
+import { foldGlsl, jointed } from "./joints"
 
 // Many of the same thing in one go. A herd is a crowd of jointed figures that
 // share a body, and a stock is a pile of the same rigid model. Both are one
@@ -183,8 +184,8 @@ export function herds(own: Loan) {
           uniforms,
           side: DoubleSide,
           vertexShader: /* glsl */ `attribute vec4 paint,aAt,aTurn,aSwing,aSide; attribute float aLimb; attribute vec3 aHang; varying vec3 vWorld,vN; varying vec4 vPaint; varying float vUp,vFrost;
-${spin}
-void main(){ int k=int(aLimb+.5); vec3 q=position-aHang, m=normal; vec2 b=k==2?vec2(aSwing.x,aSide.z):k==3?vec2(aSwing.y,aSide.w):k==4?vec2(aSwing.z,0.):k==5?vec2(aSwing.w,0.):k==1?vec2(aSide.x,0.):vec2(aSide.y,0.);
+${spin}${foldGlsl}
+void main(){ int k=int(aLimb+.5); vec3 q=position-aHang, m=normal; vec2 b=k==2?vec2(aSwing.x,aSide.z):k==3?vec2(aSwing.y,aSide.w):k==4?vec2(aSwing.z,0.):k==5?vec2(aSwing.w,0.):k==1?vec2(aSide.x,0.):vec2(aSide.y,0.); fold(aLimb,aHang.y,b.x,-1.,q,m);
  float c=cos(b.x), s=sin(b.x), e=cos(b.y), f=sin(b.y);
  q=vec3(q.x,q.y*c+q.z*s,-q.y*s+q.z*c); m=vec3(m.x,m.y*c+m.z*s,-m.y*s+m.z*c);
  q=vec3(q.x*e-q.y*f,q.x*f+q.y*e,q.z); m=vec3(m.x*e-m.y*f,m.x*f+m.y*e,m.z);
@@ -215,7 +216,7 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 n=normalize(vN), ray=vWor
         }),
       ))
   function herd(limbs: Limb[], most: number): Herd {
-    const { g, limb, hang, index, corners } = mould(limbs)
+    const { g, limb, hang, index, corners } = mould(jointed(limbs))
     g.setAttribute("aLimb", new BufferAttribute(new Float32Array(limb), 1))
     g.setAttribute("aHang", new BufferAttribute(new Float32Array(hang), 3))
     g.setIndex(

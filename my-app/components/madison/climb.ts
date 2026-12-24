@@ -14,6 +14,7 @@ import {
   type P2,
   type Sport,
 } from "./play"
+import { skill } from "./training"
 
 // Mt. Mendota, on the wall it is built on. Lean toward a hold, reach for it, and
 // don't hang about: arms only last so long. Up one line, down on the rope, and
@@ -94,6 +95,8 @@ export function mendota(w: Field): Sport {
     kit = bag(e),
     f = frame(48)
   f.room = true
+  // What the finger boards were for.
+  const hold = [1, 0.88, 0.76, 0.62][skill("hands")]
   e.empty([-3018, -2984, -299, -286])
   const me = kit.figure(w.body),
     bits = kit.keep(dust(e, 120, 130)),
@@ -221,7 +224,7 @@ export function mendota(w: Field): Sport {
         }
       }
       if (phase === "climb" && at !== holds[0]) {
-        grip -= dt * (0.14 + 0.36 * (1 - exp(-route / 5)))
+        grip -= dt * (0.14 + 0.36 * (1 - exp(-route / 5))) * hold
         if (at.kind === 2) {
           at.at = min(1, at.at + dt / 1.7)
           if (at.at >= 1) drop("It came off")
@@ -281,16 +284,16 @@ export function mendota(w: Field): Sport {
       p.yaw = PI + (hang ? sin(t * 3) * 0.5 : 0)
       p.pitch = hang ? -0.3 : -0.04
       p.roll = (1 - q) * side * 0.22 + sin(time * 1.6) * 0.03
-      p.swing[2] = hang ? -2.4 : side < 0 ? -2.95 : -2.2 - q * 0.4
-      p.swing[3] = hang ? -2.4 : side < 0 ? -2.2 - q * 0.4 : -2.95
+      p.swing[2] = hang ? 2.2 : side < 0 ? 2.95 : 2.2 + q * 0.4
+      p.swing[3] = hang ? 2.2 : side < 0 ? 2.2 + q * 0.4 : 2.95
       p.side[2] = side < 0 ? 0 : -0.35
       p.side[3] = side < 0 ? 0.35 : 0
-      p.swing[4] = hang ? -0.7 : -0.5 - sin(q * PI) * 0.7 + shake
-      p.swing[5] = hang ? -0.5 : -0.2 + sin(q * PI) * 0.4 - shake
+      p.swing[4] = hang ? 0.9 : 0.7 + sin(q * PI) * 0.6 + shake
+      p.swing[5] = hang ? 0.6 : 0.4 - sin(q * PI) * 0.3 - shake
       p.side[4] = -0.22
       p.side[5] = 0.22
       if (phase === "top")
-        p.swing[side < 0 ? 3 : 2] = -2.9 + sin(time * 16) * 0.3
+        p.swing[side < 0 ? 3 : 2] = 2.9 + sin(time * 16) * 0.3
       p.floor = FOOT
       me.pose(p)
       // Up to the anchor.

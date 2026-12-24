@@ -252,8 +252,8 @@ export function scooping(w: Field): Sport {
         p.z = Z + o.z
         p.yaw = i ? sin(time * 0.5 + i * 2) * 0.5 : 0
         if (cross) {
-          p.swing[4] = -max(0, sin(time * 12)) * 0.3
-          p.swing[2] = p.swing[3] = -1.2
+          p.swing[4] = max(0, sin(time * 12)) * 0.3
+          p.swing[2] = p.swing[3] = 1.2
           p.side[2] = 0.5
           p.side[3] = -0.5
         }
@@ -267,7 +267,7 @@ export function scooping(w: Field): Sport {
         p.y = p.floor = Y
         p.z = Z + o.z - 0.3
         p.yaw = -PI / 2
-        if (o.happy) p.swing[3] = -1.5
+        if (o.happy) p.swing[3] = 1.5
         else p.pitch = 0.25
         if (o.out < 2.35) folk[o.body].pose(p)
         else {

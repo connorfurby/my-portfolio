@@ -163,8 +163,20 @@ const play: Shelf[] = [
       out("photos", "Photo walk", "Eight famous views, 24 stars."),
       out("sprint", "Hill sprint", "The bottom of Bascom to Abe."),
       out("discs", "Disc golf", "Three holes down the hill, and back up."),
-      ...Object.values(pastimes).map((p) => out(p.id, p.name, p.line)),
     ],
+  },
+  {
+    name: "Sports",
+    items: Object.values(pastimes)
+      .filter((p) => !p.tucked)
+      .map((p) => out(p.id, p.name, p.line)),
+  },
+  {
+    name: "Games night at 237 Langdon",
+    short: "Tables",
+    items: Object.values(pastimes)
+      .filter((p) => p.tucked)
+      .map((p) => out(p.id, p.name, p.line)),
   },
 ]
 const shelves: Shelf[] = [

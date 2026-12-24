@@ -1,3 +1,4 @@
+import { at237 } from "./spots"
 import type { Field, P2, Pads, Sport, V3 } from "./play"
 
 // The sports played out in the city: where each one is, what it is called on
@@ -23,6 +24,12 @@ export type SportId =
   | "barn"
   | "scoop"
   | "dig"
+  | "vault"
+  | "pool"
+  | "pong"
+  | "chess"
+  | "checkers"
+  | "four"
 export type Pastime = {
   id: SportId
   name: string
@@ -49,8 +56,11 @@ export type Pastime = {
   // Which room it is in, and where in there, when it isn't outside.
   room?: string
   spot?: V3
+  // One of several in the same room, so the map only needs the door.
+  tucked?: boolean
   begin(): Promise<(w: Field) => Sport>
 }
+const HOUSE = at237(0, 7)
 export const pastimes: Record<SportId, Pastime> = {
   kicks: {
     id: "kicks",
@@ -332,6 +342,21 @@ export const pastimes: Record<SportId, Pastime> = {
     room: "babcock",
     begin: () => import("./cone").then((m) => m.scooping),
   },
+  vault: {
+    id: "vault",
+    name: "Free run",
+    line: "Parkour over State Street, off the Terrace and down Bascom Hill.",
+    sign: "Mind the gaps",
+    label: "Start a free run",
+    start: [-318, -6],
+    see: [-340, -9],
+    goal: "Reach the end before the clock does. Every checkpoint adds time.",
+    keys: "WASD runs. Space jumps, and again to kick off a wall. E slides under bars, or flips in the air. Run at ledges and crates and you’ll climb them.",
+    thumbs:
+      "Left thumb runs. Jump, and again to kick off a wall. Slide goes under bars, and turns into Flip in the air. Run at ledges and crates and you’ll climb them.",
+    pads: "stick",
+    begin: () => import("./vault").then((m) => m.freerun),
+  },
   dig: {
     id: "dig",
     name: "Bone dig",
@@ -347,6 +372,90 @@ export const pastimes: Record<SportId, Pastime> = {
     pads: "stick",
     room: "geology",
     begin: () => import("./bones").then((m) => m.digging),
+  },
+  pool: {
+    id: "pool",
+    name: "Eight ball",
+    line: "Pool on the house table at 237 Langdon.",
+    sign: "House rules",
+    label: "Play eight ball",
+    start: HOUSE,
+    see: [-900, -200],
+    goal: "Sink all of yours, then the eight. Win and somebody better steps up.",
+    keys: "A and D aim, slowly at first. Hold Space, and let go when the bar’s as hard as you want it.",
+    thumbs:
+      "The pad aims, slowly at first. Hold the button, and let go when the bar’s as hard as you want it.",
+    pads: "stick",
+    room: "chapter",
+    tucked: true,
+    begin: () => import("./pool").then((m) => m.eightBall),
+  },
+  pong: {
+    id: "pong",
+    name: "Ping pong",
+    line: "Winner stays on, in the corner at 237 Langdon.",
+    sign: "House rules",
+    label: "Play ping pong",
+    start: HOUSE,
+    see: [-900, -200],
+    goal: "First to seven, win by two. Lose a game and you’re off.",
+    keys: "The bat follows by itself. Space swings as the bar turns green. A and D aim, W hits harder, S drops it short.",
+    thumbs:
+      "The bat follows by itself. Swing as the bar turns green. Lean to aim, push up to hit harder, pull down to drop it short.",
+    pads: "stick",
+    room: "chapter",
+    tucked: true,
+    begin: () => import("./pong").then((m) => m.pingPong),
+  },
+  chess: {
+    id: "chess",
+    name: "Chess",
+    line: "Marcus has the board out. Marcus always has the board out.",
+    sign: "House rules",
+    label: "Play chess",
+    start: HOUSE,
+    see: [-900, -200],
+    goal: "Win as many as you can. One loss and it’s somebody else’s turn.",
+    keys: "WASD moves around the board. Space picks up and puts down, and E puts it back. Green dots are where it can go, and red ones take something.",
+    thumbs:
+      "The pad moves around the board. Tap to pick up and put down. Green dots are where it can go, and red ones take something.",
+    pads: "stick",
+    room: "chapter",
+    tucked: true,
+    begin: () => import("./tables").then((m) => m.chessTable),
+  },
+  checkers: {
+    id: "checkers",
+    name: "Checkers",
+    line: "The same board, and a different kind of trouble.",
+    sign: "House rules",
+    label: "Play checkers",
+    start: HOUSE,
+    see: [-900, -200],
+    goal: "Win as many as you can. If you can jump, you have to.",
+    keys: "WASD moves around the board. Space picks up and puts down, and E puts it back. Green dots are where it can go, and red ones take something.",
+    thumbs:
+      "The pad moves around the board. Tap to pick up and put down. Green dots are where it can go, and red ones take something.",
+    pads: "stick",
+    room: "chapter",
+    tucked: true,
+    begin: () => import("./tables").then((m) => m.checkerTable),
+  },
+  four: {
+    id: "four",
+    name: "Four in a row",
+    line: "Seven columns, and one diagonal you didn’t see.",
+    sign: "House rules",
+    label: "Play four in a row",
+    start: HOUSE,
+    see: [-900, -200],
+    goal: "Line up four before Marcus does.",
+    keys: "A and D pick a column, and Space drops one in.",
+    thumbs: "The pad picks a column. Tap to drop one in.",
+    pads: "stick",
+    room: "chapter",
+    tucked: true,
+    begin: () => import("./tables").then((m) => m.fourTable),
   },
 }
 export const isSport = (id: string): id is SportId => id in pastimes

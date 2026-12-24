@@ -7,7 +7,8 @@ export type Line = {
   who?: string
   text: string
   // Answers. One of them goes on, the others get a reply and another try.
-  ask?: { say: string; reply?: string; right?: boolean }[]
+  // One with an `on` takes the talk somewhere of its own.
+  ask?: { say: string; reply?: string; right?: boolean; on?: Line[] }[]
 }
 export type Goal = {
   name: string

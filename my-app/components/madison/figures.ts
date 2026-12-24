@@ -339,7 +339,10 @@ export type Act = {
   pack?: number
   hold?: number
 }
-export function stance(a: Act, time: number): Pick<Pose, "swing" | "side"> {
+export function stance(
+  a: Act,
+  time: number,
+): Pick<Pose, "swing" | "side" | "flex"> {
   const w = min(1.25, a.pace * 0.75),
     s = sin(a.beat) * w,
     air = a.air ?? 0,
@@ -389,6 +392,11 @@ export function stance(a: Act, time: number): Pick<Pose, "swing" | "side"> {
     la = 1.2 * k
   }
   return {
+    // Arms fold up to run, and straighten to reach for anything.
+    flex:
+      a.seat || a.hold || a.wave || a.arm || a.pack || air > 0.5
+        ? undefined
+        : 0.12 + min(1, a.pace / 1.7) ** 2 * 1.25,
     swing: [0, a.duck ? -0.1 * duck : 0, ra, la, rl, ll],
     side: [0, 0, rs, ls, 0, 0],
   }

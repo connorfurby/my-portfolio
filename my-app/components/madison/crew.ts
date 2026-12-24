@@ -358,11 +358,11 @@ export function eights(w: Field): Sport {
         p.yaw = cox ? yaw : yaw + PI
         p.pitch = cox ? 0.05 : mix(0.42, -0.36, reach)
         p.roll = 0
-        const arm = cox ? -0.5 : mix(-1.75, -1.15, reach)
+        const arm = cox ? 0.6 : mix(1.75, 1.05, reach)
         p.swing[2] = p.swing[3] = arm
         p.side[2] = 0.16
         p.side[3] = -0.16
-        p.swing[4] = p.swing[5] = cox ? -1.45 : mix(-1.95, -1.5, reach)
+        p.swing[4] = p.swing[5] = cox ? 1.45 : mix(1.95, 1.45, reach)
         p.side[4] = -0.05
         p.side[5] = 0.05
         p.floor = y

@@ -145,7 +145,7 @@ const lake =
     /^craft-(jetski|wake|ski|surf|scuba|angle|kayak|windsurf|sail)|^out-(crew|swim)$/,
   air = /^craft-(plane|jet)|^dive$/,
   cabinets =
-    /^out-(kicks|saves|boot|hoops|rally|volley|puck|hill|putt|swim|skate|climb|crew|kohl|barn)$/
+    /^out-(kicks|saves|boot|hoops|rally|volley|puck|hill|putt|swim|skate|climb|crew|kohl|barn|vault|pool|pong)$/
 // Something finished. `mode` is what it was, and `did` is what else happened.
 export function earn(
   mode: string,
@@ -221,6 +221,12 @@ const pars: Record<string, number> = {
   "out-barn": 120,
   "out-scoop": 160,
   "out-dig": 80,
+  "out-vault": 450,
+  "out-pool": 150,
+  "out-pong": 120,
+  "out-chess": 130,
+  "out-checkers": 130,
+  "out-four": 130,
   dive: 1500,
   "out-kicks": 100,
   "out-saves": 90,

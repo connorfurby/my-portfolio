@@ -155,6 +155,7 @@ export const posed = (size = 0.78): Required<Pose> => ({
   side: [0, 0, 0, 0, 0, 0],
   frost: 0,
   floor: 0,
+  flex: -1,
 })
 // Standing, walking or flat out: pace is 0, 1 or 2.
 export function stride(p: Required<Pose>, beat: number, pace: number, t = 0) {
