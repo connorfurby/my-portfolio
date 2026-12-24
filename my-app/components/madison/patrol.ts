@@ -164,7 +164,7 @@ export type News = {
 const pick = <T>(a: T[]) => a[floor(Math.random() * a.length)]
 const calls = [
     "This is the police. Please pull over. Please?",
-    "Sir, this is a Wendy’s. I mean, a crosswalk.",
+    "That was a crosswalk. Those stripes aren’t a suggestion.",
     "Dispatch, suspect is driving like it’s move-in day.",
     "Pull over by the curds. By the curb. Either one.",
     "We just want to talk. And write something down.",
@@ -481,7 +481,7 @@ export function patrol(
     law.cops.push(c)
   }
   function chase(dt: number, me: Mine): News {
-    news = { ...news, stars: law.stars, near: 1e3 }
+    news = { ...news, stars: law.stars, near: 1e3, fine: 0 }
     if (news.what !== "star") {
       news.what = ""
       news.said = ""
@@ -611,8 +611,9 @@ export function patrol(
           q = c.z - e.z,
           f = hypot(p, q)
         if (f > 3.6 || f < 0.01) continue
-        c.x += (p / f) * (3.6 - f) * 0.5
-        c.z += (q / f) * (3.6 - f) * 0.5
+        const much = min(6 * dt, (3.6 - f) * 0.5)
+        c.x += (p / f) * much
+        c.z += (q / f) * much
       }
     }
     for (const c of law.cops) {

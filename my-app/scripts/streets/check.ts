@@ -23,6 +23,7 @@ import { readStreets } from "../../components/madison/streets"
 import { themes } from "../../components/madison/themes"
 import { underfoot } from "../../components/madison/underfoot"
 import { overlap } from "../../components/madison/wheels"
+import { chases } from "./chase"
 import { drives } from "./drive"
 import { truth } from "./truth"
 const { abs, hypot, atan2, max, PI, sin, cos } = Math
@@ -334,6 +335,8 @@ Time to move everything ${round(sum.took / sum.frames, 3)} ms a frame`)
 for (const [k, l] of Object.entries(worst))
   console.log(k + ":\n  " + l.map((q) => q.replace(/ +#.*/, "")).join("\n  "))
 if (!only) {
+  console.log("\nThe police")
+  chases(cars.beat, net, foot)
   console.log("\nYour own car, over every hill")
   void drives(app, net.edges, foot)
 }
