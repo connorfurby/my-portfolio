@@ -415,8 +415,8 @@ export function patrol(
   let tracks = 0,
     news: News = { stars: 0, what: "", said: "", fine: 0, near: 1e3 },
     corner = -1,
-    quick = 0,
-    quiet = 0
+    called = "",
+    quick = 0
   const trace = (n: number, to: P2) => {
       const k = (max(0, n) % 600) * 2
       to[0] = trail[k]
@@ -430,8 +430,7 @@ export function patrol(
     law.heat = min(3.4, law.heat + much)
     law.stars = min(3, floor(law.heat))
     if (law.stars > was) {
-      news.what = "star"
-      news.said = pick(calls)
+      called = pick(calls)
       law.lost = 0
     }
   }
@@ -482,12 +481,11 @@ export function patrol(
   }
   function chase(dt: number, me: Mine): News {
     news = { ...news, stars: law.stars, near: 1e3, fine: 0 }
-    if (news.what !== "star") {
-      news.what = ""
-      news.said = ""
-    }
+    // Said once.
+    news.what = called ? "star" : ""
+    news.said = called
+    called = ""
     law.calm = max(0, law.calm - dt)
-    quiet = max(0, quiet - dt)
     trace(tracks - 1, a_)
     const went = hypot(me.x - a_[0], me.z - a_[1])
     if (went > 25) tracks = 0
@@ -994,7 +992,7 @@ export function patrol(
       law.heat = law.stars = law.lost = law.caught = 0
       law.cops = []
       tracks = 0
-      quiet = 0
+      called = ""
     },
     // Ice cream in summer, a plow in the snow.
     season(snow: boolean) {

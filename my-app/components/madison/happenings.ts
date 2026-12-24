@@ -492,58 +492,86 @@ export function happenings(net: Network, foot: Height, shore: P2[]) {
   add("band", drums.x, drums.z, marchers(drums))
 
   // ---------------------------------------------------------------- fifty cents
-  const lemons = (t: number, x: number, z: number) => {
-    const y = foot(x, z)
-    put(-1 - people.stand, x, y, z, 2.4, 0, 1, 0, -1, 0)
-    mind(x - 0.6, y, z)
-    mind(x + 0.6, y, z)
-    who(
-      floor(t / 5) % 3 ? K.dress : armsToo,
-      x - 0.6,
-      z - 1,
-      0,
-      1,
-      0,
-      t,
-      0.2,
-      2,
-    )
-    // The one with the sign jumps up and down whenever anybody comes past.
-    const jump = floor(t / 7) % 2
-    who(
-      jump ? arms : K.walk + 8,
-      x + 2,
-      z + 0.7,
-      0.3,
-      1,
-      0,
-      t,
-      0.8,
-      1.9,
-      jump ? abs(sin(t * 7)) * 0.45 : 0,
-    )
-    // One customer after another.
-    for (let i = 0; i < 3; i++) {
-      const s = (t + i * 11) % 33,
-        n = floor((t + i * 11) / 33) * 3 + i,
-        inn = ease(s / 6),
-        out = ease((s - 12) / 6)
-      if (s > 18) continue
+  // Out by the curb, where the customers are. `u` runs along the sidewalk and
+  // `v` toward the street.
+  const lemons = (c: typeof geese) => {
+    const off = c.half + 3.4,
+      ox = c.x + c.dx * off,
+      oz = c.z + c.dz * off,
+      ax = -c.dz,
+      az = c.dx,
+      fx = -c.dx,
+      fz = -c.dz,
+      X = (u: number, v: number) => ox + ax * u + fx * v,
+      Z = (u: number, v: number) => oz + az * u + fz * v
+    return (t: number) => {
+      const y = foot(ox, oz)
+      put(-1 - people.stand, ox, y, oz, 2.4, fx, fz, 0, -1, 0)
+      mind(X(-0.6, 0), y, Z(-0.6, 0))
+      mind(X(0.6, 0), y, Z(0.6, 0))
       who(
-        any(n),
-        x - 0.2 - (1 - inn) * 10 + out * 10,
-        z + 1.9 + i * 0.15,
-        inn < 1 || out > 0 ? 1 : 0,
-        inn < 1 || out > 0 ? 0 : -1,
-        inn < 1 || out > 0 ? 2.2 : 0,
+        floor(t / 5) % 3 ? K.dress : armsToo,
+        X(-0.6, -1),
+        Z(-0.6, -1),
+        fx,
+        fz,
+        0,
         t,
-        noise(n + 2),
+        0.2,
+        2,
       )
+      // The one with the sign jumps up and down whenever anybody comes past.
+      const jump = floor(t / 7) % 2
+      who(
+        jump ? arms : K.walk + 8,
+        X(2, 0.7),
+        Z(2, 0.7),
+        fx,
+        fz,
+        0,
+        t,
+        0.8,
+        1.9,
+        jump ? abs(sin(t * 7)) * 0.45 : 0,
+      )
+      // One customer after another.
+      for (let i = 0; i < 3; i++) {
+        const s = (t + i * 11) % 33,
+          n = floor((t + i * 11) / 33) * 3 + i,
+          inn = ease(s / 6),
+          out = ease((s - 12) / 6),
+          going = inn < 1 || out > 0,
+          u = -0.2 - (1 - inn) * 10 + out * 10,
+          v = 1.7 + i * 0.12
+        if (s > 18) continue
+        who(
+          any(n),
+          X(u, v),
+          Z(u, v),
+          going ? ax : -fx,
+          going ? az : -fz,
+          going ? 2.2 : 0,
+          t,
+          noise(n + 2),
+        )
+      }
     }
   }
-  add("lemonade", -620, -262, lemons, "warm")
-  add("lemonade", -2610, 340, lemons, "warm")
-  add("lemonade", 60, 420, lemons, "warm")
+  for (const [x, z] of [
+    [-560, -330],
+    [-2648, 380],
+    [60, 420],
+    [-1890, 210],
+  ]) {
+    const c = midway(x, z)
+    add(
+      "lemonade",
+      c.x + c.dx * (c.half + 3.4),
+      c.z + c.dz * (c.half + 3.4),
+      lemons(c),
+      "warm",
+    )
+  }
 
   // -------------------------------------------------------------- clean windows
   const wash = (t: number, x: number, z: number) => {
@@ -672,7 +700,7 @@ export function happenings(net: Network, foot: Height, shore: P2[]) {
         )
   }
   // By the water, where the tables stop.
-  for (const x of [-1210, -1420]) {
+  for (const x of [-1345, -1420, -2010]) {
     const [u, w] = shore.reduce((a, b) =>
       abs(b[0] - x) < abs(a[0] - x) ? b : a,
     )
@@ -697,8 +725,14 @@ export function happenings(net: Network, foot: Height, shore: P2[]) {
   }
   const pair = beat(-190, -590, 0, -1 - people.officer),
     more = beat(-1060, -640, 1, -1 - people.officer)
+  // Long beats have more than one place to notice them from.
+  let walked = -1
   for (const x of [-250, -390, -530])
-    add("beat", x, stateLine(x), (t) => x === -390 && pair(t))
+    add("beat", x, stateLine(x), (t) => {
+      if (walked === t) return
+      walked = t
+      pair(t)
+    })
   add("beat", -850, stateLine(-850), more)
 
   // ------------------------------------------------------------- on the lake path
@@ -722,7 +756,7 @@ export function happenings(net: Network, foot: Height, shore: P2[]) {
   for (const q of [0.18, 0.42, 0.6, 0.8]) {
     const i = floor(q * shore.length),
       [x, z] = shore[i]
-    add("cheer", x, z + 4.6, cheer)
+    add("cheer", x, z + 2.7, cheer)
   }
   // ------------------------------------------------------------------ snow days
   const fight = (t: number, x: number, z: number) => {
@@ -759,7 +793,7 @@ export function happenings(net: Network, foot: Height, shore: P2[]) {
   // ---------------------------------------------------------- finding them a spot
   // The nearest clear bit of ground, a few metres each way.
   const spots = new Map<Scene, P2>(),
-    steady = new Set(["geese", "band", "beat", "windows"])
+    steady = new Set(["geese", "band", "beat", "windows", "lemonade", "cheer"])
   function spot(s: Scene): P2 {
     const [x, z] = s.at
     if (steady.has(s.what)) return s.at
@@ -768,7 +802,7 @@ export function happenings(net: Network, foot: Height, shore: P2[]) {
     if (!solid.ready) return s.at
     let best: P2 = [x, z],
       cost = 1e9
-    const room = s.what === "cheer" || s.what === "lemonade" ? 2 : 4
+    const room = 4
     for (let r = 0; r <= 18; r += 1.5)
       for (let a = 0; a < 6.2; a += r ? 0.5 : 9) {
         const u = x + cos(a) * r,
