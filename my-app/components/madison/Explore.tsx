@@ -22,6 +22,7 @@ const Roam = dynamic(() => import("./Roam"), { ssr: false }),
   Passport = dynamic(() => import("./Passport"), { ssr: false }),
   Arcade = dynamic(() => import("./Arcade"), { ssr: false }),
   Drive = dynamic(() => import("./Garage"), { ssr: false }),
+  Craft = dynamic(() => import("./Craft"), { ssr: false }),
   Skydive = dynamic(() => import("./Skydive"), { ssr: false }),
   Fight = dynamic(() => import("./Fight"), { ssr: false }),
   Telescope = dynamic(() => import("./Telescope"), { ssr: false }),
@@ -39,6 +40,7 @@ const Roam = dynamic(() => import("./Roam"), { ssr: false }),
 type Mode = "" | "tour" | "roam" | "card" | "passport" | "game" | Trip
 type Trip =
   | "drive"
+  | "craft"
   | "dive"
   | "fight"
   | "scope"
@@ -53,7 +55,7 @@ type Trip =
   | "ask"
 // Everything here that needs the city drawn.
 const rides =
-  "tour roam card drive dive fight scope time xray flamingos carillon photo build".split(
+  "tour roam card drive craft dive fight scope time xray flamingos carillon photo build".split(
     " ",
   )
 const machines: (Pin & { id: Cabinet; label: string })[] = [
@@ -222,6 +224,7 @@ export default function Explore() {
       <Tour on={mode === "tour"} end={leave} only={only} />
       {mode === "roam" && <Roam key={what} on start={what} leave={leave} />}
       {mode === "drive" && <Drive start={what} leave={leave} walk={hop} />}
+      {mode === "craft" && <Craft key={what} start={what} leave={leave} />}
       {mode === "dive" && <Skydive leave={leave} walk={hop} />}
       {mode === "fight" && <Fight leave={leave} />}
       {mode === "scope" && <Telescope leave={leave} />}

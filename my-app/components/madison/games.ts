@@ -41,14 +41,19 @@ export function kick(hear: (s: "good" | "bad" | "hit") => void): Game {
     made = false,
     word = "",
     cheer = 0,
-    end = 0
+    end = 0,
+    streak = 0,
+    // The ball itself, in pixels off the middle, height, and how far along.
+    b = { x: 0, y: 0, vx: 0, vy: 0, q: 0, spin: 0 },
+    doink = 0,
+    // How long until somebody gets a hand on it.
+    rush = 0
   const gap = () => 860 / (yards + 8),
-    // How far off line it ends up, in screen pixels.
-    drift = () => aim * 74 + wind * (yards / 34) * 2.1,
     need = () => min(0.93, 0.42 + (yards - 25) * 0.0125)
   const deal = () => {
     phase = "aim"
     t = any(0, 6)
+    rush = 0
     const gust = min(14, 3 + (yards - 25) * 0.4)
     wind = round(any(-gust, gust))
   }
@@ -60,17 +65,11 @@ export function kick(hear: (s: "good" | "bad" | "hit") => void): Game {
       } else if (phase === "power") {
         phase = "fly"
         t = 0
+        doink = 0
+        made = false
+        word = ""
         hear("hit")
-        made = power >= need() && abs(drift()) < gap()
-        word = made
-          ? "Good!"
-          : power < need()
-            ? "Short"
-            : abs(drift()) < gap() + 5
-              ? "Off the post"
-              : drift() < 0
-                ? "Wide left"
-                : "Wide right"
+        b = { x: 0, y: 0, vx: aim * 55, vy: 0, q: 0, spin: 0 }
       }
     },
     move() {},
@@ -81,17 +80,70 @@ export function kick(hear: (s: "good" | "bad" | "hit") => void): Game {
     step(dt) {
       t += dt
       cheer = max(0, cheer - dt)
+      if (phase === "aim" || phase === "power") {
+        // The line gives them about four seconds, less from far out.
+        rush += dt / max(2.6, 4.6 - (yards - 25) * 0.04)
+        if (rush >= 1) {
+          phase = "rest"
+          t = 0
+          made = false
+          word = "Blocked"
+          misses++
+          streak = 0
+          hear("bad")
+        }
+      }
       if (phase === "aim") aim = sin(t * (2 + yards * 0.022))
       if (phase === "power") power = 0.5 - 0.5 * cos(t * (2.7 + yards * 0.02))
-      if (phase === "fly" && t > 1.35) {
-        phase = "rest"
-        t = 0
-        hear(made ? "good" : "bad")
-        if (made) {
-          points += 3
-          longest = yards
-          cheer = 1.6
-        } else misses++
+      if (phase === "fly") {
+        // The wind has the whole flight to work on it, and more at the top.
+        const high = sin(min(1, b.q) * PI)
+        b.q += dt / 1.35
+        b.vx += wind * (yards / 34) * (1.1 + high * 2.2) * dt * 1.35
+        b.x += b.vx * dt * 1.35
+        b.spin += dt * 18
+        const g = gap()
+        if (b.q >= 1 && !word) {
+          const short = power < need(),
+            off = abs(b.x) - g
+          if (short) word = "Short"
+          else if (abs(off) < 3.4 && !doink) {
+            // Off the upright. Which way it comes off is all in the angle.
+            doink = 1
+            const inside = off < 0
+            b.vx = (b.x > 0 ? -1 : 1) * (inside ? 34 : -26) + any(-8, 8)
+            word = inside ? "Doink, and in!" : "Doinked out"
+            made = inside
+            hear("hit")
+          } else {
+            made = off < 0
+            word = made
+              ? abs(b.x) < g * 0.2
+                ? "Right down the middle"
+                : "Good!"
+              : b.x < 0
+                ? "Wide left"
+                : "Wide right"
+          }
+        }
+        if (b.q > 1.18) {
+          phase = "rest"
+          t = 0
+          hear(made ? "good" : "bad")
+          if (made) {
+            streak++
+            points +=
+              3 +
+              (abs(b.x) < g * 0.2 ? 1 : 0) +
+              (yards > 49 ? 2 : 0) +
+              (streak > 2 ? 1 : 0)
+            longest = max(longest, yards)
+            cheer = 1.6
+          } else {
+            misses++
+            streak = 0
+          }
+        }
       }
       if (phase === "rest" && t > 1.25) {
         if (made) yards = min(68, yards + 5)
@@ -170,9 +222,9 @@ export function kick(hear: (s: "good" | "bad" | "hit") => void): Game {
         by = 340,
         s = 3
       if (phase === "fly" || phase === "rest") {
-        const q = phase === "fly" ? t / 1.35 : 1,
+        const q = phase === "fly" ? b.q : 1,
           reach = power >= need() ? 1 : power / need()
-        bx = x + drift() * q * q * 0.4 + drift() * q * 0.6
+        bx = x + b.x
         by =
           340 -
           (340 - (base - tall * 0.55)) * q * reach -
@@ -182,11 +234,46 @@ export function kick(hear: (s: "good" | "bad" | "hit") => void): Game {
       }
       c.save()
       c.translate(round(bx), round(by))
-      if (phase === "fly") c.rotate(floor(t * 18) * 0.7)
+      if (phase === "fly") c.rotate(floor(b.spin) * 0.7)
       box(c, -3 * s, -4 * s, 6 * s, 8 * s, "#a8543c")
       box(c, -2 * s, -5 * s, 4 * s, 10 * s, "#a8543c")
       box(c, -0.5 * s, -3 * s, s, 6 * s, "#fff6e6")
       c.restore()
+      // The other side, coming.
+      if (phase !== "rest" || word === "Blocked")
+        for (let i = 0; i < 6; i++) {
+          const near = phase === "fly" ? min(1, rush + t * 0.3) : rush,
+            u = x + (i - 2.5) * (30 + near * 22) + sin(now * 9 + i * 2) * 2,
+            y = 226 + near * 92,
+            k = 0.55 + near * 0.6
+          box(c, u - 6 * k, y - 20 * k, 12 * k, 15 * k, "#26407c")
+          box(c, u - 5 * k, y - 31 * k, 10 * k, 11 * k, "#e8e4f4")
+          box(
+            c,
+            u - 11 * k,
+            y - (26 + abs(sin(now * 8 + i)) * 12) * k,
+            4 * k,
+            14 * k,
+            "#d8a080",
+          )
+          box(
+            c,
+            u + 7 * k,
+            y - (26 + abs(sin(now * 8 + i + 1)) * 12) * k,
+            4 * k,
+            14 * k,
+            "#d8a080",
+          )
+          box(c, u - 5 * k, y - 5 * k, 4 * k, 9 * k, "#e8e4f4")
+          box(
+            c,
+            u + 1 * k,
+            y - 5 * k,
+            4 * k,
+            (9 - abs(sin(now * 12 + i)) * 4) * k,
+            "#e8e4f4",
+          )
+        }
       // The kicker.
       if (phase !== "rest" || by < 380) {
         const kx = 118 + (phase === "fly" ? min(26, t * 90) : 0)
@@ -207,7 +294,7 @@ export function kick(hear: (s: "good" | "bad" | "hit") => void): Game {
     hud: () =>
       phase === "rest"
         ? word
-        : `${yards} yards, wind ${wind ? abs(wind) + (wind < 0 ? " left" : " right") : "calm"}, ${3 - misses} to miss`,
+        : `${yards} yards, wind ${wind ? abs(wind) + (wind < 0 ? " left" : " right") : "calm"}, ${3 - misses} to miss${rush > 0.6 && phase !== "fly" ? ". Hurry!" : ""}`,
     score: () => points,
     over: () =>
       end
@@ -236,6 +323,10 @@ export function sail(hear: (s: "good" | "bad" | "hit") => void): Game {
     gust = 0,
     puff = 4,
     next = 200,
+    close = 0,
+    chain = 0,
+    praise = 0,
+    said = "",
     why = "",
     left = false,
     right = false,
@@ -284,7 +375,9 @@ export function sail(hear: (s: "good" | "bad" | "hit") => void): Game {
     },
     step(dt) {
       if (why) return
-      speed = min(330, 130 + far * 0.018)
+      praise = max(0, praise - dt)
+      if (!praise) chain = 0
+      speed = min(350, 130 + far * 0.018 + chain * 6)
       far += speed * dt
       puff -= dt
       if (puff < 0) {
@@ -325,6 +418,15 @@ export function sail(hear: (s: "good" | "bad" | "hit") => void): Game {
             why = "Open water"
         } else if (abs(o.x - x) < o.w / 2 + 7)
           why = o.kind === "hole" ? "A fishing hole" : "Somebody’s shanty"
+        else if (!o.got && was <= by && abs(o.x - x) < o.w / 2 + 19) {
+          // Close enough to read the thermometer.
+          o.got = true
+          chain = min(5, chain + 1)
+          close += 10 * chain
+          praise = 1
+          said = `Close! +${10 * chain}`
+          hear("hit")
+        }
       })
       things = things.filter(
         (o) => o.y < H + 40 && !(o.got && o.kind === "flag"),
@@ -411,9 +513,11 @@ export function sail(hear: (s: "good" | "bad" | "hit") => void): Game {
         )
     },
     hud: () =>
-      `${floor(far / 8)} m, ${flags} ${flags === 1 ? "flag" : "flags"}${gust ? (gust < 0 ? ". Gust from the right" : ". Gust from the left") : ""}`,
-    score: () => floor(far / 8) + flags * 25,
-    over: () => (why ? `${why}, after ${floor(far / 8)} metres.` : ""),
+      praise
+        ? said
+        : `${floor(far / 8)} m, ${flags} ${flags === 1 ? "flag" : "flags"}${gust ? (gust < 0 ? ". Gust from the right" : ". Gust from the left") : ""}`,
+    score: () => floor(far / 8) + flags * 25 + close,
+    over: () => (why ? `${why}, after ${floor(far / 8)} meters.` : ""),
   }
 }
 
@@ -435,6 +539,8 @@ export function wall(hear: (s: "good" | "bad" | "hit") => void): Game {
     why = "",
     side = 1,
     age = 0,
+    flow = 0,
+    bonus = 0,
     spine = at
   holds.push(at)
   // Every hold can be reached from the one below it, with a few extras beside.
@@ -471,8 +577,11 @@ export function wall(hear: (s: "good" | "bad" | "hit") => void): Game {
     side = h.x < at.x ? -1 : 1
     at = h
     swing = 0
+    // Moving before the last swing has died is easier than hanging about.
+    flow = age < 0.85 ? min(6, flow + 1) : 0
+    bonus += flow > 1 ? flow * 6 : 0
+    grip = min(1, grip + (h.kind === 1 ? 0.6 : 0.16) + flow * 0.02)
     age = 0
-    grip = min(1, grip + (h.kind === 1 ? 0.6 : 0.16))
     hear(h.kind === 1 ? "good" : "hit")
     best = max(best, h.y)
     build(h.y + 700)
@@ -615,9 +724,9 @@ export function wall(hear: (s: "good" | "bad" | "hit") => void): Game {
     },
     hud: () =>
       best
-        ? `${floor(best / 24)} feet. ${grip < 0.3 ? "Move!" : "Keep moving"}`
+        ? `${floor(best / 24)} feet. ${grip < 0.3 ? "Move!" : flow > 1 ? `Flow ${flow}` : "Keep moving"}`
         : "Tap a hold you can reach",
-    score: () => floor(best / 24),
+    score: () => floor((best + bonus) / 24),
     over: () =>
       why
         ? `${why} at ${floor(best / 24)} feet.${best / 24 > 32 ? " That’s past the top of the real wall." : ""}`

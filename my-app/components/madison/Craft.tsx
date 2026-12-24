@@ -1,0 +1,390 @@
+"use client"
+import { useEffect, useRef, useState } from "react"
+import type { Craft, CraftId, End, World } from "./vessel"
+import { flying, jetting } from "./air"
+import { won } from "./best"
+import { count } from "./count"
+import { fleet } from "./fleet"
+import { flight } from "./flight"
+import { drawMini } from "./minimap"
+import { paddling, skiing } from "./sea"
+import { driving } from "./rail"
+import { useStage } from "./stage"
+import Stage from "./StageFrame"
+import { current, setTheme } from "./themes"
+import { loadTops, type Tops } from "./tops"
+import { towing } from "./tow"
+import { mine } from "./wardrobe"
+import { sailing, surfing } from "./wind"
+
+// Whatever isn't a car. One frame for all of them: a card that says how it is
+// worked, the numbers while it goes, and how it went.
+const make: Record<CraftId, (w: World) => Craft> = {
+  jetski: skiing,
+  wake: (w) => towing(w, false),
+  ski: (w) => towing(w, true),
+  kayak: paddling,
+  windsurf: surfing,
+  sail: sailing,
+  plane: flying,
+  jet: jetting,
+  train: driving,
+}
+const others: CraftId[][] = [
+  ["jetski", "wake", "ski"],
+  ["kayak", "windsurf", "sail"],
+  ["plane", "jet", "train"],
+]
+export default function CraftStage({
+  start,
+  leave,
+}: {
+  start: string
+  leave: () => void
+}) {
+  const [first, firstMode] = start.split("@"),
+    [id, pick] = useState<CraftId>(
+      first in fleet ? (first as CraftId) : "jetski",
+    ),
+    spec = fleet[id],
+    [mode, choose] = useState(firstMode ?? spec.modes?.[0][0] ?? ""),
+    [on, go] = useState(false),
+    [round, again] = useState(0),
+    [tops, map] = useState<Tops | null>(null),
+    [call, shout] = useState<{ text: string; n: number } | null>(null),
+    [note, say] = useState(""),
+    [end, finish] = useState<(End & { best: number; fresh: boolean }) | null>(
+      null,
+    )
+  const big = useRef<HTMLElement>(null),
+    rows = useRef<HTMLSpanElement>(null),
+    bar = useRef<HTMLElement>(null),
+    tank = useRef<HTMLSpanElement>(null),
+    good = useRef<HTMLElement>(null),
+    goal = useRef<HTMLDivElement>(null),
+    words = useRef<HTMLElement>(null),
+    needle = useRef<HTMLElement>(null),
+    vane = useRef<HTMLElement>(null),
+    chart = useRef<HTMLCanvasElement>(null),
+    parts = useRef({ id, mode, on, round, tops })
+  parts.current = { id, mode, on, round, tops }
+  useEffect(() => {
+    // How tall everything is only matters to things that leave the ground.
+    void loadTops()
+      .then(map)
+      .catch(() => {})
+  }, [])
+  // Nobody water-skis in February. The lake thaws for as long as this lasts.
+  useEffect(() => {
+    if (!fleet[id].wet || current.theme.ice < 0.35) return
+    const was = { id: current.theme.id, live: current.live }
+    setTheme("summer", false, false)
+    return () => setTheme(was.id, was.live, false)
+  }, [id])
+  useEffect(() => {
+    if (!call) return
+    const t = setTimeout(() => shout(null), 1500)
+    return () => clearTimeout(t)
+  }, [call])
+  useEffect(() => {
+    if (!note) return
+    const t = setTimeout(() => say(""), 4200)
+    return () => clearTimeout(t)
+  }, [note])
+  const state = useStage(
+    !spec.tops || !!tops,
+    (kit) => {
+      let craft: Craft | null = null,
+        key = "",
+        was = new Set<string>(),
+        told = false,
+        inked = 0,
+        n = 0,
+        glance = 0
+      const build = () => {
+        craft?.drop()
+        const p = parts.current
+        craft = make[p.id]({
+          engine: kit.engine,
+          tops: p.tops,
+          look: mine(),
+          mode: p.mode,
+          sfx: (s) => void flight.sfx(s),
+          shout: (text) => shout({ text, n: n++ }),
+          say,
+        })
+        told = false
+        glance = 0
+        was = new Set()
+      }
+      const tapped = new Set<string>()
+      return {
+        key(k) {
+          tapped.add(k)
+        },
+        frame(dt, now) {
+          const p = parts.current,
+            want = [p.id, p.mode, p.round, !!p.tops].join()
+          if (want !== key) {
+            key = want
+            build()
+          }
+          if (!craft) return
+          const s = fleet[p.id],
+            live = p.on && !kit.busy(),
+            held = kit.held,
+            { x, y } = live ? kit.steer() : { x: 0, y: 0 },
+            drag = kit.drag()
+          glance = drag.x
+            ? Math.max(-2.6, Math.min(2.6, glance - drag.x * 0.006))
+            : glance * Math.exp(-dt * 1.8)
+          // Waiting on the start card, everything holds its breath.
+          const free = craft.frame(live ? Math.min(dt, 0.05) : 0.0004, now, {
+            x,
+            y,
+            down: (k) => live && held.has(k),
+            hit: (k) => live && (tapped.has(k) || (held.has(k) && !was.has(k))),
+          })
+          was = new Set(held)
+          tapped.clear()
+          if (Math.abs(glance) > 0.02) {
+            const at = craft.at(),
+              [ex, ey, ez] = free.eye,
+              c = Math.cos(glance),
+              q = Math.sin(glance),
+              dx = ex - at.x,
+              dz = ez - at.z
+            free.eye = [at.x + dx * c + dz * q, ey, at.z - dx * q + dz * c]
+            free.look = [at.x, free.look[1], at.z]
+          }
+          // Upright, the picture is narrow, so everything stands further back.
+          if (innerHeight > innerWidth && !free.room) {
+            const at = craft.at(),
+              [ex, ey, ez] = free.eye,
+              far =
+                Math.hypot(ex - at.x, ez - at.z) > 1.5 && free.fov < 61
+                  ? 1.42
+                  : 1
+            free.eye = [
+              at.x + (ex - at.x) * far,
+              ey + (far - 1) * 2.2,
+              at.z + (ez - at.z) * far,
+            ]
+          }
+          kit.view(free)
+          const i = craft.shown(),
+            put = (el: HTMLElement | null, text: string) => {
+              if (el && el.textContent !== text) el.textContent = text
+            }
+          put(big.current, i.big)
+          if (rows.current) {
+            const text = (i.rows ?? []).filter(Boolean).join("\n")
+            put(rows.current, text)
+          }
+          if (tank.current) {
+            tank.current.hidden = i.bar === undefined
+            tank.current.dataset.bad = String(!!i.bad)
+          }
+          if (bar.current && i.bar !== undefined)
+            bar.current.style.scale = i.bar.toFixed(3) + " 1"
+          if (good.current) {
+            good.current.hidden = !i.good
+            if (i.good) {
+              good.current.style.left = i.good[0] * 100 + "%"
+              good.current.style.width = (i.good[1] - i.good[0]) * 100 + "%"
+            }
+          }
+          const at = craft.at()
+          if (goal.current) {
+            goal.current.hidden = !i.goal || !p.on
+            goal.current.dataset.bad = String(!!i.bad)
+          }
+          put(words.current, i.goal ?? "")
+          if (needle.current) {
+            needle.current.hidden = !i.to
+            if (i.to)
+              needle.current.style.rotate =
+                (at.yaw - Math.atan2(i.to[0] - at.x, i.to[1] - at.z)).toFixed(
+                  2,
+                ) + "rad"
+          }
+          if (vane.current) {
+            vane.current.hidden = i.wind === undefined
+            if (i.wind !== undefined)
+              (vane.current.firstElementChild as HTMLElement).style.rotate =
+                (at.yaw - i.wind).toFixed(2) + "rad"
+          }
+          if (chart.current && now - inked > 0.06) {
+            inked = now
+            drawMini(chart.current, {
+              ...at,
+              zoom: s.zoom,
+              line: craft.line?.(),
+              dots: craft.dots?.(),
+              to: i.to,
+            })
+          }
+          const done = craft.end()
+          if (done && !told) {
+            told = true
+            const id_ = "craft-" + p.id + (p.mode ? "-" + p.mode : ""),
+              before = Number(localStorage.getItem("madison-best-" + id_)) || 0,
+              best = won(id_, done.score)
+            won("craft-" + p.id, done.score)
+            count("/craft/" + p.id)
+            setTimeout(
+              () => finish({ ...done, best, fresh: done.score > before }),
+              900,
+            )
+          }
+        },
+        stop() {
+          craft?.drop()
+        },
+      }
+    },
+    leave,
+  )
+  const begin = (next: CraftId, which?: string) => {
+      finish(null)
+      say("")
+      shout(null)
+      pick(next)
+      choose(which ?? fleet[next].modes?.[0][0] ?? "")
+      again((n) => n + 1)
+      go(false)
+    },
+    replay = () => {
+      finish(null)
+      again((n) => n + 1)
+      go(true)
+    }
+  return (
+    <Stage
+      title={state !== "ready" ? "Getting it ready" : spec.name}
+      line={on ? undefined : spec.line}
+      leave={leave}
+      pad={on && !end && spec.pad ? (spec.pad === "x" ? "x" : true) : undefined}
+      left={on && !end ? spec.left : undefined}
+      right={
+        on && !end && spec.right.length
+          ? spec.right.filter(
+              (k) => id !== "plane" || k.k !== " " || mode === "mail",
+            )
+          : undefined
+      }
+      tools={
+        <>
+          {on && <button onClick={replay}>Restart</button>}
+          <button onClick={() => begin(id)}>How it works</button>
+          <button
+            onClick={() =>
+              dispatchEvent(new CustomEvent("explore", { detail: "juke" }))
+            }
+          >
+            Radio
+          </button>
+        </>
+      }
+    >
+      {state === "ready" && (
+        <div className="miniMap still" aria-hidden hidden={!on}>
+          <canvas ref={chart} />
+        </div>
+      )}
+      <div className="dash craftDash" aria-hidden hidden={!on}>
+        <b ref={big} />
+        <span className="craftRows" ref={rows} />
+        <span className="tank" ref={tank}>
+          <em ref={good} />
+          <i ref={bar} />
+        </span>
+        <span className="vane" ref={vane} hidden>
+          <i>↑</i> Wind
+        </span>
+      </div>
+      <div className="goal gateway" ref={goal} hidden>
+        <i ref={needle} aria-hidden>
+          ↑
+        </i>
+        <b ref={words} />
+      </div>
+      {call && on && !end && (
+        <p className="callout medium" key={call.n}>
+          {call.text}
+        </p>
+      )}
+      {note && on && !end && (
+        <p className="toast craftNote" role="status">
+          {note}
+        </p>
+      )}
+      {!on && state === "ready" && (
+        <div className="finale brief" role="dialog" aria-label={spec.name}>
+          <b>{spec.name}</b>
+          <p className="forKeys">{spec.keys}</p>
+          <p className="forThumbs">{spec.thumbs}</p>
+          {spec.modes && (
+            <div className="briefModes" role="group" aria-label="What to do">
+              {spec.modes.map(([m, name, line]) => (
+                <button
+                  key={m}
+                  aria-pressed={mode === m}
+                  onClick={() => choose(m)}
+                >
+                  <b>{name}</b>
+                  <small>{line}</small>
+                </button>
+              ))}
+            </div>
+          )}
+          <button className="main" autoFocus onClick={() => go(true)}>
+            Start
+          </button>
+          <details>
+            <summary>Take something else out</summary>
+            <div className="briefMore">
+              {others.flat().map((o) => (
+                <button
+                  key={o}
+                  aria-pressed={o === id}
+                  onClick={() => begin(o)}
+                >
+                  {fleet[o].name}
+                </button>
+              ))}
+            </div>
+          </details>
+        </div>
+      )}
+      {end && (
+        <div className="finale" role="status">
+          <b>
+            {end.score.toLocaleString("en-US")} <small>{spec.unit}</small>
+          </b>
+          <p>
+            {end.text}{" "}
+            {end.fresh
+              ? "That’s your best yet."
+              : `Your best is ${end.best.toLocaleString("en-US")}.`}
+          </p>
+          {end.rows && (
+            <ol>
+              {end.rows.map(([a, b]) => (
+                <li key={a}>
+                  {a} <span>{b}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          <div className="resultKeys">
+            <button className="main" onClick={replay}>
+              Again
+            </button>
+            <button onClick={() => begin(id)}>Something else</button>
+          </div>
+        </div>
+      )}
+    </Stage>
+  )
+}

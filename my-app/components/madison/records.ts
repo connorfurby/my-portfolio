@@ -1,4 +1,5 @@
 import { read } from "./best"
+import { crafts } from "./fleet"
 import { flyers } from "./flyers"
 import { errands } from "./story"
 import { quests, stamped } from "./quests"
@@ -14,6 +15,9 @@ export const races = [
   ["mall", "Resurfacing"],
   ["avenue", "University Avenue"],
   ["langdon", "Langdon"],
+  ["square", "Capitol Square 500"],
+  ["cross", "Crosstown"],
+  ["karts", "Kart night"],
 ] as const
 export type Sheet = ReturnType<typeof tally>
 export function tally() {
@@ -70,6 +74,12 @@ export function tally() {
     snow: read("madison-best-snow"),
     curds: read("madison-best-curds"),
     bucky: read("madison-best-bucky"),
+    crafts: crafts.filter((c) => read("madison-best-craft-" + c)).length,
+    ski: read("madison-best-craft-ski"),
+    wake: read("madison-best-craft-wake"),
+    rings: read("madison-best-craft-plane-rings"),
+    train: read("madison-best-craft-train-loop"),
+    regatta: read("madison-best-craft-sail"),
   }
 }
 export const most = {
@@ -131,7 +141,7 @@ export const trophies = (t: Sheet): Trophy[] => [
   },
   {
     name: "Full podium",
-    line: "Top three in all six races",
+    line: "Top three in every race",
     now: t.medals,
     goal: races.length,
     go: "drive:avenue",
@@ -240,6 +250,48 @@ export const trophies = (t: Sheet): Trophy[] => [
     now: t.discs,
     goal: 40,
     go: "roam:out-discs",
+  },
+  {
+    name: "Captain of everything",
+    line: "Take out all nine: water, air and rail",
+    now: t.crafts,
+    goal: crafts.length,
+    go: "craft:jetski",
+  },
+  {
+    name: "Round the buoys",
+    line: "Ski past 24 buoys in one set",
+    now: t.ski,
+    goal: 24,
+    go: "craft:ski",
+  },
+  {
+    name: "Off the wake",
+    line: "Score 3,000 on the wakeboard",
+    now: t.wake,
+    goal: 3000,
+    go: "craft:wake",
+  },
+  {
+    name: "Lord of the rings",
+    line: "Score 6,000 in the floatplane",
+    now: t.rings,
+    goal: 6000,
+    go: "craft:plane",
+  },
+  {
+    name: "On time",
+    line: "Score 5,000 round the whole train loop",
+    now: t.train,
+    goal: 5000,
+    go: "craft:train@loop",
+  },
+  {
+    name: "First to finish",
+    line: "Score 1,400 in the sailing race",
+    now: t.regatta,
+    goal: 1400,
+    go: "craft:sail",
   },
   {
     name: "Badger tracker",

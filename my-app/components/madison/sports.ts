@@ -70,6 +70,7 @@ export function hoops(hear: Hear): Game {
     cheer = 0,
     note = "",
     said = 0,
+    thrown = 0,
     pull: [number, number] | null = null,
     to: [number, number] = [0, 0],
     held = false
@@ -85,6 +86,9 @@ export function hoops(hear: Hear): Game {
     long: number
   } | null = null
   const G = 620,
+    // Like a real rack, the last ball of every five is worth double.
+    gold = () => thrown % 5 === 4,
+    trail: { x: number; y: number; t: number }[] = [],
     // Every make moves you: some spots need more legs than others.
     need = () => 520 + ((made * 3) % 5) * 26
   const fire = (dx: number, dy: number) => {
@@ -152,12 +156,15 @@ export function hoops(hear: Hear): Game {
       // The keyboard's shot winds up by itself.
       if (pull && !held) to = [to[0], min(300, to[1] + dt * 70)]
       if (made > 5) rim = W / 2 + sin(t * 0.9) * min(70, (made - 5) * 9)
+      for (const s of trail) s.t -= dt
+      while (trail[0]?.t <= 0) trail.shift()
       if (!shot) return
       const was = shot.y
       shot.vy += G * dt
       shot.x += shot.vx * dt
       shot.y += shot.vy * dt
       shot.net = max(0, shot.net - dt)
+      if (streak > 2 || gold()) trail.push({ x: shot.x, y: shot.y, t: 0.35 })
       // Board, then the two ends of the rim.
       if (
         shot.vy > -120 &&
@@ -200,17 +207,24 @@ export function hoops(hear: Hear): Game {
         made++
         streak++
         best = max(best, streak)
-        const more = (shot.clean ? 3 : 2) + (streak > 2 ? 1 : 0)
+        const more =
+          ((shot.clean ? 3 : 2) + (streak > 2 ? 1 : 0)) * (gold() ? 2 : 1)
         points += more
-        cheer = 0.9
+        // A hot hand buys a little more clock.
+        if (streak > 4) left = min(45, left + 1.5)
+        cheer = gold() || left < 0 ? 1.8 : 0.9
         say(
-          streak > 4
-            ? "On fire"
-            : shot.clean
-              ? "Nothing but net"
-              : shot.long > 38
-                ? "Off the glass"
-                : "Off the iron, and in",
+          left < 0
+            ? "At the buzzer"
+            : gold()
+              ? "Money ball"
+              : streak > 4
+                ? "On fire"
+                : shot.clean
+                  ? "Nothing but net"
+                  : shot.long > 38
+                    ? "Off the glass"
+                    : "Off the iron, and in",
         )
         hear("good")
       }
@@ -226,6 +240,7 @@ export function hoops(hear: Hear): Game {
           )
         }
         shot = null
+        thrown++
         from = W / 2 + (made > 2 ? any(-90, 90) : 0)
       }
     },
@@ -297,7 +312,28 @@ export function hoops(hear: Hear): Game {
         box(c, 294, y(-b) - 2, 22, 4, "#ffd04a")
       }
       box(c, from - 20, 344, 40, 5, "#a8743c")
-      ball(c, at.x, at.y, round(r / 2) * 2, "#e8752e", "#5a2418")
+      for (const s of trail) {
+        const w = s.t * 34
+        box(
+          c,
+          s.x - w / 2 + sin(s.t * 60) * 2,
+          s.y - w / 2,
+          w,
+          w,
+          s.t > 0.2 ? "#ffd04a" : "#ff5a2e",
+        )
+      }
+      ball(
+        c,
+        at.x,
+        at.y,
+        round(r / 2) * 2,
+        gold() ? "#ffd04a" : "#e8752e",
+        gold() ? "#c5203a" : "#5a2418",
+      )
+      // The rack: what's left of these five.
+      for (let i = thrown % 5; i < 5; i++)
+        box(c, 12 + i * 14, 374, 10, 10, i === 4 ? "#ffd04a" : "#e8752e")
       if (at.vy >= 0) net()
       if (said) word(c, note, W / 2, 28, 15, "#ffd04a")
     },

@@ -1,7 +1,7 @@
 "use client"
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 import Image from "next/image"
-import { Shuffle, X } from "./icons"
+import { ChevronLeft, ChevronRight, Shuffle, X } from "./icons"
 import { replay } from "./Encore"
 import {
   current,
@@ -42,7 +42,9 @@ export default function Scenes({ close }: { close: () => void }) {
     [page, turn] = useState(0),
     // Whatever the pointer is over, so its story can be read before choosing.
     [over, hover] = useState(""),
-    [themes, stock] = useState(() => offered([]))
+    [themes, stock] = useState(() => offered([])),
+    // On a phone: a short strip under the city, or the whole screen of them.
+    [full, fill] = useState(false)
   const sheet = useRef<HTMLDivElement>(null),
     strip = useRef<HTMLDivElement>(null),
     pull = useRef({ id: -1, y: 0, at: 0 })
@@ -98,7 +100,7 @@ export default function Scenes({ close }: { close: () => void }) {
   // The one that is on is always in view, however it was turned on.
   useEffect(() => {
     bring(card(scene))
-  }, [scene, page])
+  }, [scene, page, full])
   useEffect(() => {
     const panel = sheet.current?.closest("dialog")
     if (!panel) return
@@ -107,6 +109,41 @@ export default function Scenes({ close }: { close: () => void }) {
     })
     watch.observe(panel, { attributeFilter: ["open"] })
     return () => watch.disconnect()
+  }, [])
+  // The city above the sheet can be swiped from one scene to the next.
+  const go = useRef(step)
+  go.current = step
+  useEffect(() => {
+    const panel = sheet.current?.closest("dialog")
+    if (!panel) return
+    let from: [number, number] | null = null,
+      swiped = false
+    const down = (e: PointerEvent) => {
+        swiped = false
+        from = e.target === panel ? [e.clientX, e.clientY] : null
+      },
+      up = (e: PointerEvent) => {
+        if (!from) return
+        const x = e.clientX - from[0],
+          y = e.clientY - from[1]
+        from = null
+        if (Math.abs(x) < 40 || Math.abs(x) < Math.abs(y)) return
+        swiped = true
+        go.current(x < 0 ? 1 : -1)
+      },
+      click = (e: MouseEvent) => {
+        if (!swiped) return
+        swiped = false
+        e.stopPropagation()
+      }
+    panel.addEventListener("pointerdown", down)
+    panel.addEventListener("pointerup", up)
+    panel.addEventListener("click", click, true)
+    return () => {
+      panel.removeEventListener("pointerdown", down)
+      panel.removeEventListener("pointerup", up)
+      panel.removeEventListener("click", click, true)
+    }
   }, [])
   // A plain mouse wheel runs the strip sideways.
   useEffect(() => {
@@ -140,7 +177,8 @@ export default function Scenes({ close }: { close: () => void }) {
     const p = pull.current,
       panel = sheet.current?.closest("dialog")
     if (p.id !== e.pointerId || !panel) return
-    const y = Math.max(0, e.clientY - p.y)
+    const by = e.clientY - p.y,
+      y = Math.max(0, by)
     if (!done) {
       panel.style.transition = "none"
       panel.style.translate = "0 " + y + "px"
@@ -148,10 +186,13 @@ export default function Scenes({ close }: { close: () => void }) {
     }
     p.id = -1
     panel.style.transition = panel.style.translate = ""
-    if (y > 90 || (y > 24 && y / (e.timeStamp - p.at) > 0.6)) close()
+    if (by < -30) return fill(true)
+    if (y > 60 || (y > 24 && y / (e.timeStamp - p.at) > 0.6))
+      if (full) fill(false)
+      else close()
   }
   return (
-    <div className="scenes" ref={sheet}>
+    <div className="scenes" ref={sheet} data-full={full || undefined}>
       <header
         className="sheetTop"
         onPointerDown={(e) => {
@@ -180,6 +221,14 @@ export default function Scenes({ close }: { close: () => void }) {
             {told.look.slice(1)}.
           </p>
         </div>
+        <div className="sceneStep">
+          <button aria-label="Previous scene" onClick={() => step(-1)}>
+            <ChevronLeft size={20} />
+          </button>
+          <button aria-label="Next scene" onClick={() => step(1)}>
+            <ChevronRight size={20} />
+          </button>
+        </div>
         <button className="shut" aria-label="Close scenes" onClick={close}>
           <X size={20} />
         </button>
@@ -207,6 +256,15 @@ export default function Scenes({ close }: { close: () => void }) {
             </button>
           ))}
         </div>
+        {page === 0 && (
+          <button
+            className="sceneAll"
+            aria-expanded={full}
+            onClick={() => fill(!full)}
+          >
+            {full ? "Fewer" : "See all"}
+          </button>
+        )}
         {page === 0 && (
           <div className="sceneJump" role="group" aria-label="Jump to a group">
             {groups.map(([id, name]) => (
@@ -343,7 +401,9 @@ export default function Scenes({ close }: { close: () => void }) {
           }}
         >
           <Play />
-          Ride from the top
+          <span>
+            Ride<span className="wideOnly"> from the top</span>
+          </span>
         </button>
       </footer>
     </div>

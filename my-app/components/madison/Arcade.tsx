@@ -72,6 +72,18 @@ export const cabinets = {
   },
 } as const
 export type Cabinet = keyof typeof cabinets
+// Bronze, silver, gold.
+export const medals: Record<Cabinet, number[]> = {
+  kick: [12, 25, 42],
+  sail: [300, 700, 1300],
+  wall: [20, 45, 90],
+  hoops: [12, 24, 40],
+  serve: [12, 28, 50],
+  scoop: [30, 60, 110],
+  dig: [30, 60, 100],
+  fish: [10, 25, 45],
+  row: [40, 70, 100],
+}
 const key = (id: Cabinet) => "madison-best-" + id
 export const best = (id: Cabinet) => {
   try {
@@ -96,11 +108,38 @@ export default function Arcade({
   useEffect(() => {
     if (!id) return
     const c = screen.current!.getContext("2d")!,
+      face =
+        getComputedStyle(document.body).getPropertyValue("--font-shore") ||
+        "monospace",
       { make } = cabinets[id],
-      hear = (s: "good" | "bad" | "hit") =>
+      // Every hit is felt: a shake, a flash, a burst, and a buzz where a phone
+      // can manage one.
+      bits: number[][] = [],
+      pops: { text: string; t: number; x: number }[] = [],
+      hear = (s: "good" | "bad" | "hit") => {
         void flight.sfx(
           s === "good" ? "found" : s === "bad" ? "splash" : "chalk",
         )
+        shake = Math.max(shake, s === "bad" ? 1 : s === "good" ? 0.35 : 0.2)
+        flash = s === "bad" ? -1 : s === "good" ? 1 : flash
+        navigator.vibrate?.(s === "bad" ? 60 : 12)
+        if (s === "good")
+          for (let i = 0; i < 22; i++) {
+            const a = Math.random() * 6.28,
+              v = 60 + Math.random() * 130
+            bits.push([
+              W / 2 + (Math.random() - 0.5) * 120,
+              H * 0.42,
+              Math.cos(a) * v,
+              Math.sin(a) * v - 90,
+              0.5 + Math.random() * 0.6,
+              i % 4,
+            ])
+          }
+      }
+    let shake = 0,
+      flash = 0,
+      had = 0
     let game: Game = make(hear),
       on = false,
       frame = 0,
@@ -114,8 +153,15 @@ export default function Arcade({
       frame = requestAnimationFrame(tick)
       const dt = Math.min(0.034, (now - last) / 1000)
       last = now
+      shake *= Math.exp(-dt * 9)
+      flash *= Math.exp(-dt * 8)
       if (on) {
         game.step(dt)
+        const s = game.score()
+        if (s > had) pops.push({ text: "+" + (s - had), t: 0, x: 0 })
+        // Something that counts up every moment isn't news.
+        if (s > had && s - had < 3 && pops.length > 1) pops.pop()
+        had = s
         const why = game.over()
         if (why) {
           on = false
@@ -135,7 +181,48 @@ export default function Arcade({
           set("over")
         }
       }
+      c.save()
+      if (shake > 0.05)
+        c.translate(
+          Math.round((Math.random() - 0.5) * shake * 9),
+          Math.round((Math.random() - 0.5) * shake * 9),
+        )
       game.draw(c, now / 1000)
+      c.restore()
+      if (Math.abs(flash) > 0.06) {
+        c.fillStyle = flash > 0 ? "#fff6c6" : "#f9535f"
+        c.globalAlpha = Math.abs(flash) * 0.28
+        c.fillRect(0, 0, W, H)
+        c.globalAlpha = 1
+      }
+      for (let i = bits.length - 1; i >= 0; i--) {
+        const b = bits[i]
+        b[4] -= dt
+        if (b[4] <= 0) {
+          bits.splice(i, 1)
+          continue
+        }
+        b[3] += 340 * dt
+        b[0] += b[2] * dt
+        b[1] += b[3] * dt
+        c.fillStyle = ["#ffd04a", "#c5203a", "#fff6e6", "#7addd6"][b[5]]
+        c.fillRect(Math.round(b[0]), Math.round(b[1]), 5, 5)
+      }
+      c.font = "28px " + face
+      c.textAlign = "center"
+      for (let i = pops.length - 1; i >= 0; i--) {
+        const p = pops[i]
+        p.t += dt
+        if (p.t > 0.9) {
+          pops.splice(i, 1)
+          continue
+        }
+        const y = H * 0.36 - p.t * 60
+        c.fillStyle = "#17102d"
+        c.fillText(p.text, W / 2 + 2, y + 2)
+        c.fillStyle = "#ffd04a"
+        c.fillText(p.text, W / 2, y)
+      }
       const text = game.hud()
       if (text !== said && line.current) line.current.textContent = said = text
     }
@@ -143,6 +230,8 @@ export default function Arcade({
       // A tap that lands a moment late shouldn't skip the score.
       if (performance.now() - since < 450) return
       game = make(hear)
+      had = 0
+      bits.length = pops.length = 0
       on = true
       set("on")
       count("/game/" + id)
@@ -200,7 +289,8 @@ export default function Arcade({
       dialog.close()
     }
   }, [id])
-  const game = id && cabinets[id]
+  const game = id && cabinets[id],
+    goals = id ? medals[id] : []
   return (
     <dialog
       className="eggBook arcadeBox"
@@ -240,6 +330,14 @@ export default function Arcade({
                   {end.score} {game?.unit}
                 </b>
                 {end.line}
+                <i className="medals" aria-hidden>
+                  {goals.map((g, i) => (
+                    <i key={g} data-won={end.score >= g} data-kind={i} />
+                  ))}
+                </i>
+                {goals.find((g) => end.score < g) && (
+                  <span>Next medal at {goals.find((g) => end.score < g)}.</span>
+                )}
                 <span>
                   {end.fresh
                     ? "That’s your best yet."

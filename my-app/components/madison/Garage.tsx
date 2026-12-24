@@ -2,17 +2,15 @@
 import { useEffect, useRef, useState } from "react"
 import type { Bit, Prop } from "./engine"
 import { pois, way } from "./atlas"
-import { middle } from "./avenue"
 import { count } from "./count"
 import { flight } from "./flight"
-import { bicycle } from "./finds"
-import { drive as hillRoad } from "./hill"
 import { stateLine } from "./mall"
 import { drawMini } from "./minimap"
 import * as m from "./models"
 import { useStage } from "./stage"
 import Stage from "./StageFrame"
 import { doors } from "./interiors"
+import { courses, garage, type Course, type Ride } from "./rides"
 import { won } from "./best"
 import { current } from "./themes"
 import { town } from "./town"
@@ -24,107 +22,6 @@ import { EVENT, mine, seated } from "./wardrobe"
 // Vehicles with a bit of weight to them, four timed courses, and the last ten
 // people who ran each one to race against.
 const { sin, cos, abs, min, max, hypot, atan2, PI, exp, floor } = Math
-export const garage = {
-  moped: {
-    name: "Moped",
-    line: "Quick, narrow and barely legal",
-    bits: m.moped,
-    top: 19,
-    go: 11,
-    turn: 1.9,
-    long: 1.2,
-    wide: 0.45,
-    back: 7.5,
-    up: 3.2,
-    wet: false,
-    grip: 7,
-  },
-  bus: {
-    name: "Metro bus",
-    line: "Eighteen metres of responsibility",
-    bits: m.bus,
-    top: 15,
-    go: 4.2,
-    turn: 0.72,
-    long: 7.6,
-    wide: 1.4,
-    back: 21,
-    up: 8,
-    wet: false,
-    grip: 9,
-  },
-  boat: {
-    name: "Ice boat",
-    line: "Fast on the lake, frozen or not",
-    bits: m.iceboat,
-    top: 36,
-    go: 8,
-    turn: 1.25,
-    long: 3,
-    wide: 1.6,
-    back: 15,
-    up: 5.4,
-    wet: true,
-    grip: 1.7,
-  },
-  zamboni: {
-    name: "Zamboni",
-    line: "Leaves the street better than it found it",
-    bits: m.zamboni,
-    top: 8.5,
-    go: 5,
-    turn: 1.3,
-    long: 2.4,
-    wide: 1.3,
-    back: 11,
-    up: 5,
-    wet: false,
-    grip: 8,
-  },
-  bike: {
-    name: "Bike",
-    line: "No engine, no parking, no problem",
-    bits: [...bicycle, ...m.rider],
-    top: 14,
-    go: 7,
-    turn: 2.2,
-    long: 1.1,
-    wide: 0.4,
-    back: 7,
-    up: 3.2,
-    wet: false,
-    grip: 9,
-  },
-  cruiser: {
-    name: "Convertible",
-    line: "Top down in any weather, on principle",
-    bits: m.cruiser,
-    top: 24,
-    go: 10,
-    turn: 1.45,
-    long: 2.5,
-    wide: 0.95,
-    back: 10,
-    up: 4,
-    wet: false,
-    grip: 5,
-  },
-  plow: {
-    name: "Snowplow",
-    line: "Everybody loves you until you block the driveway",
-    bits: m.plow,
-    top: 14,
-    go: 6,
-    turn: 1.1,
-    long: 3.5,
-    wide: 1.4,
-    back: 14,
-    up: 6,
-    wet: false,
-    grip: 9,
-  },
-} as const
-export type Ride = keyof typeof garage
 // How heavy each one is, next to a car's 1.5.
 const mass: Record<Ride, number> = {
   moped: 0.4,
@@ -134,6 +31,11 @@ const mass: Record<Ride, number> = {
   zamboni: 4,
   plow: 5,
   bus: 7,
+  racer: 1.4,
+  pickup: 2.2,
+  cab: 1.6,
+  engine: 6,
+  kart: 0.5,
 }
 // Where the driver sits, and the colour that a new paint job changes.
 const seats: Partial<Record<Ride, [number, number, number, boolean?]>> = {
@@ -142,6 +44,7 @@ const seats: Partial<Record<Ride, [number, number, number, boolean?]>> = {
     boat: [0, 0.95, -1.7],
     zamboni: [0, 2.4, -1.2],
     cruiser: [-0.4, 1.16, -0.45],
+    kart: [0, 0.66, -0.35],
   },
   coats: Record<Ride, number> = {
     moped: 0x7addd6,
@@ -151,6 +54,11 @@ const seats: Partial<Record<Ride, [number, number, number, boolean?]>> = {
     bike: 0xc5203a,
     cruiser: 0xc5203a,
     plow: 0xffa03a,
+    racer: 0xc5203a,
+    pickup: 0x4a90e2,
+    cab: 0xffc53a,
+    engine: 0xc5203a,
+    kart: 0x7addd6,
   }
 export const paints: [string, number][] = [
   ["Cardinal", 0xc5203a],
@@ -177,109 +85,6 @@ const PAINT = "madison-paint",
 const LONG = 80
 type Drop = { name: string; at: [number, number] }
 type P2 = [number, number]
-type Course = {
-  id: string
-  name: string
-  line: string
-  ride: Ride
-  gates: P2[]
-  wide: number
-  // The road itself, where it bends more than the gates do.
-  road?: P2[]
-}
-const along = (from: number, to: number, n: number): P2[] =>
-  Array.from({ length: n }, (_, i): P2 => {
-    const x = from + ((to - from) * i) / (n - 1)
-    return [x, stateLine(x)]
-  })
-export const courses: Course[] = [
-  {
-    id: "state",
-    name: "State Street Sprint",
-    line: "Capitol to Library Mall. Mind the café chairs",
-    ride: "moped",
-    gates: along(-180, -1060, 9),
-    wide: 10,
-  },
-  {
-    id: "drive",
-    name: "Route 80",
-    line: "Observatory Drive, end to end, on schedule",
-    ride: "bus",
-    gates: Array.from(
-      { length: 11 },
-      (_, i) =>
-        hillRoad[floor(((i + 1) / 11.4) * (hillRoad.length - 1) * 0.92)] as P2,
-    ),
-    road: hillRoad as P2[],
-    wide: 12,
-  },
-  {
-    id: "regatta",
-    name: "Mendota Regatta",
-    line: "Once round off the Terrace",
-    ride: "boat",
-    gates: [
-      [-1330, -420],
-      [-1130, -560],
-      [-860, -640],
-      [-640, -830],
-      [-860, -1040],
-      [-1180, -1000],
-      [-1480, -820],
-      [-1620, -560],
-      [-1330, -430],
-    ],
-    wide: 22,
-  },
-  {
-    id: "mall",
-    name: "Resurfacing",
-    line: "East Campus Mall by Zamboni. Speed is relative",
-    ride: "zamboni",
-    gates: [
-      [-1208, -50],
-      [-1208, -16],
-      [-1208, 14],
-      [-1208, 44],
-      [-1208, 74],
-      [-1208, 104],
-      [-1208, 132],
-    ],
-    wide: 8,
-  },
-  {
-    id: "avenue",
-    name: "University Avenue",
-    line: "One way, four lanes, no mercy",
-    ride: "moped",
-    gates: [-1130, -1230, -1330, -1430, -1530, -1620, -1710, -1790].map(
-      (x): P2 => [x, middle(x)],
-    ),
-    wide: 13,
-  },
-  {
-    id: "langdon",
-    name: "Langdon Run",
-    line: "Down the hill, through the mall, home on State",
-    ride: "bike",
-    gates: [
-      [-560, -345],
-      [-650, -259],
-      [-736, -176.5],
-      [-782, -130],
-      [-798, -119.8],
-      [-900, -119.6],
-      [-1000, -122],
-      [-1110, -125],
-      [-1212, -96],
-      [-1200, -40],
-      [-1100, -21],
-      [-980, -18],
-    ],
-    wide: 11,
-  },
-]
 // Whoever else is on the line.
 const rivals = [
   { name: "Dee", ink: 0x4a90e2, css: "#6fb0ff" },
@@ -400,7 +205,6 @@ export default function Drive({
       .then((r) => r?.book && open(r.book))
       .catch(() => {})
   }, [start])
-  const boost = useRef(false)
   const state = useStage(
     ready,
     (kit) => {
@@ -655,6 +459,8 @@ export default function Drive({
         flop = 1,
         shake = 0,
         dazed = 0,
+        squat = 0,
+        paceWas = 0,
         stuck = 0,
         anchor = [0, 0]
       const clear = (u: number, w: number, a: number) => {
@@ -955,7 +761,9 @@ export default function Drive({
               dazed > 0 ||
               (racing && (t < 0 || done)) ||
               (parts.current.curds && !to),
-            gas = held ? 0 : sy,
+            gas = held ? 0 : max(-1, min(1, sy + (kit.held.has("go") ? 1 : 0))),
+            // The handbrake: the back lets go, and a slide held well earns boost.
+            sliding = !held && !s.wet && kit.held.has(" ") && abs(v) > 6,
             pull = held ? 0 : sx
           if (racing && !done) {
             t += dt
@@ -967,11 +775,7 @@ export default function Drive({
             }
           }
           // A tank of boost, topped up by cheese.
-          const boosting =
-            !held &&
-            tank > 0 &&
-            v > 2 &&
-            (kit.held.has("shift") || kit.held.has(" ") || boost.current)
+          const boosting = !held && tank > 0 && v > 2 && kit.held.has("shift")
           if (boosting) {
             tank = max(0, tank - dt / 2.6)
             kick = min(1, kick + dt * 4)
@@ -992,6 +796,7 @@ export default function Drive({
             ),
             turned =
               pull *
+              (sliding ? 1.5 : 1) *
               s.turn *
               bite *
               dt *
@@ -999,8 +804,18 @@ export default function Drive({
           yaw += turned
           swing += (pull * bite - swing) * min(1, dt * 5)
           // On ice the hull keeps going the way it was going.
-          slip += turned * abs(v) * (s.wet ? 0.9 : 0.12)
-          slip *= exp(-dt * s.grip)
+          slip += turned * abs(v) * (s.wet ? 0.9 : sliding ? 0.72 : 0.12)
+          slip *= exp(-dt * s.grip * (sliding ? 0.3 : 1))
+          if (sliding && abs(slip) > 1.4) {
+            tank = min(1, tank + abs(slip) * dt * 0.06)
+            v *= exp(-dt * 0.22)
+          }
+          // Weight goes back under power and forward under the brakes.
+          squat +=
+            (max(-0.05, min(0.05, ((v - paceWas) * 0.0022) / max(dt, 0.004))) -
+              squat) *
+            min(1, dt * 7)
+          paceWas = v
           const light = s.wide < 0.6,
             weight = mass[parts.current.ride]
           Object.assign(box, {
@@ -1143,7 +958,7 @@ export default function Drive({
             s.wet && current.theme.ice < 0.4 ? sin(now * 1.7) * 0.12 : 0
           lean +=
             (swing *
-              (parts.current.ride === "moped" ? 0.42 : s.wet ? 0.2 : 0.05) *
+              (parts.current.ride === "moped" ? 0.42 : s.wet ? 0.2 : -0.07) *
               min(1, abs(v) / 8) -
               lean) *
             min(1, dt * 6)
@@ -1157,7 +972,7 @@ export default function Drive({
             y + bob + lying * 0.25,
             z,
             yaw + lying * flop * 0.5,
-            tip - (s.wet ? v * 0.002 : 0),
+            tip - (s.wet ? v * 0.002 : light ? 0 : squat),
             lean + lying * flop * 1.35,
           )
           // What the Zamboni leaves behind it.
@@ -1534,7 +1349,11 @@ export default function Drive({
             ? max(-2.4, min(2.4, peek - drag.x * 0.006))
             : peek * exp(-dt * (abs(v) > 2 ? 1.6 : 0.2))
           const a = yaw - swing * 0.22 + peek,
-            back = s.back * (1 + abs(v) / 90)
+            back =
+              s.back *
+              (1 + abs(v) / 90) *
+              // Upright, the picture is narrow, so stand further back.
+              (innerHeight > innerWidth ? 1.3 : 1)
           let far = back
           if (!s.wet)
             for (let d = 2; d < back; d += 0.5)
@@ -1624,7 +1443,21 @@ export default function Drive({
             : garage[ride].line
       }
       leave={leave}
-      pad
+      pad="x"
+      right={
+        garage[ride].wet
+          ? [
+              { k: "go", name: "Go", big: true },
+              { k: "s", name: "Brake" },
+              { k: "shift", name: "Boost" },
+            ]
+          : [
+              { k: "go", name: "Go", big: true },
+              { k: "s", name: "Brake" },
+              { k: "shift", name: "Boost" },
+              { k: " ", name: "Drift" },
+            ]
+      }
       tools={
         <>
           {!garage[ride].wet && !course && !curds && (
@@ -1712,14 +1545,6 @@ export default function Drive({
           </div>
         </div>
       )}
-      <button
-        className="roamJump go"
-        onPointerDown={() => (boost.current = true)}
-        onPointerUp={() => (boost.current = false)}
-        onPointerCancel={() => (boost.current = false)}
-      >
-        Boost
-      </button>
       {call && !end && (
         <p className="callout" key={call}>
           {call}
@@ -1819,10 +1644,10 @@ export default function Drive({
       {state === "ready" && !course && !curds && !menu && (
         <p className="roamHint fades">
           <span className="forKeys">
-            WASD to drive, Shift to boost. The Garage has races.
+            WASD to drive, Shift to boost, Space to drift. The Garage has races.
           </span>
           <span className="forThumbs">
-            Left thumb drives. The Garage has races.
+            Left thumb steers, right thumb goes. The Garage has races.
           </span>
         </p>
       )}

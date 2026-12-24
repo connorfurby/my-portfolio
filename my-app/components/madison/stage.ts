@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react"
 import type { Engine, Free } from "./engine"
 import { flight, type Track } from "./flight"
+import { tilt } from "./tilt"
 
 // Takes the city away from the scroll bar for as long as something else is
 // using it: driving, falling out of a plane, building. Whoever takes it draws
@@ -43,7 +44,9 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
       held = new Set<string>(),
       stick = { x: 0, y: 0 },
       moved = { x: 0, y: 0, zoom: 0 },
-      fingers = new Map<number, [number, number]>()
+      fingers = new Map<number, [number, number]>(),
+      // Which on-screen key each thumb is on.
+      thumbs = new Map<number, HTMLElement>()
     let play: ReturnType<Run> | null = null,
       alive = true,
       time = 0,
@@ -64,6 +67,7 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
         stick,
         steer() {
           let { x, y } = stick
+          if (tilt.on && !x) x = tilt.x
           if (held.has("a") || held.has("arrowleft")) x -= 1
           if (held.has("d") || held.has("arrowright")) x += 1
           if (held.has("w") || held.has("arrowup")) y += 1
@@ -105,13 +109,51 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
       }
     }
     const up = (e: KeyboardEvent) => held.delete(e.key.toLowerCase()),
-      drop = () => held.clear()
+      drop = () => {
+        held.clear()
+        thumbs.forEach((el) => delete el.dataset.on)
+        thumbs.clear()
+        stick.x = stick.y = 0
+      }
     // Browsers that won't hand over the mouse still get to drag.
     let grab = !!document.documentElement.requestPointerLock
     let took = 0
     const lockOn = () => (took = performance.now())
+    // On-screen keys are the real ones, held for as long as a thumb is on them.
+    // A thumb can slide from one to the next without letting go.
+    const press_ = (id: number, el: HTMLElement | null) => {
+      const was = thumbs.get(id)
+      if (was === el) return
+      if (was) {
+        delete was.dataset.on
+        thumbs.delete(id)
+        if (!Array.from(thumbs.values()).includes(was))
+          held.delete(was.dataset.key!)
+      }
+      if (!el || busy()) return
+      thumbs.set(id, el)
+      el.dataset.on = "true"
+      const k = el.dataset.key!
+      if (!play?.key?.(k)) held.add(k)
+    }
     const feel = (e: PointerEvent) => {
       const el = e.target as HTMLElement
+      if (e.type === "pointerdown") {
+        const key = el.closest?.<HTMLElement>("[data-key]")
+        if (key) {
+          e.preventDefault()
+          if (key.hasPointerCapture?.(e.pointerId))
+            key.releasePointerCapture(e.pointerId)
+          return press_(e.pointerId, key)
+        }
+      } else if (thumbs.has(e.pointerId)) {
+        if (e.type !== "pointermove") return press_(e.pointerId, null)
+        const under = document
+          .elementFromPoint(e.clientX, e.clientY)
+          ?.closest<HTMLElement>("[data-key]")
+        if (under) press_(e.pointerId, under)
+        return
+      }
       if (document.pointerLockElement && e.pointerType === "mouse") {
         if (e.type === "pointermove") {
           // The first report after the mouse is taken can be a leap from
@@ -165,9 +207,13 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
         const r = grip.getBoundingClientRect(),
           x = (e.clientX - r.left) / r.width - 0.5,
           y = (e.clientY - r.top) / r.height - 0.5,
-          far = Math.max(1, Math.hypot(x, y) / 0.34)
-        stick.x = done ? 0 : x / far / 0.34
-        stick.y = done ? 0 : -y / far / 0.34
+          // Some pads only go side to side.
+          flat = grip.dataset.pad === "x",
+          far = Math.max(1, Math.hypot(x, flat ? 0 : y) / 0.34),
+          soft = (v: number) =>
+            Math.abs(v) < 0.08 ? 0 : v * (0.55 + 0.45 * Math.abs(v))
+        stick.x = done ? 0 : soft(x / far / 0.34)
+        stick.y = done || flat ? 0 : soft(-y / far / 0.34)
         if (done) pad = -1
         ;(grip.firstElementChild as HTMLElement).style.translate =
           (stick.x * 34).toFixed(1) + "% " + (-stick.y * 34).toFixed(1) + "%"
