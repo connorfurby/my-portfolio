@@ -5,7 +5,7 @@ S=.5;X0,Z0=-3225,-660
 def streets(p='public/map/streets.bin'):
     b=open(p,'rb').read();n=struct.unpack_from('<H',b,0)[0];o=2;out=[]
     for _ in range(n):
-        h,k,m=b[o]/10,b[o+1],struct.unpack_from('<H',b,o+2)[0];o+=4
+        h,k,m=b[o]/10,b[o+1]&15,struct.unpack_from('<H',b,o+2)[0];o+=4
         L=np.frombuffer(b,'<i2',m*2,o).reshape(-1,2)/4;o+=4*m;out.append((h,k,L))
     return out
 def px(L,dx=0,dz=0): return np.round(((np.asarray(L)+[dx,dz])-[X0,Z0])/S*16).astype(np.int32)

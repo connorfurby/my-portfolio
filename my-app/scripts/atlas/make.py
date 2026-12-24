@@ -42,7 +42,7 @@ fill(kind[2], (128, 124, 140))
 raw = open("public/map/streets.bin", "rb").read()
 at, ways = 2, []
 for _ in range(struct.unpack_from("<H", raw)[0]):
-    half, sort, many = raw[at] / 10, raw[at + 1], struct.unpack_from("<H", raw, at + 2)[0]
+    half, sort, many = raw[at] / 10, raw[at + 1] & 15, struct.unpack_from("<H", raw, at + 2)[0]
     line = np.frombuffer(raw, "<i2", many * 2, at + 4).reshape(-1, 2) / 4.0
     at += 4 + many * 4
     ways.append((half, sort, line))
