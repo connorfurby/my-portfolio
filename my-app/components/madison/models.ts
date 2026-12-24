@@ -13,7 +13,7 @@ const red = 0xc5203a,
   skin = 0xffbe96
 // The hub caps, kept track of so they can be swapped for nicer ones.
 export const rims = new Set<Bit>()
-const wheel = (x: number, z: number, r = 0.5, w = 0.3): Bit[] => {
+export const wheel = (x: number, z: number, r = 0.5, w = 0.3): Bit[] => {
   const rim: Bit = [x, r * 0.6, z, w + 0.06, r * 0.8, r * 0.8, steel]
   rims.add(rim)
   return [
@@ -28,7 +28,7 @@ const seat = (bits: Bit[]) => {
   bits.forEach((b) => crew.add(b))
   return bits
 }
-const person = (x: number, y: number, z: number, coat = red): Bit[] =>
+export const person = (x: number, y: number, z: number, coat = red): Bit[] =>
   seat([
     [x, y, z, 0.62, 0.8, 0.42, coat],
     [x, y + 0.8, z, 0.46, 0.44, 0.44, skin],

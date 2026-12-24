@@ -35,6 +35,9 @@ export const topsOf = (v: Uint8Array): Tops => ({
 // height. Porches and overhangs are open underneath, and no place for a camera
 // that is following something out in the open.
 let known: Tops | null = null
+// Metres of building over a point, or nought until the map of them has loaded.
+export const tallAt = (x: number, z: number) => known?.tall(x, z) ?? 0
+export const knowTops = () => loadTops().then((t) => void (known = t))
 export const overhang = (x: number, z: number, up: number) => {
   if (!known) {
     void loadTops()
