@@ -9,6 +9,7 @@ import { courses, garage, type Ride } from "./rides"
 import { Check, Shuffle, X } from "./icons"
 import { caught, today } from "./hunt"
 import { headline, live } from "./live"
+import { pastimes } from "./pastimes"
 import { most, tally, trophies, type Sheet } from "./records"
 import { town } from "./town"
 import type { CraftId } from "./vessel"
@@ -177,6 +178,7 @@ const play: Shelf[] = [
       out("photos", "Photo walk", "Eight famous views, 24 stars."),
       out("sprint", "Hill sprint", "The bottom of Bascom to Abe."),
       out("discs", "Disc golf", "Three holes down the hill, and back up."),
+      ...Object.values(pastimes).map((p) => out(p.id, p.name, p.line)),
     ],
   },
   {

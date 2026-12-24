@@ -7,7 +7,17 @@ import { discs, TEE } from "./discs"
 import { flyers } from "./flyers"
 import { curd, dropped, PAY, pocket } from "./loose"
 import { earn, finished as paid } from "./purse"
-import { keepBest, outings, type Outing, type OutingId } from "./outings"
+import {
+  keepBest,
+  outBest,
+  outings,
+  type Outing,
+  type OutingId,
+} from "./outings"
+import { isSport, pastimes, type SportId } from "./pastimes"
+import { hands as idle, signpost, type Hands, type Sport } from "./play"
+import SportHud, { type Ended, type Shown } from "./SportHud"
+import { current, setTheme } from "./themes"
 import CityMap, { type Told } from "./CityMap"
 import { bodyOf, bucky, ease, gait, stance, turned } from "./figures"
 import {
@@ -153,7 +163,9 @@ export default function Roam({
     [target, head] = useState<Poi | null>(null),
     [riding_, saddle] = useState(false),
     [inside_, indoors] = useState(false),
-    [task, order] = useState("")
+    [task, order] = useState(""),
+    [playing, field] = useState<SportId | null>(null),
+    [ended, card] = useState<Ended | null>(null)
   const pad = useRef<HTMLDivElement>(null),
     knob = useRef<HTMLElement>(null),
     view = useRef<HTMLDivElement>(null),
@@ -175,7 +187,15 @@ export default function Roam({
     answer = useRef<(i: number) => void>(() => {}),
     dismount = useRef(() => {}),
     needle = useRef<HTMLElement>(null),
-    far = useRef<HTMLSpanElement>(null)
+    far = useRef<HTMLSpanElement>(null),
+    shown = useRef<Shown>({ frame: null, call: "", bad: false, calls: 0 }),
+    thumbs = useRef<(which: "main" | "second" | "left", on: boolean) => void>(
+      () => {},
+    ),
+    sit = useRef<() => void>(() => {}),
+    again = useRef<() => void>(() => {})
+  const cardUp = useRef(false)
+  cardUp.current = !!ended
   const tellMap = useCallback(() => told.current(), [])
   asked.current = list
   const out = useRef(leave)
@@ -279,9 +299,14 @@ export default function Roam({
         frame(dt: number): {
           eye: [number, number, number]
           look: [number, number, number]
+          fov?: number
+          roll?: number
+          room?: boolean
         } | void
         drop(): void
       } | null = null,
+      // The sport being played, and what both hands are doing.
+      match: { id: SportId; sport: Sport | null; hands: Hands } | null = null,
       // Something going on around them while they walk.
       outing: Outing | null = null,
       outId: OutingId | null = null,
@@ -538,6 +563,151 @@ export default function Roam({
         },
       })
     }
+    // A sport, played where it is played. It has the camera and both thumbs
+    // until it is over, and whoever it was is still standing where they were.
+    let thawed: (() => void) | null = null
+    const kick = (id: SportId) => {
+      if (!engine || !city || room || game) return
+      quit()
+      lead.current(null)
+      if (errand) {
+        errand = null
+        brief()
+      }
+      if (riding) {
+        riding = false
+        saddle(false)
+      }
+      const e = engine,
+        g = city,
+        spec = pastimes[id],
+        mine_: NonNullable<typeof match> = { id, sport: null, hands: idle() }
+      match = mine_
+      // Nobody swims in February. The lake thaws for as long as this lasts.
+      if (spec.wet && !thawed && current.theme.ice >= 0.35) {
+        const was = { id: current.theme.id, live: current.live }
+        setTheme("summer", false, false)
+        thawed = () => setTheme(was.id, was.live, false)
+      }
+      held.clear()
+      tell(false)
+      toastUp("")
+      card(null)
+      field(id)
+      shown.current.frame = null
+      flight.sfx("whistle")
+      count("/out/" + id)
+      let clock = 0
+      game = {
+        press() {},
+        frame(dt) {
+          const h = mine_.hands
+          if (!mine_.sport) return
+          const still = busy()
+          if (still) h.x = h.y = h.dx = h.dy = 0
+          h.aspect = innerWidth / innerHeight
+          const step = still ? 0 : min(dt, 0.05)
+          clock += step
+          const f = mine_.sport.frame(step, clock)
+          h.hits = h.lets = h.hits2 = h.hitsL = h.dx = h.dy = 0
+          shown.current.frame = f
+          return f
+        },
+        drop() {
+          mine_.sport?.drop()
+        },
+      }
+      const dropped_ = () => !alive || match !== mine_
+      void spec
+        .begin()
+        .then((make) => {
+          if (dropped_()) return
+          mine_.sport = make({
+            engine: e,
+            ground: g,
+            body: dressed({ ...outfit, hand: "none" }),
+            hands: mine_.hands,
+            sound: (s) => flight.sfx(s),
+            shout: (text, bad = false) => {
+              shown.current.call = text
+              shown.current.bad = bad
+              shown.current.calls++
+            },
+            done: (r) => {
+              const fresh = keepBest(id, r.score),
+                won = paid("out-" + id, r.score, spec.name, fresh)
+              find("out-" + id)
+              count("/out/" + id + "/done")
+              // A moment to see how it ended.
+              setTimeout(() => {
+                if (dropped_()) return
+                document.exitPointerLock?.()
+                flight.sfx("all")
+                card({ ...r, fresh, best: outBest(id), paid: won })
+              }, 1100)
+            },
+          })
+        })
+        .catch(() => {
+          if (dropped_()) return
+          leaveSport()
+          toast("That one didn’t load. Try again in a minute.")
+        })
+    }
+    const leaveSport = () => {
+      if (!match) return
+      game?.drop()
+      game = null
+      match = null
+      thawed?.()
+      thawed = null
+      if (document.pointerLockElement) document.exitPointerLock()
+      field(null)
+      card(null)
+      held.clear()
+      stick.x = stick.y = 0
+      boom = 3
+    }
+    sit.current = leaveSport
+    again.current = () => {
+      const id = match?.id
+      if (!id) return
+      game?.drop()
+      game = null
+      match = null
+      kick(id)
+    }
+    thumbs.current = (which, on) => {
+      const h = match?.hands
+      if (!h) return
+      if (which === "left") {
+        if (on) h.hitsL++
+      } else if (which === "second") {
+        if (on && !h.second) h.hits2++
+        h.second = on
+      } else {
+        if (on && !h.main) h.hits++
+        if (!on && h.main) h.lets++
+        h.main = on
+      }
+    }
+    // Keys while one is on: which hand they belong to.
+    const handOf = (k: string) => {
+      const both = match && pastimes[match.id].pads === "sides"
+      if (both)
+        return k === "a" || k === "arrowleft"
+          ? "left"
+          : k === "d" || k === "arrowright"
+            ? "main"
+            : k === " " || k === "e"
+              ? "second"
+              : null
+      return k === " " || k === "enter"
+        ? "main"
+        : k === "e" || k === "f" || k === "shift"
+          ? "second"
+          : null
+    }
     // Three holes on the hill.
     const tee = () => {
       if (!engine || !city || room || game) return
@@ -571,6 +741,7 @@ export default function Roam({
     function enter(to: Room | null) {
       const from = room
       quit()
+      leaveSport()
       furniture.forEach((p) => p.drop())
       furniture = []
       crew = []
@@ -754,6 +925,10 @@ export default function Roam({
           if (id === "discs") {
             land(TEE[0], TEE[1])
             tee()
+          } else if (isSport(id)) {
+            const { start, see } = pastimes[id]
+            if (land(...start)) turn(...see)
+            kick(id)
           } else if (id in outings) {
             const { start, see } = outings[id as OutingId]
             land(...start)
@@ -772,6 +947,10 @@ export default function Roam({
       if (held.has("d") || held.has("arrowright")) sx += 1
       if (held.has("w") || held.has("arrowup")) sy += 1
       if (held.has("s") || held.has("arrowdown")) sy -= 1
+      if (match) {
+        match.hands.x = max(-1, min(1, sx))
+        match.hands.y = max(-1, min(1, sy))
+      }
       const push = still ? 0 : min(1, hypot(sx, sy))
       // Turning the feet slowly turns the head after them.
       if (push > 0.1) {
@@ -1074,10 +1253,11 @@ export default function Roam({
         look: now_
           ? now_.look
           : [me.x + fx * 6, ey + fy * 6 + 0.25, me.z + fz * 6],
-        fov: riding ? 46 + min(8, me.pace * 0.36) : 46,
-        room: inside,
+        fov: now_?.fov ?? (riding ? 46 + min(8, me.pace * 0.36) : 46),
+        roll: now_?.roll,
+        room: now_?.room ?? inside,
         away: !!room,
-        on: [me.x, high + 1.2, me.z],
+        on: now_?.fov ? now_.look : [me.x, high + 1.2, me.z],
       }
       if (room) {
         flight.free.night = 0.5
@@ -1411,8 +1591,10 @@ export default function Roam({
               act: () => {
                 find(p.id)
                 if (p.go === "roam:out-discs") return tee()
-                if (p.go?.startsWith("roam:out-"))
-                  return begin(p.go.slice(9) as OutingId)
+                if (p.go?.startsWith("roam:out-")) {
+                  const id = p.go.slice(9)
+                  return isSport(id) ? kick(id) : begin(id as OutingId)
+                }
                 launch(p.go!)
               },
             })
@@ -1830,6 +2012,18 @@ export default function Roam({
             atan2(me.x - x, me.z - z),
             1.15,
           )
+          // The ones with a pitch of their own have a sign up, too.
+          const id = p.id.slice(4)
+          if (!isSport(id)) return
+          const { see, name, sign } = pastimes[id],
+            back = atan2(x - see[0], z - see[1]),
+            u = x + cos(back) * 2.6,
+            v = z - sin(back) * 2.6,
+            key = "sign-" + id
+          near.add(key)
+          let post = props.get(key)
+          if (!post) props.set(key, (post = signpost(e, name, sign)))
+          post.at(u, g.low(u, v) ?? y, v, back)
         })
       }
       props.forEach((p, k) => {
@@ -1902,6 +2096,20 @@ export default function Roam({
         }
         return
       }
+      if (match) {
+        if (k === "escape") return leaveSport()
+        // The card at the end has buttons of its own.
+        if (cardUp.current) return
+        const hand = handOf(k)
+        if (hand) {
+          e.preventDefault()
+          if (!e.repeat) thumbs.current(hand, true)
+        } else if (/^(w|a|s|d|arrow(up|down|left|right))$/.test(k)) {
+          held.add(k)
+          e.preventDefault()
+        }
+        return
+      }
       if (k === "escape") return out.current()
       if (k === "m" && !talk.current) {
         document.exitPointerLock?.()
@@ -1932,8 +2140,20 @@ export default function Roam({
         e.preventDefault()
       }
     }
-    const lift = (e: KeyboardEvent) => held.delete(e.key.toLowerCase())
-    const drop = () => held.clear()
+    const lift = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase(),
+        hand = match && handOf(k)
+      held.delete(k)
+      if (hand) thumbs.current(hand, false)
+    }
+    const letGo = () => {
+      thumbs.current("main", false)
+      thumbs.current("second", false)
+    }
+    const drop = () => {
+      held.clear()
+      letGo()
+    }
     // One finger or the mouse on the picture turns the head. The pad is the feet.
     const eye = view.current!,
       thumb = pad.current!,
@@ -1949,6 +2169,14 @@ export default function Roam({
     }
     const down = (e: PointerEvent) => {
       if (grip.look >= 0) return
+      if (match && e.pointerType === "mouse") {
+        const aims = pastimes[match.id].mouse && !cardUp.current
+        if (document.pointerLockElement || !aims || !grabs) {
+          if (e.button === 0) thumbs.current("main", true)
+          else thumbs.current("second", true)
+          if (document.pointerLockElement || !aims) return
+        }
+      }
       if (e.pointerType === "mouse" && !document.pointerLockElement && grabs) {
         try {
           const p = eye.requestPointerLock() as unknown
@@ -1973,11 +2201,23 @@ export default function Roam({
     const drag = (e: PointerEvent) => {
       if (document.pointerLockElement) {
         if (e.timeStamp - took < 60 || abs(e.movementX) > 260) return
+        if (match) {
+          match.hands.dx += e.movementX / innerHeight
+          match.hands.dy += e.movementY / innerHeight
+          return
+        }
         yaw -= e.movementX * 0.0026
         pitch = min(0.95, max(-0.6, pitch + e.movementY * 0.0021))
         return
       }
       if (e.pointerId !== grip.look) return
+      if (match) {
+        match.hands.dx += (e.clientX - grip.x) / innerHeight
+        match.hands.dy += (e.clientY - grip.y) / innerHeight
+        grip.x = e.clientX
+        grip.y = e.clientY
+        return
+      }
       const slow = e.pointerType === "mouse" ? 0.0042 : 0.0064
       yaw -= (e.clientX - grip.x) * slow
       pitch = min(0.95, max(-0.5, pitch + (e.clientY - grip.y) * slow * 0.7))
@@ -1985,6 +2225,7 @@ export default function Roam({
       grip.y = e.clientY
     }
     const up = (e: PointerEvent) => {
+      if (match && e.pointerType === "mouse") letGo()
       if (e.pointerId === grip.look) grip.look = -1
     }
     const feet = (e: PointerEvent) => {
@@ -2094,6 +2335,11 @@ export default function Roam({
       bodies.forEach((b) => b.drop())
       props.forEach((p) => p.drop())
       outing?.drop()
+      if (match) game?.drop()
+      match = null
+      thawed?.()
+      field(null)
+      card(null)
       furniture.forEach((p) => p.drop())
       order("")
       head(null)
@@ -2165,7 +2411,18 @@ export default function Roam({
           <span>Outfit</span>
         </button>
       </div>
-      {!inside_ && state === "ready" && (
+      {playing && (
+        <SportHud
+          key={playing}
+          spec={pastimes[playing]}
+          shown={shown.current}
+          end={ended}
+          press={(which, on) => thumbs.current(which, on)}
+          stop={() => sit.current()}
+          again={() => again.current()}
+        />
+      )}
+      {!inside_ && state === "ready" && !playing && (
         <button
           className="miniMap"
           onClick={() => {
@@ -2346,18 +2603,24 @@ export default function Roam({
           </div>
         </div>
       )}
-      {hint && state === "ready" && !list && !said && !goal && !over && (
-        <p className="roamHint">
-          <span className="forKeys">
-            WASD to walk, Shift to run, Space to jump. Click to look around with
-            the mouse. M is the map, B is a bike.
-          </span>
-          <span className="forThumbs">
-            Left thumb walks. Drag anywhere else to look. Tap the map to open
-            it.
-          </span>
-        </p>
-      )}
+      {hint &&
+        !playing &&
+        state === "ready" &&
+        !list &&
+        !said &&
+        !goal &&
+        !over && (
+          <p className="roamHint">
+            <span className="forKeys">
+              WASD to walk, Shift to run, Space to jump. Click to look around
+              with the mouse. M is the map, B is a bike.
+            </span>
+            <span className="forThumbs">
+              Left thumb walks. Drag anywhere else to look. Tap the map to open
+              it.
+            </span>
+          </p>
+        )}
       <div className="roamPad" ref={pad} aria-hidden>
         <i ref={knob} />
       </div>
