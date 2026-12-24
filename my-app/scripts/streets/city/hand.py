@@ -34,7 +34,7 @@ DROPS = [
     (-2066,-20, 6), (-2579.5,-107.6, 1.5), (-1074,-75, 8), (-1072,-170, 5), (-1077,20, 6), (-1765,50), (-3585,-700),
 ]
 # Half widths where the curbs mislead.
-WIDTH = {'E Washington Ave': 15, 'John Nolen Dr': 13, 'Campus Dr': 4.4}
+WIDTH = {'E Washington Ave': 15, 'John Nolen Dr': 13, 'Campus Dr': 5.2}
 # Streets whose line runs down one side of the road: a spot, and how far to move it.
 NUDGE = [((390,227), (-3.2,-3))]
 DRIVES = {'Lathrop Dr', 'Lincoln Dr', 'Henry Mall', 'Tripp Cir', 'Kronshage Dr', 'Willow Dr', 'Herrick Dr', 'Easterday Ln', 'Colwood Dr',
