@@ -879,7 +879,7 @@ export const plans: Record<string, () => Plan> = {
       if (z < 5) return x > 3 && x < 7 ? min(3, floor(z / 0.5 + 1) * 0.3) : 0
       return 3
     },
-    fill(k, w, l) {
+    fill(k, w) {
       // Pressed copper over the front half, held on black posts.
       for (let i = 0; i < 8; i++)
         for (let j = 0; j < 6; j++)
@@ -1154,7 +1154,7 @@ export const plans: Record<string, () => Plan> = {
     dado: 0x2a1c22,
     tiles: [0x8a5a38, 0x7e5030],
     till: [2.4, 1.6],
-    fill(k, w, l, h) {
+    fill(k) {
       k.joists(0x4a2e22, 1.4, 0.5)
       k.duct(2.4, 0xb0a898, 4.2)
       k.brick(-1, 0x7a4a3a, -9.6, 9.6, 1.4)
@@ -1265,7 +1265,7 @@ export const plans: Record<string, () => Plan> = {
     dado: 0x34506a,
     tiles: [0x5a4a40, 0x504238],
     till: [0, 0.6],
-    fill(k, w, l, h) {
+    fill(k) {
       k.add(
         [0, 0, 1.6, 8, 1.36, 0.8, 0x34506a],
         [0, 1.36, 1.5, 8.6, 0.16, 1.4, 0x9a5a30, 0.12],
@@ -1607,7 +1607,7 @@ export const plans: Record<string, () => Plan> = {
     dado: 0x6a4a34,
     tiles: [0x4a4450, 0x8a8480],
     till: [0.2, 1.6],
-    fill(k, w, l, h) {
+    fill(k) {
       k.duct(3, 0xb8b6c0)
       k.bar("z", 2.4, 1.6, 10, -1, 0x7a4e30, 0xc08a50, 0x24403a, {
         back: true,
@@ -1984,7 +1984,7 @@ export const plans: Record<string, () => Plan> = {
     dado: 0x2a2a34,
     tiles: [0x7a746c, 0x706a62],
     till: [-0.4, -1.4],
-    fill(k, w, l, h) {
+    fill(k) {
       k.bar("z", -2.6, 1.2, 9, 1, 0x8a8a94, 0x7a4a2c, 0x34343e, {
         back: true,
         wall: 2,
@@ -2262,7 +2262,7 @@ export const plans: Record<string, () => Plan> = {
     dado: 0x4a141c,
     tiles: [0x9a4a34, 0x8e4230],
     till: [7.6, -8],
-    fill(k, w, l, h) {
+    fill(k, w) {
       const cream = 0xe0c488,
         green = 0x4a5a44
       // The stage and its arch.

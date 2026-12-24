@@ -1,5 +1,6 @@
 import type { Bit } from "./engine"
 import { annex } from "./annex"
+import { barIds, barroom, plans } from "./barrooms"
 import { stateLine } from "./mall"
 import {
   rooms as first,
@@ -1339,8 +1340,15 @@ const asides = [
   "Tell your friends. Tell your enemies too, we’re not picky.",
 ]
 const hex = (n: number) => "#" + n.toString(16).padStart(6, "0")
+const served: Record<string, Trade> = {
+  "bar-michelangelos": "coffee",
+  "bar-ians-pizza": "food",
+}
 export const tradeOf = (id: string): Trade =>
-  trades[id.slice(5).replace(/-/g, " ")] ?? "food"
+  served[id] ??
+  (id.startsWith("bar-") ? "bar" : null) ??
+  trades[id.slice(5).replace(/-/g, " ")] ??
+  "food"
 function counter(z: number, w: number, tone: number, front = honey): Bit[] {
   return [
     [0, 0, z, w, 1.5, 1.2, front],
@@ -1676,9 +1684,34 @@ const built = (
       bits: [],
     }),
 })
+// State Street shops whose insides are set out from photographs, in barrooms.ts.
+const inside: Record<string, string> = {
+  "IANS PIZZA": "ians-pizza",
+  "WHISKEY JACKS": "whiskey-jacks",
+  "CITY BAR": "city-bar",
+  "STATE BRATS": "brats",
+  PAULS: "pauls",
+  BOTANIST: "botanist",
+  MONDAYS: "mondays",
+  COMEDY: "comedy",
+}
+const pub = (id: string, as = "bar-" + id): Door => {
+  const { name, door, label, line } = plans[id]()
+  return {
+    id: as,
+    name,
+    door,
+    label,
+    line,
+    room: () => Object.assign(barroom(id), { id: as }),
+  }
+}
 let list: Door[] | null = null
 export const doors = (): Door[] =>
   (list ??= [
+    ...barIds
+      .filter((id) => !Object.values(inside).includes(id))
+      .map((id) => pub(id)),
     by("rotunda", "Stand under the dome and look straight up."),
     own(overture, "The lobby, with my honors on the bill tonight."),
     by("orpheum", "Now showing: every place I’ve interned."),
@@ -1718,8 +1751,10 @@ export const doors = (): Door[] =>
     ...shops.map((s, i): Door => {
       const x = (s.from + s.to) / 2,
         name = called(s.name)
+      const id = "shop-" + s.name.toLowerCase().replace(/\s/g, "-")
+      if (inside[s.name]) return { ...pub(inside[s.name], id), shop: true }
       return {
-        id: "shop-" + s.name.toLowerCase().replace(/\s/g, "-"),
+        id,
         name,
         door: [x, stateLine(x) + s.side * 9],
         label: "Go into " + name.replace(/^The /, "the "),
