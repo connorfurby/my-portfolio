@@ -4,7 +4,7 @@ import { count } from "./count"
 import { flight } from "./flight"
 import { X } from "./icons"
 import Mirror from "./Mirror"
-import { priceOf, racked } from "./prices"
+import { priceOf, prized, racked } from "./prices"
 import { buy, owns } from "./purse"
 import { earned, needs, tally } from "./records"
 import { Balance, Curd, usePurse } from "./Wallet"
@@ -95,7 +95,7 @@ const racks: {
 ]
 const hex = (n: number) => "#" + n.toString(16).padStart(6, "0")
 // What each trail looks like, since they only show on the move.
-const bits: Record<string, string[]> = {
+export const dusts: Record<string, string[]> = {
   none: [],
   snow: ["#ffffff", "#dfeaff", "#c4d8f8"],
   leaves: ["#f9772f", "#c5203a", "#ffc53a"],
@@ -105,6 +105,11 @@ const bits: Record<string, string[]> = {
   bubbles: ["#9fe8f0", "#d8f8ff", "#c8b8ff"],
   curds: ["#ffd04a", "#ffe07a", "#ffc02a"],
   stars: ["#fff4e0", "#ffe07a", "#b8a8ff", "#9fe8f0"],
+  notes: ["#8f6bd8", "#7addd6", "#f58cb0"],
+  fireflies: ["#d8ff7a", "#fff08a", "#a8ff9a"],
+  petals: ["#fb829c", "#ffb3c1", "#e0607f"],
+  rainbow: ["#ff3a50", "#ff9a4a", "#ffe04a", "#54d86a", "#4a90e2", "#9a6cff"],
+  code: ["#54d86a", "#a8ff9a", "#2f8060"],
 }
 export default function Closet({
   can,
@@ -147,9 +152,12 @@ export default function Closet({
   }
   const change = (p: Partial<Look>) => put({ ...look, ...p })
   const locked = (part: Part | "who", id: string) =>
-      priceOf(part, id) > 0 && !owns(part + ":" + id) && look[part] !== id,
+      (priceOf(part, id) > 0 || !!prized[part + ":" + id]) &&
+      !owns(part + ":" + id) &&
+      look[part] !== id,
     choose = (part: Part | "who", id: string, name: string) => {
       if (!locked(part, id)) return change({ [part]: id })
+      if (prized[part + ":" + id]) return
       attempt({ part, id, name, price: priceOf(part, id) })
       flight.sfx("tap")
     },
@@ -164,7 +172,11 @@ export default function Closet({
     tag = (part: Part | "who", id: string) =>
       locked(part, id) && (
         <small>
-          <Curd size={14} /> {priceOf(part, id)}
+          {prized[part + ":" + id] ?? (
+            <>
+              <Curd size={14} /> {priceOf(part, id)}
+            </>
+          )}
         </small>
       )
   const r = racks[rack],
@@ -362,6 +374,9 @@ export default function Closet({
               options[r.part].map((o) => (
                 <button
                   key={o.id}
+                  disabled={
+                    !!prized[r.part + ":" + o.id] && locked(r.part!, o.id)
+                  }
                   aria-pressed={look[r.part!] === o.id}
                   onClick={() => choose(r.part!, o.id, o.name)}
                 >
@@ -371,8 +386,8 @@ export default function Closet({
                         <i
                           key={i}
                           style={{
-                            background: bits[o.id].length
-                              ? bits[o.id][i % bits[o.id].length]
+                            background: dusts[o.id].length
+                              ? dusts[o.id][i % dusts[o.id].length]
                               : "none",
                           }}
                         />

@@ -1,6 +1,6 @@
 "use client"
 import { useCallback, useEffect, useRef, useState } from "react"
-import type { Bit, Engine, Figure, Prop, Swarm } from "./engine"
+import type { Bit, Engine, Figure, Pose, Prop, Swarm } from "./engine"
 import { pois, stations, way, type Poi } from "./atlas"
 import { bowl } from "./bowl"
 import { discs, TEE } from "./discs"
@@ -20,6 +20,10 @@ import SportHud, { type Ended, type Shown } from "./SportHud"
 import { current, setTheme } from "./themes"
 import CityMap, { type Told } from "./CityMap"
 import { PackKey } from "./kitbag"
+import { company, type Company } from "./company"
+import Finding from "./Finding"
+import Moves from "./Moves"
+import { chatOf } from "./neighbors"
 import { bodyOf, bucky, ease, gait, stance, turned } from "./figures"
 import {
   bicycle,
@@ -100,6 +104,13 @@ const known = [
   { name: "Observatory Drive", at: [-2270, -230] },
   { name: "Swenson House", at: [-2541, -358] },
   { name: "Willow Drive", at: [-2800, -400] },
+  { name: "Porter Boathouse", at: [-2304, -425] },
+  { name: "Adams Hall", at: [-2262, -335] },
+  { name: "Tripp Hall", at: [-2195, -345] },
+  ...[-2200, -2080, -1960, -1840, -1720, -1600, -1480].map((x) => ({
+    name: "Lakeshore Path",
+    at: [x, x < -2150 ? -436 : -436 + (x + 2150) * 0.2],
+  })),
 ].filter(
   (v) =>
     !stops.some((s) => s.name === v.name) &&
@@ -267,6 +278,8 @@ export default function Roam({
         roll: number
       },
       mess: Crashes | null = null,
+      // The pet, the regulars and the things to find. See company.ts.
+      along_: Company | null = null,
       shake = 0,
       mercy = 0,
       reeling = 0
@@ -899,6 +912,7 @@ export default function Roam({
       if (grounded) {
         rise = 6.4
         grounded = false
+        along_?.jumped()
         const g = goalNow()
         if (g?.jumps && ++jumps >= g.jumps) setTimeout(reached, 500)
         else if (g?.jumps) aim(`${g.name} (${jumps})`)
@@ -1302,7 +1316,7 @@ export default function Roam({
         facing = spill.yaw
         heave = up > 0 ? sin(up * PI) : 0
       }
-      body.pose({
+      const how: Pose = {
         x: me.x,
         y:
           me.y +
@@ -1326,7 +1340,8 @@ export default function Roam({
           },
           clock,
         ),
-      })
+      }
+      body.pose(spill || riding ? how : (along_?.hold(how, clock) ?? how))
       wake ??= trailing(e)
       wake.step(outfit.trail, me.x, me.y, me.z, me.pace, dt)
       if (riding) {
@@ -1520,7 +1535,7 @@ export default function Roam({
             act: () => {
               const job = errands.find((q) => q.id === p.errand)
               if (job && asks) speak(p.offer!, () => take(job))
-              else speak(p.chat)
+              else speak(chatOf(p.id, p.chat))
             },
           })
       })
@@ -1532,6 +1547,7 @@ export default function Roam({
             label: s.label,
             act: () => {
               if (s.act === "out") return enter(null)
+              if (along_?.act(s.act)) return
               if (s.act === "up") {
                 lookUp = 5
                 return toast(
@@ -1678,6 +1694,33 @@ export default function Roam({
             })
         })
       }
+      if (city && !game)
+        (along_ ??= company(e, city, view.current!, {
+          speak,
+          take,
+          toast,
+          launch,
+          sound: (s) => flight.sfx(s),
+          leap: (v) => {
+            rise = v
+            grounded = false
+          },
+        })).step(
+          {
+            me,
+            facing,
+            riding,
+            room,
+            ground,
+            running: errand?.id ?? "",
+            busy: !!talk.current || busy() || !!outing || !!spill,
+            waving: wave > 0,
+            seen: boom > 1.5,
+          },
+          dt,
+          clock,
+          offer,
+        )
       // Something to hand over lasts until they walk off.
       if (
         gift &&
@@ -2327,6 +2370,7 @@ export default function Roam({
       removeEventListener(EVENT, restyle)
       removeEventListener("roammap", spread)
       wake?.drop()
+      along_?.drop()
       badger?.drop()
       town.me = null
       engine?.crossing(null)
@@ -2395,6 +2439,7 @@ export default function Roam({
           <X size={20} /> <span>Leave</span>
         </button>
         <PackKey />
+        {!playing && <Moves />}
       </div>
       {playing && (
         <SportHud
@@ -2407,6 +2452,7 @@ export default function Roam({
           again={() => again.current()}
         />
       )}
+      {!playing && <Finding />}
       {!inside_ && state === "ready" && !playing && (
         <button
           className="miniMap"
@@ -2434,7 +2480,7 @@ export default function Roam({
         >
           <section>
             <h3>
-              Errands, {done.filter((d) => d !== "day").length} of{" "}
+              Errands, {done.filter((d) => !/^(day$|favor-)/.test(d)).length} of{" "}
               {errands.length}
             </h3>
             <ul>

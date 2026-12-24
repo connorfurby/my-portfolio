@@ -5,6 +5,7 @@ import type { Bit } from "./engine"
 import { flight } from "./flight"
 import { X } from "./icons"
 import { empty } from "./models"
+import { prized } from "./prices"
 import { buy, improve, owns } from "./purse"
 import { garage, type Ride } from "./rides"
 import {
@@ -418,19 +419,21 @@ export default function Workshop({
             ))}
           {tab === "Topper" && (
             <div className="shopTiles">
-              {toppers.map((t) => (
-                <button
-                  key={t.id}
-                  aria-pressed={(shown.topper ?? "none") === t.id}
-                  onClick={() =>
-                    choose("top:" + t.id, t.name, t.price, { topper: t.id })
-                  }
-                >
-                  <Piece id={t.id} />
-                  <b>{t.name}</b>
-                  {tag("top:" + t.id, t.price)}
-                </button>
-              ))}
+              {toppers
+                .filter((t) => !prized["top:" + t.id] || owns("top:" + t.id))
+                .map((t) => (
+                  <button
+                    key={t.id}
+                    aria-pressed={(shown.topper ?? "none") === t.id}
+                    onClick={() =>
+                      choose("top:" + t.id, t.name, t.price, { topper: t.id })
+                    }
+                  >
+                    <Piece id={t.id} />
+                    <b>{t.name}</b>
+                    {tag("top:" + t.id, t.price)}
+                  </button>
+                ))}
             </div>
           )}
           {tab === "Effects" && (

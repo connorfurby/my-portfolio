@@ -265,6 +265,13 @@ export function buy(id: string, price: number) {
   spent()
   return true
 }
+// Something won rather than bought.
+export function gift(id: string) {
+  const p = purse()
+  if (p.own.includes(id)) return
+  keep({ ...p, own: [...p.own, id] })
+  spent()
+}
 export const upped = (id: string) => purse().up[id] ?? 0
 export function improve(id: string, price: number) {
   const p = purse()

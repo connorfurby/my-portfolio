@@ -76,7 +76,7 @@ export const wraps = list(
   "none:Plain:0,stripes:Racing stripes:120,two:Two-tone:120,bands:Badger bands:180,checker:Checkerboard:220,flames:Flames:320,stars:Stars:260",
 )
 export const toppers = list(
-  "none:Nothing:0,flag:W flag:80,cone:Traffic cone:60,canoe:Canoe:160,cheese:Cheese wedge:200,siren:Siren:180,pizza:Pizza sign:160,tree:Pine tree:220,flamingo:Flamingo:260,dome:Capitol dome:600",
+  "none:Nothing:0,flag:W flag:80,cone:Traffic cone:60,canoe:Canoe:160,cheese:Cheese wedge:200,siren:Siren:180,pizza:Pizza sign:160,tree:Pine tree:220,flamingo:Flamingo:260,dome:Capitol dome:600,mastodon:Mastodon skull:0",
 )
 export const wheels: [string, number, number?][] = [
   ["Steel", 0x8f88a0],
@@ -277,6 +277,19 @@ const tops: Record<string, Bit[]> = {
     [0, 1.38, 0, 0.09, 0.26, 0.09, gold, 0.9],
   ],
 }
+tops.mastodon = [
+  [0, 0, 0.1, 0.7, 0.7, 0.8, 0xe2cba0],
+  [0, 0.66, 0, 0.56, 0.2, 0.6, 0xf0dcb4],
+  [0, 0.3, 0.52, 0.74, 0.2, 0.06, ink],
+  [0, 0, 0.56, 0.4, 0.3, 0.24, 0xcbb088],
+  [0, -0.02, -0.4, 0.4, 0.3, 0.3, 0xcbb088],
+  ...[-1, 1].flatMap((s): Bit[] => [
+    [s * 0.26, 0.04, 0.72, 0.15, 0.15, 0.44, 0xfff4dc, 0.1],
+    [s * 0.36, 0.06, 1.06, 0.14, 0.14, 0.34, 0xfff4dc, 0.1],
+    [s * 0.38, 0.16, 1.32, 0.12, 0.14, 0.26, 0xfff4dc, 0.1],
+    [s * 0.32, 0.3, 1.48, 0.1, 0.24, 0.12, 0xffffff, 0.2],
+  ]),
+]
 export const topper = (id: string) => tops[id] ?? []
 // A vehicle's boxes, dressed up.
 export function dress(r: Ride, bits: readonly Bit[], b: Build): Bit[] {

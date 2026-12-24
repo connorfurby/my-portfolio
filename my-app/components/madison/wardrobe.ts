@@ -1,5 +1,6 @@
 import type { Bit, Limb } from "./engine"
 import { bucky, goose, rover, turkey } from "./figures"
+import { backMore, faceMore, handMore, hatMore, more } from "./trims"
 
 // Everything somebody can wear. A look is a handful of short words and colours,
 // kept in this browser and worn in every mode.
@@ -51,19 +52,24 @@ export const options = {
     "jeans:Pants,shorts:Shorts,overalls:Striped overalls,skirt:Skirt,snow:Snow pants",
   ),
   hat: list(
-    "none:None,beanie:Beanie,cap:Cap,backward:Backward cap,cheese:Cheesehead,grad:Grad cap,cowboy:Cowboy hat,hardhat:Hard hat,ears:Badger ears,crown:Crown,santa:Santa hat,phones:Headphones,helmet:Bike helmet,propeller:Propeller,viking:Viking,wizard:Wizard,halo:Halo,chef:Chef",
+    "none:None,beanie:Beanie,cap:Cap,backward:Backward cap,cheese:Cheesehead,grad:Grad cap,cowboy:Cowboy hat,hardhat:Hard hat,ears:Badger ears,crown:Crown,santa:Santa hat,phones:Headphones,helmet:Bike helmet,propeller:Propeller,viking:Viking,wizard:Wizard,halo:Halo,chef:Chef" +
+      more.hat,
   ),
   face: list(
-    "none:None,glasses:Glasses,shades:Sunglasses,goggles:Ski goggles,beard:Beard,mustache:Mustache,paint:Game day paint,mask:Goalie mask",
+    "none:None,glasses:Glasses,shades:Sunglasses,goggles:Ski goggles,beard:Beard,mustache:Mustache,paint:Game day paint,mask:Goalie mask" +
+      more.face,
   ),
   back: list(
-    "none:None,pack:Backpack,cape:Cape,flag:W flag,guitar:Guitar,skis:Skis,wings:Wings,jet:Jetpack,tuba:Tuba,chair:Terrace chair,curd:Curd sack,balloon:Balloon",
+    "none:None,pack:Backpack,cape:Cape,flag:W flag,guitar:Guitar,skis:Skis,wings:Wings,jet:Jetpack,tuba:Tuba,chair:Terrace chair,curd:Curd sack,balloon:Balloon" +
+      more.back,
   ),
   hand: list(
-    "none:Nothing,coffee:Coffee,finger:Foam finger,book:Book,curds:Cheese curds,brolly:Umbrella,phone:Phone,lantern:Lantern",
+    "none:Nothing,coffee:Coffee,finger:Foam finger,book:Book,curds:Cheese curds,brolly:Umbrella,phone:Phone,lantern:Lantern" +
+      more.hand,
   ),
   trail: list(
-    "none:None,snow:Snow,leaves:Leaves,sparks:Sparks,hearts:Hearts,confetti:Confetti,bubbles:Bubbles,curds:Cheese curds,stars:Stars",
+    "none:None,snow:Snow,leaves:Leaves,sparks:Sparks,hearts:Hearts,confetti:Confetti,bubbles:Bubbles,curds:Cheese curds,stars:Stars" +
+      more.trail,
   ),
 }
 export type Part = keyof typeof options
@@ -411,7 +417,7 @@ export function dressed(l: Look): Limb[] {
     [0, 1.98, 0.34, 0.2, 0.05, 0.03, 0x8a3a3a],
   ]
   // Hair, less of it under a hat.
-  const under = l.hat !== "none" && l.hat !== "phones" && l.hat !== "ears",
+  const under = !/^(none|phones|ears|flowers)$/.test(l.hat),
     h = l.hairs
   if (l.hair !== "mohawk" && l.hair !== "buzz") {
     head.push(
@@ -752,7 +758,7 @@ function hatBits(l: Look): Bit[] {
         [0, 2.4, 0, 0.8, 0.08, 0.76, c],
       ]
   }
-  return []
+  return hatMore(l)
 }
 function faceBits(l: Look): Bit[] {
   const h = l.hairs
@@ -818,7 +824,7 @@ function faceBits(l: Look): Bit[] {
         [0, 2.34, 0.4, 0.08, 0.1, 0.02, 0xc5203a],
       ]
   }
-  return []
+  return faceMore(l)
 }
 function backBits(l: Look): Bit[] {
   const c = l.pack
@@ -926,7 +932,7 @@ function backBits(l: Look): Bit[] {
         [0.12, 3.62, 0.06, 0.12, 0.2, 0.02, white, 0.5],
       ]
   }
-  return []
+  return backMore(l)
 }
 function handBits(l: Look, x: number): Bit[] {
   switch (l.hand) {
@@ -974,7 +980,7 @@ function handBits(l: Look, x: number): Bit[] {
         [x, 0.26, 0.16, 0.34, 0.05, 0.34, ink],
       ]
   }
-  return []
+  return handMore(l, x)
 }
 // The others can still have a hat, something on their back and something to hold.
 function withTrim(limbs: Limb[], l: Look): Limb[] {
@@ -1266,7 +1272,17 @@ export function portrait(
     scale = 1,
     drop = 0,
     look = 0.28,
-  }: { swing?: number[]; scale?: number; drop?: number; look?: number } = {},
+    side,
+    tip = 0,
+  }: {
+    swing?: number[]
+    scale?: number
+    drop?: number
+    look?: number
+    side?: number[]
+    // The whole of them, leaning forward.
+    tip?: number
+  } = {},
 ) {
   const c = canvas.getContext("2d")
   if (!c) return
@@ -1325,17 +1341,33 @@ export function portrait(
   limbs.forEach(({ at, bits }, i) => {
     const s = swing[i] ?? 0,
       cs = cos(s),
-      ss = sin(s)
+      ss = sin(s),
+      o = side?.[i] ?? 0,
+      co = cos(o),
+      so = sin(o),
+      cp = cos(tip),
+      sp = sin(tip)
     for (const [x, y, z, w, h, d, rgb, glow = 0, turn = 0] of bits) {
       const spin = (px: number, py: number, pz: number) => {
         // The bit's own turn, then the limb's swing, then the whole figure.
-        const tx = x + px * cos(turn) + pz * sin(turn),
-          tz = z - px * sin(turn) + pz * cos(turn),
+        let tx = x + px * cos(turn) + pz * sin(turn)
+        const tz = z - px * sin(turn) + pz * cos(turn),
           uy = py - at[1],
-          uz = tz - at[2],
-          ry = at[1] + uy * cs + uz * ss,
-          rz = at[2] - uy * ss + uz * cs,
-          ax = tx * cy + rz * sy,
+          uz = tz - at[2]
+        let ry = at[1] + uy * cs + uz * ss,
+          rz = at[2] - uy * ss + uz * cs
+        if (o) {
+          const u = tx - at[0],
+            v = ry - at[1]
+          tx = at[0] + u * co - v * so
+          ry = at[1] + u * so + v * co
+        }
+        if (tip) {
+          const v = ry
+          ry = v * cp - rz * sp
+          rz = v * sp + rz * cp
+        }
+        const ax = tx * cy + rz * sy,
           az = rz * cy - tx * sy
         return [ax, ry * ct - az * st, az * ct + ry * st]
       }

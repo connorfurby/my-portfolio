@@ -42,6 +42,14 @@ const stash = () => {
     return { blasters: 2, tuned: 0 }
   }
 }
+const found = () => {
+  try {
+    const v = JSON.parse(localStorage.getItem("madison-treasures") ?? "null")
+    return Object.keys(v?.got ?? {}).length
+  } catch {
+    return 0
+  }
+}
 export function tally() {
   const seen = recall(),
     list = (key: string) => {
@@ -73,7 +81,8 @@ export function tally() {
     stamps: stamped().length,
     flyers: flyers.filter((_, i) => seen.has("flyer-" + i)).length,
     doors: doors().filter((d) => seen.has(d.id)).length,
-    errands: list("madison-errands").length,
+    // Favors are kept in the same list, but they aren't errands.
+    errands: list("madison-errands").filter((v) => !/^favor-/.test(v)).length,
     laps,
     medals: laps.filter((l) => l.place && l.place < 4).length,
     golds: laps.filter((l) => l.place === 1).length,
@@ -111,6 +120,8 @@ export function tally() {
     regatta: read("madison-best-craft-sail"),
     defend: read("madison-best-defend"),
     zaps: read("madison-best-zaps"),
+    // The collection, straight out of its own notes. See treasures.ts.
+    finds: found(),
     held: "capitol,library,bascom,sigep,terrace,kohl,randall"
       .split(",")
       .filter((id) => read("madison-best-defend-" + id) >= 10).length,
@@ -411,6 +422,20 @@ export const trophies = (t: Sheet): Trophy[] => [
     now: t.tuned,
     goal: 16,
     go: "shop",
+  },
+  {
+    name: "On display",
+    line: "Find 12 things for the collection",
+    now: t.finds,
+    goal: 12,
+    go: "museum",
+  },
+  {
+    name: "Curator",
+    line: "Find all 48",
+    now: t.finds,
+    goal: 48,
+    go: "museum",
   },
   {
     name: "Badger tracker",

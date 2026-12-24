@@ -61,6 +61,41 @@ const kinds: Record<
     long: 2,
     glow: 1,
   },
+  notes: {
+    inks: [0x8f6bd8, 0x7addd6, 0xf58cb0, 0xfff4e0],
+    fall: 1,
+    size: 0.17,
+    long: 1.9,
+    glow: 0.7,
+  },
+  fireflies: {
+    inks: [0xd8ff7a, 0xfff08a, 0xa8ff9a],
+    fall: 0.15,
+    size: 0.1,
+    long: 2.6,
+    glow: 1,
+  },
+  petals: {
+    inks: [0xfb829c, 0xffb3c1, 0xe0607f],
+    fall: -0.45,
+    size: 0.2,
+    long: 2.4,
+    glow: 0.15,
+  },
+  rainbow: {
+    inks: [0xff3a50, 0xff9a4a, 0xffe04a, 0x54d86a, 0x4a90e2, 0x9a6cff],
+    fall: 0.2,
+    size: 0.2,
+    long: 1.5,
+    glow: 0.8,
+  },
+  code: {
+    inks: [0x54d86a, 0xa8ff9a, 0x2f8060],
+    fall: -1.6,
+    size: 0.13,
+    long: 1.6,
+    glow: 0.9,
+  },
 }
 const MOST = 70
 export function trailing(engine: Engine) {

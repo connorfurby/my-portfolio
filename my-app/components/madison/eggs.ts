@@ -33,6 +33,8 @@ export type Egg = Pin & {
   // What the list says until it is found.
   hint: string
   effect: Effect
+  // Only turns up on foot. See quirks.ts for where.
+  afoot?: boolean
 }
 export const eggs: Egg[] = [
   {
@@ -278,5 +280,118 @@ export const eggs: Egg[] = [
     line: "Now you've done it.",
     hint: "Tap the logo at the top of the page. Then keep tapping",
     effect: "badger",
+  },
+  // ---------------------------------------------- out in the city, on foot
+  {
+    id: "winnow",
+    name: "Sifting and winnowing",
+    line: "The most quoted plaque on campus. It’s hung by this door since 1915.",
+    hint: "On foot: read what’s by the door of Bascom Hall",
+    effect: "stars",
+    afoot: true,
+  },
+  {
+    id: "settlers",
+    name: "W.N. and S.W.",
+    line: "Two settlers have rested up here since the 1830s, before there was a university. Step lightly.",
+    hint: "On foot: look down, near Abe",
+    effect: "petals",
+    afoot: true,
+  },
+  {
+    id: "lap",
+    name: "The best seat on the hill",
+    line: "Graduates climb up in cap and gown and tell him their plans. He’s very discreet.",
+    hint: "On foot: Abe has room for one",
+    effect: "pennies",
+    afoot: true,
+  },
+  {
+    id: "skijump",
+    name: "Ski jump",
+    line: "There was a real one here until 1957. Four thousand people came to watch it open.",
+    hint: "On foot: stand on top of Muir Knoll and trust it",
+    effect: "snow",
+    afoot: true,
+  },
+  {
+    id: "beetles",
+    name: "The night shift",
+    line: "Near Birge Hall, in a room under the hill, beetles clean skeletons for the zoology museum. You heard chewing.",
+    hint: "On foot: listen to a grate on Bascom Hill",
+    effect: "bubbles",
+    afoot: true,
+  },
+  {
+    id: "attic",
+    name: "One foot in the attic",
+    line: "In 1974 a student found an embalmed foot up there. It was returned. Nobody asked to keep it.",
+    hint: "On foot: look up at Science Hall",
+    effect: "bells",
+    afoot: true,
+  },
+  {
+    id: "onair",
+    name: "Is this thing on?",
+    line: "Professor Earle Terry and his students were on the air near here by 1919. They heard you.",
+    hint: "On foot: say something at Park and University",
+    effect: "notes",
+    afoot: true,
+  },
+  {
+    id: "tickle",
+    name: "Something touched my foot",
+    line: "In 1917 the lake serpent was blamed for tickling two sunbathers off a pier near here. He hasn’t changed.",
+    hint: "On foot: dangle your feet off Langdon Street",
+    effect: "ripples",
+    afoot: true,
+  },
+  {
+    id: "ducks",
+    name: "Popcorn diplomacy",
+    line: "You’re in charge of the ducks now. There’s no pay.",
+    hint: "On foot: the Terrace ducks are hungry",
+    effect: "splash",
+    afoot: true,
+  },
+  {
+    id: "shy",
+    name: "Number 1,010",
+    line: "It only wanted to be chased a little.",
+    hint: "On foot: one flamingo on the hill won’t hold still",
+    effect: "flamingo",
+    afoot: true,
+  },
+  {
+    id: "regdab",
+    name: "Regdab",
+    line: "The live badger was too fierce, so a raccoon filled in. They named him Regdab. Read it backward.",
+    hint: "On foot: something lives behind the Field House",
+    effect: "badger",
+    afoot: true,
+  },
+  {
+    id: "fifth",
+    name: "The Fifth Quarter",
+    line: "The game’s over and nobody has gone home. That’s been the plan since 1978.",
+    hint: "On foot: jump up and down in the middle of Camp Randall",
+    effect: "confetti",
+    afoot: true,
+  },
+  {
+    id: "concourse",
+    name: "Cow on the Square",
+    line: "Every June they bring real ones, and people line up to meet them. This one’s early.",
+    hint: "On foot: somebody on Capitol Square is chewing",
+    effect: "suns",
+    afoot: true,
+  },
+  {
+    id: "costume",
+    name: "Best costume on State",
+    line: "The Halloween party here has been going since the seventies. Tonight you win it.",
+    hint: "On foot: dress up as something else and walk State Street in the Halloween scene",
+    effect: "everyone",
+    afoot: true,
   },
 ]

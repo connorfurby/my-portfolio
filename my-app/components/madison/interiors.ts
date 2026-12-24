@@ -1,4 +1,5 @@
 import type { Bit } from "./engine"
+import { annex } from "./annex"
 import { stateLine } from "./mall"
 import {
   rooms as first,
@@ -1644,6 +1645,37 @@ const own = (make: () => Room, line: string): Door => {
   const { id, name, door, label } = make()
   return { id, name, door, label, line, room: make }
 }
+const built = (
+  id: keyof typeof annex,
+  name: string,
+  door: [number, number],
+  label: string,
+  out: number,
+  line: string,
+): Door => ({
+  id,
+  name,
+  door,
+  label,
+  line,
+  room: () =>
+    annex[id]?.() ??
+    fit({
+      id,
+      name,
+      door,
+      label,
+      out,
+      words: line,
+      w: 10,
+      l: 10,
+      h: 5,
+      wall: 0x5a4c78,
+      tiles: [oak, honey],
+      solids: [],
+      bits: [],
+    }),
+})
 let list: Door[] | null = null
 export const doors = (): Door[] =>
   (list ??= [
@@ -1666,6 +1698,23 @@ export const doors = (): Door[] =>
     own(drill, "The drill hall, as it looked around 1904."),
     own(shannon, "Seats for 1,165, and a stage with nobody on it."),
     by("dome", "The 1881 telescope still works."),
+    // These two depend on whose they are. See annex.ts.
+    built(
+      "cabinet",
+      "Your collection, at the Chazen",
+      [-1195, 84],
+      "Go see your collection",
+      -PI / 2,
+      "Everything you’ve found, in glass cases, with a guide.",
+    ),
+    built(
+      "den",
+      "Your room, Kronshage",
+      [-2497, -372.6],
+      "Go up to your room",
+      0,
+      "A room of your own. Furnish it from the store.",
+    ),
     ...shops.map((s, i): Door => {
       const x = (s.from + s.to) / 2,
         name = called(s.name)
