@@ -159,6 +159,25 @@ export type Ways = {
   field: P2[]
   atrium: [number, number, number]
 }
+// Where cars drive, filled in once the streets are read. Nothing stands there.
+export const carways: { half: number; line: P2[] }[] = []
+const inLane = (x: number, z: number) =>
+  carways.some(({ half, line }) =>
+    line.some(([ax, az], i) => {
+      if (!i) return false
+      const [bx, bz] = line[i - 1],
+        dx = bx - ax,
+        dz = bz - az,
+        t = max(
+          0,
+          min(
+            1,
+            ((x - ax) * dx + (z - az) * dz) / max(0.01, dx * dx + dz * dz),
+          ),
+        )
+      return hypot(ax + dx * t - x, az + dz * t - z) < half + 1.6
+    }),
+  )
 export function wonders(theme: Theme, ways: Ways) {
   const { add, height } = ways,
     { state, square, avenue, langdon, terrace, hill, drive, shore, willow } =
@@ -217,7 +236,7 @@ export function wonders(theme: Theme, ways: Ways) {
         (i + noise(i + n)) / n,
         (i % 2 ? 1 : -1) * (near + (far - near) * noise(i * 7 + near)),
       )
-      if (height(x, z) > 0)
+      if (height(x, z) > 0 && !inLane(x, z))
         still(kind(i), size * (0.85 + 0.3 * noise(i + 50)), x, z)
     }
   }

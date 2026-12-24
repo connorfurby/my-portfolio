@@ -75,7 +75,7 @@ import {
 } from "./forms"
 import { flora } from "./flora"
 import { room } from "./morgridge"
-import { saucers } from "./wonders"
+import { carways, saucers } from "./wonders"
 import { buildSaucer, domeLines } from "./visitors"
 import { solid as walls_ } from "./solid"
 import { type Cart, manners, spread } from "./manners"
@@ -2486,6 +2486,8 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float aw
     bystanders = new Float32Array(600)
   let crowded = 0
   void walls_.load(root)
+  carways.length = 0
+  carways.push(...readStreets(files.streets))
   let actors = cast(
       theme,
       foot,
