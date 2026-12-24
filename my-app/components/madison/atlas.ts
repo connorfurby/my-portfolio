@@ -673,17 +673,41 @@ export const pois = (): Poi[] =>
 // --------------------------------------------------------------- the sheets
 const cols = (SHEET.wide * SHEET.px) / TILE,
   rows = (SHEET.deep * SHEET.px) / TILE
-const got = new Map<string, HTMLImageElement>()
-let whole: HTMLImageElement | null = null
-const fetchSheet = (name: string, then: () => void) => {
-  const i = new Image()
-  i.decoding = "async"
-  i.onload = then
-  i.src = "/map/atlas/" + name + ".webp"
-  return i
+// Unpacked away from the page, so dragging the map never waits for a picture.
+type Sheet = {
+  pic: ImageBitmap | HTMLImageElement | null
+  waiting: (() => void)[]
 }
-const ready = (i: HTMLImageElement | null | undefined) =>
-  !!i && i.complete && i.naturalWidth > 0
+const got = new Map<string, Sheet>(),
+  MOST = 90
+let whole: Sheet | null = null
+function fetchSheet(name: string): Sheet {
+  const s: Sheet = { pic: null, waiting: [] },
+    src = "/map/atlas/" + name + ".webp",
+    done = (pic: Sheet["pic"]) => {
+      s.pic = pic
+      s.waiting.splice(0).forEach((f) => f())
+    },
+    plain = () => {
+      const i = new Image()
+      i.src = src
+      i.decode().then(
+        () => done(i),
+        () => {},
+      )
+    }
+  if (typeof createImageBitmap === "undefined") plain()
+  else
+    fetch(src)
+      .then((r) => (r.ok ? r.blob() : Promise.reject()))
+      .then((b) => createImageBitmap(b))
+      .then(done, plain)
+  return s
+}
+const ask = (s: Sheet, then: () => void) => {
+  if (!s.pic && !s.waiting.includes(then)) s.waiting.push(then)
+  return s.pic
+}
 // Paints whatever part of the map falls in a box of metres. The context should
 // already be set up so that one unit is one metre.
 export function paint(
@@ -696,23 +720,47 @@ export function paint(
   zoom: number,
   fresh: () => void,
 ) {
-  whole ??= fetchSheet("all", fresh)
-  if (!whole.complete) whole.addEventListener("load", fresh, { once: true })
-  const { x0: X, z0: Z, wide, deep } = SHEET
-  if (ready(whole)) c.drawImage(whole, X, Z, wide, deep)
-  if (zoom < 0.62) return
-  const i0 = Math.max(0, Math.floor((x0 - X) / EACH)),
+  const { x0: X, z0: Z, wide, deep } = SHEET,
+    close = zoom >= 0.62,
+    i0 = Math.max(0, Math.floor((x0 - X) / EACH)),
     i1 = Math.min(cols - 1, Math.floor((x1 - X) / EACH)),
     j0 = Math.max(0, Math.floor((z0 - Z) / EACH)),
-    j1 = Math.min(rows - 1, Math.floor((z1 - Z) / EACH))
-  for (let j = j0; j <= j1; j++)
-    for (let i = i0; i <= i1; i++) {
-      const k = i + "_" + j
-      let t = got.get(k)
-      if (!t) got.set(k, (t = fetchSheet(k, fresh)))
-      // A hair over, so no seams show between them.
-      if (ready(t))
-        c.drawImage(t, X + i * EACH, Z + j * EACH, EACH + 0.12, EACH + 0.12)
+    j1 = Math.min(rows - 1, Math.floor((z1 - Z) / EACH)),
+    tiles: [NonNullable<Sheet["pic"]>, number, number][] = []
+  let gaps = !close
+  if (close)
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const k = i + "_" + j,
+          t = got.get(k) ?? fetchSheet(k),
+          pic = ask(t, fresh)
+        // Back to the end of the line, so the longest unseen goes first.
+        got.delete(k)
+        got.set(k, t)
+        if (pic) tiles.push([pic, i, j])
+        else gaps = true
+      }
+  // The coarse one only shows where a sharp one hasn't come yet.
+  const base = ask((whole ??= fetchSheet("all")), fresh)
+  if (base && gaps) {
+    const sx = base.width / wide,
+      sy = base.height / deep,
+      a = Math.max(X, x0 - 4),
+      b = Math.max(Z, z0 - 4),
+      w = Math.min(X + wide, x1 + 4) - a,
+      h = Math.min(Z + deep, z1 + 4) - b
+    if (w > 0 && h > 0)
+      c.drawImage(base, (a - X) * sx, (b - Z) * sy, w * sx, h * sy, a, b, w, h)
+  }
+  // A hair over, so no seams show between them.
+  for (const [pic, i, j] of tiles)
+    c.drawImage(pic, X + i * EACH, Z + j * EACH, EACH + 0.12, EACH + 0.12)
+  if (got.size > MOST)
+    for (const k of Array.from(got.keys()).slice(0, got.size - MOST)) {
+      const old = got.get(k)!
+      if (!old.pic) continue
+      if ("close" in old.pic) old.pic.close()
+      got.delete(k)
     }
 }
 const shapes = new Map<string, Path2D>()

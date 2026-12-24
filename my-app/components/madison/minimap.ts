@@ -4,6 +4,7 @@ import { arrow } from "./CityMap"
 // The little map in the corner. It turns so that ahead is always up.
 const { cos, sin, min, max, abs, PI, round } = Math
 type P2 = [number, number]
+const later = () => {}
 export type Mini = {
   x: number
   z: number
@@ -37,7 +38,7 @@ export function drawMini(el: HTMLCanvasElement, m: Mini) {
   c.rotate(yaw - PI)
   c.scale(zoom, zoom)
   c.translate(-x, -z)
-  paint(c, x - reach, z - reach, x + reach, z + reach, 1, () => {})
+  paint(c, x - reach, z - reach, x + reach, z + reach, 1, later)
   if (line && line.length) {
     const n = line[0].length - 1
     c.lineJoin = "round"

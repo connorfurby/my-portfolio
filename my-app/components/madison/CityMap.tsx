@@ -325,7 +325,7 @@ export default function CityMap({
     nudge.current = again
     const fitIt = () => {
       const r = el.getBoundingClientRect()
-      ratio = Math.min(3, devicePixelRatio || 1)
+      ratio = Math.min(2, devicePixelRatio || 1)
       W = r.width
       H = r.height
       el.width = Math.round(W * ratio)

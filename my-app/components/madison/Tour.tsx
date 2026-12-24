@@ -26,7 +26,7 @@ const highlights: Step[] = [
     lead: 0,
     go: 9,
     stay: 6,
-    title: "Two internships",
+    title: "Internships",
     line: "At DistrictZero, response times for at-risk cases fell by roughly 95%.",
   },
   {

@@ -2655,12 +2655,18 @@ void main(){ if(uMirror>.5) discard; vec3 ray=vWorld-uEye; float lit=.62+.38*ste
       name === "lamp" ? "aLamp" : name,
       new BufferAttribute(lampPosts[name], size),
     )
-  lampShape.setIndex(new BufferAttribute(lampPosts.index, 1))
+  // In squares like the rest of the city, or every lamp post in Madison would be
+  // drawn for the sake of the four on this corner.
+  const lampSquares = sortCells(lampPosts.position, lampPosts.index, null, 120)
+  lampShape.setIndex(new BufferAttribute(lampSquares.index, 1))
   const corners_ = add(
     solid,
-    new Mesh(
-      lampShape,
-      material(lampVertex, toyInk.fragmentShader, { side: DoubleSide }),
+    celled(
+      new Mesh(
+        lampShape,
+        material(lampVertex, toyInk.fragmentShader, { side: DoubleSide }),
+      ),
+      lampSquares.cells,
     ),
   )
   const cars = keep(new BufferGeometry()),
