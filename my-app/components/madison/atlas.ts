@@ -330,7 +330,7 @@ const things: Poi[] = [
     id: "crew",
     name: "Porter Boathouse",
     kind: "do",
-    at: [-2415, -409.6],
+    at: [-2304, -431],
     line: "Eight oars and 2,000 meters of flat water.",
     go: "game:row",
     label: "Row with the crew",

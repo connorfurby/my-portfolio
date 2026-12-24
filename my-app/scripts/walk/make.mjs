@@ -54,6 +54,9 @@ const inside = new Uint8Array(W * H),
     [-2960, -330, -850, 300],
     [-1330, 300, -830, 690],
     [-900, -260, -160, 130],
+    // The lakeshore, from the Kronshage houses past the boathouse to the Union.
+    [-2700, -470, -2080, -330],
+    [-2080, -440, -1300, -300],
     // The rest of downtown, and the streets south of campus.
     [-900, -540, 200, 250],
     [-1330, 300, 150, 690],

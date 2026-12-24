@@ -288,7 +288,7 @@ export function replant(
       road = kerb(x, z) < 126
     if (path(x, z) > 130 && !road) continue
     let found = false
-    for (let r = 1; r < 6 && !found; r += 0.75)
+    for (let r = 1; r < 9 && !found; r += 0.75)
       for (let a = 0; a < 12; a++) {
         const u = x + Math.cos(a * 0.5236) * r,
           v = z + Math.sin(a * 0.5236) * r

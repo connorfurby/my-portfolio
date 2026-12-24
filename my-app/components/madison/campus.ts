@@ -25,7 +25,7 @@ import { buildDetails } from "./details"
 import { buildEntries } from "./entries"
 import { buildCorners } from "./corners"
 import { buildKiosks } from "./flyers"
-import { buildBoathouse } from "./boathouse"
+import { buildShore, inYard, onShore } from "./shore"
 import { buildDorm, lakeshoreStone, onDorm, rebuilt } from "./dorm"
 import { buildGarden } from "./garden"
 import { buildHalls, buildOld, clad, hallIds } from "./halls"
@@ -879,7 +879,8 @@ export function buildCampus(
       p.push([view.getInt16(at, true) / 4, view.getInt16(at + 2, true) / 4])
     plans[i] = p
     // Nothing stands there any more, but the numbering has to hold.
-    if (p[0][0] > 7000 || modelled.includes(i) || onKohl(p)) continue
+    if (p[0][0] > 7000 || modelled.includes(i) || onKohl(p) || onShore(p))
+      continue
     let mx = 0,
       mz = 0
     for (const [x, z] of p) {
@@ -2467,7 +2468,7 @@ export function buildCampus(
       continue
     if (onRoute(x, z) || onRandall(x, z) || inAirway(x, z)) continue
     if (onLangdon(x, z) || onWest(x, z) || onBakke(x, z)) continue
-    if (onDorm(x, z)) continue
+    if (onDorm(x, z) || inYard(x, z)) continue
     if (inMorgridge(x, z) || (x > -1970 && x < -1760 && z > 235 && z < 292))
       continue
     if (clear.some(([a, b, r]) => hypot(x - a, z - b) < r)) continue
@@ -2537,7 +2538,7 @@ export function buildCampus(
   buildEntries(kit)
   buildKiosks(kit)
   buildCorners(kit, kept)
-  buildBoathouse(kit)
+  buildShore(kit)
   // Drop whatever a neighbor hides, and brick up the windows it cuts through.
   // A list made for another version of the city is left alone.
   if (tidy && tidy[0] === corners) {

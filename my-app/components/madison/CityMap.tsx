@@ -382,7 +382,7 @@ export default function CityMap({
       el.removeEventListener("pointercancel", lift)
       el.removeEventListener("wheel", wheel)
     }
-  }, [list, told, found])
+  }, [list, told, found, wide])
   useEffect(() => nudge.current(), [hide, pick])
   const zoom = (by: number) => {
     lens.current.tk *= by

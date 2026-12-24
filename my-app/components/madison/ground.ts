@@ -53,7 +53,7 @@ const sculpted = (x: number, z: number) =>
   24 * exp(-((hypot(x, z) / 430) ** 2)) +
   // The survey has the top of Bascom Hill thirty-one metres above the lake.
   26 *
-    smooth(-1385, -1590, x) *
+    smooth(-1300, -1590, x) *
     (1 - smooth(-1760, -2010, x)) *
     // The slope is done before University Avenue, which runs level.
     (1 - smooth(95, z > -55 ? 184 : 210, abs(z + 55))) +
