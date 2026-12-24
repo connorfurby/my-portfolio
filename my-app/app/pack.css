@@ -322,7 +322,7 @@ html[data-motion="on"] .deskPicks button:is(:hover, :focus-visible) img {
   display: flex;
   gap: 7px;
   width: max-content;
-  max-width: min(62vw, 900px);
+  max-width: min(68vw, 900px);
   margin-top: 20px;
   overflow-x: auto;
   scrollbar-width: none;
