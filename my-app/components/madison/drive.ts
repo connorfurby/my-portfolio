@@ -379,7 +379,7 @@ function film(p: Plan): Take {
 // ------------------------------------------------- the Capitol to Camp Randall
 const MALL = -1210,
   AVENUE = 158,
-  RANDALL = -2026.5,
+  RANDALL = -2021.5,
   DAYTON = 403,
   GATE: P2 = [-2322, 432]
 export function town(): Take {

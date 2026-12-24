@@ -319,14 +319,14 @@ export function replant(
     if (sprites[k + 4] > 7.5 || !sprites[k + 3]) continue
     const x = sprites[k],
       z = sprites[k + 2],
-      road = kerb(x, z) < 126
+      road = kerb(x, z) < 137
     if (path(x, z) > 130 && !road) continue
     let found = false
     for (let r = 1; r < 9 && !found; r += 0.75)
       for (let a = 0; a < 12; a++) {
         const u = x + Math.cos(a * 0.5236) * r,
           v = z + Math.sin(a * 0.5236) * r
-        if (path(u, v) < 158 || kerb(u, v) < 134) continue
+        if (path(u, v) < 158 || kerb(u, v) < 139) continue
         sprites[k] = u
         sprites[k + 1] += height(u, v) - height(x, z)
         sprites[k + 2] = v

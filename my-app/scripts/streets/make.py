@@ -171,6 +171,7 @@ def build(raw=False):
         if s['half'] and 'name' in s: W.setdefault(s['name'], []).append((s['half'], length(s['line'])))
     for s in L:
         n = s.get('name'); w = WIDTH.get(n)
+        if n == 'Campus Dr' and s['line'][:, 0].mean() > -2200: w = None   # there it is one road again
         if w:
             s['half'] = w
             if abs(s['off']) > 3: s['off'] = 0
