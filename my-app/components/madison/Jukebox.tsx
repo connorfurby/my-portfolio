@@ -2,8 +2,13 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { count } from "./count"
 import {
+  artwork,
   beat,
   catchUp,
+  chooseSong,
+  moreSongs,
+  retrySong,
+  warmTape,
   deck,
   hear,
   next,
@@ -155,7 +160,9 @@ const title = (d: Deck) =>
       : d.waiting
         ? "Loading track…"
         : d.started
-          ? "Track details in Spotify"
+          ? d.track
+            ? "Loading song…"
+            : (tapes[d.tape]?.name ?? "Spotify")
           : "Press play below")
 
 function boombox(c: Pen, d: Deck, t: number) {
@@ -288,7 +295,7 @@ function facade(d: Deck, t: number) {
     under = on
       ? d.by || tapes[d.tape]?.name || "Spotify"
       : (mine?.artist ?? tapes.length + " tapes inside"),
-    art = on ? d.art : (mine?.imageUrl ?? "")
+    art = on ? artwork(d) : (mine?.imageUrl ?? "")
   dab(c, 0, 0, 128, 96, "#141032")
   dab(c, 0, 0, 128, 15, "#ffc53a")
   c.font = (head.length > 12 ? "10px " : "13px ") + face()
@@ -387,7 +394,6 @@ function Machine({ d }: { d: Deck }) {
   const box = useRef<HTMLDialogElement>(null),
     slot = useRef<HTMLDivElement>(null),
     art = useRef<HTMLCanvasElement>(null),
-    small = useRef<HTMLCanvasElement>(null),
     [shelf, turn] = useState(0),
     [scrub, drag] = useState<number | null>(null),
     seeking = useRef(false),
@@ -422,9 +428,6 @@ function Machine({ d }: { d: Deck }) {
         if (s.open) {
           const c = art.current?.getContext("2d")
           if (c) boombox(c, s, t)
-        } else if (s.uri) {
-          const c = small.current?.getContext("2d")
-          if (c) cover(c, 0, 0, 24, s, s.art)
         }
       }
     frame = requestAnimationFrame(draw)
@@ -449,7 +452,7 @@ function Machine({ d }: { d: Deck }) {
   const play = () => {
     if (!d.started || d.failed) turn(1)
     if (d.failed && shelf === 1) {
-      put(d.uri, d.tape, d.tape < 0 ? d.song : "", d.by, d.art)
+      retrySong()
       return
     }
     toggle()
@@ -510,7 +513,7 @@ function Machine({ d }: { d: Deck }) {
             aria-hidden
           />
           <div className="jukeNow">
-            <Tile src={d.art} n={Math.max(0, d.tape)} size={48} />
+            <Tile src={artwork(d)} n={Math.max(0, d.tape)} size={24} />
             <p role="status" aria-atomic="true">
               <span className="deckStatus">{status(d)}</span>
               <b>{title(d)}</b>
@@ -631,7 +634,7 @@ function Machine({ d }: { d: Deck }) {
             data-hidden={shelf !== 1}
             aria-hidden={shelf !== 1}
           >
-            <div className="jukeSlot" ref={slot} />
+            <div className="jukeSlot" data-single={!!d.queue} ref={slot} />
             <p className="makeNote">
               {d.failed
                 ? "Use Spotify’s controls here. If the player is blocked, open the playlist in Spotify."
@@ -639,7 +642,9 @@ function Machine({ d }: { d: Deck }) {
                   ? "Connecting to Spotify…"
                   : !d.started
                     ? "If playback doesn’t start, press play inside Spotify."
-                    : "Choose a song in Spotify or switch playlists under Tapes."}
+                    : d.queue
+                      ? "Choose a track below or switch playlists under Tapes."
+                      : "Choose a song in Spotify or switch playlists under Tapes."}
             </p>
             {d.ready && !d.started && !d.waiting && (
               <button
@@ -650,6 +655,7 @@ function Machine({ d }: { d: Deck }) {
                 Reload with Spotify’s standard player
               </button>
             )}
+            {shelf === 1 && d.queue && <SongList d={d} queue={d.queue} />}
           </div>
           {shelf === 0 && (
             <ul className="tapeShelf">
@@ -671,6 +677,8 @@ function Machine({ d }: { d: Deck }) {
                   >
                     <button
                       className="tape"
+                      onPointerEnter={() => warmTape(t.uri)}
+                      onFocus={() => warmTape(t.uri)}
                       aria-label={
                         (d.failed ? "Select " : spinning ? "Pause " : "Play ") +
                         t.name
@@ -682,7 +690,7 @@ function Machine({ d }: { d: Deck }) {
                         if (!selected || !d.failed) put(t.uri, i)
                       }}
                     >
-                      <b>{t.name}</b>
+                      <b data-long={t.name.length > 22}>{t.name}</b>
                       <span className="reels" aria-hidden>
                         <i />
                         <i />
@@ -799,6 +807,7 @@ function Machine({ d }: { d: Deck }) {
       {d.uri && !d.open && (
         <div
           className="jukeMini"
+          data-queue={!!d.queue}
           style={{ "--played": progress + "%" } as React.CSSProperties}
           role="group"
           aria-label="Jukebox"
@@ -816,11 +825,13 @@ function Machine({ d }: { d: Deck }) {
               show(true)
             }}
           >
-            <canvas ref={small} width={24} height={24} aria-hidden />
-            <span>
+            <Tile src={artwork(d)} n={Math.max(0, d.tape)} size={24} />
+            <span aria-live="polite" aria-atomic="true">
               <small className="miniState">{status(d)}</small>
               <b>{title(d)}</b>
-              <small>{d.by || origin}</small>
+              <small>
+                {d.by || (d.started && !d.song ? "Spotify" : origin)}
+              </small>
             </span>
           </button>
           <button
@@ -846,6 +857,77 @@ function Machine({ d }: { d: Deck }) {
     </>
   )
 }
+function SongList({
+  d,
+  queue: q,
+}: {
+  d: Deck
+  queue: NonNullable<Deck["queue"]>
+}) {
+  return (
+    <section className="tapeSongs" aria-label="Playlist tracks">
+      <div className="songControls">
+        <button disabled={!q.index} onClick={() => chooseSong(q.index - 1)}>
+          {" "}
+          <ChevronLeft size={13} /> Previous song
+        </button>
+        <span>Track {q.index + 1}</span>
+        <button
+          disabled={q.index + 1 >= q.rows.length}
+          onClick={() => chooseSong(q.index + 1)}
+        >
+          Next song <ChevronRight size={13} />
+        </button>
+      </div>
+      <ol>
+        {q.rows.map((row, index) => {
+          const active = q.index === index
+          return (
+            <li key={row.id + "-" + index}>
+              <button
+                aria-current={active ? "true" : undefined}
+                onClick={(e) => {
+                  const panel = e.currentTarget.closest(".jukeRack")
+                  if (panel) panel.scrollTop = 0
+                  chooseSong(index)
+                }}
+                aria-label={
+                  (active && d.playing ? "Pause " : "Play ") +
+                  row.song +
+                  " by " +
+                  row.by
+                }
+              >
+                <span>
+                  {active && d.playing ? <Speaker size={16} /> : pad(index + 1)}
+                </span>
+                <span>
+                  <b>{row.song}</b>
+                  <small>{row.by}</small>
+                </span>
+                {active && d.playing ? <Pause size={14} /> : <Play size={14} />}
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+      {q.next !== null && (
+        <button
+          className="jukeReload"
+          disabled={q.loading}
+          onClick={() => void moreSongs()}
+        >
+          {q.loading
+            ? "Loading songs…"
+            : q.error
+              ? "Retry loading the full playlist"
+              : "Load more songs"}
+        </button>
+      )}
+    </section>
+  )
+}
+
 const Empty = ({ what, live }: { what: string; live: Deck["live"] }) => (
   <p className="jukeLive">
     {live

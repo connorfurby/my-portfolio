@@ -773,17 +773,17 @@ export const passions: Passion[] = [
 
 export const spotifyPlaylists: SpotifyPlaylist[] = [
   {
-    label: "Summer energy",
+    label: "sea-doo part two (reloaded)",
     src: "https://open.spotify.com/embed/playlist/4moPgBwt9bJWz3UgFhJTd3?utm_source=generator",
     description: "The one I go back to for summer energy, lake days, or anything that needs momentum.",
   },
   {
-    label: "Late-night focus",
+    label: "guten nacht",
     src: "https://open.spotify.com/embed/playlist/48LiOY4hhigjbcIFvzOsPd?utm_source=generator",
     description: "A go-to playlist for late-night focus, studying, or quieter work sessions.",
   },
   {
-    label: "Running tempo",
+    label: "Me",
     src: "https://open.spotify.com/embed/playlist/1mVVns1bUDQBd14TnNOu1I?utm_source=generator",
     description: "The higher-tempo rotation I use for runs or when I want a bit more energy in the background.",
   },
