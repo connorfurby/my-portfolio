@@ -4,6 +4,15 @@ import type { Ground } from "./walk"
 // uses these, whoever is building it.
 const { sin, cos, hypot, PI, max, min } = Math
 type Height = (x: number, z: number) => number
+// How high the bottom is for a hull: the smooth hill or the drawn one, whichever
+// comes up first, so nothing sails through a bank it can see.
+export const bed =
+  (engine: { height: Height; foot: Height }): Height =>
+  (x, z) => {
+    const drawn = engine.foot(x, z)
+    // Out on the open lake that one only ever says "about the surface".
+    return drawn > 0.4 ? max(drawn, engine.height(x, z)) : engine.height(x, z)
+  }
 export type Berth = { x: number; z: number; yaw: number; far: number }
 // The two lakes as far as they are drawn.
 export const inLake = (x: number, z: number) =>
@@ -28,8 +37,10 @@ export const afloat = (
   long: number,
   wide: number,
 ) => {
-  for (const f of [-1, 0, 1])
-    for (const q of [-1, 1])
+  const n = Math.ceil(long / 0.6)
+  for (let i = -n; i <= n; i++)
+    for (const q of [-1, 0, 1]) {
+      const f = i / n
       if (
         !floats(
           height,
@@ -39,6 +50,7 @@ export const afloat = (
         )
       )
         return false
+    }
   return true
 }
 // The nearest water to somewhere on the bank with room for a boat, pointing out
@@ -71,7 +83,18 @@ export function launch(
           pz = v + cos(yaw) * long * 0.9
         if (
           afloat(height, map, px, pz, yaw, long, wide) &&
-          floats(height, map, px + sin(yaw) * 8, pz + cos(yaw) * 8)
+          // And a clear way out from there.
+          [4, 9, 15].every((d) =>
+            afloat(
+              height,
+              map,
+              px + sin(yaw) * d,
+              pz + cos(yaw) * d,
+              yaw,
+              long,
+              wide,
+            ),
+          )
         )
           return { x: px, z: pz, yaw, far: r }
       }

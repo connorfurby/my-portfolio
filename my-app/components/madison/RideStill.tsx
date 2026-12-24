@@ -1,4 +1,5 @@
 "use client"
+import Image from "next/image"
 import { useEffect, useState } from "react"
 import type { Bit } from "./engine"
 import { empty, speedboat } from "./models"
@@ -82,9 +83,15 @@ export default function RideStill({
       on = false
     }
   }, [ride, stamp, dark, n])
-  // eslint-disable-next-line @next/next/no-img-element
   return src ? (
-    <img className="rideStill" src={src} width={WIDE} height={HIGH} alt="" />
+    <Image
+      className="rideStill"
+      src={src}
+      width={WIDE}
+      height={HIGH}
+      unoptimized
+      alt=""
+    />
   ) : (
     <i className="rideStill" aria-hidden />
   )

@@ -53,11 +53,14 @@ export type Shot = {
   tall: boolean
 }
 const wrap = (a: number) => ((((a + PI) % (PI * 2)) + PI * 2) % (PI * 2)) - PI
-// How fat the lens is.
-const FAT = 0.55,
+// How fat the lens is, and how much room it likes to keep, so that it starts
+// getting out of the way before it has to.
+const FAT = 0.45,
+  ROOM = 1.25,
   STEP = 0.8,
   // As steep as the arm ever goes.
   STEEP = 1.28
+const AROUND = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9]
 export function rig(
   height: (x: number, z: number) => number,
   foot: (x: number, z: number) => number,
@@ -67,13 +70,15 @@ export function rig(
     dist = 0,
     way = 0,
     sy = 0,
-    // Eased separately, so a change of view glides.
-    want = 0,
     base = 0,
+    // Round to one side, when neither over nor closer will do.
+    veer = 0,
     fresh = true,
+    cuts = 0,
     lx = 0,
     lz = 0,
-    under = false
+    under = false,
+    behind = true
   const eye: V3 = [0, 0, 0],
     look: V3 = [0, 0, 0],
     on: V3 = [0, 0, 0],
@@ -100,6 +105,7 @@ export function rig(
     e: number,
     far: number,
     from: number,
+    fat = ROOM,
   ) => {
     const ux = -sin(a) * cos(e),
       uz = -cos(a) * cos(e),
@@ -112,8 +118,8 @@ export function rig(
         pz = z + uz * d
       if (
         shut(px, py, pz) ||
-        shut(px + cos(a) * FAT, py, pz - sin(a) * FAT) ||
-        shut(px - cos(a) * FAT, py, pz + sin(a) * FAT)
+        shut(px + cos(a) * fat, py, pz - sin(a) * fat) ||
+        shut(px - cos(a) * fat, py, pz + sin(a) * fat)
       )
         return max(0, d - STEP)
     }
@@ -125,22 +131,25 @@ export function rig(
       fresh = true
     },
     // What the test wants to know.
-    state: () => ({ dist, lift, under, eye, least: base }),
+    state: () => ({ dist, lift, under, cuts, least: base }),
     shut,
     aim(dt: number, s: Shot): Free {
       if (hypot(s.x - lx, s.z - lz) > 14 + abs(dt) * 90) fresh = true
       lx = s.x
       lz = s.z
       if (fresh) {
+        cuts++
         way = s.yaw
         sy = s.y
       }
       const spin = wrap(s.yaw - way)
-      way += spin * (1 - exp(-dt * (s.look === "hood" ? 16 : 5.5)))
+      // Round after it, but never in a whirl.
+      const whirl = min(3, 24 / max(1, dist)) * dt
+      way += max(-whirl, min(whirl, spin * (1 - exp(-dt * 5.5))))
       sy += (s.y - sy) * (1 - exp(-dt * 13))
       // Never far behind on a big drop.
       sy = max(s.y - 1.6, min(s.y + 1.6, sy))
-      const a = way + s.peek
+      let a = way + s.peek + veer
       free.fov = s.fov
       free.roll = s.roll
       on[0] = s.x
@@ -155,11 +164,17 @@ export function rig(
         eye[0] = s.x + sin(s.yaw) * (f * cos(p) - h * sin(p) * 0.3)
         eye[1] = sy + h * cos(p) + f * sin(p)
         eye[2] = s.z + cos(s.yaw) * (f * cos(p) - h * sin(p) * 0.3)
-        look[0] = eye[0] + sin(a) * 12
+        const v = s.yaw + s.peek
+        look[0] = eye[0] + sin(v) * 12
         look[1] = eye[1] + sin(p) * 12 - 0.7
-        look[2] = eye[2] + cos(a) * 12
-        fresh = true
+        look[2] = eye[2] + cos(v) * 12
+        behind = false
         return free
+      }
+      if (!behind) {
+        behind = true
+        way = s.yaw
+        fresh = true
       }
       const wide = s.look === "far" ? 1.75 : 1,
         back = s.back * wide * (s.tall ? 1.28 : 1),
@@ -177,48 +192,74 @@ export function rig(
         if (t < 2.6) return false
         return s.y < max(0, height(s.x, s.z)) + t - 1
       })()
+      const y = sy + root,
+        a0 = way + s.peek
       let e = flat,
-        d = reach(s.x, sy + root, s.z, a, flat, long, from)
+        d = reach(s.x, y, s.z, a0, flat, long, from),
+        to = 0
       if (d < long - 0.01) {
         // The cheapest way round: a bit steeper, a bit closer, or both. What it
         // is doing already is worth something, so it doesn't dither.
         let best = 1e9
-        // Under a bridge there is only room lower down.
-        for (let k = under ? -3 : 0; k <= 9; k++) {
-          const q =
-              k < 0
-                ? max(0.04, flat + k * 0.11)
-                : flat + ((STEEP - flat) * k) / 9,
-            g = k ? reach(s.x, sy + root, s.z, a, q, long, from) : d,
-            cost =
-              abs(q - flat) * 6 +
-              (1 - g / long) * 9 +
-              (g < least ? 40 + (least - g) * 4 : 0) +
-              abs(q - lift) * 1.4
-          if (cost < best) {
-            best = cost
-            e = q
-            want = g
+        const weigh = (turn: number, fat: number) => {
+          // Under a bridge there is only room lower down.
+          for (let k = under ? -3 : 0; k <= 9; k++) {
+            const q =
+                k < 0
+                  ? max(0.04, flat + k * 0.11)
+                  : flat + ((STEEP - flat) * k) / 9,
+              g = reach(s.x, y, s.z, a0 + turn, q, long, from, fat),
+              cost =
+                abs(q - flat) * 6 +
+                (1 - g / long) * 9 +
+                abs(turn) * 8 +
+                (g < least ? 40 + (least - g) * 4 : 0) +
+                abs(q - lift) * 1.4 +
+                abs(turn - veer) * 1.4
+            if (cost < best) {
+              best = cost
+              e = q
+              d = g
+              to = turn
+            }
           }
         }
-        d = want
+        for (const turn of AROUND) if (!turn || best > 40) weigh(turn, ROOM)
+        // No room anywhere to be comfortable, so somewhere it just fits.
+        if (best > 40) {
+          best = 1e9
+          for (const turn of AROUND) if (!turn || best > 40) weigh(turn, FAT)
+        }
       }
       d = max(least, d)
       if (fresh) {
         lift = e
         dist = d
+        veer = to
         fresh = false
       } else {
-        lift += (e - lift) * (1 - exp(-dt * (e > lift || under ? 7 : 1.5)))
-        dist += (d - dist) * (1 - exp(-dt * (d < dist ? 9 : 1.7)))
-        // Eased, but not through a wall: whatever is still in the way pushes it
-        // along quickly rather than all at once.
-        const clear = reach(s.x, sy + root, s.z, a, lift, dist, from)
+        // Eased, and never quicker than an eye can follow, however long the arm.
+        const most = (12 / dist) * dt,
+          held = (v: number, m: number) => max(-m, min(m, v))
+        lift += held(
+          (e - lift) * (1 - exp(-dt * (e > lift || under ? 7 : 1.5))),
+          most,
+        )
+        veer += held((to - veer) * (1 - exp(-dt * (to ? 5 : 2))), most)
+        const was = dist
+        dist += held(
+          (d - dist) * (1 - exp(-dt * (d < dist ? 9 : 1.7))),
+          30 * dt,
+        )
+        // Not through a wall, though: whatever is still in the way pushes it
+        // along that bit faster.
+        const clear = reach(s.x, y, s.z, a0 + veer, lift, dist, from, FAT)
         if (clear < dist - 0.01) {
-          dist = max(least, clear, dist - dt * 42)
-          if (clear < least) lift = min(max(e, lift), lift + dt * 4.5)
+          dist = max(least, clear, was - dt * 40)
+          if (clear < least) lift = min(max(e, lift), lift + most * 0.5)
         }
       }
+      a = a0 + veer
       eye[0] = s.x - sin(a) * cos(lift) * dist
       eye[1] = sy + root + sin(lift) * dist
       eye[2] = s.z - cos(a) * cos(lift) * dist

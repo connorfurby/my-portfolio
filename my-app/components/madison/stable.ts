@@ -4,7 +4,7 @@ import { motor, pad, type Dial, type Motor, type Ticket } from "./motor"
 import { earn, pay } from "./purse"
 import { garage, type Ride } from "./rides"
 import { keepLook, looks, savedLook, type Look } from "./rig"
-import { ashore, launch } from "./slipway"
+import { ashore, bed, launch } from "./slipway"
 import type { SoundName } from "./sound"
 import { current, setTheme } from "./themes"
 import { builds, cost, TUNED, unlocked } from "./tuning"
@@ -19,10 +19,12 @@ type P2 = [number, number]
 // Known places to put in, for pointing people at the water. Each one is moved to
 // the nearest deep water when it is used.
 export const ramps: { name: string; at: P2 }[] = [
-  { name: "the Terrace", at: [-1300, -330] },
-  { name: "Porter Boathouse", at: [-2304, -425] },
-  { name: "the Lakeshore Path", at: [-1720, -350] },
-  { name: "the end of Lake Street", at: [-1085, -330] },
+  { name: "the Terrace", at: [-1323, -300] },
+  { name: "Porter Boathouse", at: [-2303, -440] },
+  { name: "the Lakeshore Path", at: [-1712, -322] },
+  { name: "the end of Lake Street", at: [-1056, -259] },
+  { name: "the end of Frances Street", at: [-960, -279] },
+  { name: "Willow Drive", at: [-2700, -463] },
 ]
 export const nearestRamp = (x: number, z: number) =>
   ramps.reduce((a, b) =>
@@ -99,7 +101,7 @@ export function stable(engine: Engine, map: Ground, yard: Yard) {
     alive = true,
     // Seconds of a test drive to go.
     left = Infinity
-  const height = engine.height
+  const height = bed(engine)
   const redo = () => on?.refit()
   addEventListener(TUNED, redo)
   addEventListener(EVENT, redo)
@@ -225,7 +227,7 @@ export function stable(engine: Engine, map: Ground, yard: Yard) {
     let at: [number, number, number] | null = null,
       told = ""
     if (s.wet || height(x, z) < -0.25) {
-      const near = ashore(height, map, x, z, 16),
+      const near = ashore(height, map, x, z, 22),
         to = near ?? ashore(height, map, x, z, 1500)
       if (to) at = openSpot(map, to.x, to.z)
       if (!near) {

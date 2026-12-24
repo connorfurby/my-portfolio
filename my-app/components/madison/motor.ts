@@ -4,7 +4,7 @@ import { crashes } from "./crash"
 import { empty, speedboat } from "./models"
 import { rig, type Look } from "./rig"
 import { garage, type Ride } from "./rides"
-import { afloat, floats, inLake } from "./slipway"
+import { afloat, bed, floats, inLake } from "./slipway"
 import type { SoundName } from "./sound"
 import { current } from "./themes"
 import { tallAt } from "./tops"
@@ -164,7 +164,8 @@ export function motor(
   } = {},
 ) {
   let s: Tuned = tuned(ride, stock)
-  const kind = s.kind,
+  const deep = bed(engine),
+    kind = s.kind,
     wet = s.wet,
     bike = kind === "bike",
     light = s.wide < 0.6 && !wet && kind !== "lift",
@@ -300,12 +301,12 @@ export function motor(
   const open = (u: number, w: number) =>
     wet
       ? frozenOver()
-        ? engine.height(u, w) < -0.25 && inLake(u, w)
-        : floats(engine.height, map, u, w)
+        ? deep(u, w) < -0.25 && inLake(u, w)
+        : floats(deep, map, u, w)
       : under(u, w) !== null
   const clear = (u: number, w: number, a: number) =>
     wet
-      ? afloat(engine.height, map, u, w, a, s.long, s.wide)
+      ? afloat(deep, map, u, w, a, s.long, s.wide)
       : fits(open, { x: u, z: w, yaw: a, long: s.long, wide: s.wide }, u, w, a)
   const floorAt = (u: number, w: number) => (wet ? 0.05 : (under(u, w) ?? me.y))
   const box: Rolling = {
@@ -449,7 +450,8 @@ export function motor(
       }
       pressed = 0
     }
-    const stop = gas < 0 && me.v > 0 ? -gas : 0
+    // On the back wheel the brake brings it down, rolling or not.
+    const stop = gas < 0 && (me.v > 0 || tip > 0) ? -gas : 0
     if (tip < 0 || (tip === 0 && stop > 0.4 && p.odd && me.v > 5)) {
       // Up on the front wheel. Only the brake holds it there.
       let n = -tip,
@@ -576,6 +578,7 @@ export function motor(
     }
     if (kind === "sail") shove = gas < 0 ? gas * 2.6 : 0
     if (!flying) v += (shove + kick * s.go * 1.7) * dt
+    if (tip > 0) v = max(0, v)
     if (kind === "sail" && !held) {
       // No engine: the wind does it, and never from straight ahead.
       const off = abs(wrap(me.yaw - wind.from)),
@@ -1047,14 +1050,27 @@ export function motor(
       a = ease(1.8, dt)
     vx += (sin(me.yaw) * y * s.top - vx) * a
     vz += (cos(me.yaw) * y * s.top - vz) * a
-    const nx = me.x + vx * dt,
-      nz = me.z + vz * dt
-    if (floats(engine.height, map, nx + sign(vx) * 1.2, nz + sign(vz) * 1.2)) {
-      me.x = nx
-      me.z = nz
-    } else {
-      vx *= -0.3
-      vz *= -0.3
+    // Along the bank rather than into it, and always back out.
+    const swims = (u: number, w: number) => {
+      const l = hypot(u, w) || 1
+      return floats(
+        deep,
+        map,
+        me.x + u * dt + (u / l) * 1.2,
+        me.z + w * dt + (w / l) * 1.2,
+      )
+    }
+    if (!swims(vx, vz)) {
+      if (swims(vx, 0)) vz *= -0.3
+      else if (swims(0, vz)) vx *= -0.3
+      else {
+        vx *= -0.3
+        vz *= -0.3
+      }
+    }
+    if (swims(vx, vz)) {
+      me.x += vx * dt
+      me.z += vz * dt
     }
     me.v = vx * sin(me.yaw) + vz * cos(me.yaw)
     nose += (-y * 0.34 - nose) * ease(4, dt)
@@ -1368,7 +1384,7 @@ export function motor(
         long: s.long,
         ahead: sits.ahead,
         high: sits.high,
-        look: wreck ? "behind" : view,
+        look: view,
         peek,
         fov: 46 + min(1, abs(me.v) / s.top) * 9 + kick * 9,
         roll: road ? -lean * (bike ? 0.12 : 0.16) : -lean * 0.12,

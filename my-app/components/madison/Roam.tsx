@@ -27,7 +27,7 @@ import type { Dial } from "./motor"
 import RideHud, { lessons } from "./RideHud"
 import { garage, type Ride } from "./rides"
 import type { Look } from "./rig"
-import { launch as slip } from "./slipway"
+import { bed, launch as slip } from "./slipway"
 import { lastRide, stable, type Stable } from "./stable"
 import { TicketCard, Wanted, type Fined } from "./Ticket"
 import Valet from "./Valet"
@@ -2294,7 +2294,7 @@ export default function Roam({
         offerRides({
           wet:
             !!steed?.on?.spec.wet ||
-            !!slip(engine.height, city, me.x, me.z, 1.7, 0.6),
+            !!slip(bed(engine), city, me.x, me.z, 1.7, 0.6),
         })
       },
       quick: () => dismount.current(),
