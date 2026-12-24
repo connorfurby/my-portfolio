@@ -14,7 +14,8 @@
 //   feet     how far each shoe is off the ground
 import fs from "node:fs"
 import { execFileSync } from "node:child_process"
-import { terrain } from "../../components/madison/campus"
+import { terrain, type MapData } from "../../components/madison/campus"
+import { levelRoads } from "../../components/madison/level"
 import { cast, person, traffic } from "../../components/madison/life"
 import { hire, patrol } from "../../components/madison/patrol"
 import { network, walkers } from "../../components/madison/roads"
@@ -41,11 +42,16 @@ const [, , dir, app, secs = "60", only = ""] = process.argv,
     .toString()
     .split(" ")
     .map(Number),
-  height = terrain({
+  map: MapData = {
     pixels: new Uint8ClampedArray(raw(dir + "/map.raw")),
     w,
     h,
-  }),
+  }
+map.level = levelRoads(
+  readStreets(raw(app + "/public/map/streets.bin")),
+  terrain(map),
+)
+const height = terrain(map),
   T = truth(dir),
   foot = underfoot({
     ground: new Float32Array(raw(dir + "/mesh.f32")),
@@ -54,6 +60,8 @@ const [, , dir, app, secs = "60", only = ""] = process.argv,
     fx: new Uint8Array(raw(dir + "/fx.u8")),
     index: new Uint32Array(raw(dir + "/index.u32")),
     height,
+    finer: new Int32Array(raw(dir + "/finer.i32")),
+    fine: new Float32Array(raw(dir + "/fine.f32")),
   }),
   net = network(readStreets(raw(app + "/public/map/streets.bin")))
 solid.put(new Uint8Array(raw(dir + "/solid.bin")))

@@ -23,7 +23,7 @@ export const lanes = {
 }
 // Cross streets: name, x, and half the width of the opening.
 export const crossings: [string, number, number][] = [
-  ["Lake", -1086, 6],
+  ["Lake", -1081, 6],
   ["Mall", -1208.5, 5],
   ["Park", -1345, 11],
   ["Brooks", -1489, 6],

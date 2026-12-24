@@ -17,7 +17,18 @@ const FINE = 0.75
 export const TRAIL = { x: -3230, z: -480, wide: 4096, deep: 1480, step: FINE }
 const { abs, hypot, max, min, floor, ceil } = Math
 
-export type Street = { half: number; kind: number; line: [number, number][] }
+// What is painted on a street: nothing, a yellow line down the middle, or the
+// lanes of a one-way street. A drive has no terrace or sidewalk of its own.
+export const PLAIN_ROAD = 0,
+  YELLOW = 1,
+  ONE_WAY = 2,
+  DRIVE = 3
+export type Street = {
+  half: number
+  kind: number
+  mark: number
+  line: [number, number][]
+}
 export const curve = (pts: [number, number][]) => {
   for (let k = 0; k < 2; k++)
     pts = pts.flatMap(([a, b], i): [number, number][] => {
@@ -37,15 +48,30 @@ export function readStreets(data: ArrayBuffer) {
   let at = 2
   for (let n = v.getUint16(0, true); n > 0; n--) {
     const half = v.getUint8(at) / 10,
-      kind = v.getUint8(at + 1),
+      kind = v.getUint8(at + 1) & 15,
+      mark = v.getUint8(at + 1) >> 4,
       many = v.getUint16(at + 2, true),
       line: [number, number][] = []
     at += 4
     for (let i = 0; i < many; i++, at += 4)
       line.push([v.getInt16(at, true) / 4, v.getInt16(at + 2, true) / 4])
-    out.push({ half, kind, line })
+    out.push({ half, kind, mark, line })
   }
   return out
+}
+// The same streets with what the City calls them, for the map and for telling
+// anybody where they are. The names follow the lines in the file.
+export type Named = Street & { name: string }
+export function readNames(data: ArrayBuffer): Named[] {
+  const all = readStreets(data),
+    size = all.reduce((n, s) => n + 4 + s.line.length * 4, 2),
+    ids = new Uint8Array(data, size, all.length),
+    names = new TextDecoder()
+      .decode(new Uint8Array(data, size + all.length))
+      .split("|")
+  return all
+    .map((s, i) => ({ ...s, name: names[ids[i]] ?? "" }))
+    .filter((s) => s.kind < 3 && s.name)
 }
 
 // The edges of the paving, as closed rings, x and z one after the other.
@@ -128,7 +154,9 @@ function edges(
 }
 
 // streets: offset from the centre line, distance past the kerb, distance from
-// the nearest junction, and a wave that turns into dashes.
+// the nearest junction, and what is painted on it: nothing at 0, a drive at 22, a
+// yellow line from 40 to 120, and one-way lanes from 135 up, each with a wave
+// that turns into dashes.
 // cover: lawn, parking, woods, and distance past the edge of a path.
 export function paintGround(
   streets: Street[],
@@ -155,7 +183,7 @@ export function paintGround(
     .filter((s) => s.kind < 3)
     .map((s) => ({ ...s, line: curve(s.line) }))
   const ends = new Map<string, { n: number; half: number; at: number[] }>()
-  for (const { half, line } of streets) {
+  for (const { half, mark, line } of streets) {
     const wide = half + 15
     let run = 0
     for (let k = 0; k + 1 < line.length; k++) {
@@ -180,7 +208,13 @@ export function paintGround(
           near[n] = d
           const wave = ((run + t) / 18) % 1
           lines[n * 4] = max(0, min(255, 128 + side * 7))
-          lines[n * 4 + 3] = abs(((wave + 1) % 1) * 2 - 1) * 255
+          lines[n * 4 + 3] =
+            mark === DRIVE
+              ? 22
+              : mark
+                ? (mark === YELLOW ? 40 : 135) +
+                  abs(((wave + 1) % 1) * 2 - 1) * (mark === YELLOW ? 80 : 120)
+                : 0
         }
       run += l
     }

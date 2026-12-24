@@ -9,12 +9,12 @@ from shapely import STRtree
 from lay import *
 P=np.load(GEO+'prob.npy');bld=np.load(GEO+'bld.npy')>0;h,w=P.shape
 W=lambda c,r:(X0+(c+.5)*S,Z0+(r+.5)*S)
-st=streets()
+st=streets(drives=True)
 road=np.zeros((h,w),np.uint8);side=np.zeros((h,w),np.uint8)
-for hf,k,L in st:
+for hf,k,L,drive in st:
     if k>2: continue
     cv2.polylines(road,[px(L)],False,1,int(2*hf/S),8,4)
-    cv2.polylines(side,[px(L)],False,1,int((2*hf+(9.6 if hf>2.7 else 0))/S),8,4)
+    cv2.polylines(side,[px(L)],False,1,int((2*hf+(9.6 if hf>2.7 and not drive else 0))/S),8,4)
 road=road>0;side=side>0
 p=cv2.GaussianBlur(P,(0,0),1.6)
 # hysteresis: strong seeds, weak links

@@ -95,6 +95,7 @@ import {
 } from "./streets"
 import { ENTRY, WINDOW } from "./dorm"
 import { palette } from "./palette"
+import { levelRoads } from "./level"
 import { around, floorAt, passing, reading, takes, when } from "./drive"
 import { ASPECT, boards, TALL } from "./spots"
 export { reading, takes }
@@ -872,7 +873,7 @@ void main(){
  // Where the lawn meets a path it is worn down to the soil.
  else if(foot<.32&&lawn>.5&&past>0.) c=mix(c,mix(uEarth,grass,.45)*.9,near_*step(.25,speck));
  // Verge, sidewalk, kerb, then the carriageway with its paint.
- if(past>0.&&past<4.8&&half_>2.7){ float v=step(past,2.)*step(0.,foot); c=mix(slab,grass,v*step(.18,g.r)); walk=1.-v; c*=1.-.12*walk*near_*step(joint.x*joint.y,.02); }
+ if(past>0.&&past<4.8&&half_>2.7&&!(s.a>12.&&s.a<32.)){ float v=step(past,2.)*step(0.,foot); c=mix(slab,grass,v*step(.18,g.r)); walk=1.-v; c*=1.-.12*walk*near_*step(joint.x*joint.y,.02); }
  if(past>0.&&past<max(.35,px*.7)){ c=hex(185.,173.,198.)*uGain*.86; float run=(abs(s.r-128.)>0.?w.x+w.y:w.x)/2.1; c*=1.+near_*(.12*hash(vec2(floor(run),5.))-.06)-near_*.2*step(fract(run),.05); c*=1.-near_*.22*step(past,.1); }
  if(road>.5){
   c=tar*(1.+near_*(.06*step(.9,speck)-.05*step(speck,.08)));
@@ -883,9 +884,9 @@ void main(){
    float lane_=abs(abs(fract(side/3.3)-.5)-.23); c*=1.-.07*near_*(1.-smoothstep(.05,.13,lane_))*step(.25,speck);
    vec2 m_=floor(w/23.), mo=(m_+.25+.5*vec2(hash(m_+3.),hash(m_+8.)))*23.; float md=length(w-mo); if(md<.42&&past<-1.) c*=md>.33?.68:(.82+.2*step(.5,fract((w.x+w.y)*4.)));
    if(past>-.55&&past<-.08&&hash(vec2(floor(w.x/19.)+floor(w.y/19.)*7.,3.))>.6&&abs(fract((w.x+w.y)/19.)-.5)<.03) c*=step(.45,fract((w.x-w.y)*4.))>.5?.4:.75; }
-  float w1=max(.09,px*.45), fade=1.-smoothstep(.45,.8,px), solid=step(4.,node)*fade, across=abs(side);
-  if(half_>6.) { if(abs(across-half_*.36)<w1&&s.a>140.) c=mix(c,line,solid); }
-  else if(half_>3.7) { if(abs(across-.28)<w1*.8) c=mix(c,hex(255.,197.,49.)*uGain*.8,solid*.85); }
+  float w1=max(.09,px*.45), fade=1.-smoothstep(.45,.8,px), solid=step(4.,node)*fade, across=abs(side), one_=step(127.,s.a), two=step(36.,s.a)*(1.-one_), dash=max(step(195.,s.a),step(80.,s.a)*two);
+  if(half_>6.) { if(two>.5&&half_<11.&&abs(across-.28)<w1*.8) c=mix(c,hex(255.,197.,49.)*uGain*.8,solid*.85); if(dash>.5&&abs(across-half_*(two>.5?.5:.34))<w1) c=mix(c,line,solid); if(two>.5&&half_>11.&&across<1.7&&node>5.) c=mix(across>1.45?hex(185.,173.,198.)*uGain*.86:grass,c,step(near_,0.)*.2); }
+  else if(half_>3.) { if(one_>.5&&dash>.5&&abs(across-half_*.34)<w1) c=mix(c,line,solid); if(two>.5&&abs(across-.28)<w1*.8) c=mix(c,hex(255.,197.,49.)*uGain*.8,solid*.85); }
   if(half_>3.7&&past<-.5&&node>.6&&node<3.4&&fract(side/1.5)<.55) c=mix(c,line,fade);
  }
  c=expose(c); float sh=dist<900.?shadeAt(vWorld,.15,1.):0.; vec3 shaded=mix(vec3(1.),uShadeT,sh); c*=shaded;
@@ -1287,6 +1288,8 @@ const breathe = () => new Promise<void>((done) => setTimeout(done))
 async function raise({ files, built }: Head): Promise<City> {
   const { data, map, streets, cover, tidy, paved } = files,
     city = await built
+  if (city) map.level = city.level
+  else map.level = levelRoads(readStreets(streets), terrain(map))
   return city
     ? { ...city, height: terrain(map) }
     : {

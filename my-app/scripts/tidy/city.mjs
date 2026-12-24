@@ -23,7 +23,8 @@ export async function city(esbuild, tidy = null) {
   fs.writeFileSync(copy, code)
   fs.writeFileSync(
     entry,
-    `export { buildCampus } from "./components/madison/.campus-check"
+    `export { buildCampus, terrain } from "./components/madison/.campus-check"
+export { levelRoads } from "./components/madison/level"
 export { paintGround, readPaved, readStreets, replant } from "./components/madison/streets"
 export { takes } from "./components/madison/drive"
 export { boards } from "./components/madison/spots"
@@ -59,15 +60,24 @@ export { stateLine as line } from "./components/madison/mall"`,
       pathToFileURL(tmp + "/city.mjs").href
     ),
     bin = fs.readFileSync("public/map/madison.bin"),
-    made = buildCampus(
-      bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length),
-      {
-        pixels: new Uint8ClampedArray(fs.readFileSync(tmp + "/map.raw")),
-        w,
-        h,
-      },
-      tidy,
-    )
+    ways = fs.readFileSync("public/map/streets.bin"),
+    map = {
+      pixels: new Uint8ClampedArray(fs.readFileSync(tmp + "/map.raw")),
+      w,
+      h,
+    }
+  // The streets are cut into the hills first, as the site does it.
+  map.level = rest.levelRoads(
+    rest.readStreets(
+      ways.buffer.slice(ways.byteOffset, ways.byteOffset + ways.length),
+    ),
+    rest.terrain(map),
+  )
+  const made = buildCampus(
+    bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length),
+    map,
+    tidy,
+  )
   // The ground, and the trees moved off its paths, as the engine does it.
   const raw = (f) => {
       const b = fs.readFileSync(f)

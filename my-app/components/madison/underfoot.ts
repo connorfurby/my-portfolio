@@ -12,15 +12,20 @@ type Drawn = {
   fx: Uint8Array
   index: Uint32Array
   height: Height
+  // The squares that are drawn in smaller pieces, and the heights of those.
+  finer?: Int32Array
+  fine?: Float32Array
 }
 const CELL = 4,
+  // How many pieces to a side in a square that is cut up.
+  BITS = 5,
   // What paving is marked with, in campus.ts.
   PAVE = 3,
   // Paving further off the ground than this is a bridge or a roof.
   LOW = -0.4,
   HIGH = 1.25
 export function underfoot(world: Drawn): Height {
-  const { ground, position: p, normal, fx, index, height } = world,
+  const { ground, position: p, normal, fx, index, height, finer, fine } = world,
     x0 = ground[0],
     z0 = ground[2],
     step = ground[3] - x0
@@ -36,7 +41,20 @@ export function underfoot(world: Drawn): Height {
         return max(0.3, height(x, z))
       const a = u - i,
         b = v - j,
-        k = (j * cols + i) * 3 + 1,
+        small = finer && fine ? finer[j * (cols - 1) + i] : -1
+      if (small >= 0 && fine) {
+        const s = min(BITS - 1, floor(a * BITS)),
+          t = min(BITS - 1, floor(b * BITS)),
+          c = a * BITS - s,
+          d = b * BITS - t,
+          k = small * (BITS + 1) ** 2 + t * (BITS + 1) + s,
+          e = fine[k + 1],
+          f = fine[k + BITS + 1]
+        if (c + d < 1) return fine[k] + (e - fine[k]) * c + (f - fine[k]) * d
+        const o = fine[k + BITS + 2]
+        return o + (f - o) * (1 - c) + (e - o) * (1 - d)
+      }
+      const k = (j * cols + i) * 3 + 1,
         n = ground[k + 3],
         w = ground[k + cols * 3]
       if (a + b < 1) {

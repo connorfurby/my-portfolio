@@ -1,6 +1,7 @@
 // Everything the city is made from. This part is small enough to come with the
 // page, so the files and the building work start before the engine has arrived.
 import type { buildCampus, MapData } from "./campus"
+import type { Level } from "./level"
 import type { paintGround } from "./streets"
 import { reach } from "./progress"
 import { loadSight, unpack } from "./sight"
@@ -49,7 +50,7 @@ async function loadMap(root: string) {
   return { data, image, map, wide, region, streets, cover, sight, tidy, paved }
 }
 type Files = Awaited<ReturnType<typeof loadMap>>
-type Town = Omit<ReturnType<typeof buildCampus>, "height">
+type Town = Omit<ReturnType<typeof buildCampus>, "height"> & { level: Level }
 type Ground = ReturnType<typeof paintGround>
 export type Head = { files: Files; built: Promise<(Town & Ground) | null> }
 
@@ -77,7 +78,7 @@ export function start(root = "/map/") {
     return {
       files,
       built: Promise.all([
-        hand<Town>({ data, map, tidy }),
+        hand<Town>({ data, map, tidy, streets }),
         hand<Ground>({ streets, cover, paved }),
       ]).then(
         ([town, ground]) => {

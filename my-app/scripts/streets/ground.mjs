@@ -35,6 +35,8 @@ const save = (name, a) =>
     process.argv[3] + "/" + name,
     new Uint8Array(a.buffer, a.byteOffset, a.byteLength),
   )
+save("finer.i32", m.finer)
+save("fine.f32", m.fine)
 save("position.f32", P)
 save("normal.i8", N)
 save("fx.u8", fx)

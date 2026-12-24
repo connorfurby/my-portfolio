@@ -138,6 +138,18 @@ def build(raw=False):
                 if best is None or r < best[0]: best = (r, q)
         if best: L[i]['line'] = np.vstack([[best[1]], L[i]['line']]) if e == 0 else np.vstack([L[i]['line'], [best[1]]])
     L = cluster(split(L), 3)
+    # A junction drawn as two a few steps apart is one.
+    for _ in range(3):
+        d = ends(L); c = [s for s in L if length(s['line']) < 9 and min(len(d[s['a']]), len(d[s['b']])) > 1]
+        if not c: break
+        done = set()
+        for s in c:
+            if {s['a'], s['b']} & done: continue
+            done |= {s['a'], s['b']}; m = (s['line'][0] + s['line'][-1]) / 2
+            for i, e in d[s['a']] + d[s['b']]:
+                L[i]['line'] = L[i]['line'].copy(); L[i]['line'][e] = m
+            s['gone'] = True
+        L = cluster([s for s in L if not s.get('gone')], .5)
     # Names, carried along each street as far as it runs straight on.
     tag = names(); G = [LineString(s['line']) for s in L]; tree = STRtree(G)
     for x, z, n in tag:
@@ -159,10 +171,15 @@ def build(raw=False):
         if s['half'] and 'name' in s: W.setdefault(s['name'], []).append((s['half'], length(s['line'])))
     for s in L:
         n = s.get('name'); w = WIDTH.get(n)
-        if w: s['half'] = w
+        if w:
+            s['half'] = w
+            if abs(s['off']) > 3: s['off'] = 0
         elif not s['half']:
             v = sorted(W.get(n, [])); s['half'] = float(np.median([h for h, l in v for _ in range(max(1, int(l / 20)))])) if v else 2.3
         s['name'] = n or ''
+    for p, v in NUDGE:
+        s = min(L, key=lambda s: LineString(s['line']).distance(Point(p))); d = s['line'][-1] - s['line'][0]; d /= np.hypot(*d)
+        s['off'] = float(v @ np.array([-d[1], d[0]]))
     L = recentre(L)
     L = join2(cluster(L, 3), lambda s, t: s['name'] == t['name'] and abs(s['half'] - t['half']) < 1.6)
     for s in L:
