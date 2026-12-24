@@ -23,7 +23,7 @@ import { loadTops, type Tops } from "./tops"
 import { loadGround, type Ground } from "./walk"
 import { mine } from "./wardrobe"
 import { Curd, usePurse } from "./Wallet"
-import { Turntable } from "./Workshop"
+import Turntable from "./Turntable"
 
 // Hold a landmark for ten waves, or for as long as you can. The game itself is
 // in siege.ts. This is everything on the glass in front of it.

@@ -2978,6 +2978,16 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
     }
   let afoot: [number, number][] | null = null,
     closed = false
+  // Fewer people and cars near a race. Told how near a spot is to the course: 0
+  // is not, 1 is near enough to thin out, 2 is on it, where no car belongs.
+  // Nobody comes or goes while anybody could be watching, except at a cut.
+  let sparse: { near: (x: number, z: number) => number; share: number } | null =
+      null,
+    snip = 0,
+    thinned = false
+  const goneFolk = new Uint8Array(ACTORS),
+    goneCars = new Uint8Array(ALL),
+    lot = (i: number) => (i * 0.6180339) % 1
   const rollOut = () => {
     const n = closed ? 0 : RIDES + buses.length
     body.instanceCount = n
@@ -3065,6 +3075,11 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
         k * 6,
       )
     })
+    if (thinned) {
+      const spots = carSpot.array as Float32Array
+      for (let i = 0; i < ALL; i++)
+        if (goneCars[i]) spots[i * 6 + 1] = spots[i * 6 + 4] = -90
+    }
     rideTurn.needsUpdate = rideTilt.needsUpdate = carSpot.needsUpdate = true
     {
       let n = 0
@@ -3186,6 +3201,11 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
       m++
       return true
     }
+    // Off the picture, too far to make out, or lost in a cut.
+    const unseen = (X: number, Y: number, Z: number, size: number) =>
+      snip > 0 ||
+      (X - x) * (X - x) + (Z - z) * (Z - z) > 40000 ||
+      out(X, Y, Z, size)
     eyeX = eye_.x = x
     eyeZ = eye_.z = z
     eye_.y = y
@@ -3203,6 +3223,16 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
         Z = at[i * 3 + 2],
         big = i >= RIDES || streets.rides[i].bus
       fleetAt.setXYZ(i, X, Y, Z)
+      if (thinned && (snip || (tick + i) % 6 === 0)) {
+        const near = sparse ? sparse.near(X, Z) : 0,
+          want = near > 1 || (near === 1 && lot(i) < sparse!.share) ? 1 : 0
+        if (want !== goneCars[i] && unseen(X, Y, Z, big ? 9 : 3))
+          goneCars[i] = want
+      }
+      if (goneCars[i]) {
+        fleetAt.setY(i, -90)
+        continue
+      }
       if (
         fleet.visible &&
         Y > -50 &&
@@ -3382,7 +3412,22 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
     for (let i = 0; i < actors.length; i++) {
       const a = actors[i],
         o = i * 6
-      if (down[i] || out(known[o], known[o + 1], known[o + 2], known[o + 3]))
+      if (thinned && (snip || (tick + i) % 8 === 0) && person(a.kind)) {
+        const want =
+          sparse && lot(i) < sparse.share && sparse.near(known[o], known[o + 2])
+            ? 1
+            : 0
+        if (
+          want !== goneFolk[i] &&
+          unseen(known[o], known[o + 1], known[o + 2], known[o + 3])
+        )
+          goneFolk[i] = want
+      }
+      if (
+        goneFolk[i] ||
+        down[i] ||
+        out(known[o], known[o + 1], known[o + 2], known[o + 3])
+      )
         continue
       const kind_ = floor(known[o + 4]),
         // Anybody on two feet, or four with a lead on.
@@ -3457,6 +3502,10 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
       n++
     }
     fresh = false
+    if (snip) snip--
+    // Everybody is back, so there is nothing left to look after.
+    else if (thinned && !sparse && tick % 60 === 0)
+      thinned = goneFolk.includes(1) || goneCars.includes(1)
     batches.forEach((b) => {
       if (!b) return
       b.mesh.visible = b.n > 0
@@ -4555,6 +4604,22 @@ void main(){
       closed = !on
       rollOut()
     },
+    // Fewer people and cars wherever `near` says, down by that share. Null lets
+    // them come back, each one once nobody is looking. `cut` is for when the
+    // picture is about to jump somewhere else anyway.
+    thin(
+      to: { near: (x: number, z: number) => number; share: number } | null,
+      cut = false,
+    ) {
+      sparse = to
+      if (to) thinned = true
+      if (cut) snip = 3
+    },
+    // How many are out of the way, for tests.
+    thinner: () => ({
+      folk: goneFolk.reduce((n, v) => n + v, 0),
+      cars: goneCars.reduce((n, v) => n + v, 0),
+    }),
     // Everybody in the road, for traffic to stop for. Nearest first.
     crossing(at: [number, number][] | null) {
       afoot = at?.length ? at : null
@@ -4568,7 +4633,8 @@ void main(){
         for (let i = 0; i < actors.length; i++) {
           const u = known[i * 6] - x,
             v = known[i * 6 + 2] - z
-          if (u > r || u < -r || v > r || v < -r || down[i]) continue
+          if (u > r || u < -r || v > r || v < -r || down[i] || goneFolk[i])
+            continue
           if (actors[i].kind >= 64 && actors[i].kind < 88) continue
           if (person(actors[i].kind)) to.push(i)
         }
@@ -4631,7 +4697,7 @@ void main(){
       for (let i = 0; i < RIDES + buses.length; i++) {
         const u = at[i * 3] - x,
           v = at[i * 3 + 2] - z
-        if (u > r || u < -r || v > r || v < -r) continue
+        if (u > r || u < -r || v > r || v < -r || goneCars[i]) continue
         const big = i >= RIDES || streets.rides[i].bus,
           own = i < RIDES,
           half = own ? streets.rides[i].half : undefined
@@ -4689,7 +4755,7 @@ void main(){
       for (let i = 0; i < RIDES + buses.length; i++) {
         const u = x - at[i * 3],
           v = z - at[i * 3 + 2]
-        if (abs(u) > 12 || abs(v) > 12) continue
+        if (abs(u) > 12 || abs(v) > 12 || goneCars[i]) continue
         const dx = way[i * 2],
           dz = way[i * 2 + 1],
           long =

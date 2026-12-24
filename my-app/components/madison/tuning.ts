@@ -1,51 +1,37 @@
 import type { Bit } from "./engine"
 import { rims } from "./models"
 import { owns, upped } from "./purse"
-import { garage, type Ride } from "./rides"
+import { garage, type Ride, type Spec } from "./rides"
 
 // What can be done to a vehicle: how it looks, and how it goes.
 export type Build = {
   paint?: number
   trim?: number
+  finish?: string
   wrap?: string
+  decal?: string
   rims?: number
+  tires?: string
+  pipes?: string
+  wing?: string
+  plate?: string
+  seat?: number
   topper?: string
   glow?: number
   flame?: string
   horn?: string
 }
 export type Slot = keyof Build
-type Pick = { id: string; name: string; price: number }
+export type Pick = { id: string; name: string; price: number; line?: string }
 const list = (s: string): Pick[] =>
   s.split(",").map((v) => {
-    const [id, name, price] = v.split(":")
-    return { id, name, price: Number(price) || 0 }
+    const [id, name, price, line] = v.split(":")
+    return { id, name, price: Number(price) || 0, line }
   })
 // The color each one leaves the factory in, which is what new paint changes.
-export const coats: Record<Ride, number> = {
-  moped: 0x7addd6,
-  bus: 0x26407c,
-  boat: 0xc5203a,
-  zamboni: 0x3f72b8,
-  bike: 0xc5203a,
-  cruiser: 0xc5203a,
-  plow: 0xffa03a,
-  racer: 0xc5203a,
-  pickup: 0x4a90e2,
-  cab: 0xffc53a,
-  engine: 0xc5203a,
-  kart: 0x7addd6,
-  monster: 0xc5203a,
-  wedge: 0xffc53a,
-  hover: 0x6a5ac0,
-}
-// The three that have to be bought.
-export const cost: Partial<Record<Ride, number>> = {
-  wedge: 900,
-  monster: 1400,
-  hover: 2600,
-}
-export const unlocked = (r: Ride) => !cost[r] || owns("car:" + r)
+export const coatOf = (r: Ride) => garage[r].coat
+export const cost = (r: Ride) => garage[r].cost ?? 0
+export const unlocked = (r: Ride) => !cost(r) || owns("car:" + r)
 export const paints: [string, number, number?][] = [
   ["Cardinal", 0xc5203a],
   ["Tangerine", 0xf9772f],
@@ -110,56 +96,180 @@ export const plume: Record<string, number[]> = {
 export const horns = list(
   "horn:Factory:0,badger:Bike bell:40,whistle:Referee:60,turkey:Turkey:90,ripples:Loon:120,bells:Carillon:200,roar:Whole stadium:320",
 )
+export const finishes = list(
+  "gloss:Gloss:0,matte:Matte:90,metal:Metallic:160,pearl:Pearl:240,glass:Candy:320",
+)
+export const decals = list(
+  "none:Nothing:0,08:Number 08:60,48:Number 48:60,w:Big W:80,bolt:Lightning:90,paw:Paw print:110,wave:Wave:90,heart:Heart:70,skull:Skull:130",
+)
+// Tires change how it goes as well as how it looks.
+export const tires = list(
+  "street:Street:0:As it came,knobby:Knobby:140:More grip on rough ground. A little slower,slick:Slicks:220:Grips the road. Hates everything else,white:Whitewall:100:Only looks,wide:Extra wide:260:Holds on in a corner. Turns in slower",
+)
+export const pipes = list(
+  "stock:Factory:0:As it came,twin:Twin pipes:120:Pulls 2% harder,side:Side pipes:200:Pulls 3% harder,stacks:Stacks:240:Pulls 4% harder. Impossible to ignore",
+)
+export const wings = list(
+  "none:None:0:As it came,lip:Lip:90:3% more grip,duck:Ducktail:140:5% more grip,wing:Wing:260:9% more grip. 1% less speed,tower:Tower wing:420:13% more grip. 2% less speed",
+)
+export const plates = list(
+  "none:None:0,CURDS:CURDS:40,608:608:40,BUCKY:BUCKY:40,ON WIS:ON WIS:40,OPE:OPE:40,JUMP:JUMP:40,LAKE:LAKE:40,NAP 247:NAP 247:40",
+)
+export const seats: [string, number, number?][] = [
+  ["Tan", 0x9a5a34],
+  ["Black", 0x2a2440],
+  ["Cream", 0xefe0c8, 60],
+  ["Cardinal", 0xa8243a, 60],
+  ["Navy", 0x26407c, 60],
+  ["Mint", 0x6fd0b0, 90],
+  ["Flamingo", 0xfb829c, 90],
+]
+// Which of these make any sense on it.
+export const takes = (r: Ride, slot: Slot | "upgrades"): boolean => {
+  const { kind, wet } = garage[r],
+    road = kind === "car" || kind === "bike",
+    rolls = road && !/^(hover|sled)$/.test(r)
+  switch (slot) {
+    case "rims":
+      return rolls && r !== "bike"
+    case "tires":
+      return rolls
+    case "pipes":
+      return (
+        (road && !/^(bike|bmx|ebike|tall|golf)$/.test(r)) ||
+        /^(runabout|wakeboat|airboat|boat)$/.test(r)
+      )
+    case "wing":
+      return kind === "car" && r !== "trolley"
+    case "plate":
+      return road || kind === "hull"
+    case "glow":
+      return !wet && road
+    case "seat":
+      return !!garage[r].seat && garage[r].bits.some((b) => LEATHER.has(b[6]))
+    case "flame":
+    case "horn":
+      return kind !== "paddle"
+    default:
+      return true
+  }
+}
+const LEATHER = new Set([0x9a5a34])
 // ------------------------------------------------------------------ engines
 export const upgrades = [
   { id: "engine", name: "Engine", line: "Faster, and faster to get there" },
-  { id: "tires", name: "Tires", line: "Turns harder and slides less" },
+  { id: "tires", name: "Grip", line: "Turns harder and slides less" },
+  { id: "brakes", name: "Brakes", line: "Stops in less road" },
+  {
+    id: "springs",
+    name: "Suspension",
+    line: "Softer landings, rougher ground",
+  },
   { id: "tank", name: "Boost tank", line: "Boost lasts longer" },
-  { id: "brakes", name: "Brakes", line: "Stops shorter, shrugs off a crash" },
+  { id: "hull", name: "Body", line: "Shrugs off a crash" },
 ] as const
 export type Upgrade = (typeof upgrades)[number]["id"]
+// What each one is called on something that has no tires or no engine.
+export const partName = (r: Ride, u: Upgrade): [string, string] => {
+  const { kind, wet } = garage[r],
+    own = upgrades.find((v) => v.id === u)!
+  if (u === "engine" && (kind === "paddle" || kind === "sail"))
+    return kind === "sail"
+      ? ["Sails", "More speed from the same wind"]
+      : ["Paddle", "More of the lake moved per stroke"]
+  if (/^(bike|bmx|tall)$/.test(r) && u === "engine")
+    return ["Gears", "Faster, and faster to get there"]
+  if (wet && u === "tires") return ["Fins", "Turns harder and slides less"]
+  if (u === "hull" && wet) return ["Hull", "Shrugs off a crash"]
+  if (!wet && u === "tires" && (kind === "plane" || kind === "lift"))
+    return ["Controls", "Turns harder and drifts less"]
+  if (u === "springs" && wet) return ["Trim", "Stays flatter over chop"]
+  return [own.name, own.line]
+}
 export const MOST = 4
 export const nextCost = (level: number) => [90, 170, 300, 480][level] ?? 0
+export type Levels = Record<Upgrade, number>
 export const levelsOf = (r: Ride) =>
   Object.fromEntries(
     upgrades.map((u) => [u.id, Math.min(MOST, upped(r + "." + u.id))]),
-  ) as Record<Upgrade, number>
-export type Tuned = Record<
-  "top" | "go" | "turn" | "grip" | "long" | "wide" | "back" | "up",
-  number
-> & {
-  name: string
-  wet: boolean
-  bits: readonly Bit[]
+  ) as Levels
+const factory = Object.fromEntries(upgrades.map((u) => [u.id, 0])) as Levels
+export type Tuned = Spec & {
   tank: number
   stop: number
   tough: number
+  // How much of a bad landing the springs take, and how rough it can go.
+  soften: number
+  // More of it on tarmac, or more of it off.
+  slick: number
+  knobby: number
 }
-export function tuned(r: Ride, stock = false): Tuned {
+// How it goes with everything on it. Anything can be tried first by passing it.
+export function tuned(
+  r: Ride,
+  stock = false,
+  l: Levels = stock ? factory : levelsOf(r),
+  b: Build = stock ? {} : (builds()[r] ?? {}),
+): Tuned {
   const g = garage[r],
-    l = stock ? { engine: 0, tires: 0, tank: 0, brakes: 0 } : levelsOf(r)
+    pull = { twin: 1.02, side: 1.03, stacks: 1.04 }[b.pipes ?? ""] ?? 1,
+    [hold, drag] = (
+      {
+        lip: [1.03, 1],
+        duck: [1.05, 1],
+        wing: [1.09, 0.99],
+        tower: [1.13, 0.98],
+      } as Record<string, number[]>
+    )[b.wing ?? ""] ?? [1, 1],
+    [bite, quick, way] = (
+      {
+        knobby: [1, 0.97, 1],
+        slick: [1.14, 1.01, 1],
+        wide: [1.18, 0.99, 0.95],
+      } as Record<string, number[]>
+    )[b.tires ?? ""] ?? [1, 1, 1]
   return {
     ...g,
-    top: g.top * (1 + l.engine * 0.035),
-    go: g.go * (1 + l.engine * 0.08),
-    turn: g.turn * (1 + l.tires * 0.04),
-    grip: g.grip * (1 + l.tires * 0.12),
+    top: g.top * (1 + l.engine * 0.035) * drag * quick,
+    go: g.go * (1 + l.engine * 0.08) * pull,
+    turn: g.turn * (1 + l.tires * 0.04) * way,
+    grip: g.grip * (1 + l.tires * 0.12) * hold * bite,
     tank: 1 + l.tank * 0.28,
     stop: 1 + l.brakes * 0.2,
-    tough: 1 + l.brakes * 0.22,
+    tough: 1 + l.hull * 0.28,
+    soften: (g.soft ?? 1) * (1 + l.springs * 0.22),
+    slick: b.tires === "slick" ? 1 : 0,
+    knobby: b.tires === "knobby" ? 1 : 0,
   }
 }
-export const isStock = (r: Ride) =>
-  Object.values(levelsOf(r)).every((n) => n === 0)
-// Which of the bars to fill, 0 to 1, next to the best there is.
-export const bars = (r: Ride): [string, number, number][] => {
-  const a = tuned(r, true),
-    b = tuned(r)
+export const isStock = (r: Ride) => {
+  const b = builds()[r] ?? {}
+  return (
+    Object.values(levelsOf(r)).every((n) => n === 0) &&
+    (b.tires ?? "street") === "street" &&
+    (b.pipes ?? "stock") === "stock" &&
+    (b.wing ?? "none") === "none"
+  )
+}
+// Which of the bars to fill, 0 to 1, next to the best there is, and the number
+// to write beside it.
+export type Bar = { name: string; k: number; say: string }
+export const bars = (t: Tuned): Bar[] => {
+  const pct = (v: number) => Math.round(v * 100) + ""
+  const put = (name: string, k: number, say?: string): Bar => ({
+    name,
+    k: Math.min(1, k),
+    say: say ?? pct(Math.min(1, k)),
+  })
   return [
-    ["Top speed", a.top / 43, b.top / 43],
-    ["Pull", a.go / 21.5, b.go / 21.5],
-    ["Turning", a.turn / 2.95, b.turn / 2.95],
-    ["Grip", a.grip / 13.5, b.grip / 13.5],
+    put("Top speed", t.top / 48, Math.round(t.top * 2.237) + " mph"),
+    put("Pull", t.go / 24),
+    put("Turning", t.turn / 3.5),
+    put(t.wet || t.climb ? "Hold" : "Grip", t.grip / 16),
+    put("Brakes", (t.stop * Math.min(1.4, 0.6 + t.go / 20)) / 2.6),
+    t.climb
+      ? put("Climb", t.climb / 14)
+      : put("Boost", t.tank / 2.12, (2.6 * t.tank).toFixed(1) + " s"),
   ]
 }
 // ------------------------------------------------------------------- saving
@@ -185,25 +295,7 @@ export function save(r: Ride, b: Build) {
   dispatchEvent(new Event(TUNED))
 }
 // ------------------------------------------------------------------ dressing
-const { abs, max, min, floor, round } = Math
-// Where something on the roof goes, and how big it can be there.
-const roof: Record<Ride, [number, number, number, number]> = {
-  moped: [0, 1.62, -1.05, 0.55],
-  bus: [0, 4.4, -1, 1.7],
-  boat: [0, 0.8, 1.2, 0.7],
-  zamboni: [0, 3.1, 1.1, 1.1],
-  bike: [0, 0.98, 1.06, 0.4],
-  cruiser: [0, 1.2, -1.95, 0.9],
-  plow: [0, 3.1, -1.7, 1.2],
-  racer: [0, 1.36, -0.1, 0.8],
-  pickup: [0, 2.3, 0.25, 0.95],
-  cab: [0, 1.98, -0.95, 0.8],
-  engine: [0, 3.24, 2.5, 1.1],
-  kart: [0, 0.98, -0.95, 0.5],
-  monster: [0, 3.24, -0.2, 1],
-  wedge: [0, 2.38, -1.8, 0.8],
-  hover: [0, 1.52, -0.2, 0.8],
-}
+const { abs, max, min, floor, round, sin, cos, PI } = Math
 const red = 0xc5203a,
   cream = 0xfff1e2,
   ink = 0x1a1433,
@@ -291,20 +383,120 @@ tops.mastodon = [
   ]),
 ]
 export const topper = (id: string) => tops[id] ?? []
+// Small pictures for the doors and the plate.
+const art: Record<string, string> = {
+  w: "#...#/#...#/#.#.#/##.##/#...#",
+  bolt: "..##./.##../####./..##./.##../.#...",
+  paw: ".#.#./#.#.#/.###./#####/.#.#.",
+  wave: "...##..../..#..#..#/##....##.",
+  heart: ".#.#./#####/#####/.###./..#..",
+  skull: ".###./#.#.#/#####/.###./.#.#.",
+}
+const FONT: Record<string, string> = {
+  A: "757755",
+  B: "656556",
+  C: "744447",
+  D: "655556",
+  E: "746447",
+  I: "722227",
+  J: "111157",
+  K: "556655",
+  L: "444447",
+  M: "577755",
+  N: "577755",
+  O: "755557",
+  P: "755744",
+  R: "755665",
+  S: "744117",
+  U: "555557",
+  W: "555775",
+  Y: "555222",
+  0: "755557",
+  2: "711747",
+  4: "555711",
+  6: "744757",
+  7: "711222",
+  8: "755757",
+}
+const write = (text: string) => {
+  const rows = ["", "", "", "", "", ""]
+  for (const ch of text.split(""))
+    for (let y = 0; y < 6; y++) {
+      const v = parseInt(FONT[ch]?.[y] ?? "0", 8)
+      rows[y] +=
+        (ch === " "
+          ? ".."
+          : [4, 2, 1].map((b) => (v & b ? "#" : ".")).join("")) + "."
+    }
+  return rows.map((r) => r.slice(0, -1)).join("/")
+}
+// Lays one on a flat face: runs of squares, each a thin box.
+const stencil = (
+  rows: string[],
+  cell: number,
+  put: (across: number, up: number, wide: number) => void,
+) =>
+  rows.forEach((row, j) => {
+    for (const m of Array.from(row.matchAll(/#+/g))) {
+      const n = m[0].length
+      put(
+        (m.index! + n / 2 - row.length / 2) * cell,
+        (rows.length - 1 - j) * cell,
+        n * cell,
+      )
+    }
+  })
+// The back of it and how high things are there, worked out from the boxes.
+const stern = (bits: readonly Bit[]) => {
+  let z = 0
+  for (const b of bits)
+    if (b[3] > 0.28 && b[1] < 1.5 && b[4] > 0.12) z = min(z, b[2] - b[5] / 2)
+  let top = 0.4,
+    wide = 0.4
+  for (const b of bits)
+    if (b[2] - b[5] / 2 < z + 0.5 && b[3] > 0.5 && b[1] < 2.2) {
+      top = max(top, b[1] + b[4])
+      wide = max(wide, b[3])
+    }
+  return { z, top, wide }
+}
+// What paint does once it is dry.
+const cured = (ink: number, finish: string | undefined): [number, number] => {
+  const mix = (to: number, k: number) =>
+    [16, 8, 0].reduce((v, s) => {
+      const a = (ink >> s) & 255,
+        b = (to >> s) & 255
+      return v | (round(a + (b - a) * k) << s)
+    }, 0)
+  switch (finish) {
+    case "matte":
+      return [mix(0x5a5468, 0.26), 0]
+    case "metal":
+      return [mix(0xffffff, 0.2), 0.14]
+    case "pearl":
+      return [mix(0xffe8ff, 0.38), 0.22]
+    case "glass":
+      return [ink, 0.34]
+  }
+  return [ink, 0]
+}
 // A vehicle's boxes, dressed up.
 export function dress(r: Ride, bits: readonly Bit[], b: Build): Bit[] {
-  const coat = b.paint ?? coats[r],
+  const spec = garage[r],
+    [coat, sheen] = cured(b.paint ?? spec.coat, b.finish),
     second = b.trim ?? 0xfff1e2,
-    body = bits.filter((v) => v[6] === coats[r] && !v[8]),
+    body = bits.filter((v) => v[6] === spec.coat && !v[8] && !v[9]),
+    repaint = b.paint !== undefined || (b.finish ?? "gloss") !== "gloss",
     out = bits.map((v): Bit => {
       const k = [...v] as unknown as Bit
       if (rims.has(v) && b.rims !== undefined) {
         k[6] = b.rims
         if (b.rims !== 0x8f88a0) k[7] = b.rims === 0xfff1e2 ? 0.1 : 0.6
-      } else if (v[6] === coats[r] && b.paint !== undefined) {
+      } else if (v[6] === spec.coat && repaint) {
         k[6] = coat
-        if (shine[coat]) k[7] = max(v[7] ?? 0, shine[coat])
-      }
+        const lit = shine[b.paint ?? 0]
+        if (lit || sheen) k[7] = max(v[7] ?? 0, lit ?? 0, sheen)
+      } else if (b.seat !== undefined && LEATHER.has(v[6])) k[6] = b.seat
       return k
     })
   const flat = body.filter((v) => v[3] > 0.7 && v[5] > 0.55),
@@ -382,7 +574,7 @@ export function dress(r: Ride, bits: readonly Bit[], b: Build): Bit[] {
         ])
       }
   }
-  const [rx, ry, rz, k] = roof[r]
+  const [rx, ry, rz, k] = garage[r].roof
   for (const [x, y, z, w, h, d, c, g, t] of topper(b.topper ?? "none"))
     out.push([
       rx + x * k,
@@ -395,6 +587,205 @@ export function dress(r: Ride, bits: readonly Bit[], b: Build): Bit[] {
       g ?? 0,
       t ?? 0,
     ])
+  // Tires: whatever each wheel has, a bit more or a bit less of it.
+  if (b.tires && b.tires !== "street")
+    for (const v of bits) {
+      if (!rims.has(v)) continue
+      const [x, y, z, w, h] = v,
+        tread = h / 0.8,
+        mid = y + h / 2
+      if (b.tires === "knobby")
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * PI * 2
+          out.push([
+            x,
+            mid + sin(a) * tread * 0.98 - 0.05,
+            z + cos(a) * tread * 0.98,
+            w + 0.04,
+            0.1,
+            0.1,
+            0x0f0b20,
+          ])
+        }
+      if (b.tires === "white")
+        out.push(
+          [
+            x,
+            mid - tread * 0.62,
+            z,
+            w - 0.02,
+            tread * 1.24,
+            tread * 0.9,
+            cream,
+          ],
+          [
+            x,
+            mid - tread * 0.45,
+            z,
+            w - 0.02,
+            tread * 0.9,
+            tread * 1.24,
+            cream,
+          ],
+        )
+      if (b.tires === "slick" || b.tires === "wide") {
+        const more = b.tires === "wide" ? 0.2 : 0.1,
+          far = x + Math.sign(x) * more * 0.5
+        out.push(
+          [
+            far,
+            mid - tread,
+            z,
+            w + more - 0.08,
+            tread * 2,
+            tread * 1.4,
+            0x120e24,
+          ],
+          [
+            far,
+            mid - tread * 0.7,
+            z,
+            w + more - 0.08,
+            tread * 1.4,
+            tread * 2,
+            0x120e24,
+          ],
+          [far, y, z, w + more, h, h, b.rims ?? 0x8f88a0],
+        )
+      }
+    }
+  const end = stern(bits),
+    chrome = 0xcfd2e4,
+    slim = spec.kind === "bike"
+  if (b.pipes === "twin")
+    for (const s of [-1, 1])
+      out.push(
+        slim
+          ? [s * 0.24, 0.42, -0.7, 0.14, 0.14, 1.1, chrome]
+          : [s * end.wide * 0.3, 0.3, end.z - 0.06, 0.2, 0.18, 0.42, chrome],
+        slim
+          ? [s * 0.24, 0.44, -1.27, 0.09, 0.09, 0.04, 0xff8a3a, 0.8]
+          : [
+              s * end.wide * 0.3,
+              0.34,
+              end.z - 0.28,
+              0.12,
+              0.1,
+              0.03,
+              0xff8a3a,
+              0.8,
+            ],
+      )
+  if (b.pipes === "side")
+    for (const s of [-1, 1])
+      out.push(
+        [
+          s * (slim ? 0.28 : spec.wide + 0.06),
+          0.3,
+          -0.1,
+          0.13,
+          0.16,
+          spec.long * 1.05,
+          chrome,
+        ],
+        [
+          s * (slim ? 0.28 : spec.wide + 0.06),
+          0.27,
+          -0.1 - spec.long * 0.5,
+          0.18,
+          0.2,
+          0.3,
+          0x2a2440,
+        ],
+      )
+  if (b.pipes === "stacks")
+    for (const s of [-1, 1]) {
+      const x = s * (slim ? 0.2 : max(0.4, spec.wide * 0.72)),
+        high = slim ? 1.1 : end.top + 1.2
+      out.push(
+        [x, 0.6, end.z + 0.5, 0.14, high - 0.4, 0.14, chrome],
+        [x, high + 0.2, end.z + 0.46, 0.18, 0.12, 0.2, 0x2a2440],
+        [x, high + 0.3, end.z + 0.46, 0.1, 0.05, 0.1, 0xff8a3a, 0.8],
+      )
+    }
+  if (b.wing && b.wing !== "none") {
+    const w = min(2.2, max(0.8, end.wide)),
+      z = end.z + 0.22
+    if (b.wing === "lip")
+      out.push([0, end.top - 0.01, z - 0.08, w * 0.94, 0.09, 0.2, coat, sheen])
+    if (b.wing === "duck")
+      out.push([
+        0,
+        end.top - 0.04,
+        z,
+        w * 0.94,
+        0.09,
+        0.5,
+        coat,
+        sheen,
+        0,
+        -0.5,
+      ])
+    if (b.wing === "wing" || b.wing === "tower") {
+      const up = b.wing === "tower" ? 1.05 : 0.5
+      for (const s of [-1, 1])
+        out.push(
+          [s * w * 0.34, end.top - 0.05, z, 0.07, up, 0.22, 0x2a2440],
+          [s * w * 0.55, end.top + up - 0.2, z, 0.05, 0.34, 0.6, second],
+        )
+      out.push([0, end.top + up - 0.05, z, w * 1.1, 0.07, 0.48, coat, sheen])
+      if (b.wing === "tower")
+        out.push([0, end.top + up - 0.3, z - 0.04, w * 1.06, 0.05, 0.3, second])
+    }
+  }
+  if (b.plate && b.plate !== "none") {
+    const rows = write(b.plate).split("/"),
+      cell = 0.034,
+      wide = rows[0].length * cell + 0.1,
+      y = slim ? 0.72 : spec.wet ? 0.36 : 0.5,
+      z = end.z - 0.05
+    out.push(
+      [0, y, z, wide, 0.32, 0.04, 0xf4f2fc, 0.1],
+      [0, y - 0.02, z + 0.015, wide + 0.05, 0.36, 0.03, 0x2a2440],
+    )
+    // Read from behind, so it runs the other way.
+    stencil(rows, cell, (u, v, w) =>
+      out.push([u, y + 0.06 + v, z - 0.025, w, cell, 0.02, 0xa8243a]),
+    )
+  }
+  if (b.decal && b.decal !== "none" && side) {
+    const [x, y, z, w, h, d] = side,
+      rows = (art[b.decal] ?? write(b.decal)).split("/"),
+      tall = min(0.66, max(0.24, h * 0.8)),
+      cell = tall / rows.length
+    if (rows[0].length * cell < d * 1.1)
+      for (const s of [-1, 1]) {
+        const e = x + s * (max(w / 2, slim ? 0.2 : w / 2) + 0.02),
+          low = y + (h - tall) / 2
+        if (/^\d/.test(b.decal))
+          out.push([
+            x + s * (max(w / 2, slim ? 0.2 : w / 2) + 0.008),
+            low - tall * 0.12,
+            z,
+            0.02,
+            tall * 1.24,
+            rows[0].length * cell + tall * 0.3,
+            second,
+          ])
+        stencil(rows, cell, (u, v, wide) =>
+          out.push([
+            e,
+            low + v,
+            z - s * u,
+            0.03,
+            cell,
+            wide,
+            /^\d/.test(b.decal!) ? 0x1a1433 : second,
+            0.12,
+          ]),
+        )
+      }
+  }
   if (b.glow && !garage[r].wet) {
     const { long, wide } = garage[r]
     out.push(

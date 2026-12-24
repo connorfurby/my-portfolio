@@ -5,7 +5,7 @@ import { kinds, pois, type Kind } from "./atlas"
 import type { Cabinet } from "./Arcade"
 import { read } from "./best"
 import { fleet } from "./fleet"
-import { courses, garage, type Ride } from "./rides"
+import { courses, rides } from "./rides"
 import { Check, Shuffle, X } from "./icons"
 import { caught, today } from "./hunt"
 import { headline, live } from "./live"
@@ -16,7 +16,7 @@ import type { CraftId } from "./vessel"
 import { EVENT, mine } from "./wardrobe"
 import Mirror from "./Mirror"
 import { doneOf, todays } from "./purse"
-import { cost, unlocked } from "./tuning"
+import { unlocked } from "./tuning"
 import { Balance, Curd, Level, usePurse } from "./Wallet"
 import { gear, Mark } from "./kitbag"
 import { current, setTheme, themes } from "./themes"
@@ -34,17 +34,12 @@ type Item = {
   shot?: string
 }
 type Shelf = { name: string; short?: string; items: Item[] }
-const ride = (id: Ride): Item => ({
-    id: "drive:" + id,
-    name: garage[id].name,
-    line: garage[id].line,
-    go: "drive:" + id,
-    shot: "v-" + id,
-  }),
-  craft = (id: CraftId): Item => ({
+// Things to do on the water and in the air, by what they are rather than by what
+// they are done on. What to do them on is chosen once they are open.
+const craft = (id: CraftId, name: string, line = fleet[id].line): Item => ({
     id: "craft:" + id,
-    name: fleet[id].name,
-    line: fleet[id].line,
+    name,
+    line,
     go: "craft:" + id,
     shot: "c-" + id,
   }),
@@ -72,6 +67,13 @@ const play: Shelf[] = [
         name: "Free roam",
         line: "Walk the whole city. A hundred and two doors open.",
         go: "roam",
+      },
+      {
+        id: "ride",
+        name: "Go for a ride",
+        line: `${rides.length} bikes, cars, boats and more. Bring one out anywhere.`,
+        go: "drive:",
+        shot: "v-racer",
       },
       {
         id: "day",
@@ -109,13 +111,12 @@ const play: Shelf[] = [
     name: "On the lake",
     short: "Lake",
     items: [
-      craft("jetski"),
-      craft("wake"),
-      craft("ski"),
-      craft("sail"),
-      craft("windsurf"),
-      craft("kayak"),
-      ride("boat"),
+      craft("jetski", "Buoy run", "Jet ski gates, ramps and a lot of spray"),
+      craft("wake", "Wakeboarding"),
+      craft("ski", "Slalom skiing"),
+      craft("sail", "Sailing race"),
+      craft("windsurf", "Windsurfing"),
+      craft("kayak", "Wildlife paddle"),
       cabinet("row", "Crew at dawn", "Eight oars, one beat, 2,000 meters."),
       cabinet(
         "fish",
@@ -128,8 +129,8 @@ const play: Shelf[] = [
     name: "In the air",
     short: "Air",
     items: [
-      craft("plane"),
-      craft("jet"),
+      craft("plane", "Rings and air mail", "Eighteen rings, or fourteen sacks"),
+      craft("jet", "Rooftop run"),
       {
         id: "dive",
         name: "Skydive",
@@ -139,24 +140,17 @@ const play: Shelf[] = [
     ],
   },
   {
-    name: "On wheels and rails",
-    short: "Wheels",
+    name: "On the road",
+    short: "Road",
     items: [
-      craft("train"),
-      ride("racer"),
-      ride("kart"),
-      ride("wedge"),
-      ride("monster"),
-      ride("hover"),
-      ride("cruiser"),
-      ride("pickup"),
-      ride("cab"),
-      ride("engine"),
-      ride("moped"),
-      ride("bike"),
-      ride("bus"),
-      ride("plow"),
-      ride("zamboni"),
+      {
+        id: "stunt",
+        name: "Trick show",
+        line: "Wheelies, flips and six ramps. Ninety seconds.",
+        go: "drive:stunt",
+        shot: "v-bike",
+      },
+      craft("train", "The Last Train"),
     ],
   },
   {
@@ -336,7 +330,7 @@ const famous = [
 const picks = [
   ["roam", "craft:plane", "race:state"],
   ["defend", "out:geese", "craft:jetski"],
-  ["fight", "drive:monster", "scope"],
+  ["fight", "stunt", "scope"],
   ["craft:train", "curds", "out:discs"],
   ["dive", "craft:sail", "bucky"],
   ["craft:wake", "race:karts", "time"],
@@ -364,13 +358,15 @@ const score = (id: string, t: Sheet): string => {
         { craft: "craft-", out: "out-", game: "" }[kind] +
         which,
     )
-    if (kind === "drive" && !unlocked(which as Ride))
-      return `${cost[which as Ride]} curds in the Workshop`
-    return best && kind !== "drive"
-      ? `Best ${best.toLocaleString("en-US")}`
-      : ""
+    return best ? `Best ${best.toLocaleString("en-US")}` : ""
   }
   switch (id) {
+    case "ride":
+      return `${rides.filter(unlocked).length} of ${rides.length} yours`
+    case "stunt": {
+      const best = read("madison-best-stunts")
+      return best ? `Best ${best.toLocaleString("en-US")}` : ""
+    }
     case "roam":
       return t.doors ? `${t.doors} of ${most.doors} doors` : ""
     case "day":
@@ -491,10 +487,6 @@ export default function ExploreMenu({
           ),
         )
       } catch {}
-      const [mode, which] = (it.go ?? "").split(":")
-      // Not theirs yet, so off to look at it.
-      if (mode === "drive" && which in garage && !unlocked(which as Ride))
-        return start("shop:" + which)
       if (it.go) start(it.go)
     },
     surprise = () => {
@@ -510,7 +502,7 @@ export default function ExploreMenu({
   const front = (
     again.length
       ? picks[Math.floor(Date.now() / 864e5) % picks.length]
-      : ["roam", "drive:moped", "tour"]
+      : ["roam", "ride", "tour"]
   )
     .map((id) => everything.find((i) => i.id === id))
     .filter((v): v is Item => !!v)
@@ -860,7 +852,7 @@ export default function ExploreMenu({
                 <div className="deskFigure">
                   <Mirror look={look} wide={150} high={190} spin />
                   <button onClick={() => start("wear")}>Wardrobe</button>
-                  <button onClick={() => start("shop")}>Workshop</button>
+                  <button onClick={() => start("shop")}>Garage</button>
                   <button onClick={() => start("arms")}>Armory</button>
                 </div>
                 <div>

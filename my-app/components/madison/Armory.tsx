@@ -24,7 +24,7 @@ import { X } from "./icons"
 import { buy, improve, levelOf, owns } from "./purse"
 import { paints } from "./tuning"
 import { Balance, Curd, usePurse } from "./Wallet"
-import { Turntable } from "./Workshop"
+import Turntable from "./Turntable"
 
 // Every blaster there is: which three to carry, and how good to make them.
 const hex = (n: number) => "#" + n.toString(16).padStart(6, "0")
@@ -214,7 +214,7 @@ export default function Armory({
             <section>
               <h3>Paint</h3>
               <p className="shopNote">
-                Paint you buy here works in the Workshop too.
+                Paint you buy here works in the Garage too.
               </p>
               <div className="shopInks">
                 {paints.map(([name, ink, cost]) => {

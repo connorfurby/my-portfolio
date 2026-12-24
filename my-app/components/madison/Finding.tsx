@@ -11,7 +11,7 @@ import {
   treasures,
   type News,
 } from "./treasures"
-import { Turntable } from "./Workshop"
+import Turntable from "./Turntable"
 
 // The card that comes up when something is found: what it is, why it's worth
 // having, and how the set is coming along.

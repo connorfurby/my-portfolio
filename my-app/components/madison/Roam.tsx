@@ -23,10 +23,17 @@ import { PackKey } from "./kitbag"
 import { company, type Company } from "./company"
 import Finding from "./Finding"
 import Moves from "./Moves"
+import type { Dial } from "./motor"
+import RideHud, { lessons } from "./RideHud"
+import { garage, type Ride } from "./rides"
+import type { Look } from "./rig"
+import { bed, launch as slip } from "./slipway"
+import { lastRide, stable, type Stable } from "./stable"
+import { TicketCard, Wanted, type Fined } from "./Ticket"
+import Valet from "./Valet"
 import { chatOf } from "./neighbors"
 import { bodyOf, bucky, ease, gait, stance, turned } from "./figures"
 import {
-  bicycle,
   chair,
   doorMark,
   keep,
@@ -174,7 +181,13 @@ export default function Roam({
     [hint, tell] = useState(true),
     [found, mark_] = useState<Set<string>>(() => new Set()),
     [target, head] = useState<Poi | null>(null),
-    [riding_, saddle] = useState(false),
+    // What they are on, how it is being looked at, and the row to pick from.
+    [riding_, saddle] = useState<{ ride: Ride; look: Look } | null>(null),
+    [picking, offerRides] = useState<null | { wet: boolean }>(null),
+    [stars, want] = useState(0),
+    [heard, hear] = useState(""),
+    [ticket, write] = useState<Fined | null>(null),
+    [word, cry] = useState(""),
     [inside_, indoors] = useState(false),
     [task, order] = useState(""),
     [playing, field] = useState<SportId | null>(null),
@@ -199,6 +212,18 @@ export default function Roam({
     talk = useRef<Talk | null>(null),
     answer = useRef<(i: number) => void>(() => {}),
     dismount = useRef(() => {}),
+    // Everything the ride's buttons do, and what draws its dials.
+    rideKeys = useRef<{
+      choose(): void
+      quick(): void
+      pick(r: Ride): void
+      view(): void
+      honk(): void
+      held: Set<string>
+    } | null>(null),
+    gauge = useRef<(d: Dial) => void>(() => {}),
+    choosing = useRef(false),
+    pressing = useRef(0),
     needle = useRef<HTMLElement>(null),
     far = useRef<HTMLSpanElement>(null),
     shown = useRef<Shown>({ frame: null, call: "", bad: false, calls: 0 }),
@@ -211,6 +236,7 @@ export default function Roam({
   cardUp.current = !!ended
   const tellMap = useCallback(() => told.current(), [])
   asked.current = list
+  choosing.current = !!picking
   const out = useRef(leave)
   out.current = leave
   useEffect(() => {
@@ -220,6 +246,18 @@ export default function Roam({
     // The pack opens the map too.
     const spread = () => open(true)
     addEventListener("roammap", spread)
+    // Asked for a ride from somewhere else on the page. Taken unless they are in
+    // the middle of something.
+    const fetched = (e: Event) => {
+      if (room) enter(null)
+      leaveSport()
+      quit()
+      shut = false
+      open(false)
+      fetch_(String((e as CustomEvent).detail))
+      e.preventDefault()
+    }
+    addEventListener("roamride", fetched)
     let ground: Ground | null = null,
       city: Ground | null = null,
       room: Room | null = null,
@@ -267,17 +305,6 @@ export default function Roam({
         yaw: number
         long: number
       },
-      // A bike that ended up without its rider.
-      wreck = null as null | {
-        prop: Prop
-        x: number
-        y: number
-        z: number
-        vx: number
-        vz: number
-        yaw: number
-        roll: number
-      },
       mess: Crashes | null = null,
       // The pet, the regulars and the things to find. See company.ts.
       along_: Company | null = null,
@@ -302,11 +329,11 @@ export default function Roam({
       pins: Prop[] = [],
       // The person, and everybody else who can be seen from here.
       body: Figure | null = null,
-      cycle: Prop | null = null,
       dots: Swarm | null = null,
       carried: Prop | null = null,
       carriedAt = 0,
       riding = false,
+      steed: Stable | null = null,
       beat = 0,
       wave = 0,
       facing = -PI / 2,
@@ -369,6 +396,63 @@ export default function Roam({
     let complete = finished()
     tick(complete)
     end(false)
+    // Whatever they have out of the garage. See stable.ts.
+    const yard_ = () =>
+        (steed ??= stable(engine!, city!, {
+          me,
+          held,
+          stick,
+          sound: (s) => flight.sfx(s),
+          toast: (text) => toast(text),
+          shout: cry,
+          say: hear,
+          stars: want,
+          ticket: (t) => write({ ...t }),
+          on(ride, look) {
+            if (!alive) return
+            riding = !!ride
+            saddle(ride && { ride, look })
+            tell(false)
+            if (ride) {
+              along_?.jumped()
+              count("/ride/" + ride)
+              return
+            }
+            // Back on their own feet, facing the way it was going.
+            yaw = atan2(me.dx, me.dz)
+            high = me.y
+            rise = me.pace = 0
+            boom = 3
+            me.safe = [[me.x, me.y, me.z]]
+            grounded = true
+            mercy = 1
+          },
+          gauge: (d) => gauge.current(d),
+          point(name, at) {
+            lead.current({
+              id: "ramp",
+              name: "Water, by " + name,
+              line: "",
+              kind: "see",
+              at,
+            } as Poi)
+          },
+          shop: (ride) => launch("shop:" + ride),
+        })),
+      stow = () => steed?.stow()
+    const bring = (ride: Ride, anywhere = false, trial = false) => {
+      if (!engine || !city || room || game || talk.current || spill)
+        return false
+      quit()
+      const done = yard_().mount(ride, anywhere, trial)
+      if (done) toast(lessons[garage[ride].kind][touch() ? 1 : 0])
+      return done
+    }
+    // By name, with "try-" in front for one that isn't theirs yet.
+    const fetch_ = (name: string) => {
+      const r = name.replace(/^try-/, "")
+      bring(r in garage ? (r as Ride) : lastRide(), true, r !== name)
+    }
     // Puts somebody down on the nearest floor.
     function land(x: number, z: number, y?: number) {
       const at = openSpot(ground!, x, z, y)
@@ -389,6 +473,7 @@ export default function Roam({
     jump.current = (p) => {
       if (game) return
       quit()
+      stow()
       if (room) enter(null)
       const place = doorOf(p.id)
           ? undefined
@@ -432,8 +517,6 @@ export default function Roam({
         turn(at[0], at[1])
       }
       boom = 3
-      riding = false
-      saddle(false)
       open(false)
       if (aimed?.id === p.id) lead.current(null)
       flight.sfx("swish")
@@ -550,10 +633,7 @@ export default function Roam({
         errand = null
         brief()
       }
-      if (riding) {
-        riding = false
-        saddle(false)
-      }
+      stow()
       const e = engine
       outId = id
       chin = 0.9
@@ -592,10 +672,7 @@ export default function Roam({
         errand = null
         brief()
       }
-      if (riding) {
-        riding = false
-        saddle(false)
-      }
+      stow()
       const e = engine,
         g = city,
         spec = pastimes[id],
@@ -730,6 +807,7 @@ export default function Roam({
     const tee = () => {
       if (!engine || !city || room || game) return
       quit()
+      stow()
       lead.current(null)
       count("/out/discs")
       const round = discs(
@@ -759,6 +837,7 @@ export default function Roam({
     function enter(to: Room | null) {
       const from = room
       quit()
+      stow()
       leaveSport()
       furniture.forEach((p) => p.drop())
       furniture = []
@@ -766,8 +845,6 @@ export default function Roam({
       game = null
       order("")
       indoors(!!to)
-      riding = false
-      saddle(false)
       flight.sfx("door")
       sheets = []
       room = to
@@ -816,8 +893,6 @@ export default function Roam({
         })
       }
       spill = null
-      wreck?.prop.drop()
-      wreck = null
       mess?.drop()
       if (!land(X + to.start[0], Z + to.start[1], Y + 1.2)) {
         me.x = X + to.start[0]
@@ -921,7 +996,8 @@ export default function Roam({
     }
     // Looking through the page for an open dialog is slow enough to notice.
     let shut = false
-    const busy = () => shut || asked.current
+    const busy = () => shut || asked.current,
+      touch = () => matchMedia("(hover: none)").matches
     const track: Track = (e, leg, dt) => {
       if (leg !== "roam" || !e || !ground) return
       engine = e
@@ -954,12 +1030,22 @@ export default function Roam({
             turn(...see)
             begin(id as OutingId)
           }
+        } else if (to.startsWith("ride")) {
+          // "ride" is whatever they had last, and "ride-boat" is that.
+          fetch_(to.slice(5))
         } else if (to.startsWith("at-")) {
           const p = pois().find((p) => p.id === to.slice(3))
           if (p) jump.current(p)
         }
       }
-      const still = busy() || !!talk.current || !!game || !!spill || reeling > 0
+      const still =
+        busy() ||
+        !!talk.current ||
+        !!game ||
+        !!spill ||
+        reeling > 0 ||
+        riding ||
+        choosing.current
       let sx = stick.x,
         sy = stick.y
       if (held.has("a") || held.has("arrowleft")) sx -= 1
@@ -1003,7 +1089,7 @@ export default function Roam({
       const can = (x: number, z: number) =>
         !(!room && walled(x, z)) && footing(g0, x, z, me.y) !== null
       // Traffic stops for people, on their feet or not.
-      if (ticks % 2 === 0)
+      if (ticks % 2 === 0 && !riding)
         e.crossing(
           room
             ? null
@@ -1035,21 +1121,6 @@ export default function Roam({
         grounded = false
         me.y += 0.1
         flight.sfx("thud")
-        if (riding) {
-          wreck?.prop.drop()
-          wreck = {
-            prop: e.make(bicycle),
-            x: me.x,
-            y: me.y,
-            z: me.z,
-            vx: vx * 0.5 + (Math.random() - 0.5) * 4,
-            vz: vz * 0.5 + (Math.random() - 0.5) * 4,
-            yaw: facing,
-            roll: 0,
-          }
-          riding = false
-          saddle(false)
-        }
       }
       if (spill) {
         spill.t += dt
@@ -1062,7 +1133,7 @@ export default function Roam({
           spill = null
           mercy = 1.6
         }
-      } else if (me.pace > 0.05) {
+      } else if (me.pace > 0.05 && !riding) {
         const hit = walk(can, me, me.dx, me.dz, me.pace * dt)
         if (hit > 0.92) {
           // Square into something.
@@ -1095,7 +1166,7 @@ export default function Roam({
         } else if (hit > 0.2) me.pace *= 1 - hit * min(1, dt * 5)
       }
       sprint = me.pace > 11 ? sprint + dt : 0
-      if (!room) {
+      if (!room && !riding) {
         // Cars and buses are solid, and the ones on the move have the right of
         // way whether or not they should.
         for (const w of e.wheels(me.x, me.z, 14)) {
@@ -1163,6 +1234,7 @@ export default function Roam({
       }
       if (
         !spill &&
+        !riding &&
         unstick(
           can,
           me,
@@ -1174,41 +1246,11 @@ export default function Roam({
         high = me.y
         flight.sfx("swish")
       }
-      if (wreck) {
-        const v = hypot(wreck.vx, wreck.vz)
-        if (v > 0.1) {
-          const x = wreck.x + wreck.vx * dt,
-            z = wreck.z + wreck.vz * dt
-          if (ground.floor(x, z, wreck.y + 0.6) === null) {
-            wreck.vx *= -0.4
-            wreck.vz *= -0.4
-          } else {
-            wreck.x = x
-            wreck.z = z
-          }
-          const slow = max(0, 1 - (dt * 8) / v)
-          wreck.vx *= slow
-          wreck.vz *= slow
-          wreck.yaw += v * dt * 0.7
-        }
-        wreck.y = ground.floor(wreck.x, wreck.z, wreck.y + 0.6) ?? wreck.y
-        wreck.roll += (PI / 2 - wreck.roll) * min(1, dt * 9)
-        wreck.prop.at(
-          wreck.x,
-          wreck.y + 0.12,
-          wreck.z,
-          wreck.yaw,
-          0,
-          wreck.roll,
-        )
-        if (riding || hypot(wreck.x - me.x, wreck.z - me.z) > 60) {
-          wreck.prop.drop()
-          wreck = null
-        }
+      const floor = riding ? me.y : (ground.floor(me.x, me.z, me.y) ?? me.y)
+      if (!riding) {
+        rise -= 19 * dt
+        me.y += rise * dt
       }
-      const floor = ground.floor(me.x, me.z, me.y) ?? me.y
-      rise -= 19 * dt
-      me.y += rise * dt
       if (me.y <= floor || (grounded && me.y - floor < 0.7)) {
         me.y = floor
         rise = 0
@@ -1217,19 +1259,20 @@ export default function Roam({
       if (me.y > floor + 0.7) grounded = false
       high += (me.y - high) * (1 - exp(-dt * 11))
       // The camera backs off as far as the room allows.
-      const inside = !!room || roofed(me.x, me.z),
+      const inside = !!room || (!riding && roofed(me.x, me.z)),
         fx = sin(yaw) * cos(pitch),
         fy = -sin(pitch),
         fz = cos(yaw) * cos(pitch),
         ey = high + EYES,
-        most = room
-          ? room.id === "rotunda" || room.id === "overture"
-            ? 6
-            : 4.8
-          : inside
-            ? 3.7
-            : riding
-              ? 9.5
+        // Something with wheels brings its own camera.
+        most = riding
+          ? 0
+          : room
+            ? room.id === "rotunda" || room.id === "overture"
+              ? 6
+              : 4.8
+            : inside
+              ? 3.7
               : 7.2
       const open = !inside && !overhang(me.x, me.z, 2)
       let free = most,
@@ -1262,7 +1305,14 @@ export default function Roam({
           ground.floor(x, z, me.y) ??
           (bank !== null && bank < me.y + 6 ? bank : null),
         y = max(min(ey - fy * boom, lid), (under ?? high) + 0.6)
-      const now_ = game?.frame(dt)
+      const now_ = riding
+        ? steed?.frame(
+            dt,
+            performance.now() / 1000,
+            busy() || !!talk.current || choosing.current,
+          )
+        : game?.frame(dt)
+      if (riding) yaw = atan2(me.dx, me.dz)
       flight.free = {
         eye: now_
           ? now_.eye
@@ -1274,7 +1324,7 @@ export default function Roam({
         look: now_
           ? now_.look
           : [me.x + fx * 6, ey + fy * 6 + 0.25, me.z + fz * 6],
-        fov: now_?.fov ?? (riding ? 46 + min(8, me.pace * 0.36) : 46),
+        fov: now_?.fov ?? 46,
         roll: now_?.roll,
         room: now_?.room ?? inside,
         away: !!room,
@@ -1295,7 +1345,7 @@ export default function Roam({
       const clock = performance.now() / 1000,
         pace = me.pace / 5
       body ??= e.figure(dressed(outfit))
-      body.show(boom > 1.5 && !game)
+      body.show(boom > 1.5 && !game && !riding)
       facing = turned(facing, atan2(me.dx, me.dz), ease(riding ? 7 : 14, dt))
       const stepped = Math.floor(beat / PI)
       beat += me.pace * dt * (riding ? 0.5 : 1.7)
@@ -1347,11 +1397,6 @@ export default function Roam({
       body.pose(spill || riding ? how : (along_?.hold(how, clock) ?? how))
       wake ??= trailing(e)
       wake.step(outfit.trail, me.x, me.y, me.z, me.pace, dt)
-      if (riding) {
-        cycle ??= e.make(bicycle)
-        cycle.at(me.x, me.y, me.z, facing)
-      }
-      cycle?.show(riding && boom > 1.5)
       if (carried) {
         const a = facing,
           away = riding || clock - carriedAt > 60
@@ -1657,15 +1702,14 @@ export default function Roam({
                 }),
             })
         })
-        if (wreck && !spill)
-          offer(hypot(me.x - wreck.x, me.z - wreck.z), 4.5, {
-            key: "wreck",
-            label: "Pick up the bike",
-            act: () => {
-              riding = true
-              saddle(true)
-              flight.sfx("grab")
-            },
+        if (!riding)
+          steed?.waiting().forEach((v, i) => {
+            const d = hypot(me.x - v.x, me.z - v.z)
+            offer(d, garage[v.ride].long + 3.4, {
+              key: "parked" + i + v.ride,
+              label: "Get back on the " + garage[v.ride].name.toLowerCase(),
+              act: () => bring(v.ride),
+            })
           })
         if (!riding)
           stations.forEach(([x, z], i) => {
@@ -1675,10 +1719,7 @@ export default function Roam({
                 key: "bike" + i,
                 label: "Take a bike",
                 act: () => {
-                  riding = true
-                  saddle(true)
-                  find("bike-" + i)
-                  flight.sfx("grab")
+                  if (bring("bike")) find("bike-" + i)
                 },
               })
           })
@@ -1751,7 +1792,8 @@ export default function Roam({
               act: () => openPanel(sectionOf(b.id)),
             }
         }
-      if (game) nearest = null
+      // Nothing to talk to or open at thirty miles an hour.
+      if (game || (riding && me.pace > 3)) nearest = null
       if (outing && !room) {
         const out = outing,
           told = out.tick(dt, clock)
@@ -2160,12 +2202,33 @@ export default function Roam({
         }
         return
       }
+      if (k === "escape" && riding) return dismount.current()
       if (k === "escape") return out.current()
       if (k === "m" && !talk.current) {
         document.exitPointerLock?.()
         return open(true)
       }
-      if (k === "b" || k === "f") return dismount.current()
+      if (k === "b" || k === "g") {
+        // Held down, it is whatever they had last.
+        if (!e.repeat) keyed = performance.now()
+        else if (keyed && performance.now() - keyed > 380) {
+          keyed = 0
+          rideKeys.current?.quick()
+        }
+        return
+      }
+      if (k === "f") return dismount.current()
+      if (riding && steed) {
+        if (k === "v") return steed.view()
+        if (k === "h") return steed.honk()
+        if (k === "r") return steed.rescue()
+        if (k === " " || k === "c" || k === "shift") {
+          if ((e.target as HTMLElement).closest?.("button") && k === " ")
+            (e.target as HTMLElement).blur()
+          held.add(k)
+          return e.preventDefault()
+        }
+      }
       // Out of anywhere, by hand.
       if (k === "r" && !talk.current && !spill && ground) {
         const back = me.safe.pop()
@@ -2194,6 +2257,10 @@ export default function Roam({
       const k = e.key.toLowerCase(),
         hand = match && handOf(k)
       held.delete(k)
+      if ((k === "b" || k === "g") && keyed) {
+        keyed = 0
+        if (!busy() && !match) rideKeys.current?.choose()
+      }
       if (hand) thumbs.current(hand, false)
     }
     const letGo = () => {
@@ -2209,13 +2276,34 @@ export default function Roam({
       thumb = pad.current!,
       grip = { look: -1, x: 0, y: 0, feet: -1 }
     let grabs = !!eye.requestPointerLock
-    // On and off the bike, anywhere there's a sky.
+    let keyed = 0
+    // Off whatever they are on, or onto whatever they had last.
     dismount.current = () => {
-      if (room || talk.current || roofed(me.x, me.z)) return
-      riding = !riding
-      saddle(riding)
-      if (!riding) me.pace = min(me.pace, 5)
-      flight.sfx(riding ? "coin" : "grab")
+      if (talk.current || busy()) return
+      offerRides(null)
+      if (riding) steed?.off()
+      else if (!room && !roofed(me.x, me.z)) bring(lastRide())
+    }
+    rideKeys.current = {
+      held,
+      choose() {
+        if (room || talk.current || game || spill || !city || !engine) return
+        document.exitPointerLock?.()
+        held.clear()
+        flight.sfx("open")
+        offerRides({
+          wet:
+            !!steed?.on?.spec.wet ||
+            !!slip(bed(engine), city, me.x, me.z, 1.7, 0.6),
+        })
+      },
+      quick: () => dismount.current(),
+      pick(r) {
+        offerRides(null)
+        if (steed?.on?.ride !== r) bring(r)
+      },
+      view: () => steed?.view(),
+      honk: () => steed?.honk(),
     }
     const down = (e: PointerEvent) => {
       if (grip.look >= 0) return
@@ -2256,6 +2344,7 @@ export default function Roam({
           match.hands.dy += e.movementY / innerHeight
           return
         }
+        if (riding) return steed?.drag(e.movementX * 0.5)
         yaw -= e.movementX * 0.0026
         pitch = min(0.95, max(-0.6, pitch + e.movementY * 0.0021))
         return
@@ -2264,6 +2353,12 @@ export default function Roam({
       if (match) {
         match.hands.dx += (e.clientX - grip.x) / innerHeight
         match.hands.dy += (e.clientY - grip.y) / innerHeight
+        grip.x = e.clientX
+        grip.y = e.clientY
+        return
+      }
+      if (riding) {
+        steed?.drag(e.clientX - grip.x)
         grip.x = e.clientX
         grip.y = e.clientY
         return
@@ -2373,16 +2468,22 @@ export default function Roam({
       flight.free = null
       removeEventListener(EVENT, restyle)
       removeEventListener("roammap", spread)
+      removeEventListener("roamride", fetched)
       wake?.drop()
       along_?.drop()
       badger?.drop()
       town.me = null
       engine?.crossing(null)
       mess?.drop()
-      wreck?.prop.drop()
       town.solid.clear()
       body?.drop()
-      cycle?.drop()
+      steed?.drop()
+      rideKeys.current = null
+      offerRides(null)
+      want(0)
+      hear("")
+      cry("")
+      write(null)
       dots?.drop()
       carried?.drop()
       bodies.forEach((b) => b.drop())
@@ -2397,7 +2498,7 @@ export default function Roam({
       order("")
       head(null)
       indoors(false)
-      saddle(false)
+      saddle(null)
       town.extra = []
       town.indoors = false
       talk.current = null
@@ -2557,7 +2658,7 @@ export default function Roam({
           </section>
         </CityMap>
       )}
-      {near && !list && !said && !over && !task && (
+      {near && !list && !said && !over && !task && !picking && (
         <button className="roamOpen" onClick={() => act.current()}>
           <kbd>E</kbd> {near.label}
         </button>
@@ -2567,14 +2668,72 @@ export default function Roam({
           <kbd>E</kbd> {task}
         </button>
       )}
-      {!inside_ && state === "ready" && !said && !list && (
-        <button
-          className="roamOff"
-          aria-pressed={riding_}
-          onClick={() => dismount.current()}
-        >
-          <kbd>B</kbd> {riding_ ? "Get off" : "Bike"}
-        </button>
+      {!inside_ &&
+        state === "ready" &&
+        !said &&
+        !list &&
+        !riding_ &&
+        !picking &&
+        !playing && (
+          <button
+            className="roamOff"
+            aria-expanded={!!picking}
+            // A tap opens the row. Holding it down is whatever they had last.
+            onPointerDown={() => {
+              clearTimeout(pressing.current)
+              pressing.current = window.setTimeout(() => {
+                pressing.current = -1
+                rideKeys.current?.quick()
+              }, 420)
+            }}
+            onPointerLeave={() => {
+              if (pressing.current > 0) clearTimeout(pressing.current)
+            }}
+            onContextMenu={(e) => e.preventDefault()}
+            onClick={() => {
+              const held = pressing.current === -1
+              clearTimeout(pressing.current)
+              pressing.current = 0
+              if (!held) rideKeys.current?.choose()
+            }}
+          >
+            <kbd>B</kbd> Ride
+          </button>
+        )}
+      {riding_ && !said && !list && !picking && rideKeys.current && (
+        <RideHud
+          key={riding_.ride}
+          ride={riding_.ride}
+          look={riding_.look}
+          gauge={gauge}
+          held={rideKeys.current.held}
+          act={{
+            off: () => dismount.current(),
+            swap: () => rideKeys.current?.choose(),
+            view: () => rideKeys.current?.view(),
+            honk: () => rideKeys.current?.honk(),
+          }}
+        />
+      )}
+      {picking && !said && !list && (
+        <Valet
+          now={riding_?.ride ?? null}
+          wet={picking.wet}
+          pick={(r) => rideKeys.current?.pick(r)}
+          off={() => dismount.current()}
+          shop={(r) => {
+            offerRides(null)
+            launch("shop:" + (r ?? ""))
+          }}
+          close={() => offerRides(null)}
+        />
+      )}
+      {riding_ && <Wanted stars={stars} line={ticket ? "" : heard} />}
+      {ticket && <TicketCard ticket={ticket} close={() => write(null)} />}
+      {riding_ && word && (
+        <p className="callout medium" key={word}>
+          {word}
+        </p>
       )}
       {!goal && target && !said && !inside_ && (
         <p className="goal" role="status">
@@ -2648,7 +2807,7 @@ export default function Roam({
           <p className="roamHint">
             <span className="forKeys">
               WASD to walk, Shift to run, Space to jump. Click to look around
-              with the mouse. M is the map, B is a bike.
+              with the mouse. M is the map, B brings out a ride.
             </span>
             <span className="forThumbs">
               Left thumb walks. Drag anywhere else to look. Tap the map to open
@@ -2659,9 +2818,11 @@ export default function Roam({
       <div className="roamPad" ref={pad} aria-hidden>
         <i ref={knob} />
       </div>
-      <button className="roamJump" onClick={() => hop.current()}>
-        Jump
-      </button>
+      {!riding_ && (
+        <button className="roamJump" onClick={() => hop.current()}>
+          Jump
+        </button>
+      )}
     </div>
   )
 }

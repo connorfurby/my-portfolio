@@ -1,0 +1,1003 @@
+/* Riding about in free roam, picking what to ride, lining up for a race, and
+   the garage itself. */
+
+/* ------------------------------------------------------------- On a ride */
+.rideDash {
+  position: absolute;
+  right: 226px;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  font-size: 18px;
+  text-shadow:
+    2px 2px #14102c,
+    0 0 6px #14102c;
+  pointer-events: none;
+}
+.rideDash b {
+  font:
+    400 17px/1.2 var(--font-shore),
+    monospace;
+}
+.rideDash span {
+  font-variant-numeric: tabular-nums;
+}
+.rideDash > span:first-of-type {
+  font-size: 27px;
+  line-height: 1;
+}
+.rideDash [hidden],
+.rideTrick[hidden],
+.rideTrick [hidden] {
+  display: none;
+}
+.rideDash .tank {
+  width: 132px;
+  height: 14px;
+  margin-top: 4px;
+  padding: 3px;
+  background: #17102d;
+}
+.rideTrick {
+  position: absolute;
+  inset: auto 0 calc(118px + env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-shadow: 2px 2px #14102c;
+  pointer-events: none;
+}
+.rideTrick b {
+  color: #ffd04a;
+  font:
+    400 24px/1.1 var(--font-shore),
+    monospace;
+}
+.rideTrick span {
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}
+/* Flat on the left, gone on the right, and the good bit in the middle. */
+.rideLevel {
+  position: relative;
+  width: 220px;
+  height: 16px;
+  margin-top: 5px;
+  background: linear-gradient(
+    90deg,
+    #5a4a94 0 33%,
+    #49b85a 33% 67%,
+    #d8324a 67% 100%
+  );
+  box-shadow: 0 0 0 4px #17102d;
+}
+.rideLevel > i {
+  position: absolute;
+  top: -5px;
+  width: 8px;
+  height: 26px;
+  background: #fff4e0;
+  box-shadow: 0 0 0 3px #17102d;
+  translate: -50% 0;
+}
+.rideLevel > i[data-good="true"] {
+  background: #ffd04a;
+}
+.rideActs {
+  position: absolute;
+  left: 18px;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 6px;
+}
+.rideActs kbd {
+  padding: 1px 7px 3px;
+  background: #ffcf8a;
+  color: #17102d;
+  font: inherit;
+}
+.roam:has(.rideActs, .valet) .roamHint {
+  display: none;
+}
+
+/* ------------------------------------------------------ Picking what to ride */
+.valet {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  display: grid;
+  gap: 8px;
+  padding: 12px 18px calc(16px + env(safe-area-inset-bottom));
+  background: #161229f2;
+  box-shadow: 0 -4px #75669a;
+  animation: valetIn 0.18s steps(4) both;
+}
+@keyframes valetIn {
+  from {
+    translate: 0 60px;
+    opacity: 0;
+  }
+}
+.valet header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.valet h2 {
+  flex: 1;
+  margin: 0;
+  font:
+    400 20px/1.2 var(--font-shore),
+    monospace;
+}
+.valetTabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.roam .valetTabs button {
+  flex: none;
+  min-height: 44px;
+  background: #241c40;
+}
+.roam .valetTabs button[aria-selected="true"] {
+  background: #ffcf8a;
+  color: #17102d;
+}
+.valetRow {
+  display: flex;
+  gap: 8px;
+  padding: 4px 4px 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+}
+.valetRow > div {
+  position: relative;
+  flex: 0 0 148px;
+  scroll-snap-align: start;
+}
+.roam .valetRow .valetPick {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 1px;
+  width: 100%;
+  height: 100%;
+  min-height: 132px;
+  padding: 6px 6px 10px;
+  background: #241c40;
+  line-height: 1.15;
+  text-align: center;
+}
+.roam .valetRow .valetPick:is(:hover, :focus-visible) {
+  background: #453a78;
+}
+.valetRow [data-on] .valetPick {
+  box-shadow: inset 0 0 0 4px #ffcf8a;
+}
+.valetPick[data-dry] .rideStill {
+  opacity: 0.45;
+}
+.valetPick b {
+  font-weight: 400;
+}
+.valetPick small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 18px;
+  color: #ffe2a0;
+  font: 400 15px/1.2 var(--font-pixel);
+}
+.valetPick kbd {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  color: #a99ccc;
+  font: 400 14px var(--font-pixel);
+}
+.roam .valetStar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.roam .valetStar[aria-pressed="true"] {
+  background: none;
+}
+.rideStill {
+  display: block;
+  width: 120px;
+  height: 72px;
+  image-rendering: pixelated;
+}
+
+/* --------------------------------------------------------- On the start line */
+.finale.lineup {
+  top: auto;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  width: min(720px, calc(100vw - 32px));
+  max-height: calc(100% - 100px - env(safe-area-inset-top));
+  overflow: auto;
+  translate: -50% 0;
+}
+.lineup > b {
+  font-size: 30px;
+}
+.lineupRow {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0;
+  padding: 4px 4px 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.roam .lineupRow button {
+  flex: 0 0 128px;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0;
+  padding: 4px 4px 9px;
+  background: #241c40;
+  font-size: 16px;
+  line-height: 1.15;
+}
+.roam .lineupRow button[aria-pressed="true"] {
+  background: #5a4a94;
+  box-shadow: inset 0 0 0 4px #ffcf8a;
+}
+.takeover .lineupRow small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #ffe2a0;
+}
+.lineup p {
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+/* --------------------------------------------------------------- The garage */
+.explore dialog.bayBox {
+  width: min(97vw, 1240px);
+  max-width: none;
+  height: min(94svh, 860px);
+  max-height: none;
+  overflow: hidden;
+}
+.bayBox[open] {
+  display: grid;
+  grid-template:
+    "top top" auto
+    "rides rides" auto
+    "floor work" minmax(0, 1fr)
+    "floor foot" auto / minmax(0, 1.12fr) minmax(0, 1fr);
+}
+.bayBox button {
+  border: 0;
+  color: #fff4e0;
+  background: #1d1735;
+  font: 400 16px/1.2 var(--font-pixel);
+  cursor: pointer;
+}
+.bayBox button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.bayBox button:focus-visible {
+  outline: 3px solid #a1f5ec;
+  outline-offset: -3px;
+}
+.eggBook .bayTop {
+  grid-area: top;
+  align-items: center;
+  padding: 12px 14px 10px 20px;
+}
+.bayTop .balance {
+  margin-left: auto;
+}
+.bayRides {
+  grid-area: rides;
+  min-width: 0;
+  background: #161229;
+}
+.bayShelves,
+.bayTabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 14px 6px;
+}
+.bayShelves button {
+  min-height: 40px;
+  padding: 4px 14px 7px;
+  background: #241c40;
+}
+.eggBook .bayShelves small {
+  display: inline;
+  margin: 0;
+  color: inherit;
+  font-size: 15px;
+  opacity: 0.7;
+}
+.bayShelves button[aria-selected="true"],
+.bayTabs button[aria-selected="true"] {
+  color: #17102d;
+  background: #ffcf8a;
+}
+.bayRail {
+  display: flex;
+  gap: 5px;
+  padding: 2px 14px 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #75669a #161229;
+}
+.bayRail button {
+  position: relative;
+  flex: 0 0 116px;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: 2px 2px 7px;
+  background: #241c40;
+  font-size: 15px;
+}
+.bayRail .rideStill {
+  width: 100px;
+  height: 60px;
+}
+.bayRail button[data-locked] {
+  color: #cbbfe4;
+}
+.bayRail button:hover {
+  background: #453a78;
+}
+.bayRail button[aria-pressed="true"] {
+  color: #17102d;
+  background: #ffcf8a;
+}
+.eggBook .bayRail small {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+  padding: 0 5px 2px;
+  color: #ffe2a0;
+  background: #161229;
+  font-size: 14px;
+}
+.bayFloor {
+  grid-area: floor;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  min-width: 0;
+}
+/* A block wall, a strip light, a workbench and a painted floor. */
+.bayRoom {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background:
+    linear-gradient(#fff4d0, #fff4d0) 50% 14px / 46% 6px no-repeat,
+    radial-gradient(ellipse 60% 62% at 50% 0, #ffe9b04d, #0000 99%) no-repeat,
+    linear-gradient(#0000 calc(66% - 6px), #1f1738 0 66%, #0000 0),
+    repeating-linear-gradient(#0000 0 26px, #00000024 26px 30px) 0 0 / 100% 66%
+      no-repeat,
+    repeating-linear-gradient(90deg, #0000 0 58px, #0000001c 58px 62px) 0 0 /
+      100% 66% no-repeat,
+    linear-gradient(#0000 66%, #00000033 66%, #0000 88%),
+    linear-gradient(#5d5296 66%, #40386c 66%);
+}
+.bayStand {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  cursor: grab;
+  touch-action: none;
+}
+.bayStand:active {
+  cursor: grabbing;
+}
+.bayName {
+  position: absolute;
+  left: 18px;
+  right: 110px;
+  top: 30px;
+  display: grid;
+  gap: 3px;
+  text-shadow: 2px 2px #14102c;
+  pointer-events: none;
+}
+.eggBook .bayName b {
+  font:
+    400 26px/1.1 var(--font-shore),
+    monospace;
+}
+.bayName span {
+  color: #efe4ff;
+  font: 400 17px/1.25 var(--font-pixel);
+}
+.bayLock {
+  position: absolute;
+  top: 34px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 7px;
+  color: #17102d;
+  background: #ffcf8a;
+  font: 400 18px/1.2 var(--font-pixel);
+}
+.bayStats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px 24px;
+  margin: 0;
+  padding: 14px 18px 18px;
+  background: #1d1735;
+  font: 400 16px/1.2 var(--font-pixel);
+}
+.bayStats dt {
+  color: #cbbfe4;
+}
+.bayStats dd {
+  display: grid;
+  grid-template-columns: 1fr 74px;
+  align-items: center;
+  gap: 10px;
+  margin: 3px 0 0;
+}
+.bayStats dd > span {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.bayStats dd > i {
+  position: relative;
+  display: block;
+  height: 13px;
+  background: #0f0b20;
+}
+.bayStats dd > i > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #7addd6;
+  transition: width 0.22s steps(6);
+}
+.bayStats [data-new] {
+  background: #7addd6;
+}
+.bayStats [data-up="true"] [data-new] {
+  background: #ffd04a;
+}
+.bayStats [data-up="false"] [data-new] {
+  background: #ff6a7c;
+}
+.bayStats [data-up="true"] dd > span {
+  color: #ffd04a;
+}
+.bayStats [data-up="false"] dd > span {
+  color: #ff9aa6;
+}
+.bayWork {
+  grid-area: work;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  min-width: 0;
+}
+.bayTabs {
+  gap: 3px;
+  padding: 0 0 0 4px;
+  background: #161229;
+}
+.bayTabs button {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 58px;
+  padding: 7px 2px 8px;
+  background: #241c40;
+  font-size: 15px;
+}
+.bayPage {
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #75669a #161229;
+}
+.bayPage section + section {
+  margin-top: 20px;
+}
+.bayPage h3 {
+  margin: 0 0 8px;
+  font:
+    400 16px/1.25 var(--font-shore),
+    monospace;
+}
+.eggBook .bayPage .bayNote {
+  display: block;
+  margin: 0 0 12px;
+  padding: 0;
+  color: #cbbfe4;
+  background: none;
+  font: 400 16px/1.35 var(--font-pixel);
+}
+.eggBook .bayParts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  padding: 0;
+}
+.eggBook .bayParts li {
+  display: block;
+  padding: 0;
+}
+.bayParts button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 14px;
+  width: 100%;
+  padding: 10px 14px 13px;
+  text-align: left;
+}
+.bayParts button:not(:disabled):hover {
+  background: #342a5c;
+}
+.bayParts button[aria-pressed="true"],
+.bayInks button[aria-pressed="true"],
+.bayTiles button[aria-pressed="true"] {
+  background: #4a3d80;
+  box-shadow: inset 0 0 0 4px #ffcf8a;
+}
+.eggBook .bayParts li:not(.got) b {
+  color: #fff4e0;
+  font: 400 18px/1.2 var(--font-pixel);
+}
+.eggBook .bayParts li span {
+  grid-column: 1;
+  margin: 0;
+  color: #cbbfe4;
+  font: 400 16px/1.25 var(--font-pixel);
+}
+.bayParts button > i {
+  grid-column: 1;
+  display: flex;
+  gap: 4px;
+  margin-top: 7px;
+}
+.bayParts button > i > i {
+  width: 34px;
+  height: 11px;
+  background: #453a78;
+}
+.bayParts [data-on="yes"] {
+  background: #ffd04a;
+}
+.bayParts [data-on="soon"] {
+  background: #7addd6;
+}
+.eggBook .bayPage small {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: #ffe2a0;
+  font: 400 16px/1.2 var(--font-pixel);
+}
+.eggBook .bayParts small {
+  grid-area: 1 / 2 / 4 / 3;
+  font-size: 18px;
+}
+.bayInks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
+  gap: 5px;
+}
+.bayInks button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  min-height: 72px;
+  padding: 9px 4px 9px;
+  font-size: 15px;
+}
+.bayInks i {
+  width: 34px;
+  height: 26px;
+  box-shadow:
+    inset 0 -5px #00000030,
+    0 0 0 3px #0f0b20;
+}
+.bayInks i[data-none] {
+  background: linear-gradient(135deg, #0000 45%, #ff6a7c 45% 55%, #0000 55%);
+}
+.bayTiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 5px;
+}
+.bayTiles button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  min-height: 74px;
+  padding: 6px 6px 11px;
+}
+:is(.bayTiles, .bayInks) button:hover {
+  background: #342a5c;
+}
+.eggBook .bayTiles b {
+  color: #fff4e0;
+  font: 400 16px/1.2 var(--font-pixel);
+}
+.bayTiles button > span {
+  color: #cbbfe4;
+  font-size: 15px;
+}
+.bayTiles :is(.rideStill, canvas) {
+  width: 100px;
+  height: 60px;
+}
+.bayPlate {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 36px;
+  margin: 5px 0;
+  color: #a8243a;
+  background: #f4f2fc;
+  box-shadow: 0 0 0 4px #2a2440;
+  font: 400 20px/1 var(--font-pixel);
+  letter-spacing: 1px;
+}
+.bayPlate[data-none] {
+  background: #2a2440;
+}
+.bayFlame {
+  width: 88px;
+  height: 22px;
+  margin: 8px 0;
+}
+.bayTiles svg {
+  margin: 7px 0;
+}
+.bayFoot {
+  grid-area: foot;
+  display: flex;
+  gap: 6px;
+  padding: 10px 16px 14px;
+  background: #161229;
+}
+.bayFoot button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 52px;
+  padding: 4px 18px 8px;
+  background: #453a78;
+  font-size: 18px;
+}
+.bayFoot button.main {
+  flex: 1;
+  color: #17102d;
+  background: #ffcf8a;
+}
+
+/* ------------------------------------------------------------------ Phones */
+@media (max-width: 760px) {
+  .explore dialog.bayBox {
+    width: 100vw;
+    height: 100dvh;
+    margin: 0;
+    box-shadow: none;
+  }
+  .bayBox[open] {
+    grid-template:
+      "top" auto
+      "floor" auto
+      "rides" auto
+      "work" minmax(0, 1fr)
+      "foot" auto / minmax(0, 1fr);
+  }
+  .eggBook .bayTop {
+    padding: calc(6px + env(safe-area-inset-top)) 8px 6px 14px;
+  }
+  .eggBook .bayTop h2 {
+    font-size: 21px;
+  }
+  .bayFloor {
+    grid-template-rows: 25dvh auto;
+  }
+  .bayName {
+    left: 12px;
+    top: 26px;
+  }
+  .eggBook .bayName b {
+    font-size: 20px;
+  }
+  .bayName span {
+    font-size: 16px;
+  }
+  .bayStats {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px 12px;
+    padding: 7px 12px 9px;
+    font-size: 15px;
+  }
+  .bayStats > div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 4px;
+  }
+  .bayStats dt {
+    white-space: nowrap;
+  }
+  .bayStats dd {
+    display: contents;
+  }
+  .bayStats dd > i {
+    grid-area: 2 / 1 / 3 / 3;
+    height: 9px;
+    margin-top: 2px;
+  }
+  .bayShelves {
+    padding: 6px 8px 5px;
+  }
+  .bayShelves button {
+    flex: 1;
+    min-height: 40px;
+    padding: 3px 4px 6px;
+    font-size: 15px;
+  }
+  .eggBook .bayShelves small {
+    display: none;
+  }
+  .bayRail {
+    padding: 0 8px 6px;
+    scrollbar-width: none;
+  }
+  .bayRail button {
+    flex-basis: 96px;
+    font-size: 14px;
+  }
+  .bayRail .rideStill {
+    width: 80px;
+    height: 48px;
+  }
+  .bayTabs {
+    padding: 0 8px;
+  }
+  .bayTabs button {
+    min-height: 50px;
+    padding: 5px 0 6px;
+    gap: 2px;
+  }
+  .bayPage {
+    padding: 10px 10px 14px;
+  }
+  .bayParts button {
+    padding: 8px 12px 10px;
+  }
+  .bayInks {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .bayTiles {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .bayFoot {
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+  }
+  .bayFoot button {
+    min-height: 48px;
+    padding-inline: 12px;
+    font-size: 17px;
+  }
+}
+@media (max-width: 1000px) and (max-height: 520px) {
+  .explore dialog.bayBox {
+    width: 100vw;
+    height: 100dvh;
+    margin: 0;
+    box-shadow: none;
+  }
+  .bayBox[open] {
+    grid-template:
+      "floor top" auto
+      "floor rides" auto
+      "floor work" minmax(0, 1fr)
+      "floor foot" auto / minmax(0, 0.8fr) minmax(0, 1fr);
+  }
+  .eggBook .bayTop {
+    padding: 4px calc(8px + env(safe-area-inset-right)) 4px 12px;
+  }
+  .eggBook .bayTop h2 {
+    font-size: 18px;
+  }
+  .bayFloor {
+    padding-left: env(safe-area-inset-left);
+  }
+  .bayRail {
+    padding: 0 8px 4px;
+    scrollbar-width: none;
+  }
+  .bayRail button {
+    flex-basis: 84px;
+    font-size: 14px;
+  }
+  .bayRail .rideStill {
+    display: none;
+  }
+  .eggBook .bayRail small {
+    position: static;
+  }
+  .bayShelves {
+    padding: 0 8px 4px;
+  }
+  .bayShelves button {
+    flex: 1;
+    min-height: 34px;
+    padding: 2px 4px 5px;
+    font-size: 15px;
+  }
+  .eggBook .bayShelves small {
+    display: none;
+  }
+  .bayTabs button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 38px;
+    padding: 2px 2px 5px;
+  }
+  .bayTabs svg {
+    display: none;
+  }
+  .bayPage {
+    padding: 8px 10px;
+  }
+  .bayStats {
+    gap: 4px 14px;
+    padding: 6px 12px 9px;
+    font-size: 14px;
+  }
+  .bayStats dd {
+    margin: 1px 0 0;
+    grid-template-columns: 1fr 58px;
+  }
+  .bayStats dd > i {
+    height: 9px;
+  }
+  .bayName span {
+    display: none;
+  }
+  .bayFoot {
+    padding: 5px 10px calc(6px + env(safe-area-inset-bottom));
+  }
+  .bayFoot button {
+    min-height: 42px;
+    padding-block: 2px 5px;
+    font-size: 16px;
+  }
+}
+@media (hover: none), (max-width: 640px) {
+  .rideDash {
+    right: auto;
+    left: 18px;
+    top: calc(74px + env(safe-area-inset-top));
+    bottom: auto;
+    justify-items: start;
+  }
+  .rideActs {
+    left: 12px;
+    right: 146px;
+    top: calc(178px + env(safe-area-inset-top));
+    bottom: auto;
+    flex-wrap: wrap;
+  }
+  .rideActs {
+    gap: 4px;
+  }
+  .roam .rideActs button {
+    min-height: 44px;
+    padding: 3px 7px 6px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .rideTrick {
+    inset: calc(34% + 40px) 0 auto;
+  }
+  .valet {
+    padding: 10px 10px calc(12px + env(safe-area-inset-bottom));
+  }
+  .valetRow > div {
+    flex-basis: 128px;
+  }
+  .rideStill {
+    width: 100px;
+    height: 60px;
+  }
+}
+@media (hover: none) {
+  .rideActs kbd,
+  .valetPick kbd {
+    display: none;
+  }
+  .roam:has(.rideActs) .roamOpen {
+    bottom: calc(256px + env(safe-area-inset-bottom));
+  }
+}
+@media (hover: none) and (orientation: landscape) and (max-height: 560px) {
+  .rideDash {
+    left: calc(14px + env(safe-area-inset-left));
+    top: 42px;
+    font-size: 16px;
+  }
+  .rideDash b {
+    display: none;
+  }
+  .rideActs {
+    left: 50%;
+    right: auto;
+    top: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    flex-wrap: nowrap;
+    translate: -58% 0;
+  }
+  .roam .rideActs button {
+    padding: 2px 8px 5px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .rideTrick {
+    inset: 62px 0 auto;
+  }
+  .roam:has(.rideActs) .roamOpen {
+    bottom: calc(66px + env(safe-area-inset-bottom));
+  }
+  .roam .valetRow .valetPick {
+    min-height: 112px;
+  }
+  .finale.lineup {
+    bottom: 8px;
+    max-height: calc(100% - 16px);
+  }
+  .lineupRow {
+    margin: 4px 0;
+  }
+}
+.roam:has(.valet) :is(.roamPad, .roamJump, .roamOff, .rideActs, .thumbKeys) {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .valet {
+    animation: none;
+  }
+  .bayStats dd > i > i {
+    transition: none;
+  }
+}

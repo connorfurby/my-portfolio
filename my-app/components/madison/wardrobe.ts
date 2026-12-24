@@ -1347,8 +1347,13 @@ export function portrait(
       so = sin(o),
       cp = cos(tip),
       sp = sin(tip)
-    for (const [x, y, z, w, h, d, rgb, glow = 0, turn = 0] of bits) {
-      const spin = (px: number, py: number, pz: number) => {
+    for (const [x, y, z, w, h, d, rgb, glow = 0, turn = 0, rise = 0] of bits) {
+      const cr = cos(rise),
+        sr = sin(rise)
+      const spin = (px: number, high: number, deep: number) => {
+        // Tipped about the middle of its foot, the way the city draws it.
+        const py = y + (high - y) * cr + deep * sr,
+          pz = deep * cr - (high - y) * sr
         // The bit's own turn, then the limb's swing, then the whole figure.
         let tx = x + px * cos(turn) + pz * sin(turn)
         const tz = z - px * sin(turn) + pz * cos(turn),
