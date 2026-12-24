@@ -816,7 +816,7 @@ export function buildHalls(k: Kit, plans: P2[][]) {
       [-1362, -210],
     ])
       box(a, -3, b, 8, top + 7, 7, 0xb4a290, 0x5a5064)
-    sign("HELEN C WHITE", -1351.2, 23.4, -222, 0.24, 0xf0e4d4, [0, -1])
+    sign("HELEN C WHITE", -1351.2, 21.6, -222, 0.2, 0x3a3040, [0, -1])
     units(x, z, top, 40, 30, 8)
   }
 

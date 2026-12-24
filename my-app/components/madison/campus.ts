@@ -1158,40 +1158,7 @@ export function buildCampus(
     part(-0.96, 8.55, 0, 0.8, 0.36, 0.8, shade)
     part(-0.6, 7.78, 0, 0.3, 0.36, 0.56, shade)
   }
-  // Two walks climb the hill from Park Street.
   reset()
-  for (let i = 0; i < 62; i++)
-    for (const q of [-1, 1]) {
-      const x = -1392 - i * 3.1,
-        z = -66 + q * (31 - i * 0.24)
-      box(
-        x,
-        height(x, z) / LIFT - 0.5,
-        z,
-        3.2,
-        0.9,
-        3,
-        0x7f5767,
-        0x935d6b,
-        PLAIN,
-        0.25,
-      )
-      if (i % 9 === 4) {
-        box(x, height(x, z) / LIFT, z + q * 3, 0.35, 4.4, 0.35, 0x18163c)
-        box(
-          x,
-          height(x, z) / LIFT + 4.4,
-          z + q * 3,
-          1,
-          1,
-          1,
-          0xffe5a2,
-          0xffe5a2,
-          LIGHT,
-          1,
-        )
-      }
-    }
   // North Hall and South Hall, the first two buildings on the hill.
   for (const [x, z] of [
     [-1526, -112],

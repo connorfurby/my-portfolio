@@ -371,6 +371,131 @@ const roads = []
     }
   }
 }
+// ------------------------------------------------- lamps and poles in the road
+// Anything thin and upright that stands past the kerb comes out, with whatever
+// it carries.
+{
+  const X0 = -3600,
+    Z0 = -1800,
+    past = (x, z) => {
+      const i = floor((x - X0) / 2.5),
+        j = floor((z - Z0) / 2.5)
+      return i < 0 || j < 0 || i >= 2120 || j >= 1160
+        ? 99
+        : (made.lines[(j * 2120 + i) * 4 + 1] - 128) / 7
+    },
+    poles = new Map(),
+    cell = (x, z) => round(x / 2) * 100003 + round(z / 2)
+  const middle = (v) => {
+    let x = 0,
+      y = 1e9,
+      top = -1e9,
+      z = 0,
+      a = 1e9,
+      b = -1e9,
+      c = 1e9,
+      d = -1e9
+    for (let k = v; k < v + 4; k++) {
+      x += P[k * 3] / 4
+      z += P[k * 3 + 2] / 4
+      y = min(y, P[k * 3 + 1])
+      top = max(top, P[k * 3 + 1])
+      a = min(a, P[k * 3])
+      b = max(b, P[k * 3])
+      c = min(c, P[k * 3 + 2])
+      d = max(d, P[k * 3 + 2])
+    }
+    return { x, z, y, top, wide: hypot(b - a, d - c) }
+  }
+  for (let v = 0; v < made.corners; v++) {
+    if (size[v] !== 4 || abs(N[v * 4 + 1]) > 12) continue
+    const q = middle(v),
+      g = height(q.x, q.z)
+    if (q.wide > 0.7 || q.top - q.y < 2.4 || q.y > g + 1 || q.y < g - 1.4)
+      continue
+    if (past(q.x, q.z) > -1.1) continue
+    poles.set(cell(q.x, q.z), q)
+  }
+  const had = gone.size
+  for (let v = 0; v < made.corners; v++) {
+    if (size[v] !== 4 || gone.has(v)) continue
+    const q = middle(v)
+    if (q.wide > 4.5 || q.top < height(q.x, q.z) + 0.9) continue
+    search: for (const i of [-1, 0, 1])
+      for (const j of [-1, 0, 1]) {
+        const p = poles.get(cell(q.x + i * 2, q.z + j * 2))
+        if (!p || hypot(p.x - q.x, p.z - q.z) > 1.3 || q.y > p.top + 2.5)
+          continue
+        gone.add(v)
+        break search
+      }
+  }
+  console.log("poles in the road", poles.size, "pieces out", gone.size - had)
+}
+// ----------------------------------------------------------- posts off the ground
+// Lamps, poles, legs and bollards that stop short of the grass, with nothing
+// under them to stand on.
+{
+  const flats = new Map(),
+    spot = (x, z) => floor(x / 6) * 100003 + floor(z / 6),
+    thin = []
+  for (let v = 0; v < made.corners; v++) {
+    if (size[v] < 3 || gone.has(v)) continue
+    let a = 1e9,
+      b = -1e9,
+      c = 1e9,
+      d = -1e9,
+      y0 = 1e9,
+      y1 = -1e9
+    for (let k = v; k < v + size[v]; k++) {
+      a = min(a, P[k * 3])
+      b = max(b, P[k * 3])
+      c = min(c, P[k * 3 + 2])
+      d = max(d, P[k * 3 + 2])
+      y0 = min(y0, P[k * 3 + 1])
+      y1 = max(y1, P[k * 3 + 1])
+    }
+    if (N[v * 4 + 1] > 80) {
+      if (b - a > 90 || d - c > 90) continue
+      for (let i = floor(a / 6); i <= floor(b / 6); i++)
+        for (let j = floor(c / 6); j <= floor(d / 6); j++) {
+          const k = i * 100003 + j,
+            list = flats.get(k)
+          if (list) list.push([a, b, c, d, y0, y1])
+          else flats.set(k, [[a, b, c, d, y0, y1]])
+        }
+    } else if (
+      size[v] === 4 &&
+      abs(N[v * 4 + 1]) < 12 &&
+      hypot(b - a, d - c) < 1.3 &&
+      y1 - y0 > 1.2
+    ) {
+      const x = (a + b) / 2,
+        z = (c + d) / 2,
+        up = y0 - height(x, z)
+      if (up > 0.06 && up < 1.3 && height(x, z) > -0.3)
+        thin.push({ v, x, z, y0 })
+    }
+  }
+  let n = 0
+  for (const q of thin) {
+    const held = flats
+      .get(spot(q.x, q.z))
+      ?.some(
+        ([a, b, c, d, y0, y1]) =>
+          q.x > a - 0.2 &&
+          q.x < b + 0.2 &&
+          q.z > c - 0.2 &&
+          q.z < d + 0.2 &&
+          q.y0 > y0 - 0.4 &&
+          q.y0 < y1 + 0.12,
+      )
+    if (held) continue
+    hang.push({ v: q.v, x: q.x, z: q.z, ym: 0 })
+    n++
+  }
+  console.log("posts stood on the ground", n)
+}
 if (look) {
   const say = (title, list) => {
     const spots = new Map()

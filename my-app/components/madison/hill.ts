@@ -1,7 +1,7 @@
 // Between the Terrace and the Observatory: Park Street and its footbridge, the
 // walks up Bascom Hill, Observatory Drive, and the ground around the Carillon.
 import { tools, type Kit } from "./avenue"
-const { sin, cos, max, min, PI, floor, hypot } = Math
+const { sin, cos, max, PI, floor, hypot } = Math
 type P2 = [number, number]
 
 // Cuts the corners off a line but keeps its ends, so a road bends.
@@ -112,35 +112,35 @@ export function inAirway(x: number, z: number) {
   }
   return false
 }
+// The two walks up Bascom Hill, north and south, traced from the air.
 export const climbs: P2[][] = [
   [
-    [-1372, -82],
-    [-1470, -100],
-    [-1560, -104],
-    [-1606, -96],
+    [-1362, -42],
+    [-1366, -54],
+    [-1392, -66],
+    [-1427, -70],
+    [-1480, -78],
+    [-1530, -88],
+    [-1565, -94],
+    [-1592, -90],
   ],
   [
-    [-1372, -60],
-    [-1470, -42],
-    [-1560, -38],
-    [-1606, -46],
+    [-1372, -3],
+    [-1400, -9],
+    [-1430, -16],
+    [-1485, -27],
+    [-1530, -31],
+    [-1556, -36],
+    [-1600, -27],
   ],
 ]
 export function buildHill(k: Kit) {
   const { PLAIN, LIGHT, PAVE, rand, height, quad, box, ring } = k
-  const { lamp, pick, up, lay, course } = tools(k)
+  const { lamp, pick, up, lay } = tools(k)
   k.reset()
-  const road = 0x54476e,
-    side = 0x85799c,
-    white = 0xe6def2
+  const white = 0xe6def2
   // ------------------------------------------------------------- Park Street
-  lay(-1356, -1334, -236, 128, side, 0.3)
-  lay(-1351, -1339, -236, 132, road, 0.42)
-  lay(-1345.2, -1344.8, -232, -92, 0xffc531, 0.5, PAVE, 0.7)
-  lay(-1345.2, -1344.8, -48, 126, 0xffc531, 0.5, PAVE, 0.7)
-  // The mouth of Langdon Street, between the Union and the Red Gym.
-  lay(-1335, -1319, -137.4, -115.6, side, 0.34)
-  lay(-1340, -1319, -132.6, -120.6, road, 0.45)
+  // Its tar and sidewalks are painted on the ground, like every other street's.
   // The raised crossing where State Street meets the hill.
   lay(-1352, -1338, -86, -56, 0x9a8fae, 0.56)
   for (const z of [-88, -54])
@@ -217,31 +217,38 @@ export function buildHill(k: Kit) {
 
   // ------------------------------------------------------------- Bascom Hill
   // Lamps and banners up both walks, benches, blankets and a slackline.
-  for (const path of climbs)
+  climbs.forEach((path, n) => {
     for (let i = 1; i < path.length; i++) {
       const [a, b] = path[i - 1],
         [c, d] = path[i],
         l = hypot(c - a, d - b)
       for (let u = 6; u < l; u += 15) {
         const x = a + ((c - a) * u) / l,
-          z = b + ((d - b) * u) / l + (b > -70 ? 4.4 : -4.4),
+          z = b + ((d - b) * u) / l + (n ? -3.9 : 3.9),
           y = up(x, z)
         box(x, y, z, 0.22, 4.4, 0.22, 0x2b2440)
         box(x, y + 4.4, z, 0.74, 0.95, 0.74, 0xffe5aa, 0x2b2440, LIGHT, 1)
         box(x, y + 2.5, z + 0.6, 0.12, 1.6, 0.9, 0xb8283a, 0xb8283a, PLAIN, 0.5)
-        box(x - 6, y + 0.1, z, 2.2, 0.5, 0.7, 0xa9714e, 0xc08a5e)
+        box(x - 6, up(x - 6, z) + 0.1, z, 2.2, 0.5, 0.7, 0xa9714e, 0xc08a5e)
       }
     }
+  })
   for (let i = 0; i < 22; i++) {
     // Below the flat ground where the snowball fights are.
     const x = -1394 - rand() * 50,
       z = -70 + (rand() - 0.5) * 44,
       y = up(x, z) + 0.18,
       c = pick([0xb8283a, 0x3b7fc0, 0xffd166, 0x7a4fa0, 0xfff0dc, 0x3f9a6a])
-    box(x, y, z, 2.6, 0.14, 2, c, c, PLAIN, 0.3)
+    // Spread over the slope, not floating above it.
+    const on = (u: number, v: number): [number, number, number] => [
+      x + u,
+      up(x + u, z + v) + 0.12,
+      z + v,
+    ]
+    quad(on(-1.3, 1), on(1.3, 1), on(1.3, -1), on(-1.3, -1), c, PLAIN, 0.3)
     box(
       x + 0.6,
-      y + 0.14,
+      y,
       z + 0.4,
       0.5,
       0.36,
@@ -251,22 +258,6 @@ export function buildHill(k: Kit) {
   }
 
   // -------------------------------------------------------- Observatory Drive
-  course(drive, 8, side, 0.5)
-  course(drive, 4.6, road, 0.66)
-  for (const q of [-0.22, 0.22])
-    course(
-      drive.map(([x, z], i): P2 => {
-        const [a, b] = drive[max(0, i - 1)],
-          [c, d] = drive[min(drive.length - 1, i + 1)],
-          l = hypot(c - a, d - b)
-        return [x - ((d - b) / l) * q, z + ((c - a) / l) * q]
-      }),
-      0.08,
-      0xffc531,
-      0.76,
-      PAVE,
-      0.7,
-    )
   {
     // Lamps and trees along both sides, a step at a time whatever the bends.
     let due = 14,

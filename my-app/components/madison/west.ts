@@ -30,42 +30,63 @@ export function buildWest(k: Kit) {
   const { PLAIN, LIGHT, PAVE, height, box, quad } = k
   const { up, lay, sign } = tools(k)
   k.reset()
-  const side = 0x85799c,
-    road = 0x54476e,
-    white = 0xe6def2,
+  const white = 0xe6def2,
     iron = 0x2b2440
-  // Babcock, Elm and Willow Drives.
-  for (const [x, z0, z1] of [
-    [-2319, -330, -120],
-    [-2587, -396, -120],
-  ]) {
-    lay(x - 7, x + 7, z0, z1, side, 0.4)
-    lay(x - 4, x + 4, z0, z1, road, 0.6)
-    lay(x - 0.12, x + 0.12, z0, z1, 0xffc531, 0.7, PAVE, 0.7)
-    for (const q of [-1, 1])
-      for (let v = -4; v < 4; v += 1.6)
-        lay(
-          x + q * 7.4 - 1.3,
-          x + q * 7.4 + 1.3,
-          -198 + v,
-          -197.2 + v,
-          white,
-          0.86,
-          PAVE,
-          0.7,
-        )
-    k.place(x + 8.4, -188.6, 0, height(x, -188) + 0.4)
-    box(0, 0, 0, 0.12, 3.4, 0.12, 0x8a8098)
-    box(0, 3.4, 0, 3, 0.46, 0.08, 0x2f7a4a, 0x2f7a4a, PLAIN, 0.4)
-    for (const [o, d] of [
-      [0.05, 1],
-      [-0.05, -1],
-    ])
-      sign("OBSERVATORY", 0, 3.45, o, 0.06, white, [d, 0], PLAIN, 0.7)
-    k.reset()
+  // Where the lakeshore path crosses Willow Creek: planks, posts and two rails.
+  {
+    const a: [number, number] = [-3047, -357.4],
+      b: [number, number] = [-3004, -354.6],
+      l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+      nx = -(b[1] - a[1]) / l,
+      nz = (b[0] - a[0]) / l,
+      ya = height(...a) + 0.12,
+      yb = height(...b) + 0.12,
+      p = (t: number, q: number, h: number): [number, number, number] => [
+        a[0] + (b[0] - a[0]) * t + nx * q,
+        ya + (yb - ya) * t + Math.sin(t * Math.PI) * 1.1 + h,
+        a[1] + (b[1] - a[1]) * t + nz * q,
+      ],
+      wood = [0x8a6248, 0x93694c, 0x7e5a44],
+      n = 48
+    for (let i = 0; i < n; i++) {
+      const u = i / n,
+        v = (i + 1) / n
+      quad(
+        p(u, 2.3, 0),
+        p(v, 2.3, 0),
+        p(v, -2.3, 0),
+        p(u, -2.3, 0),
+        wood[i % 3],
+        PAVE,
+        0.2,
+      )
+      for (const q of [-2.3, 2.3])
+        for (const [lo, hi] of [
+          [-0.5, 0.02],
+          [0.62, 0.74],
+          [1.18, 1.34],
+        ])
+          for (const [f, g] of [
+            [u, v],
+            [v, u],
+          ])
+            quad(
+              p(f, q, lo),
+              p(g, q, lo),
+              p(g, q, hi),
+              p(f, q, hi),
+              iron,
+              PLAIN,
+              0.2,
+            )
+      if (i % 6 === 0 || i === n - 1)
+        for (const q of [-2.3, 2.3]) {
+          const [x, y, z] = p(i === n - 1 ? 1 : u, q, 0)
+          box(x, y - 4, z, 0.3, 5.5, 0.3, iron)
+        }
+    }
   }
   // ---------------------------------------------------------- the Cole courts
-  lay(-2570, -2476, -278, -210, 0x45644e, 0.3, PLAIN, 0.6)
   lay(-2566, -2481, -268, -236, 0x4a4660, 0.36, PLAIN, 0.5)
   lay(-2469, -2440, -280, -207, 0x4a4660, 0.32, PLAIN, 0.5)
   for (const [x, z, c, hoops] of COURTS) {

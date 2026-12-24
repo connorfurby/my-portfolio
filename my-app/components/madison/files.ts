@@ -35,17 +35,18 @@ async function loadMap(root: string) {
     wide = picture(root + "region.png"),
     // Only the first frame needs this, so nothing waits for it.
     sight = loadSight(root)
-  const [data, streets, map, region, cover, packed] = await Promise.all([
+  const [data, streets, map, region, cover, packed, paved] = await Promise.all([
     bytes(root + "madison.bin"),
     bytes(root + "streets.bin"),
     readable(image),
     readable(wide),
     readable(under),
     unpack(root + "tidy.bin.gz").catch(() => null),
+    unpack(root + "paved.bin.gz").catch(() => null),
   ])
   // Without this the city still stands, with a few windows cut short.
   const tidy = packed && new Int32Array(packed)
-  return { data, image, map, wide, region, streets, cover, sight, tidy }
+  return { data, image, map, wide, region, streets, cover, sight, tidy, paved }
 }
 type Files = Awaited<ReturnType<typeof loadMap>>
 type Town = Omit<ReturnType<typeof buildCampus>, "height">
@@ -71,13 +72,13 @@ function hand<T>(job: unknown) {
 let head: Promise<Head> | null = null
 export function start(root = "/map/") {
   head ??= loadMap(root).then((files) => {
-    const { data, map, streets, cover, tidy } = files
+    const { data, map, streets, cover, tidy, paved } = files
     reach(0.2)
     return {
       files,
       built: Promise.all([
         hand<Town>({ data, map, tidy }),
-        hand<Ground>({ streets, cover }),
+        hand<Ground>({ streets, cover, paved }),
       ]).then(
         ([town, ground]) => {
           reach(0.62)

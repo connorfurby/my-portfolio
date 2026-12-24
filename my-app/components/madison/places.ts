@@ -224,7 +224,7 @@ export const views: Record<string, View[]> = {
     ),
     view(
       "Camp Randall",
-      "Night game, and the student section is already jumping",
+      "Fourth quarter, and the student section is already jumping",
       [-2300, 428],
       20,
       170,

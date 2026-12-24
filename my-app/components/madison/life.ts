@@ -40,6 +40,7 @@ import { homeward, lakePath, STAIR, willow } from "./dorm"
 import { across, at237, langdon, LONG, spot } from "./langdon"
 import { corners, FEET, FRONT, patios } from "./street"
 import { aside, clear, sidestep, solid } from "./solid"
+import { spread } from "./manners"
 const { sin, cos, min, max, PI, floor, abs, hypot, round } = Math
 // How many people may still plan a way round things this frame.
 let patience = 0
@@ -616,6 +617,8 @@ type Actor = {
   go: (t: number, o: number[]) => void
   // The sidewalk's own walker behind it, if there is one.
   who?: Passer
+  // Stays in one spot: 1 can be nudged along to make room, 2 can't.
+  stands?: 1 | 2
 }
 export const ACTORS = 10500
 export const person = (k: number) =>
@@ -640,6 +643,8 @@ export function cast(
   height: Height,
   moored: P2[] = [],
   passers: Passer[] = [],
+  // People somebody else has already put down, as x, y and z in turn.
+  others = new Float32Array(0),
 ) {
   const { life } = theme,
     list: Actor[] = []
@@ -701,7 +706,8 @@ export function cast(
     y?: number,
   ) => {
     const h = y ?? max(0.25, height(x, z)),
-      face = noise(x + z) > 0.5 ? 1 : -1
+      face = noise(x + z) > 0.5 ? 1 : -1,
+      had = list.length
     add(kind, size, (_, o) => {
       o[0] = x
       o[1] = h
@@ -709,6 +715,8 @@ export function cast(
       o[3] = face
       o[4] = 0
     })
+    if (list.length > had)
+      list[had].stands = kind >= K.sitting && kind < K.sitting + 3 ? 2 : 1
   }
   // People stroll one way, turn around, and stroll back.
   function crowd(
@@ -879,7 +887,8 @@ export function cast(
   // and spill over the curb. In the snow they do it in coats.
   const dance = (x: number, z: number, y: number, k = K.cheer) => {
     const q = noise(x * 3 + z),
-      beat = 2.1
+      beat = 2.1,
+      had = list.length
     add(
       k,
       3,
@@ -893,6 +902,7 @@ export function cast(
       2,
       1.5 + q,
     )
+    if (list.length > had) list[had].stands = 1
   }
   for (const [u0, u1, v0, v1, n, part] of [
     // In front of the stage, the walk, the heart, the sidewalk and the curb.
@@ -1061,7 +1071,7 @@ export function cast(
     n(96),
     7.6,
     undefined,
-    (x, z) => height(x, z) + 0.8,
+    (x, z) => height(x, z) + 0.2,
     5,
   )
   for (const q of [-1, 1])
@@ -1070,7 +1080,7 @@ export function cast(
       n(30),
       1.6,
       undefined,
-      pavement,
+      (x, z) => height(x, z) + 0.2,
     )
   // Frisbee on the hill.
   for (let i = 0; i < 4; i++)
@@ -1319,7 +1329,7 @@ export function cast(
     })
   })
   // Lakeshore: runners on the path, and people between the halls.
-  const ground = (x: number, z: number) => max(0.6, height(x, z)) + 0.5
+  const ground = (x: number, z: number) => max(0.3, height(x, z)) + 0.2
   crowd(lakePath, n(46), 2.2, undefined, ground)
   crowd(willow, n(26), 5.4, undefined, ground, 4.3)
   crowd(
@@ -2191,6 +2201,38 @@ export function cast(
       [-2322, 572],
     ],
     atrium: [room(...HEART)[0], LOBBY, room(...HEART)[1]],
+  })
+  // Everyone who stands about gets room to stand in.
+  const about = list.filter(
+      (a) =>
+        a.stands &&
+        (person(a.kind) ||
+          (a.kind >= K.band && a.kind < K.sitting + 3) ||
+          (a.kind >= K.fan && a.kind < K.fan + 4)),
+    ),
+    n0 = others.length / 3,
+    at = new Float32Array(others.length + about.length * 3),
+    set = new Uint8Array(n0 + about.length).fill(1, 0, n0),
+    o = [0, 0, 0, 0, 0, -1]
+  at.set(others)
+  about.forEach((a, i) => {
+    a.go(0, o)
+    at.set(o.slice(0, 3), (n0 + i) * 3)
+    if (a.stands === 2) set[n0 + i] = 1
+  })
+  const was = at.slice()
+  spread(at, set)
+  about.forEach((a, i) => {
+    const k = (n0 + i) * 3,
+      dx = at[k] - was[k],
+      dz = at[k + 2] - was[k + 2],
+      go = a.go
+    if (!dx && !dz) return
+    a.go = (t, p) => {
+      go(t, p)
+      p[0] += dx
+      p[2] += dz
+    }
   })
   return list
 }

@@ -37,7 +37,13 @@ export function survey(x: number, z: number) {
 }
 // Campus, from Park Street to the creek and Camp Randall, is modelled by hand on
 // ground that is level where its streets are. Everywhere else is the survey.
+// So is everything behind Bascom Hall: Charter Street runs in a valley there,
+// with Observatory Hill on the far side.
 const byHand = (x: number, z: number) =>
+  (1 -
+    smooth(-1655, -1700, x) *
+      smooth(-2335, -2280, x) *
+      (1 - smooth(100, 145, z))) *
   smooth(-1000, -1120, x) *
   smooth(-3080, -2960, x) *
   (1 - smooth(z > 430 ? 700 : 330, z > 430 ? 760 : 400, z)) *
@@ -45,7 +51,8 @@ const byHand = (x: number, z: number) =>
   (z > 430 ? smooth(230, 170, abs(x + 2330)) : 1)
 const sculpted = (x: number, z: number) =>
   24 * exp(-((hypot(x, z) / 430) ** 2)) +
-  28 *
+  // The survey has the top of Bascom Hill thirty-one metres above the lake.
+  26 *
     smooth(-1385, -1590, x) *
     (1 - smooth(-1760, -2010, x)) *
     // The slope is done before University Avenue, which runs level.

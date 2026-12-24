@@ -74,12 +74,21 @@ import { room } from "./morgridge"
 import { saucers } from "./wonders"
 import { buildSaucer, domeLines } from "./visitors"
 import { solid as walls_ } from "./solid"
+import { type Cart, manners, spread } from "./manners"
 import { sightlines } from "./sight"
 import { lampVertex, signals } from "./signals"
 import { start, used, type Head } from "./files"
 import { buildRegion, REACH } from "./region"
 import { reach as along } from "./progress"
-import { COLS, LINES, paintGround, readStreets, TRAIL } from "./streets"
+import {
+  COLS,
+  LINES,
+  paintGround,
+  readPaved,
+  readStreets,
+  replant,
+  TRAIL,
+} from "./streets"
 import { ENTRY, WINDOW } from "./dorm"
 import { palette } from "./palette"
 import { around, floorAt, passing, reading, takes, when } from "./drive"
@@ -673,6 +682,9 @@ void main(){
   c*=1.-.07*smoothstep(.56,.62,noise(vWorld.xz*.085+id*9.))*(1.-smoothstep(.68,.8,noise(vWorld.xz*.085+id*9.))); c*=1.-.04*smoothstep(.45,.7,noise(vWorld.xz*vec2(.31,.23)));
   vec2 k=floor(q/vec2(9.3,7.7)), f=fract(q/vec2(9.3,7.7)); float h=hash(k+id*31.); if(h>.88&&f.x>.25&&f.x<.3+.4*h&&f.y>.3&&f.y<.75) c*=h>.94?1.12:.86;
   float grit=hash(floor(vWorld.xz/max(.3,px*1.5))); if(id<.34) c*=1.+near_*(.16*step(.8,grit)-.12*step(grit,.2)); }
+ // Pitched roofs: courses of shingle, a few of them darker or newer than the rest.
+ else if(vFx.x<.5&&n.y>.3&&n.y<.96&&vTint.a<.5){ float px=dist*uPx, near_=1.-smoothstep(.09,.32,px); if(near_>0.){ float run=vWorld.y/(.34*sqrt(1.-n.y*n.y)+.02), row=floor(run), u=dot(vWorld.xz,vec2(-n.z,n.x))/max(.05,length(n.xz))/.9+.5*mod(row,2.);
+  c*=1.+near_*(.2*hash(vec2(floor(u),row))-.1); c*=1.-near_*.2*step(fract(run),max(.16,px*3.)); c*=1.-near_*.08*step(fract(u),max(.08,px*1.5)); c*=1.-near_*.12*smoothstep(.5,.75,noise(vWorld.xz*.21)); } }
  if(dot(vWorld.xz,vWorld.xz)<6400.&&vWorld.y>30.) c=mix(c,vec3(.45,.5,.585)*(.72+.55*ink_)*(n.y>.6?.95:lit>.62?1.2:lit>.3?1.:.78),day*.86*(1.-vTint.a*.3));
  c=expose(c*mix(uGain,vec3(1.),vTint.a*.6));
  // Shadow lies only on what faces the sun. The rest is in its own.
@@ -843,9 +855,11 @@ void main(){
   vec2 f=floor(w*5.); float q=hash(mod(f,97.)*.731+floor(f/97.)*.37+11.); if(uSnow<.5&&q>.9935&&patch_>.42) grass=mix(grass,(patch_>.56?hex(250.,206.,70.):hex(240.,238.,226.))*min(vec3(1.),uGain*.55),close_); if(wood>.5&&q<.05) grass=mix(grass,mix(uEarth*uGain*.6,uLeafB*.7,step(.022,q)),close_*.85); }
  vec3 c=mix(pave,grass,lawn);
  if(lot>.5){ c=tar; float row=abs(fract(w.y/17.)-.5)*17.; if(px<.5&&row>3.2&&fract(w.x/2.8)<max(.05,px/2.8)) c=mix(c,line,.6); }
- if(foot<0.&&past>0.) { c=slab*1.04; walk=1.; c*=1.-.12*near_*step(fract((w.x+w.y)/2.4),max(.03,px/2.4)); }
+ if(foot<0.&&past>0.&&lot<.5) { c=slab*1.04; walk=1.; vec2 flag_=w/1.8, f_=fract(flag_); c*=1.-.1*near_*step(min(f_.x,f_.y),max(.025,px/1.8)); c*=1.+near_*(.07*hash(floor(flag_))-.035); c*=1.-near_*.07*smoothstep(.55,.75,noise(w*.37))*step(.4,speck); }
+ // Where the lawn meets a path it is worn down to the soil.
+ else if(foot<.32&&lawn>.5&&past>0.) c=mix(c,mix(uEarth,grass,.45)*.9,near_*step(.25,speck));
  // Verge, sidewalk, kerb, then the carriageway with its paint.
- if(past>0.&&past<4.8&&half_>2.7){ float v=step(past,2.); c=mix(slab,grass,v*step(.18,g.r)); walk=1.-v; c*=1.-.12*walk*near_*step(joint.x*joint.y,.02); }
+ if(past>0.&&past<4.8&&half_>2.7){ float v=step(past,2.)*step(0.,foot); c=mix(slab,grass,v*step(.18,g.r)); walk=1.-v; c*=1.-.12*walk*near_*step(joint.x*joint.y,.02); }
  if(past>0.&&past<max(.35,px*.7)) c=hex(185.,173.,198.)*uGain*.86;
  if(road>.5){
   c=tar*(1.+near_*(.06*step(.9,speck)-.05*step(speck,.08)));
@@ -1255,13 +1269,13 @@ type City = ReturnType<typeof buildCampus> & ReturnType<typeof paintGround>
 // Lets the page answer a scroll or a tap between two pieces of work.
 const breathe = () => new Promise<void>((done) => setTimeout(done))
 async function raise({ files, built }: Head): Promise<City> {
-  const { data, map, streets, cover, tidy } = files,
+  const { data, map, streets, cover, tidy, paved } = files,
     city = await built
   return city
     ? { ...city, height: terrain(map) }
     : {
         ...buildCampus(data, map, tidy),
-        ...paintGround(readStreets(streets), cover),
+        ...paintGround(readStreets(streets), cover, readPaved(paved)),
       }
 }
 export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
@@ -1284,6 +1298,7 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
   gl.autoClear = false
   gl.setPixelRatio(1)
   const world = await raise(head)
+  replant(world.sprites, world.trail, world.lines, world.height)
   used()
   const lens = new PerspectiveCamera(30, 1, 4, 12000),
     mirror = new PerspectiveCamera(30, 1, 4, 12000),
@@ -2151,6 +2166,17 @@ ${cloth}void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec4 t=texture2D(uSpri
       list[i + 3] = 0
     }
   }
+  // Nobody in the city's list stands inside anybody else either.
+  const standing = posts.filter((a) => {
+      const k = floor(a.kind)
+      return (k > 11 && k < 16) || person(k)
+    }),
+    stood = new Float32Array(standing.flatMap((a) => a.at.slice(0, 3)))
+  spread(stood, new Uint8Array(standing.length))
+  standing.forEach((a, i) => {
+    a.at[0] = stood[i * 3]
+    a.at[2] = stood[i * 3 + 2]
+  })
   const planted: { list: Float32Array; spot: InstancedBufferAttribute }[] = []
   {
     const all = [world.sprites, outskirts.trees]
@@ -2420,7 +2446,7 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float aw
   const net = network(readStreets(files.streets), world.height),
     strollers = walkers(net, world.height, 420)
   void walls_.load(root)
-  let actors = cast(theme, world.height, [], strollers.folk),
+  let actors = cast(theme, world.height, [], strollers.folk, stood),
     fresh = true
   const company = sprites(GUESTS, true)
   company.kind.setUsage(DynamicDrawUsage)
@@ -2865,6 +2891,16 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
     aside_ = new Float32Array(ACTORS * 2),
     behind = new Float32Array(ACTORS),
     down = new Uint8Array(ACTORS)
+  // Who gives way to whom, how far off it matters, and who never moves.
+  const polite = manners(ACTORS),
+    MIND = 62,
+    minded: number[] = [],
+    afoot_ = (k: number) =>
+      (k !== K.dog && person(k)) ||
+      (k >= K.band && k < K.band + 4) ||
+      (k >= K.fan && k < K.fan + 4)
+  let lastX = 0,
+    lastZ = 0
   let crowdNo = 0
   let tick = 0,
     walked = 0
@@ -3080,6 +3116,29 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
       kind[n * 2 + 1] = a.seed % 2 ? 1 : -1
       n++
     }
+    // Who is near, what they have to walk round, and what might run them over.
+    const leapt = hypot(x - lastX, z - lastZ) > 25,
+      rolling: Cart[] = []
+    lastX = x
+    lastZ = z
+    minded.length = 0
+    polite.begin()
+    for (const a of standing)
+      if (abs(a.at[0] - x) < MIND && abs(a.at[2] - z) < MIND)
+        polite.add(-1, a.at[0], a.at[1], a.at[2], 0, 0, false)
+    if (!closed)
+      for (let i = 0; i < RIDES + buses.length; i++) {
+        if (abs(at[i * 3] - x) > MIND || abs(at[i * 3 + 2] - z) > MIND) continue
+        const big = i >= RIDES || streets.rides[i].bus
+        rolling.push({
+          x: at[i * 3],
+          y: at[i * 3 + 1],
+          z: at[i * 3 + 2],
+          yaw: Math.atan2(to[i * 2], to[i * 2 + 1]),
+          long: big ? 9.3 : 2.8,
+          wide: big ? 1.5 : 1.25,
+        })
+      }
     for (let i = 0; i < actors.length; i++) {
       const a = actors[i],
         o = i * 6,
@@ -3120,7 +3179,37 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
         known[o + 5] = seat[3] * -fz + seat[4] * fx >= 0 ? 1 : -1
         way[i * 2] = seat[3]
         way[i * 2 + 1] = seat[4]
+        // Close enough to notice if they walked through somebody.
+        const k = floor(known[o + 4])
+        if (
+          !down[i] &&
+          afoot_(k) &&
+          abs(seat[0] - x) < MIND &&
+          abs(seat[2] - z) < MIND
+        ) {
+          polite.add(
+            i,
+            seat[0],
+            seat[1],
+            seat[2],
+            seat[3],
+            seat[4],
+            a.rate > 0,
+            k === K.bike || k === K.bike + 1 ? 1.35 : 1,
+            abs(seat[1] - world.height(seat[0], seat[2])) < 1.5,
+          )
+          minded.push(i)
+        }
       }
+    }
+    polite.settle(passed, rolling, fresh || leapt)
+    for (const i of minded) {
+      known[i * 6] += polite.push[i * 2]
+      known[i * 6 + 2] += polite.push[i * 2 + 1]
+    }
+    for (let i = 0; i < actors.length; i++) {
+      const a = actors[i],
+        o = i * 6
       if (down[i] || out(known[o], known[o + 1], known[o + 2], known[o + 3]))
         continue
       if (
@@ -3435,10 +3524,11 @@ void main(){
     // A pale edge on a dark city reads as wire, so the night looks get less.
     finishUniforms.uTrim.value = theme.stars > 1 ? 0.42 : 0.8
     actors.forEach((a, i) => down[i] && a.who && (a.who.held = false))
-    actors = cast(theme, world.height, [], strollers.folk)
+    actors = cast(theme, world.height, [], strollers.folk, stood)
     aside_.fill(0)
     behind.fill(0)
     down.fill(0)
+    polite.clear()
     crowdNo++
     fresh = true
     monument.visible = !!theme.life.liberty

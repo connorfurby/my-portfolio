@@ -49,8 +49,16 @@ for _ in range(struct.unpack_from("<H", raw)[0]):
 def stroke(line, wide, rgb):
     p = np.round(((line - (X0, Z0)) * S) * 16).astype(np.int32)
     cv2.polylines(g, [p], False, rgb, max(1, int(round(wide * S))), cv2.LINE_8, 4)
-for half, sort, line in ways:
-    if sort > 2: stroke(line, half * 2 + 0.6, (214, 200, 172))
+# Paths and plazas, from the same outlines the city paints.
+rings = gzip.decompress(open("public/map/paved.bin.gz", "rb").read())
+spot, outlines = 2, []
+for _ in range(struct.unpack_from("<H", rings)[0]):
+    many, x, z = struct.unpack_from("<Hhh", rings, spot)
+    steps = np.frombuffer(rings, np.int8, (many - 1) * 2, spot + 6).reshape(-1, 2).astype(int)
+    spot += 6 + (many - 1) * 2
+    line = np.vstack([[x, z], np.array([x, z]) + np.cumsum(steps, 0)]) / 8
+    outlines.append(np.round((line - (X0, Z0)) * S * 16).astype(np.int32))
+cv2.fillPoly(g, outlines, (214, 200, 172), cv2.LINE_8, 4)
 for half, sort, line in ways:
     if sort <= 2: stroke(line, half * 2 + 5, (222, 212, 194))
 for half, sort, line in ways:

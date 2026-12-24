@@ -65,11 +65,6 @@ export const willow = bend([
   [-2795, -284],
   [-2795, -198],
 ])
-const shortcut = bend([
-  [-2851, -447],
-  [-2828, -436],
-  [-2806, -430],
-])
 const near = (list: P2[], x: number, z: number, r: number) =>
   list.some(([a, b], i) => {
     if (!i) return false
@@ -98,8 +93,8 @@ export const lakeshoreStone = [
 ]
 
 export function buildDorm(k: Kit) {
-  const { PLAIN, LIGHT, PAVE, rand, quad, box, ring, height } = k
-  const { pick, sign, walk, up, lay } = tools(k)
+  const { PLAIN, LIGHT, rand, quad, box, ring, height } = k
+  const { pick, sign, up } = tools(k)
   const INSIDE = 4,
     CARPET = 6
   const stone = [
@@ -1199,25 +1194,28 @@ export function buildDorm(k: Kit) {
         0.05,
         pick([0xf0f0f0, 0x60a0d0, 0xe080a0, 0xe0c060, 0x80c0a0]),
       )
-    for (const [i, c] of [
-      [0, 0xb02434],
-      [1, 0xe8e4e8],
-      [2, 0x26222c],
-    ]) {
-      ring(
-        x0 + 0.34,
-        f + 1.76 + i * 0.09,
-        dz - 0.5 + i * 0.05,
-        0.15,
-        0.08,
-        0.12,
-        c,
-        c,
-        8,
-        INSIDE,
-      )
-      P(x0 + 0.5, 1.77 + i * 0.09, dz - 0.5 + i * 0.05, 0.14, 0.02, 0.2, c)
-    }
+    // The caps would poke through the taller screen that phones get.
+    k.fit("wide", () => {
+      for (const [i, c] of [
+        [0, 0xb02434],
+        [1, 0xe8e4e8],
+        [2, 0x26222c],
+      ]) {
+        ring(
+          x0 + 0.34,
+          f + 1.76 + i * 0.09,
+          dz - 0.5 + i * 0.05,
+          0.15,
+          0.08,
+          0.12,
+          c,
+          c,
+          8,
+          INSIDE,
+        )
+        P(x0 + 0.5, 1.77 + i * 0.09, dz - 0.5 + i * 0.05, 0.14, 0.02, 0.2, c)
+      }
+    })
     // A red flag with a big W sags from the ceiling.
     {
       const fl = (u: number, v: number): P3 => [
@@ -1952,57 +1950,9 @@ export function buildDorm(k: Kit) {
     }
   }
 
-  // --------------------------------------------- the courtyard and the paths
+  // ------------------------------------------------------------ the courtyard
+  // Its paths, the drive and the lakeshore path are painted on the ground.
   k.reset()
-  const concrete = 0x9d93a6
-  lay(-2580, -2412, -404, -282, 0x46684a, 0.14, PLAIN, 0.35)
-  for (let i = 1; i < walkIn.length; i++)
-    walk(walkIn[i - 1], walkIn[i], 1.7, concrete, 0.34)
-  for (const [a, b, w] of [
-    [[-2571, -297], [-2415, -290], 1.3],
-    [[-2510, -369.6], [-2561, -369.6], 1.5],
-    [[-2510, -388], [-2561, -388], 1.4],
-    [[-2561, -389], [-2561, -353], 1.4],
-    [[-2510, -389], [-2510, -366], 1.6],
-    [[-2510, -371], [-2412, -371.4], 1.4],
-    [[-2521.4, -369], [-2521.4, -367.4], 1.6],
-    [[STAIR.down, -375], [STAIR.down, -367.4], 1.9],
-    [[-2552.5, -388], [-2552.5, -389.6], 1.5],
-    [[-2530, -388], [-2530, -389.6], 1.5],
-    [[-2510, -389], [-2508, -400], 1.3],
-    [[-2509, -355], [-2509, -318], 1.3],
-    [[-2509, -340], [-2562, -344], 1.3],
-    [[-2562, -353], [-2575, -406], 1.2],
-  ] as [P2, P2, number][])
-    walk(a, b, w, concrete, 0.33)
-  // The lakeshore path is packed gravel.
-  for (let i = 1; i < lakePath.length; i++)
-    walk(lakePath[i - 1], lakePath[i], 2, 0xa08c70, 0.4, PAVE, 0.2)
-  for (let i = 1; i < shortcut.length; i++)
-    walk(shortcut[i - 1], shortcut[i], 2, 0xa08c70, 0.38, PAVE, 0.2)
-  // Willow Drive.
-  {
-    const [cx, cz] = willow[0]
-    for (const [r, rgb, lift] of [
-      [10.4, 0x85799c, 0.28],
-      [8.6, 0x54476e, 0.42],
-    ])
-      for (let i = 0; i < 12; i++) {
-        const p = (t: number, q: number): P3 => {
-          const x = cx + cos(t) * q,
-            z = cz + sin(t) * q
-          return [x, up(x, z) + lift, z]
-        }
-        const a = (i / 12) * PI * 2,
-          b = ((i + 1) / 12) * PI * 2
-        quad(p(a, r), p(a, 0), p(b, 0), p(b, r), rgb, PAVE, 0.1)
-      }
-  }
-  for (let i = 1; i < willow.length; i++) {
-    walk(willow[i - 1], willow[i], 5.6, 0x85799c, 0.3)
-    walk(willow[i - 1], willow[i], 3.8, 0x54476e, 0.44)
-    walk(willow[i - 1], willow[i], 0.1, 0xffc531, 0.52, PAVE, 0.7)
-  }
   // Bikes in the racks. Everyone here has one.
   const bike = (x: number, z: number, turn: number, c: number) => {
     k.place(x, z, turn, height(x, z) + 0.5)
@@ -2051,7 +2001,6 @@ export function buildDorm(k: Kit) {
         box(x + 0.7, up(x, z) + 0.2, z + q, 0.07, 0.9, 0.07, 0x8a8498)
       box(x + 0.7, up(x, z) + 1.05, z, 0.07, 0.07, 1.07, 0x8a8498)
     }
-  lay(-2556, -2520, -386.6, -378.4, 0x4a6a48, 0.2, PLAIN, 0.3)
   // Hedges against the walls, lamps along the way, maples in between.
   const shrub = (x: number, z: number, w: number, d: number) => {
     for (let i = 0; i < 5; i++)

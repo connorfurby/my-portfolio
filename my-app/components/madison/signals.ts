@@ -173,6 +173,9 @@ export function signals(net: Network, height: Height): Signals {
       head(0, 2.9, 0.3, 0.86)
       // The name of the street, more or less: a green blade.
       box(-1.2, 6.32, 0, 1.7, 0.42, 0.08, 0x1f7a50, undefined, 0.35)
+      ;[0.16, 0.1, 0.2, 0.14, 0.18, 0.1].forEach((w, i) =>
+        box(-1.82 + i * 0.25, 6.44, 0.045, w, 0.18, 0.02, 0xf4fbf4),
+      )
       // The walk sign, for whoever is crossing this street, on a clock that goes
       // with the other one.
       const was = yaw

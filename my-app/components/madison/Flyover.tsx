@@ -53,7 +53,7 @@ export type StopName = keyof typeof stops
 const openings: Partial<Record<StopName, [string, string]>> = {
   work: [
     "State Street",
-    "From the Capitol to a night game. My work is on the walls along the way.",
+    "From the Capitol to Camp Randall. My work is on the walls along the way.",
   ],
   skills: [
     "Langdon Street",

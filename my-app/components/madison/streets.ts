@@ -1,6 +1,8 @@
-// Every street and footpath, from public/map/streets.bin, drawn into two small
-// textures the ground shader reads. They hold distances rather than colours, so
-// kerbs and lane lines stay sharp however close the camera gets.
+// Every street, from public/map/streets.bin, and everything that is paved, from
+// public/map/paved.bin.gz, drawn into small textures the ground shader reads.
+// They hold distances rather than colours, so kerbs, path edges and lane lines
+// stay sharp however close the camera gets. scripts/ground traced the paving
+// from aerial photographs.
 import type { MapData } from "./campus"
 
 // The mapped area, as in campus.ts, at two and a half metres a pixel.
@@ -9,10 +11,10 @@ const X0 = -3600,
   STEP = 2.5
 export const COLS = 2120,
   LINES = 1160
-// Footpaths are narrower than one of those pixels, so where people walk they get
-// a finer picture of their own.
-const FINE = 1.25
-export const TRAIL = { x: -3200, z: -640, wide: 2720, deep: 1280, step: FINE }
+// Paths are narrower than one of those pixels, so where people walk they get a
+// finer picture of their own.
+const FINE = 0.75
+export const TRAIL = { x: -3230, z: -480, wide: 4096, deep: 1480, step: FINE }
 const { abs, hypot, max, min, floor, ceil } = Math
 
 export type Street = { half: number; kind: number; line: [number, number][] }
@@ -46,20 +48,102 @@ export function readStreets(data: ArrayBuffer) {
   return out
 }
 
+// The edges of the paving, as closed rings, x and z one after the other.
+export function readPaved(data: ArrayBuffer | null) {
+  const out: Float32Array[] = []
+  if (!data) return out
+  const v = new DataView(data)
+  let at = 2
+  for (let n = v.getUint16(0, true); n > 0; n--) {
+    const many = v.getUint16(at, true),
+      ring = new Float32Array(many * 2)
+    let x = v.getInt16(at + 2, true),
+      z = v.getInt16(at + 4, true)
+    at += 6
+    ring[0] = x / 8
+    ring[1] = z / 8
+    for (let i = 1; i < many; i++, at += 2) {
+      ring[i * 2] = (x += v.getInt8(at)) / 8
+      ring[i * 2 + 1] = (z += v.getInt8(at + 1)) / 8
+    }
+    out.push(ring)
+  }
+  return out
+}
+// How far each spot is from the nearest edge: under 128 on the paving, over it
+// off. Only a band along the edges is worked out.
+function edges(
+  rings: Float32Array[],
+  x0: number,
+  z0: number,
+  step: number,
+  wide: number,
+  deep: number,
+  gain: number,
+) {
+  const far = new Uint8Array(wide * deep).fill(127),
+    flip = new Uint8Array(wide * deep),
+    out = 127 / gain
+  for (const r of rings)
+    for (let k = 0; k < r.length; k += 2) {
+      const n = (k + 2) % r.length,
+        ax = (r[k] - x0) / step - 0.5,
+        az = (r[k + 1] - z0) / step - 0.5,
+        bx = (r[n] - x0) / step - 0.5,
+        bz = (r[n + 1] - z0) / step - 0.5,
+        dx = bx - ax,
+        dz = bz - az,
+        l = dx * dx + dz * dz,
+        reach = out / step
+      if (!l) continue
+      const i0 = max(0, ceil(min(ax, bx) - reach)),
+        i1 = min(wide - 1, floor(max(ax, bx) + reach)),
+        j0 = max(0, ceil(min(az, bz) - reach)),
+        j1 = min(deep - 1, floor(max(az, bz) + reach))
+      for (let j = j0; j <= j1; j++)
+        for (let i = i0; i <= i1; i++) {
+          const t = max(0, min(1, ((i - ax) * dx + (j - az) * dz) / l)),
+            u = i - ax - dx * t,
+            v = j - az - dz * t,
+            d = Math.sqrt(u * u + v * v) * step * gain,
+            q = j * wide + i
+          if (d < far[q]) far[q] = d
+        }
+      // Everything right of an edge changes sides.
+      for (
+        let j = max(0, ceil(min(az, bz)));
+        j < min(deep, ceil(max(az, bz)));
+        j++
+      ) {
+        const i = max(0, ceil(ax + (dx * (j - az)) / dz))
+        if (i < wide) flip[j * wide + i] ^= 1
+      }
+    }
+  for (let j = 0, q = 0; j < deep; j++)
+    for (let i = 0, on = 0; i < wide; i++, q++) {
+      on ^= flip[q]
+      far[q] = on ? 128 - far[q] : 128 + far[q]
+    }
+  return far
+}
+
 // streets: offset from the centre line, distance past the kerb, distance from
 // the nearest junction, and a wave that turns into dashes.
 // cover: lawn, parking, woods, and distance past the edge of a path.
-export function paintGround(streets: Street[], cover: MapData) {
+export function paintGround(
+  streets: Street[],
+  cover: MapData,
+  paved: Float32Array[],
+) {
   const size = COLS * LINES,
     lines = new Uint8Array(size * 4),
     ground = new Uint8Array(size * 4),
     near = new Float32Array(size).fill(1e3),
-    path = new Float32Array(size).fill(1e3),
-    trail = new Uint8Array(TRAIL.wide * TRAIL.deep).fill(255)
+    path = edges(paved, X0, Z0, STEP, COLS, LINES, 24),
+    trail = edges(paved, TRAIL.x, TRAIL.z, FINE, TRAIL.wide, TRAIL.deep, 40)
   for (let i = 0; i < size; i++) {
     lines[i * 4] = 128
     lines[i * 4 + 1] = lines[i * 4 + 2] = 255
-    ground[i * 4 + 3] = 255
   }
   const reach = (a: number, b: number, from: number, most: number) =>
     [
@@ -67,37 +151,18 @@ export function paintGround(streets: Street[], cover: MapData) {
       min(most - 1, ceil((b - from) / STEP - 0.5)),
     ] as const
   // Streets bend rather than fold, but still meet at the same corners.
-  streets = streets.map((s) => ({ ...s, line: curve(s.line) }))
+  streets = streets
+    .filter((s) => s.kind < 3)
+    .map((s) => ({ ...s, line: curve(s.line) }))
   const ends = new Map<string, { n: number; half: number; at: number[] }>()
-  for (const { half, kind, line } of streets) {
-    const foot = kind > 2,
-      wide = half + (foot ? 5 : 15)
+  for (const { half, line } of streets) {
+    const wide = half + 15
     let run = 0
     for (let k = 0; k + 1 < line.length; k++) {
       const [ax, az] = line[k],
         [bx, bz] = line[k + 1],
         l = hypot(bx - ax, bz - az)
       if (l < 0.1) continue
-      if (foot) {
-        const out = half + 3,
-          u = (bx - ax) / l,
-          v = (bz - az) / l,
-          i0 = max(0, floor((min(ax, bx) - out - TRAIL.x) / FINE)),
-          i1 = min(TRAIL.wide - 1, ceil((max(ax, bx) + out - TRAIL.x) / FINE)),
-          j0 = max(0, floor((min(az, bz) - out - TRAIL.z) / FINE)),
-          j1 = min(TRAIL.deep - 1, ceil((max(az, bz) + out - TRAIL.z) / FINE))
-        for (let j = j0; j <= j1; j++)
-          for (let i = i0; i <= i1; i++) {
-            const px = TRAIL.x + (i + 0.5) * FINE - ax,
-              pz = TRAIL.z + (j + 0.5) * FINE - az,
-              t = px * u + pz * v,
-              side = pz * u - px * v,
-              over = max(-t, t - l, 0),
-              d = 128 + (Math.sqrt(side * side + over * over) - half) * 40,
-              n = j * TRAIL.wide + i
-            if (d < trail[n]) trail[n] = max(0, d)
-          }
-      }
       const dx = (bx - ax) / l,
         dz = (bz - az) / l,
         [i0, i1] = reach(min(ax, bx) - wide, max(ax, bx) + wide, X0, COLS),
@@ -111,10 +176,6 @@ export function paintGround(streets: Street[], cover: MapData) {
             over = max(-t, t - l, 0),
             d = Math.sqrt(side * side + over * over) - half,
             n = j * COLS + i
-          if (foot) {
-            if (d < path[n]) path[n] = d
-            continue
-          }
           if (d >= near[n]) continue
           near[n] = d
           const wave = ((run + t) / 18) % 1
@@ -123,7 +184,7 @@ export function paintGround(streets: Street[], cover: MapData) {
         }
       run += l
     }
-    if (foot || half < 3) continue
+    if (half < 3) continue
     for (const at of [line[0], line[line.length - 1]]) {
       const id = at.join(),
         e = ends.get(id) ?? { n: 0, half: 0, at }
@@ -137,7 +198,7 @@ export function paintGround(streets: Street[], cover: MapData) {
     if (n < 3) {
       let into = 0
       for (const s of streets) {
-        if (s.kind > 2 || s.half < 3.7) continue
+        if (s.half < 3.7) continue
         for (let i = 0; i + 1 < s.line.length; i++) {
           const [a, b] = s.line[i],
             u = s.line[i + 1][0] - a,
@@ -172,7 +233,7 @@ export function paintGround(streets: Street[], cover: MapData) {
   for (let i = 0; i < size; i++) {
     kind[i] = Math.round(cover.pixels[i * 4] / 60)
     if (near[i] < 900) lines[i * 4 + 1] = max(0, min(255, 128 + near[i] * 7))
-    if (path[i] < 900) ground[i * 4 + 3] = max(0, min(255, 128 + path[i] * 24))
+    ground[i * 4 + 3] = path[i]
   }
   for (let j = 1; j < LINES - 1; j++)
     for (let i = 1; i < COLS - 1; i++) {
@@ -195,4 +256,49 @@ export function paintGround(streets: Street[], cover: MapData) {
       ground[n * 4 + 2] = c
     }
   return { lines, floor: ground, trail }
+}
+
+// Trees grow beside the paths and streets, not up through them. Each one that
+// would is moved to the nearest grass, and one with none in reach stays put, as
+// a street tree in its grate, unless it is out in the road.
+export function replant(
+  sprites: Float32Array,
+  trail: Uint8Array,
+  lines: Uint8Array,
+  height: (x: number, z: number) => number,
+) {
+  const path = (x: number, z: number) => {
+      const i = floor((x - TRAIL.x) / FINE),
+        j = floor((z - TRAIL.z) / FINE)
+      return i < 0 || j < 0 || i >= TRAIL.wide || j >= TRAIL.deep
+        ? 255
+        : trail[j * TRAIL.wide + i]
+    },
+    kerb = (x: number, z: number) => {
+      const i = floor((x - X0) / STEP),
+        j = floor((z - Z0) / STEP)
+      return i < 0 || j < 0 || i >= COLS || j >= LINES
+        ? 255
+        : lines[(j * COLS + i) * 4 + 1]
+    }
+  for (let k = 0; k < sprites.length; k += 5) {
+    if (sprites[k + 4] > 7.5 || !sprites[k + 3]) continue
+    const x = sprites[k],
+      z = sprites[k + 2],
+      road = kerb(x, z) < 126
+    if (path(x, z) > 130 && !road) continue
+    let found = false
+    for (let r = 1; r < 6 && !found; r += 0.75)
+      for (let a = 0; a < 12; a++) {
+        const u = x + Math.cos(a * 0.5236) * r,
+          v = z + Math.sin(a * 0.5236) * r
+        if (path(u, v) < 158 || kerb(u, v) < 134) continue
+        sprites[k] = u
+        sprites[k + 1] += height(u, v) - height(x, z)
+        sprites[k + 2] = v
+        found = true
+        break
+      }
+    if (!found && road) sprites[k + 3] = 0
+  }
 }
