@@ -7,6 +7,8 @@ import { tools, type Kit } from "./avenue"
 import { MARQUEE } from "./spots"
 import { bend } from "./hill"
 import { stateLine } from "./mall"
+// Smooth, painted: no courses of brick. See the shader in engine.ts.
+const BOARD = 246.5 / 239
 const { sin, cos, max, min, PI, floor, abs, round } = Math
 
 const N = -1,
@@ -705,7 +707,7 @@ export function buildStreet(k: Kit) {
       px = min(0.27, (w - 1.2) / (n * 4)),
       by = 3.15,
       bh = px * 6 + 0.55
-    box(0, by, out * 0.25, w - 0.3, bh, 0.5, s.band, s.band, PLAIN, 0.35)
+    box(0, by, out * 0.25, w - 0.3, bh, 0.5, s.band, s.band, PLAIN, 0.35, BOARD)
     sign(s.name, 0, by + 0.28, out * 0.53, px, s.ink, dir, LIGHT, 1)
     // Gooseneck lamps.
     for (let u = 1.5; u < w; u += 4)

@@ -5,6 +5,8 @@
 import { tools, type Kit } from "./avenue"
 import { drawn } from "./signboards"
 type P2 = [number, number]
+// Smooth, painted: no courses of brick. See the shader in engine.ts.
+const BOARD = 246.5 / 239
 const { hypot, atan2, min, max, round, floor } = Math
 
 export type Venue = {
@@ -51,8 +53,8 @@ export const venues: Venue[] = [
   v(
     "FOUR STAR VIDEO",
     "Four Star Video Cooperative",
-    -881,
-    118,
+    -884,
+    117,
     0x2f3f7a,
     GOLD,
   ),
@@ -83,7 +85,7 @@ export const venues: Venue[] = [
     awning: 0x7a4fa0,
     icon: "pearls",
   }),
-  v("THE PLAZA", "The Plaza Tavern & Grill", -482, -36, 0x2a2434, 0xff6a5a, {
+  v("THE PLAZA", "The Plaza Tavern & Grill", -486, -37, 0x2a2434, 0xff6a5a, {
     neon: true,
     icon: "burger",
     wide: 11,
@@ -128,7 +130,7 @@ export const venues: Venue[] = [
     icon: "masks",
     wide: 11,
   }),
-  v("HERITAGE", "Heritage Tavern", 35, -185, 0x34402f, GOLD, { wide: 9 }),
+  v("HERITAGE", "Heritage Tavern", 27, -195, 0x34402f, GOLD, { wide: 9 }),
   // North and South Pinckney
   v("THE OLD FASHIONED", "The Old Fashioned", 54, -140, 0x1a2434, 0xf2dfb0, {
     trim: 0x1a2434,
@@ -161,7 +163,9 @@ export const venues: Venue[] = [
     neon: true,
     trim: 0x8a8468,
   }),
-  v("GAMMA RAY", "Gamma Ray Bar", -54, 246, 0x3a2a5a, 0x7fe8ff, { neon: true }),
+  v("GAMMA RAY", "Gamma Ray Bar", -55.5, 247, 0x3a2a5a, 0x7fe8ff, {
+    neon: true,
+  }),
   v("CANDINAS", "Candinas Chocolatier", 76, 116, 0x4a2c24, W, { icon: "bar" }),
   v("WONDERSTATE", "Wonderstate Coffee", 56, 135, 0xd8a03a, 0x2a2434, {
     icon: "sun",
@@ -348,7 +352,7 @@ export function buildStorefronts(k: Kit, plans: P2[][], extra: P2[][]) {
         flat(a + 0.2, a + 0.2 + bw * 0.3, 0.62, 1.1, 0.215, v.band)
       }
     }
-    box(0, by, -0.32, w, tall, 0.34, v.band, v.band, PLAIN, 0.3)
+    box(0, by, -0.32, w, tall, 0.34, v.band, v.band, PLAIN, 0.3, BOARD)
     const mark = v.icon && w > n * 4 * px + 2.6 ? tall : 0
     sign(v.sign, mark / 2, by + 0.22, -0.52, px, v.ink ?? W, [-1, 0], LIGHT, 1)
     if (v.neon)

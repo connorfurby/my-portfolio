@@ -86,6 +86,7 @@ export type Kit = {
     roof?: number,
     kind?: number,
     glow?: number,
+    seed?: number,
   ) => void
   ring: (
     x: number,

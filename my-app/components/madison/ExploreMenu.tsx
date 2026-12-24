@@ -57,7 +57,7 @@ const play: Shelf[] = [
       {
         id: "roam",
         name: "Free roam",
-        line: "Walk the whole city. A hundred and two doors open.",
+        line: "Walk the whole city. More than a hundred doors open.",
         go: "roam",
       },
       {

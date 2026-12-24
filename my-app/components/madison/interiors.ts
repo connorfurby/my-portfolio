@@ -1368,6 +1368,8 @@ const hex = (n: number) => "#" + n.toString(16).padStart(6, "0")
 const served: Record<string, Trade> = {
   "bar-michelangelos": "coffee",
   "bar-ians-pizza": "food",
+  "bar-greenbush": "food",
+  "bar-bookstore": "gifts",
 }
 export const tradeOf = (id: string): Trade =>
   served[id] ??

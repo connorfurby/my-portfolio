@@ -2459,6 +2459,345 @@ export const plans: Record<string, () => Plan> = {
       k.person(4.4, -5.2, 0, 613, undefined, undefined, true)
     },
   }),
+  // Dark as a cabin with the blinds down: panelled walls, a long bar, booths
+  // with laminate tops, and the woods and lakes of Wisconsin painted wall to wall.
+  plaza: () => ({
+    name: "The Plaza Tavern & Grill",
+    label: "Go into the Plaza",
+    line: "No windows, a long bar, and a lake painted on the wall.",
+    words: "It could be noon. It could be 1974.",
+    door: [-485.8, -37.2],
+    out: -0.81,
+    size: [14, 24, 4.2],
+    wall: 0x6a4228,
+    dado: 0x4a2c1c,
+    tiles: [0x5a3a34, 0x52342e],
+    till: [1.2, -4],
+    buy: "a burger with the sauce",
+    fill(k, w, l, h) {
+      // Panelling, a groove every couple of feet.
+      for (let z = -l / 2 + 0.6; z < l / 2; z += 0.7)
+        for (const q of [-1, 1])
+          k.add([q * (w / 2 - 0.04), 0, z, 0.06, h, 0.05, 0x4a2c1c])
+      k.bar("z", 3.6, -2.4, 13, -1, 0x4a2c1c, 0x7a4a2c, 0x8c2f34, {
+        back: true,
+        wall: 2.2,
+        shelf: 0x3a2418,
+      })
+      // The murals: sky, far shore, water, then pines up close.
+      const mural = (z: number, wide: number, seed: number) => {
+        const x = -w / 2 + 0.1
+        k.add(
+          [x, 1.5, z, 0.08, 2.3, wide + 0.24, 0x3a2418],
+          [x + 0.05, 1.6, z, 0.06, 2.1, wide, 0xe8b88a, 0.22],
+          [x + 0.07, 1.6, z, 0.06, 1.3, wide, 0x6a9ab8, 0.22],
+          [x + 0.08, 2.72, z, 0.06, 0.34, wide, 0x4a6a5a, 0.2],
+          [x + 0.09, 1.6, z, 0.06, 0.3, wide, 0x5a6a3a, 0.2],
+          [x + 0.1, 2.2, z + wide * 0.2, 0.05, 0.05, wide * 0.3, 0xf4e4c8, 0.3],
+        )
+        for (let i = 0; i < wide * 1.2; i++) {
+          const t = (i + 0.5) / (wide * 1.2),
+            tall = 0.7 + ((i * 7 + seed) % 5) * 0.17,
+            u = z + (t - 0.5) * wide * 0.96
+          if (t > 0.34 && t < 0.66 && i % 3) continue
+          for (let j = 0; j < 4; j++)
+            k.add([
+              x + 0.12,
+              1.7 + (j * tall) / 4,
+              u,
+              0.05,
+              tall / 4,
+              0.62 - j * 0.14,
+              j % 2 ? 0x2f5238 : 0x27462f,
+              0.12,
+            ])
+        }
+      }
+      mural(-6.6, 6.4, 1)
+      mural(1.2, 6.4, 3)
+      mural(8.4, 5.4, 2)
+      for (let i = 0; i < 6; i++)
+        k.booth(-5.5, -8.8 + i * 3.4, 1, 0x7a2c34, 0xc8b48a)
+      // Red lamps low over the booths.
+      for (let i = 0; i < 6; i++)
+        k.lamp(-5.3, -8.8 + i * 3.4, 0xc5402f, 2.7, 0.6)
+      k.pool(1.4, 8.4, 0x1f6a4a)
+      k.lamp(1.4, 8.4, 0x2f7a4a, 2.9, 1.3)
+      k.darts(1, 10)
+      k.tv(1, -7.4, 3, 1.7)
+      k.tv(1, 1.8, 3, 1.7)
+      k.words(2, 0, 3, 5.4, 0.9, "PLAZABURGER", "#2a1c14", "#ff6a5a", 13)
+      k.person(5, -3.4, -PI / 2, 621, "Behind the bar", [
+        "The sauce has been the same since 1964. So has the answer: no, you can’t have the recipe.",
+        "People ask which lake it is in the mural. Everybody’s sure, and nobody agrees.",
+      ])
+      ;[
+        [-5.5, -9.9],
+        [-5.5, -4.3],
+        [-5.5, 2.4],
+      ].forEach(([x, z], i) =>
+        k.person(x, z, 0, 622 + i, undefined, undefined, true),
+      )
+    },
+  }),
+  // Small, bright and green: a glass case the width of the shop, and trays
+  // racked to the ceiling behind it.
+  greenbush: () => ({
+    name: "Greenbush Bakery",
+    label: "Go into Greenbush Bakery",
+    line: "You can smell it from the stadium.",
+    words: "The fryer’s been on since before you went to bed.",
+    door: [-2046.9, 753.2],
+    out: 0,
+    size: [11, 13, 4.2],
+    wall: 0xf0e8d0,
+    dado: 0x2f8a5c,
+    tiles: [0xd8d0c4, 0xb8b0a8],
+    tile: 1,
+    till: [0, 0.2],
+    buy: "a donut",
+    fill(k, w) {
+      const green = 0x2f8a5c,
+        gold = 0xffd84a
+      k.add(
+        [0, 0, 1.9, 9.6, 0.62, 1.2, green],
+        [0, 0.62, 1.9, 9.6, 0.05, 1.1, 0xe8e4ec, 0.2],
+        [0, 1.02, 1.95, 9.4, 0.04, 0.9, 0xe8e4ec, 0.2],
+        [0, 1.42, 2.1, 9.6, 0.08, 0.86, 0xd8d6e0, 0.1],
+        [3.9, 1.5, 2.1, 0.7, 0.42, 0.5, black],
+      )
+      for (let i = 0; i < 9; i++)
+        k.add([-4.75 + i * 1.19, 0.62, 1.34, 0.05, 0.82, 0.05, 0xb8b6c0])
+      k.solid(0, 2, 9.8, 1.7)
+      // Two shelves of rings, each a row of one kind.
+      const icing = [
+        0xd8a060, 0x5a3424, 0xf4e8dc, 0xf08ab0, 0xd8a060, 0xb86a3a, 0xf2c14e,
+        0x7a4a3a,
+      ]
+      for (let i = 0; i < 8; i++)
+        for (let r = 0; r < 2; r++)
+          for (let j = 0; j < 3; j++) {
+            const x = -4.16 + i * 1.19 + (j - 1) * 0.36,
+              y = 0.68 + r * 0.39,
+              c = icing[(i * 3 + r * 5) % icing.length]
+            k.add(
+              [x, y, 1.75, 0.28, 0.1, 0.28, 0xc88a4a, 0.12],
+              [x, y + 0.1, 1.75, 0.26, 0.05, 0.26, c, 0.18],
+              [x, y + 0.13, 1.75, 0.08, 0.04, 0.08, 0x6a4028],
+            )
+          }
+      // The racks, tray over tray.
+      for (const x of [-4, -2, 2, 4]) {
+        for (const q of [-0.8, 0.8])
+          k.add([x + q, 0, 5.4, 0.08, 3.2, 0.9, 0xb8b6c0, 0.05])
+        for (let r = 0; r < 7; r++) {
+          k.add([x, 0.4 + r * 0.42, 5.4, 1.56, 0.04, 0.86, 0xd8d6e0, 0.08])
+          for (let j = 0; j < 4; j++)
+            k.add([
+              x - 0.54 + j * 0.36,
+              0.44 + r * 0.42,
+              5.2,
+              0.28,
+              0.13,
+              0.28,
+              icing[(r * 2 + j + (x > 0 ? 3 : 0)) % icing.length],
+              0.12,
+            ])
+        }
+      }
+      k.solid(0, 5.5, 10, 1.2)
+      k.words(
+        2,
+        0,
+        3.7,
+        6,
+        0.6,
+        "KOSHER MEANS QUALITY",
+        "#2f8a5c",
+        "#ffd84a",
+        11,
+      )
+      // A sign shaped like what they sell.
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * PI * 2
+        k.add([
+          -w / 2 + 0.14,
+          2.6 + sin(a) * 0.6,
+          -2.6 + Math.cos(a) * 0.6,
+          0.1,
+          0.3,
+          0.3,
+          i % 2 ? gold : 0xffe890,
+          0.9,
+        ])
+      }
+      k.frames(1, -4.4, -0.8, 1.9, 2, 0.9)
+      k.four(-3.6, -3.4, 0xf4ecdc, green, 0, 1)
+      for (const x of [-2.6, 2.6]) k.lamp(x, 0, gold, 3.2, 0.6)
+      k.person(1.4, 3.4, PI, 631, "Behind the case", [
+        "Old-fashioned or glazed? There’s no wrong one, but there’s a first one.",
+        "Game days we start the fryer at midnight. By kickoff it’s crumbs.",
+      ])
+      k.person(-0.8, -1.2, 0, 632)
+      k.person(-2, -2.4, 0, 633)
+    },
+  }),
+  // Red shirts as far as the eye goes, books along the wall, and stairs down to
+  // the textbooks.
+  bookstore: () => ({
+    name: "University Book Store",
+    label: "Go into the Book Store",
+    line: "Every red shirt in Wisconsin starts out here.",
+    words: "You came in for one notebook.",
+    door: [-1104.2, -11],
+    out: PI,
+    size: [26, 26, 5],
+    wall: 0xf0ece8,
+    dado: 0xb8283a,
+    tiles: [0xb8a898, 0xb0a090],
+    tile: 1.6,
+    till: [6, -7],
+    buy: "a notebook",
+    fill(k, w, l, h) {
+      // Racks of shirts and hoods, all of them some kind of red.
+      const wear = [
+        red,
+        0xc5303f,
+        0x8c1f2e,
+        white,
+        0x9a98a8,
+        black,
+        red,
+        0xd8d4dc,
+      ]
+      for (let i = 0; i < 3; i++)
+        for (let j = 0; j < 3; j++) {
+          const x = -7 + i * 5,
+            z = -4.6 + j * 4.2
+          k.add(
+            [x, 0, z, 0.12, 1.7, 0.12, steel],
+            [x, 1.7, z, 2.6, 0.07, 0.07, steel],
+            [x, 0, z, 1.6, 0.08, 1, steel],
+          )
+          for (let q = 0; q < 9; q++) {
+            const c = wear[(i * 3 + j * 5 + q * (j + 1)) % wear.length]
+            k.add(
+              [x - 1.12 + q * 0.28, 0.66, z, 0.2, 1, 0.84, c],
+              [
+                x - 1.12 + q * 0.28,
+                1.24,
+                z,
+                0.21,
+                0.14,
+                0.86,
+                c === red ? white : red,
+              ],
+            )
+          }
+          k.solid(x, z, 2.8, 1.2)
+        }
+      // Folded shirts on a table by the door, with a hat on top.
+      k.add([-6, 0, -9.6, 4, 0.92, 1.8, honey])
+      for (let i = 0; i < 6; i++)
+        for (let r = 0; r < 4; r++)
+          k.add([
+            -7.6 + i * 0.64,
+            0.92 + r * 0.1,
+            -9.6 + (i % 2 ? 0.35 : -0.35),
+            0.54,
+            0.09,
+            0.6,
+            wear[(i + r) % 4],
+          ])
+      k.solid(-6, -9.6, 4.2, 2)
+      // Books, floor to as high as you can reach, down the east side.
+      for (let i = 0; i < 5; i++) {
+        const z = -6 + i * 4
+        k.add(
+          [12.4, 0, z, 0.9, 3.3, 3.6, oak],
+          [11.92, 0.1, z, 0.06, 3.1, 3.4, ink],
+        )
+        for (let r = 0; r < 5; r++) {
+          k.add([12, 0.24 + r * 0.62, z, 0.6, 0.05, 3.4, honey])
+          for (let q = 0; q < 14; q++)
+            k.add([
+              11.94,
+              0.29 + r * 0.62,
+              z - 1.56 + q * 0.24,
+              0.42,
+              0.36 + ((q * 5 + r * 3 + i) % 4) * 0.05,
+              0.17 + ((q + r) % 3) * 0.02,
+              [
+                0xb8243a, 0x35507a, 0xe0b84a, 0x3f7a5c, 0xf0e8d8, 0x6a4a7a,
+                0xd8743a,
+              ][(q * 3 + r * 5 + i * 2) % 7],
+              0.05,
+            ])
+        }
+      }
+      k.solid(12.2, 2, 1.6, 20)
+      // The desk up front.
+      k.add(
+        [6, 0, -8.6, 6, 1.1, 1.1, 0xb8283a],
+        [6, 1.1, -8.6, 6.3, 0.12, 1.4, maple],
+        [4.4, 1.22, -8.6, 0.6, 0.46, 0.5, black],
+        [7.6, 1.22, -8.6, 0.6, 0.46, 0.5, black],
+      )
+      k.solid(6, -8.6, 6.4, 1.6)
+      // Down to the textbooks, behind a rail.
+      for (let i = 0; i < 8; i++)
+        k.add([
+          -1,
+          -0.02 + (i === 0 ? 0.03 : 0),
+          9 + i * 0.4,
+          3,
+          0.03,
+          0.36,
+          i % 2 ? 0x2a2634 : 0x3a3644,
+        ])
+      k.rail("z", -2.7, 10.3, 3.6, 0, steel, black)
+      k.rail("z", 0.7, 10.3, 3.6, 0, steel, black)
+      k.rail("x", -1, 12.2, 3.4, 0, steel, black)
+      k.solid(-1, 10.4, 3.8, 4)
+      k.words(
+        2,
+        -1,
+        3.4,
+        4.6,
+        0.8,
+        "TEXTBOOKS DOWNSTAIRS",
+        "#f0ece8",
+        "#b8283a",
+        11,
+      )
+      // Shirts pinned up all over the west wall, and one big W.
+      for (let i = 0; i < 6; i++)
+        for (let r = 0; r < 2; r++)
+          k.jersey(
+            -1,
+            -9 + i * 3.6,
+            1.7 + r * 1.5,
+            (i + r) % 3 ? red : 0xf4f0ec,
+          )
+      k.words(1, 0, 4.3, 7, 0.7, "SINCE 1894", "#b8283a", "#fff6e6", 13)
+      for (const [x, z] of [
+        [-8, -6],
+        [0, -6],
+        [8, -6],
+        [-8, 4],
+        [0, 4],
+        [8, 4],
+      ])
+        k.add([x, h - 0.14, z, 3.4, 0.08, 0.5, 0xfff4e0, 1])
+      k.person(6, -9.9, 0, 641, "At the desk", [
+        "Textbooks are downstairs. The line for them is also downstairs.",
+        "We’ve been at this since 1894. The shirts got softer.",
+      ])
+      k.person(-4.6, -2.4, PI / 2, 642)
+      k.person(9.8, 0.4, PI / 2, 643)
+      k.person(0.6, 5.8, PI, 644)
+    },
+  }),
 }
 export const barIds = Object.keys(plans)
 export const barroom = (id: string): Room => {

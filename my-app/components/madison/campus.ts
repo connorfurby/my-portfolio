@@ -273,13 +273,16 @@ export function buildCampus(
     roof = rgb,
     kind = PLAIN,
     glow = 0,
+    // Painted boards say so here. Anything else gets one at random.
+    given?: number,
   ) {
     const l = x - w / 2,
       r = x + w / 2,
       b = z - d / 2,
       f = z + d / 2,
       t = y + h,
-      seed = rand(),
+      dice = rand(),
+      seed = given ?? dice,
       top = kind === WINDOWS ? PLAIN : kind,
       panes = kind === WINDOWS,
       W = panes ? across(w) : w,
