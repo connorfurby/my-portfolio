@@ -1532,7 +1532,6 @@ export function buildHalls(k: Kit, plans: P2[][]) {
     })
   }
   for (const [id, floors, wall, trim] of [
-    [1176, 3, [0xa88c68, 0xa08462], cream],
     [1144, 3, [0x8e5446, 0x965c4c], cream],
     [1221, 5, [0xa07a62, 0x98725c], 0xc4b49c],
     [1153, 4, [0x8a4a42, 0x92524a], cream],

@@ -96,7 +96,7 @@ const within = (p: P2[], x: number, z: number) => {
   return odd
 }
 // The outline moved in by d metres, or null when it would tangle.
-function inset(p: P2[], d: number): P2[] | null {
+export function inset(p: P2[], d: number): P2[] | null {
   const n = p.length,
     out: P2[] = []
   for (let i = 0; i < n; i++) {

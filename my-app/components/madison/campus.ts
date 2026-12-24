@@ -35,6 +35,7 @@ import { buildLangdon, onLangdon, replaced } from "./langdon"
 import { buildMall, onRoute } from "./mall"
 import { buildRandall, onRandall } from "./randall"
 import { buildStreet } from "./street"
+import { buildTowers, towerIds } from "./towers"
 import { MAP } from "./extent"
 type V = [number, number, number]
 const { sin, cos, PI, floor, min, max, abs, hypot, round } = Math
@@ -820,6 +821,7 @@ export function buildCampus(
     ...rebuilt,
     ...fieldHalls,
     ...hallIds,
+    ...towerIds,
   ]
   const stoneHalls: Record<number, number> = {
     699: 0x7f5767,
@@ -2491,6 +2493,7 @@ export function buildCampus(
   }
   buildAvenue(kit)
   buildStreet(kit)
+  buildTowers(kit, face, cap, plans)
   buildMall(kit)
   buildRandall(kit, fx0, ground, fz)
   // The ground is dug out around the football field, so a concourse carries on

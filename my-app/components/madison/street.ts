@@ -1381,21 +1381,6 @@ export function buildStreet(k: Kit) {
     quad([-44, 15, -1], [-60, 15, 1], [-44, 15, 20], [-44, 15, 20], 0xc4bcd0)
     sign("MMOCA", -51, 11.6, -0.7, 0.34, 0xffffff, [-1, 0.12])
   }
-  // The Hub and the Statesider stand over the 500 block.
-  {
-    const x = -903
-    k.place(x, 0, 0, height(x, 10))
-    dress(0, -1, 24, 76, 14, 34, 0x6a647c, 0x2a2350)
-    dress(-4, 12, 32, 62, 28, 24, 0x4f5474, 0x2a2350)
-    dress(24, 12, 26, 14, 24, 26, 0x7d7488, 0x2a2350)
-    for (let i = 0; i < 7; i++)
-      box(-4, 15 + i * 3.7, 19.6, 60, 0.4, 1.4, 0x9a93b0)
-    k.place(-897, -50, 0, height(-897, -50))
-    dress(0, 0, 0, 20, 38, 34, 0x5a3f48, 0x2a2350)
-    box(7, 38, 6, 7, 6, 12, 0x5a3f48, 0x2a2350)
-    for (let i = 0; i < 4; i++)
-      box(-7.5 + i * 5, 6, 17.2, 0.7, 32, 0.4, 0x8a7a84)
-  }
   // Lisa Link Peace Park, with its pergola and stage.
   {
     k.reset()
