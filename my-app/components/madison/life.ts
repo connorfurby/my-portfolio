@@ -365,7 +365,8 @@ export function traffic(
     // Seconds each one has spent waiting for somebody to get out of the road.
     late = new Float64Array(rides.length),
     held = new Uint8Array(rides.length)
-  let last = 0
+  let last = 0,
+    beats = 0
   // Shoved out of its lane by something, sliding to a stop, and then driving
   // itself back.
   type Hit = {
@@ -529,6 +530,26 @@ export function traffic(
       if (held[i]) late[i] += dt
     }
   }
+  // The lamps at both ends, wherever the nose is pointing.
+  function lampsAt(
+    lights: Float32Array,
+    i: number,
+    x: number,
+    y: number,
+    z: number,
+    dx: number,
+    dz: number,
+    half: number,
+    slope: number,
+  ) {
+    const k = i * 6
+    lights[k] = x + dx * half
+    lights[k + 1] = y + 1 + slope * half
+    lights[k + 2] = z + dz * half
+    lights[k + 3] = x - dx * half
+    lights[k + 4] = y + 1.1 - slope * half
+    lights[k + 5] = z - dz * half
+  }
   // Sets it down with all its wheels on the road, and its lamps where they are.
   function stand(
     i: number,
@@ -548,6 +569,18 @@ export function traffic(
       f = bus ? 6.2 : base / 2,
       b = bus ? 6 : base / 2,
       half = boxed(i)
+    // Too far off to see its wheels: it keeps going up or down as it was, and
+    // looks at the road every few frames.
+    if (!near && (beats + i) % 4 && axles[i * 2] < 1e5) {
+      const v = hypot(speed[i * 2], speed[i * 2 + 1]),
+        rise = Math.tan(tilt[i * 2]),
+        up = rise * v * dt
+      axles[i * 2] += up
+      axles[i * 2 + 1] += up
+      place[i * 3 + 1] = axles[i * 2 + 1] + rise * b
+      lampsAt(lights, i, x, place[i * 3 + 1], z, dx, dz, half, rise)
+      return
+    }
     perch(foot, x, z, dx, dz, f, b, near ? (bus ? 1.3 : 1) : 0, seat)
     const long = f + b,
       rise = Math.tan(seat[1]) * long
@@ -568,13 +601,7 @@ export function traffic(
     place[i * 3 + 1] = y
     tilt[i * 2] = Math.atan(slope)
     tilt[i * 2 + 1] = seat[2]
-    const k = i * 6
-    lights[k] = x + dx * half
-    lights[k + 1] = y + 1 + slope * half
-    lights[k + 2] = z + dz * half
-    lights[k + 3] = x - dx * half
-    lights[k + 4] = y + 1.1 - slope * half
-    lights[k + 5] = z - dz * half
+    lampsAt(lights, i, x, y, z, dx, dz, half, slope)
     if (i >= own_) town.cars[i - own_].grade = slope
   }
   // Writes x y z, heading, how it leans, then the same car's lights at both ends.
@@ -634,7 +661,8 @@ export function traffic(
       turn[i * 2 + 1] = seat[3]
     }
     shunt(dt, place, turn)
-    const reach = 340 + eye.y * 2
+    beats++
+    const reach = 220 + eye.y * 2
     for (let i = 0; i < rides.length; i++) {
       if (i < own_ && out_[i]) {
         place[i * 3 + 1] = -90

@@ -3369,7 +3369,8 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
             step_[o + 2] += (pace - step_[o + 2]) * ease
             const quick = 5.4 + step_[o + 2] * 0.9
             step_[o + 3] += gone * (kind_ === K.dog ? quick * 1.7 : quick)
-            if (far > 0.004) {
+            // The slope changes slowly, so a look at it now and then will do.
+            if (far > 0.004 && (tick + i) % 5 === 0) {
               const c = way[i * 2],
                 d = way[i * 2 + 1],
                 X = known[o],
@@ -3378,7 +3379,8 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
                   foot(X + c * 0.6, Z + d * 0.6) -
                   foot(X - c * 0.6, Z - d * 0.6)
               step_[o + 4] +=
-                (max(-0.4, min(0.4, slope / 1.2)) - step_[o + 4]) * ease
+                (max(-0.4, min(0.4, slope / 1.2)) - step_[o + 4]) *
+                min(1, ease * 5)
             }
           }
           step_[o] = known[o]

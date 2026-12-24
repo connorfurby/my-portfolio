@@ -637,7 +637,11 @@ export function traffic(
     turn = new Float32Array(many * 2),
     // Where each back axle is. The front one steers and the back one follows.
     rear = new Float32Array(many * 2),
-    rows: (Car[] | undefined)[] = [],
+    rows: (Car[] | undefined)[] = Array.from({ length: edges.length * 8 }),
+    // The ones with anybody in them this frame.
+    queues: Car[][] = [],
+    waits: number[] = [],
+    ahead_ = (a: Car, b: Car) => b.s - a.s,
     row = (e: Edge, dir: number, lane: number) =>
       rows[e.id * 8 + (dir > 0 ? 4 : 0) + lane],
     // Whose turn it is at every corner, and who is on the way to it.
@@ -1020,18 +1024,26 @@ export function traffic(
   function step(t: number, dt: number, eye: Look, who: P2[] | null) {
     rush.fill(0)
     // Who is behind whom.
-    for (const l of rows) if (l) l.length = 0
-    for (const l of coming) l.length = 0
+    for (let i = 0; i < queues.length; i++) queues[i].length = 0
+    for (let i = 0; i < waits.length; i++) coming[waits[i]].length = 0
+    queues.length = waits.length = 0
     load.fill(0)
     patience = 40
     for (const c of cars) {
       load[c.e.id]++
       if (c.arc) continue
       const k = c.e.id * 8 + (c.dir > 0 ? 4 : 0) + c.lane
-      ;(rows[k] ??= []).push(c)
-      if (c.next && leftOf(c) < 60) coming[nodeOf(c)].push(c)
+      const l = (rows[k] ??= [])
+      if (!l.length) queues.push(l)
+      l.push(c)
+      if (c.next && leftOf(c) < 60) {
+        const n = nodeOf(c)
+        if (!coming[n].length) waits.push(n)
+        coming[n].push(c)
+      }
     }
-    for (const l of rows) if (l && l.length > 1) l.sort((a, b) => b.s - a.s)
+    for (let i = 0; i < queues.length; i++)
+      if (queues[i].length > 1) queues[i].sort(ahead_)
     const reach = min(2600, 520 + eye.y * 9)
     for (let i = 0; i < cars.length; i++) {
       const c = cars[i],

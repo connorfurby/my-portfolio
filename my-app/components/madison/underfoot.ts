@@ -13,7 +13,7 @@ type Drawn = {
   index: Uint32Array
   height: Height
 }
-const CELL = 8,
+const CELL = 4,
   // What paving is marked with, in campus.ts.
   PAVE = 3,
   // Paving further off the ground than this is a bridge or a roof.

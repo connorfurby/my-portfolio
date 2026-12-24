@@ -190,7 +190,8 @@ where.forEach(([name, x, z], at) => {
             )
           }
         }
-        if (k % 5 === 0) {
+        // Past there nobody can see its wheels, and only two of them are felt for.
+        if (k % 5 === 0 && far < 215) {
           // Every wheel, from how the car sits.
           const nose = Math.tan(tilt[i * 2]),
             side = Math.tan(tilt[i * 2 + 1])
