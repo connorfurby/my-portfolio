@@ -283,7 +283,7 @@ export const geology = () =>
         at: [-3.6, 6],
         r: 2.6,
         label: "Dig for bones",
-        act: "game:dig",
+        act: "play:dig",
       },
       {
         at: [9.8, -1.6],
@@ -510,7 +510,7 @@ export const babcock = () =>
         at: [2.4, 7.4],
         r: 2.6,
         label: "Work the scoop line",
-        act: "game:scoop",
+        act: "play:scoop",
       },
       { at: [-3.4, 7.4], r: 2.6, label: "Get a cone", act: "cone" },
       {
@@ -557,7 +557,7 @@ export const babcock = () =>
         ]
       }),
       ...[-8.2, 0, 8.2].map((x): Bit => [x, 1.6, 8.6, 0.1, 1.1, 0.1, steel]),
-      [0, 2.66, 8.9, 16.5, 0.08, 0.8, glass, 0.3],
+      [0, 2.66, 8.9, 16.5, 0.06, 0.24, glass, 0.3],
       // Waffle cones in stacks, and the till.
       ...many(5, (i) => [
         [6.4 + (i % 3) * 0.5, 2.74, 9, 0.34, 0.7 + dice(i) * 0.5, 0.34, maple],
@@ -812,7 +812,7 @@ export const kohl = () =>
       [-11.6, 3, 1.2, 14],
     ],
     spots: [
-      { at: [0, 14], r: 5, label: "Shoot around", act: "game:hoops" },
+      { at: [0, 14], r: 5, label: "Play a game", act: "play:kohl" },
       {
         at: [0, 3],
         r: 3.4,
@@ -1001,7 +1001,7 @@ export const field = () =>
       [0, 24.6, 20, 5],
     ],
     spots: [
-      { at: [0, -3], r: 4.6, label: "Keep it up", act: "game:serve" },
+      { at: [0, -3], r: 4.6, label: "Play volleyball", act: "play:barn" },
       {
         at: [0, 13],
         r: 4,
@@ -1042,17 +1042,17 @@ export const field = () =>
       // Net, tape, antennae, posts in padding, and the stand to call it from.
       ...[-7.6, 7.6].flatMap((x): Bit[] => [
         [x, 0, 3, 0.7, 2.2, 0.7, red],
-        [x, 2.2, 3, 0.2, 1.6, 0.2, steel],
+        [x, 2.2, 3, 0.2, 0.8, 0.2, steel],
       ]),
-      [0, 3.4, 3, 15.2, 0.12, 0.08, white, 0.2],
-      [0, 2.1, 3, 15.2, 0.08, 0.06, white, 0.2],
-      ...many(37, (i) => [[-7.2 + i * 0.4, 2.1, 3, 0.04, 1.3, 0.03, 0xd8d4e0]]),
+      [0, 2.7, 3, 15.2, 0.12, 0.08, white, 0.2],
+      [0, 1.4, 3, 15.2, 0.08, 0.06, white, 0.2],
+      ...many(37, (i) => [[-7.2 + i * 0.4, 1.4, 3, 0.04, 1.3, 0.03, 0xd8d4e0]]),
       ...many(4, (i) => [
-        [0, 2.38 + i * 0.27, 3, 15, 0.03, 0.03, 0xd8d4e0] as Bit,
+        [0, 1.68 + i * 0.27, 3, 15, 0.03, 0.03, 0xd8d4e0] as Bit,
       ]),
       ...[-6.5, 6.5].flatMap((x) =>
         many(6, (i) => [
-          [x, 2.2 + i * 0.36, 3, 0.07, 0.36, 0.07, i % 2 ? red : white, 0.3],
+          [x, 1.5 + i * 0.36, 3, 0.07, 0.36, 0.07, i % 2 ? red : white, 0.3],
         ]),
       ),
       [8.7, 0, 3, 0.9, 2.4, 0.9, iron],

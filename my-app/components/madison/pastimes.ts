@@ -1,10 +1,28 @@
-import type { Field, P2, Pads, Sport } from "./play"
+import type { Field, P2, Pads, Sport, V3 } from "./play"
 
 // The sports played out in the city: where each one is, what it is called on
 // the map, and how it is worked. The games themselves are only fetched when
 // somebody starts one.
 export type SportId =
-  "kicks" | "hoops" | "rally" | "swim" | "skate" | "tray" | "birds"
+  | "kicks"
+  | "saves"
+  | "boot"
+  | "hoops"
+  | "rally"
+  | "volley"
+  | "puck"
+  | "hill"
+  | "putt"
+  | "swim"
+  | "skate"
+  | "tray"
+  | "birds"
+  | "climb"
+  | "crew"
+  | "kohl"
+  | "barn"
+  | "scoop"
+  | "dig"
 export type Pastime = {
   id: SportId
   name: string
@@ -26,6 +44,11 @@ export type Pastime = {
   left?: string
   // Needs open water.
   wet?: boolean
+  // Needs snow on the ground.
+  snowy?: boolean
+  // Which room it is in, and where in there, when it isn't outside.
+  room?: string
+  spot?: V3
   begin(): Promise<(w: Field) => Sport>
 }
 export const pastimes: Record<SportId, Pastime> = {
@@ -38,12 +61,42 @@ export const pastimes: Record<SportId, Pastime> = {
     start: [-2669, -258],
     see: [-2689, -264],
     goal: "Score as many as you can before three misses.",
-    keys: "Mouse or WASD aims. Hold Space or click for power, let go in the green. Steer while you hold to bend it.",
+    keys: "Mouse or WASD aims. Hold Space or click for power, let go in the green. Steer while you hold to bend it. E changes the kind of shot.",
     thumbs:
       "Drag or use the pad to aim. Hold the button, let go in the green. Steer while you hold to bend it.",
     pads: "stick",
     mouse: true,
     begin: () => import("./pitch").then((m) => m.spotKicks),
+  },
+  saves: {
+    id: "saves",
+    name: "In goal",
+    line: "The same penalties, from the other end. Gloves provided.",
+    sign: "Keeper wanted",
+    label: "Go in goal",
+    start: [-2687, -262],
+    see: [-2669, -264],
+    goal: "Keep out everything you can. Three goals and it’s over.",
+    keys: "WASD moves you and your gloves. Hold a direction and press Space to dive that way. The ring shows where it’s going.",
+    thumbs:
+      "Left thumb moves you and your gloves. Push where you want to go and tap Dive. The ring shows where it’s going.",
+    pads: "stick",
+    begin: () => import("./saves").then((m) => m.keeping),
+  },
+  boot: {
+    id: "boot",
+    name: "Field goals",
+    line: "On the real field at Camp Randall, from further out every time.",
+    sign: "Three misses and it’s fourth down",
+    label: "Kick a field goal",
+    start: [-2322, 501],
+    see: [-2322, 465],
+    goal: "Make as many as you can. Three misses and you’re done.",
+    keys: "A and D aim into the wind. Hold Space for power and let go in the green, then stop the needle in the middle.",
+    thumbs:
+      "The pad aims into the wind. Hold for power and let go in the green, then tap to stop the needle in the middle.",
+    pads: "stick",
+    begin: () => import("./boot").then((m) => m.kicking),
   },
   hoops: {
     id: "hoops",
@@ -68,12 +121,72 @@ export const pastimes: Record<SportId, Pastime> = {
     label: "Play tennis",
     start: [-2501.9, -241],
     see: [-2501.9, -251.6],
-    goal: "Win points. Lose three and you’re off the court.",
-    keys: "WASD moves. Space or click swings as it reaches you, and wherever you lean is where it goes. E lobs.",
+    goal: "Win games. Lose one and you’re off the court.",
+    keys: "Your feet find the ball. Space swings as the bar turns green, and A and D pick the side. E lobs, S drops it short. To serve, press once to toss and again at the top.",
     thumbs:
-      "Left thumb moves. Swing as it reaches you. Wherever you lean is where it goes.",
+      "Your feet find the ball. Swing as the bar turns green, and lean the way you want it to go. To serve, tap once to toss and again at the top.",
     pads: "stick",
     begin: () => import("./rally").then((m) => m.rally),
+  },
+  volley: {
+    id: "volley",
+    name: "Sand volleyball",
+    line: "Two on two by the Lakeshore dorms. Shoes off.",
+    sign: "Winners stay on",
+    label: "Play volleyball",
+    start: [-2523, -209.5],
+    see: [-2523, -221],
+    goal: "First to five wins the set. Lose one and you’re off.",
+    keys: "WASD moves, though your feet help. Space digs or sets as the bar turns green, jumps to spike, and blocks at the net. A and D aim, E tips it short.",
+    thumbs:
+      "Left thumb moves and aims, though your feet help. Tap as the bar turns green to dig, set and spike. Push up and tap to block.",
+    pads: "stick",
+    begin: () => import("./sand").then((m) => m.volley),
+  },
+  puck: {
+    id: "puck",
+    name: "Shootout",
+    line: "One on one with the goalie, on the ice at the Bakke.",
+    sign: "Sticks are by the bench",
+    label: "Play hockey",
+    start: [-2946, -266],
+    see: [-2920, -262],
+    goal: "Score before three misses.",
+    keys: "WASD skates. Hold Space to wind up and let go to shoot, aiming with A, D and W. E dekes across.",
+    thumbs:
+      "Left thumb skates and aims. Hold to wind up, let go to shoot. Deke pulls it across him.",
+    pads: "stick",
+    begin: () => import("./puck").then((m) => m.shootout),
+  },
+  hill: {
+    id: "hill",
+    name: "Ski Bascom",
+    line: "Skis or a board, a rope tow, and the whole hill.",
+    sign: "Rope tow running",
+    label: "Ski Bascom Hill",
+    start: [-1562, -73],
+    see: [-1500, -73],
+    goal: "Two minutes of laps. Gates and tricks score, and gates buy time.",
+    keys: "A and D turn, W tucks, S slows. Hold Space and let go to jump. In the air, A and D spin, W and S flip, E grabs. Land on a rail to slide it. E at the top swaps skis for a board.",
+    thumbs:
+      "Left thumb turns, up tucks, down slows. Hold Jump and let go. In the air, the pad spins and flips, and Grab grabs. Land on a rail to slide it.",
+    pads: "stick",
+    snowy: true,
+    begin: () => import("./slope").then((m) => m.hill),
+  },
+  putt: {
+    id: "putt",
+    name: "Mini golf",
+    line: "Nine holes of Madison in painted plywood.",
+    sign: "Nine holes, one ball",
+    label: "Play mini golf",
+    start: [-2738, -250],
+    see: [-2738, -264],
+    goal: "Nine holes in as few as you can.",
+    keys: "A and D aim. Hold Space for power, let go to putt.",
+    thumbs: "The pad aims. Hold for power, let go to putt.",
+    pads: "stick",
+    begin: () => import("./putt").then((m) => m.minigolf),
   },
   swim: {
     id: "swim",
@@ -101,9 +214,9 @@ export const pastimes: Record<SportId, Pastime> = {
     start: [-2946, -262],
     see: [-2930, -262],
     goal: "Every gate buys time. Spins score more.",
-    keys: "W strides, A and D steer, S stops. Hold Space and let go to jump, then steer to spin. E digs an edge for tight turns.",
+    keys: "W strides, A and D steer, S stops. Hold Space and let go to jump, then steer to spin, press E to backflip, or hold W for a split jump. On the ice, E digs an edge for tight turns.",
     thumbs:
-      "Push up to stride, steer side to side. Hold Jump and let go, then steer to spin. Edge turns tighter.",
+      "Push up to stride, steer side to side. Hold Jump and let go, then steer to spin, tap Backflip, or push up for a split jump. On the ice, Edge turns tighter.",
     pads: "stick",
     begin: () => import("./rink").then((m) => m.skate),
   },
@@ -137,6 +250,103 @@ export const pastimes: Record<SportId, Pastime> = {
     pads: "stick",
     mouse: true,
     begin: () => import("./birds").then((m) => m.birding),
+  },
+  climb: {
+    id: "climb",
+    name: "Mt. Mendota",
+    line: "The climbing wall at the Bakke. Ring the bell, then try a harder one.",
+    sign: "Belay’s free",
+    label: "Climb Mt. Mendota",
+    start: [-2985, -284],
+    see: [-3000, -298],
+    goal: "Climb until you’ve come off three times.",
+    keys: "Lean with WASD to pick a hold, and Space reaches for the bright one. Green holds are a rest, and E chalks up there. Orange ones come off.",
+    thumbs:
+      "Lean with your left thumb to pick a hold, and tap Reach for the bright one. Green holds are a rest, so chalk up there. Orange ones come off.",
+    pads: "stick",
+    begin: () => import("./climb").then((m) => m.mendota),
+  },
+  crew: {
+    id: "crew",
+    name: "Crew at dawn",
+    line: "Stroke seat of an eight off Porter Boathouse. Three races.",
+    sign: "Eights go out at six",
+    label: "Row with the crew",
+    start: [-2304, -431],
+    see: [-2304, -470],
+    goal: "Win the heat, the semifinal and the final.",
+    keys: "Hold Space as the bar turns green to put the blades in, and let go as it turns green again. W rows harder and costs wind. A and D steer.",
+    thumbs:
+      "Hold as the bar turns green to put the blades in, and let go as it turns green again. Push up to row harder, which costs wind. Side to side steers.",
+    pads: "stick",
+    wet: true,
+    begin: () => import("./crew").then((m) => m.eights),
+  },
+  kohl: {
+    id: "kohl",
+    name: "Tip-off at the Kohl",
+    line: "One on one on the real floor, with the student section up.",
+    sign: "Doors at six",
+    label: "Play at the Kohl Center",
+    start: [-1030, 515.6],
+    see: [-1030, 530],
+    goal: "Outscore yourself: one on one, then five racks from deep.",
+    keys: "WASD moves. Hold Space or click to jump, let go at the top. E is a quick step.",
+    thumbs:
+      "Left thumb moves. Hold Shoot, let go at the top. Step shakes him off.",
+    pads: "stick",
+    room: "kohl",
+    spot: [0, 0.07, 24.78],
+    begin: () => import("./court").then((m) => m.pickup),
+  },
+  barn: {
+    id: "barn",
+    name: "Volleyball in the Barn",
+    line: "Two on two under the Field House balcony.",
+    sign: "Serve’s up",
+    label: "Play at the Field House",
+    start: [-2289.4, 672],
+    see: [-2300, 672],
+    goal: "First to five wins the set. Lose one and you’re off.",
+    keys: "WASD moves, though your feet help. Space digs or sets as the bar turns green, jumps to spike, and blocks at the net. A and D aim, E tips it short.",
+    thumbs:
+      "Left thumb moves and aims, though your feet help. Tap as the bar turns green to dig, set and spike. Push up and tap to block.",
+    pads: "stick",
+    room: "field-house",
+    spot: [0, 0.08, 3],
+    begin: () => import("./sand").then((m) => m.volley),
+  },
+  scoop: {
+    id: "scoop",
+    name: "The scoop line",
+    line: "Work the counter at Babcock. The line is out the door.",
+    sign: "Help wanted",
+    label: "Work the scoop line",
+    start: [-2406, -35],
+    see: [-2406, -20],
+    goal: "Match the cone they want before they give up. Three walk out and you’re done.",
+    keys: "WASD picks a tub. Space adds a scoop, from the bottom up. E hands it over.",
+    thumbs:
+      "Left thumb picks a tub. Scoop from the bottom up, just as it’s shown, then hand it over.",
+    pads: "stick",
+    room: "babcock",
+    begin: () => import("./cone").then((m) => m.scooping),
+  },
+  dig: {
+    id: "dig",
+    name: "Bone dig",
+    line: "Something old is in the sand at the Geology Museum.",
+    sign: "Mind the bones",
+    label: "Dig for bones",
+    start: [-1764.4, 446],
+    see: [-1780, 446],
+    goal: "Uncover whole bones before the time runs out.",
+    keys: "WASD moves. Hold Space to brush sand away. E is the hammer: it breaks rock, and bone too.",
+    thumbs:
+      "Left thumb moves. Hold Brush to clear the sand. The hammer breaks rock, and bone too.",
+    pads: "stick",
+    room: "geology",
+    begin: () => import("./bones").then((m) => m.digging),
   },
 }
 export const isSport = (id: string): id is SportId => id in pastimes

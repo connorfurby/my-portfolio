@@ -456,7 +456,7 @@ export const drill = () =>
         at: [11.4, -4],
         r: 2.8,
         label: "Try the rowing machine",
-        act: "game:row",
+        act: "say:Damper on ten, like everybody’s first time. The real boats are at Porter Boathouse.",
       },
       {
         at: [-9.8, -6],

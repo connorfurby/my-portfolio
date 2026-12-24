@@ -2,7 +2,6 @@
 import Image from "next/image"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { kinds, pois, type Kind } from "./atlas"
-import type { Cabinet } from "./Arcade"
 import { read } from "./best"
 import { fleet } from "./fleet"
 import { courses, rides } from "./rides"
@@ -49,13 +48,6 @@ const craft = (id: CraftId, name: string, line = fleet[id].line): Item => ({
     line,
     go: "roam:out-" + id,
     shot: "o-" + id,
-  }),
-  cabinet = (id: Cabinet, name: string, line: string): Item => ({
-    id: "game:" + id,
-    name,
-    line,
-    go: "game:" + id,
-    shot: "g-" + id,
   })
 // Everything there is to play, by where it happens.
 const play: Shelf[] = [
@@ -120,12 +112,6 @@ const play: Shelf[] = [
       craft("sail", "Sailing race"),
       craft("windsurf", "Windsurfing"),
       craft("kayak", "Wildlife paddle"),
-      cabinet("row", "Crew at dawn", "Eight oars, one beat, 2,000 meters."),
-      cabinet(
-        "fish",
-        "Off the pier",
-        "Bluegill, walleye, and one very old muskie.",
-      ),
     ],
   },
   {
@@ -178,26 +164,6 @@ const play: Shelf[] = [
       out("sprint", "Hill sprint", "The bottom of Bascom to Abe."),
       out("discs", "Disc golf", "Three holes down the hill, and back up."),
       ...Object.values(pastimes).map((p) => out(p.id, p.name, p.line)),
-    ],
-  },
-  {
-    name: "Arcade",
-    items: [
-      cabinet("kick", "Field goal", "Fourth quarter. Wind off the lake."),
-      cabinet(
-        "hoops",
-        "Shoot around",
-        "Forty-five seconds at the Kohl Center.",
-      ),
-      cabinet("wall", "Mt. Mendota", "Up Mt. Mendota, one hold at a time."),
-      cabinet("sail", "Dodge on ice", "Thread the ice boat through the gaps."),
-      cabinet("serve", "Keep it up", "One ball, one Field House, no floor."),
-      cabinet(
-        "scoop",
-        "The scoop line",
-        "The line is out the door at Babcock.",
-      ),
-      cabinet("dig", "Bone dig", "Brush first. Hammer second."),
     ],
   },
 ]

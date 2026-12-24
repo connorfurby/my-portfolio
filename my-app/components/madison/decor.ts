@@ -416,7 +416,7 @@ export const decor: Decor[] = [
     solid: [-5.5, -4.8, 1.5, 1.7],
     act: {
       label: "Kick a field goal",
-      act: "go:game:kick",
+      act: "go:roam:out-boot",
       at: [-4, -4.8],
       r: 2.4,
     },

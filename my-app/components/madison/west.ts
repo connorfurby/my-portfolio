@@ -166,7 +166,7 @@ export function buildWest(k: Kit) {
   for (let z = -279; z <= -208; z += 2.8)
     box(-2465, up(-2465, z), z, 0.1, 3.4, 0.1, iron)
   // Sand volleyball.
-  lay(-2552, -2494, -231, -211, 0xb89a78, 0.38, PLAIN, 0.4)
+  lay(-2552, -2494, -231, -211, 0xd2c096, 0.38, PLAIN, 0.4)
   for (const x of [-2540, -2523, -2506]) {
     for (const q of [-4.6, 4.6])
       box(x + q, up(x, -221), -221, 0.16, 2.9, 0.16, iron)

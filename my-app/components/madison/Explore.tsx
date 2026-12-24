@@ -1,7 +1,6 @@
 "use client"
 import dynamic from "next/dynamic"
 import { useCallback, useEffect, useRef, useState } from "react"
-import type { Cabinet } from "./Arcade"
 import { flight, riding, type Track } from "./flight"
 import Here from "./Here"
 import LiveCity from "./LiveCity"
@@ -20,7 +19,6 @@ const Roam = dynamic(() => import("./Roam"), { ssr: false }),
   Wardrobe = dynamic(() => import("./Closet"), { ssr: false }),
   Postcard = dynamic(() => import("./Postcard"), { ssr: false }),
   Passport = dynamic(() => import("./Passport"), { ssr: false }),
-  Arcade = dynamic(() => import("./Arcade"), { ssr: false }),
   Drive = dynamic(() => import("./Garage"), { ssr: false }),
   Craft = dynamic(() => import("./Craft"), { ssr: false }),
   Skydive = dynamic(() => import("./Skydive"), { ssr: false }),
@@ -45,7 +43,7 @@ const Roam = dynamic(() => import("./Roam"), { ssr: false }),
   Jukebox = dynamic(() => import("./Jukebox"), { ssr: false }),
   XRay = dynamic(() => import("./XRay"), { ssr: false }),
   TrueSky = dynamic(() => import("./TrueSky"), { ssr: false })
-type Mode = "" | "tour" | "roam" | "card" | "passport" | "game" | Trip
+type Mode = "" | "tour" | "roam" | "card" | "passport" | Trip
 type Trip =
   | "drive"
   | "craft"
@@ -67,9 +65,10 @@ const rides =
   "tour roam card drive craft dive fight defend scope time xray flamingos carillon photo build".split(
     " ",
   )
-const machines: (Pin & { id: Cabinet; label: string })[] = [
+const machines: (Pin & { id: string; go: string; label: string })[] = [
   {
     id: "kick",
+    go: "out-boot",
     label: "Kick a field goal",
     leg: "work",
     sign: "Fourth quarter",
@@ -78,6 +77,7 @@ const machines: (Pin & { id: Cabinet; label: string })[] = [
   },
   {
     id: "sail",
+    go: "ride-boat",
     label: "Take out an ice boat",
     leg: "skills",
     sign: "Lakeshore Path",
@@ -88,6 +88,7 @@ const machines: (Pin & { id: Cabinet; label: string })[] = [
   },
   {
     id: "wall",
+    go: "out-climb",
     label: "Climb it yourself",
     leg: "skills",
     sign: "Mt. Mendota",
@@ -105,10 +106,26 @@ const halves = (v: string): [string, string | undefined] => {
 // "drive:" is a vehicle, and those are taken out in free roam.
 const staged =
   /^(state|drive|regatta|mall|avenue|langdon|square|cross|karts|curds|stunt)(@|$)/
+// The old arcade cabinets, for links that still ask for one. Every one of them is
+// played out in the world now.
+const moved: Record<string, string> = {
+  kick: "out-boot",
+  sail: "ride-boat",
+  wall: "out-climb",
+  hoops: "out-kohl",
+  serve: "out-barn",
+  scoop: "out-scoop",
+  dig: "out-dig",
+  row: "out-crew",
+}
 const garaged = (what: string, which = ""): [string, string] =>
-  what === "drive" && !staged.test(which)
-    ? ["roam", which ? "ride-" + which : "ride"]
-    : [what, which]
+  what === "game"
+    ? which === "fish"
+      ? ["craft", "angle"]
+      : ["roam", moved[which] ?? ""]
+    : what === "drive" && !staged.test(which)
+      ? ["roam", which ? "ride-" + which : "ride"]
+      : [what, which]
 let stocked = false
 const token = (
   <svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden>
@@ -120,7 +137,6 @@ const token = (
 )
 export default function Explore() {
   const [mode, set] = useState<Mode>(""),
-    [game, load] = useState<Cabinet | null>(null),
     [can, allow] = useState(false),
     [menu, show] = useState(false),
     [robing, robe] = useState(false),
@@ -145,7 +161,6 @@ export default function Explore() {
     document
       .querySelectorAll<HTMLDialogElement>("dialog[open]")
       .forEach((d) => d.close())
-    if (next === "game" && which) load(which as Cabinet)
     detail(which)
     // Anything started on foot puts them back on the same spot afterwards.
     if (next && next !== "roam")
@@ -156,7 +171,7 @@ export default function Explore() {
     // Out where they last were, with it under them.
     if (next === "roam" && /^ride/.test(which)) town.put = town.last
     set(next)
-    if (next && next !== "game") count("/" + next)
+    if (next) count("/" + next)
   }, [])
   useEffect(() => {
     const open = () => {
@@ -302,7 +317,7 @@ export default function Explore() {
               pins.current[i] = el
             }}
             hidden
-            onClick={() => go("game", m.id)}
+            onClick={() => go("roam", m.go)}
           >
             {token}
             <span>{m.label}</span>
@@ -346,14 +361,6 @@ export default function Explore() {
           on={mode === "passport"}
           open={() => go("passport")}
           close={leave}
-        />
-      )}
-      {mode === "game" && (
-        <Arcade
-          id={game}
-          close={() => {
-            if (now.current === "game") leave()
-          }}
         />
       )}
       {menu && (

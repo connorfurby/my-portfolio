@@ -119,7 +119,7 @@ const jobs: Job[] = [
   { id: "earned", line: "Earn 250 curds", goal: 250, pay: 80 },
   { id: "lake", line: "Finish something on the lake", goal: 1, pay: 90 },
   { id: "air", line: "Finish something in the air", goal: 1, pay: 90 },
-  { id: "arcade", line: "Finish two arcade games", goal: 2, pay: 80 },
+  { id: "arcade", line: "Play two sports", goal: 2, pay: 80 },
   {
     id: "foot",
     line: "Finish an errand or an outing on foot",
@@ -141,9 +141,11 @@ export const todays = () => {
 export const doneOf = (p: Purse, j: Job) =>
   min(j.goal, j.id === "modes" ? p.modes.length : (p.did[j.id] ?? 0))
 // ------------------------------------------------------------------ earning
-const lake = /^craft-(jetski|wake|ski|surf|scuba|angle|kayak|windsurf|sail)|^(row|fish|sail)$/,
+const lake =
+    /^craft-(jetski|wake|ski|surf|scuba|angle|kayak|windsurf|sail)|^out-(crew|swim)$/,
   air = /^craft-(plane|jet)|^dive$/,
-  cabinets = /^(kick|sail|wall|hoops|serve|scoop|dig|fish|row)$/
+  cabinets =
+    /^out-(kicks|saves|boot|hoops|rally|volley|puck|hill|putt|swim|skate|climb|crew|kohl|barn)$/
 // Something finished. `mode` is what it was, and `did` is what else happened.
 export function earn(
   mode: string,
@@ -213,17 +215,20 @@ export function earn(
 // What a middling score at each thing is, so an hour at any of them pays about
 // the same.
 const pars: Record<string, number> = {
-  kick: 25,
-  sail: 700,
-  wall: 45,
-  hoops: 24,
-  serve: 28,
-  scoop: 60,
-  dig: 60,
-  fish: 25,
-  row: 70,
+  "out-climb": 160,
+  "out-crew": 170,
+  "out-kohl": 65,
+  "out-barn": 120,
+  "out-scoop": 160,
+  "out-dig": 80,
   dive: 1500,
   "out-kicks": 100,
+  "out-saves": 90,
+  "out-boot": 45,
+  "out-volley": 120,
+  "out-puck": 90,
+  "out-hill": 700,
+  "out-putt": 170,
   "out-hoops": 65,
   "out-rally": 80,
   "out-swim": 250,

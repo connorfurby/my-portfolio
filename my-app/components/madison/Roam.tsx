@@ -672,7 +672,15 @@ export default function Roam({
     // until it is over, and whoever it was is still standing where they were.
     let thawed: (() => void) | null = null
     const kick = (id: SportId) => {
-      if (!engine || !city || room || game) return
+      if (!engine || !city || game) return
+      // Some are played in a room of their own.
+      const { room: hall, spot } = pastimes[id]
+      if (room && room.id !== hall) enter(null)
+      if (hall && room?.id !== hall) {
+        const door = doorOf(hall)
+        if (!door) return
+        enter(door.room())
+      }
       quit()
       lead.current(null)
       if (errand) {
@@ -689,6 +697,11 @@ export default function Roam({
       if (spec.wet && !thawed && current.theme.ice >= 0.35) {
         const was = { id: current.theme.id, live: current.live }
         setTheme("summer", false, false)
+        thawed = () => setTheme(was.id, was.live, false)
+      }
+      if (spec.snowy && !thawed && current.theme.snow < 0.4) {
+        const was = { id: current.theme.id, live: current.live }
+        setTheme("winter", false, false)
         thawed = () => setTheme(was.id, was.live, false)
       }
       held.clear()
@@ -729,6 +742,11 @@ export default function Roam({
             ground: g,
             body: dressed({ ...outfit, hand: "none" }),
             hands: mine_.hands,
+            at: spot && [
+              PLACE[0] + spot[0],
+              PLACE[1] + spot[1],
+              PLACE[2] + spot[2],
+            ],
             sound: (s) => flight.sfx(s),
             shout: (text, bad = false) => {
               shown.current.call = text
@@ -1541,6 +1559,8 @@ export default function Roam({
         }
       }
       crew.forEach(({ body: b, f }, i) => {
+        b.show(!match)
+        if (match) return
         const x = X + f.at[0],
           z = Z + f.at[1],
           near = !f.seat && f.say && hypot(me.x - x, me.z - z) < 6
@@ -1655,7 +1675,10 @@ export default function Roam({
                 flight.sfx("chalk")
                 return toast(s.act.slice(4))
               }
-              if (s.act.startsWith("game:")) return launch(s.act)
+              if (s.act.startsWith("play:")) {
+                const id = s.act.slice(5)
+                return isSport(id) ? kick(id) : undefined
+              }
               if (s.act === "cone" || s.act === "coffee") {
                 const [what, bits] =
                   buys[s.act === "cone" ? "sweet" : "coffee"][0]

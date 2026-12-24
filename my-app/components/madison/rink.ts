@@ -96,6 +96,10 @@ export function skate(w: Field): Sport {
     crouch = 0,
     air = false,
     spun = 0,
+    // A backflip: how far over, and whether one is wanted. And a toe touch.
+    over_ = 0,
+    flips = 0,
+    touch = 0,
     down = 0,
     left = 28,
     score = 0,
@@ -170,7 +174,23 @@ export function skate(w: Field): Sport {
       // Backward is as good as forward.
       off = v < 1 ? 0 : min(abs(wrap(yaw - way)), PI - abs(wrap(yaw - way)))
     w.sound("skid")
+    const short = flips * PI * 2 - over_,
+      went = flips
+    over_ = flips = 0
+    if (short > 0.7) return fall("Not all the way over")
     if (off > 0.85) return fall("Caught an edge")
+    if (went || touch > 0.25) {
+      const got = (went ? 45 * went : 12) * (1 + floor(combo / 4))
+      score += got
+      tricks++
+      left = min(40, left + (went ? 2 : 0.5))
+      w.shout(
+        `${went ? (went > 1 ? "Double backflip" : "Backflip") : "Split jump"} +${got}`,
+      )
+      w.sound(went ? "roar" : "coin")
+      if (went) cheer(ice, x, Y + 2, z, 30)
+    }
+    touch = 0
     const halves = Math.round(turns * 2)
     if (halves > 0) {
       const got = [0, 5, 20, 38, 60, 90, 130][min(6, halves)]
@@ -302,6 +322,10 @@ export function skate(w: Field): Sport {
       } else {
         vy -= 9.8 * dt
         y += vy * dt
+        if (on && k.hits2 && flips < 2 && over_ >= (flips - 0.35) * PI * 2)
+          flips++
+        over_ = min(flips * PI * 2, over_ + 8.6 * dt)
+        if (on && sy > 0.5 && !flips) touch += dt
         // Arms in, and round they go.
         const rate = sx * 10.5
         yaw -= rate * dt
@@ -462,7 +486,17 @@ export function skate(w: Field): Sport {
         p.side[2] = mix(-1.2, 0.5, tight)
         p.side[3] = mix(1.2, -0.5, tight)
         p.swing[5] = 0.35
-        p.pitch = 0
+        p.pitch = -over_
+        if (flips) {
+          p.swing[4] = p.swing[5] = -1.5
+          p.y += 0.5 * sin(min(PI, over_ / 2))
+        } else if (touch > 0) {
+          const o = clamp(touch * 6)
+          p.swing[4] = -1.45 * o
+          p.swing[5] = 1.45 * o
+          p.side[2] = -1.4
+          p.side[3] = 1.4
+        }
       } else if (!go) {
         p.side[2] = -0.7
         p.side[3] = 0.7
@@ -517,7 +551,7 @@ export function skate(w: Field): Sport {
       f.lo = 0.75
       f.hi = 1
       f.main = over ? "" : air ? "Spin" : "Jump"
-      f.second = over ? "" : "Edge"
+      f.second = over ? "" : air ? "Backflip" : "Edge"
       return f
     },
     drop() {

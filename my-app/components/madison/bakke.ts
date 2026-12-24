@@ -5,7 +5,7 @@
 // wall, the ring-lit Orbit beside the red track, the courts, Sub-Zero Ice Center
 // and the Cove Pool. Rooms are placed so one camera can pass through them all.
 import { tools, type Cell, type Kit } from "./avenue"
-const { sin, cos, max, min, PI, hypot, round, abs, atan2, floor } = Math
+const { sin, cos, max, min, PI, hypot, round, abs, atan2 } = Math
 type P2 = [number, number]
 type P3 = [number, number, number]
 // World height of the ground floor, and metres between floors.
@@ -26,6 +26,43 @@ const INSIDE = 4
 export const onBakke = (x: number, z: number) =>
   x > -3052 && x < -2826 && z > -346 && z < -190
 
+// The climbing wall: a grid of corners, each sticking out as far as it likes.
+const CRAG = { z: -298, x0: -3016, x1: -2985, cols: 13, rows: 7 },
+  jut = (i: number, j: number) => {
+    const v = Math.sin(i * 12.9 + j * 78.2) * 43758.5
+    return 0.3 + (v - Math.floor(v)) * 1.7 + (i > 6 ? 0.9 : 0)
+  }
+// How high something up there really stands, and how far out the face is.
+export const tall = (y: number) => FLOOR + y * 1.3
+export function scarp(x: number, y: number) {
+  const u = Math.max(
+      0,
+      Math.min(
+        CRAG.cols - 0.001,
+        ((x - CRAG.x0) / (CRAG.x1 - CRAG.x0)) * CRAG.cols,
+      ),
+    ),
+    v = Math.max(
+      0,
+      Math.min(
+        CRAG.rows - 0.001,
+        (((y - FLOOR) / 1.3 - 10.3) * CRAG.rows) / 9.4,
+      ),
+    ),
+    i = Math.floor(u),
+    j = Math.floor(v),
+    a = u - i,
+    b = v - j,
+    o = jut(i, j),
+    c = jut(i + 1, j + 1)
+  // Two flat triangles to a square, split from the top left to the bottom right.
+  return (
+    CRAG.z +
+    (a + b < 1
+      ? o + (jut(i + 1, j) - o) * a + (jut(i, j + 1) - o) * b
+      : c + (jut(i, j + 1) - c) * (1 - a) + (jut(i + 1, j) - c) * (1 - b))
+  )
+}
 export function buildBakke(k: Kit) {
   const { PLAIN, LIGHT, PAVE, rand, quad, box, ring } = k
   const { pick, sign, up } = tools(k)
@@ -825,15 +862,7 @@ export function buildBakke(k: Kit) {
     }
   // Mt. Mendota: a faceted face with bolted holds, ropes and a deep black mat.
   {
-    const z = -298,
-      x0 = -3016,
-      x1 = -2985,
-      cols = 13,
-      rows = 7,
-      jut = (i: number, j: number) => {
-        const v = sin(i * 12.9 + j * 78.2) * 43758.5
-        return 0.3 + (v - floor(v)) * 1.7 + (i > 6 ? 0.9 : 0)
-      },
+    const { z, x0, x1, cols, rows } = CRAG,
       p = (i: number, j: number): P3 => [
         x0 + ((x1 - x0) * i) / cols,
         10.3 + (j * 9.4) / rows,

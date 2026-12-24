@@ -29,10 +29,10 @@ import { COURTS } from "./west"
 // racks from behind the arc. Measured from the hoop: across to the right as the
 // shooter sees it, and out from under the rim.
 const { sin, cos, abs, min, max, PI, hypot, atan2, exp, sqrt } = Math
-const [CX, CZ] = COURTS.filter((c) => c[3])[1],
-  HZ = CZ + 11.7
-export const HOOP: P2 = [CX, HZ]
-export const CHECK: P2 = [CX, HZ - 9]
+const [OX, OZ] = COURTS.filter((c) => c[3])[1],
+  OH = OZ + 11.7
+export const HOOP: P2 = [OX, OH]
+export const CHECK: P2 = [OX, OH - 9]
 // How wide the ring and the ball are, and how the world is stretched upward.
 const RR = 0.33,
   R = 0.17,
@@ -73,12 +73,17 @@ export function pickup(w: Field): Sport {
   const { engine: e, ground: g, hands: k } = w,
     kit = bag(e),
     f = frame(48),
+    // Outside by Kronshage, or under the lights at the Kohl Center.
+    CX = w.at?.[0] ?? OX,
+    HZ = w.at?.[2] ?? OH,
+    CZ = HZ - 11.7,
     // The hoop is hung from the height of the middle of the court.
-    rim = e.height(CX, CZ) + 3.3 * LIFT,
-    gy = g.low(CX, HZ - 4) ?? rim - 3.65,
+    rim = w.at ? w.at[1] + 4.14 : e.height(CX, CZ) + 3.3 * LIFT,
+    gy = w.at?.[1] ?? g.low(CX, HZ - 4) ?? rim - 3.65,
     up = rim - gy,
     X = (u: number) => CX - u,
     Z = (d: number) => HZ - d
+  f.room = !!w.at
   // This court and no other: the games either side go on.
   e.empty([CX - 6.7, CX + 6.7, CZ - 14, CZ + 14])
   const ball = kit.make(round(R, 0xe8803a, 0x4a2a30)),

@@ -39,7 +39,7 @@ const HALF = 3.6,
   HI = 0.82,
   // Which way the keeper reads the game: six parts of the goal.
   COL = 3
-type Ball = {
+export type Ball = {
   u: number
   h: number
   d: number
@@ -49,7 +49,7 @@ type Ball = {
 }
 const speedOf = (power: number) => SOFT + power * HARD
 // One small step of a ball through the air. It bends the way it is spinning.
-function fly(b: Ball, curl: number, dt: number) {
+export function fly(b: Ball, curl: number, dt: number) {
   const v = hypot(b.vu, b.vh, b.vd),
     drag = 0.011 * v * dt
   b.vu += (curl * v * 0.42 - b.vu * 0.011 * v) * dt
@@ -141,7 +141,7 @@ export function spotKicks(w: Field): Sport {
   e.empty([GX - 6, GX + 44, GZ - 30, GZ + 30])
   const ball = kit.make(round(R, 0xfff6ec, 0x2a2440)),
     paper = kit.keep(dust(e, 120, 90)),
-    net = kit.swarm(420),
+    net = kit.swarm(620),
     me = kit.figure(w.body),
     his = kit.figure(
       person({
@@ -190,6 +190,10 @@ export function spotKicks(w: Field): Sport {
     power = 0,
     curl = 0,
     free = false,
+    // How it is struck: hard and flat, bent, or dinked over somebody diving.
+    way = 0,
+    // Two of them walking across the box.
+    traffic = false,
     // The wall: where its middle is, how many, and whether it is up.
     wu = 0,
     wd = 0,
@@ -222,6 +226,7 @@ export function spotKicks(w: Field): Sport {
     t = 0
     best = keeperOf(n)
     free = n % 3 === 2
+    traffic = n > 3 && n % 3 === 1
     if (free) {
       const far = floor(n / 3)
       d0 = 17 + min(7, far * 1.1) + any(0, 1.5)
@@ -234,7 +239,9 @@ export function spotKicks(w: Field): Sport {
     } else {
       d0 = 11
       u0 = 0
-      men = 0
+      men = traffic ? 2 : 0
+      wd = 5.6
+      wu = 0
     }
     au = 0
     ah = 1.1
@@ -298,10 +305,42 @@ export function spotKicks(w: Field): Sport {
       w.sound("gasp")
     }
   }
+  // Up and over: a second and a bit in the air, whatever the distance.
+  const loft = (tu: number, th: number) => {
+    const s = 0.95 + d0 * 0.024
+    look.u = u0
+    look.h = R
+    look.d = d0
+    look.vu = (tu - u0) / s
+    look.vd = (-d0 / s) * 1.05
+    look.vh = (th - R) / s + 4.9 * s + 0.35
+  }
   place()
   // The net, as a grid of knots that give when it is hit.
   const string = (time: number) => {
     let i = 0
+    // Posts and a bar that can be read from thirty metres.
+    for (let a = 0; a <= 22; a++)
+      for (const s of [-1, 1])
+        net.set(
+          i++,
+          X(0),
+          gy + (a / 22) * BAR,
+          Z(s * HALF),
+          0.19,
+          0xffffff,
+          0.75,
+        )
+    for (let a = 0; a <= 46; a++)
+      net.set(
+        i++,
+        X(0),
+        gy + BAR,
+        Z(-HALF + (a / 46) * HALF * 2),
+        0.19,
+        0xffffff,
+        0.75,
+      )
     const give = max(0, 1 - hit) * (hit > 0 ? 1 : 0)
     for (let a = 0; a <= 24; a++)
       for (let c = 0; c <= 8; c++) {
@@ -439,7 +478,7 @@ export function spotKicks(w: Field): Sport {
         b.vu = any(-3, 3)
         b.vh = any(1, 4)
         w.sound("thud")
-        settle(false, "Into the wall")
+        settle(false, traffic ? "Hit the traffic" : "Into the wall")
       }
     }
     if (!past && was > 0.45 && b.d <= 0.45 && reached()) {
@@ -534,13 +573,18 @@ export function spotKicks(w: Field): Sport {
           // Anywhere near the goal, and a little outside it.
           au = clamp(au + k.x * dt * 4.2 + k.dx * 9, -4.3, 4.3)
           ah = clamp(ah + k.y * dt * 3.6 - k.dy * 8, 0.25, 4.2)
+          if (k.hits2) {
+            way = (way + 1) % 3
+            w.sound("tick")
+          }
           if (k.hits) {
             phase = "power"
             t = 0
             w.sound("tap")
           }
         } else {
-          curl = clamp(curl + k.x * dt * 2.6 + k.dx * 4.5, -1, 1)
+          const most = way === 1 ? 1.7 : way === 2 ? 0.25 : 1
+          curl = clamp(curl + (k.x * dt * 2.6 + k.dx * 4.5) * most, -most, most)
           const q = (t / 1.05) % 2
           power = q < 1 ? q : 2 - q
           if (k.lets || (!k.main && t > 0.12)) {
@@ -562,7 +606,8 @@ export function spotKicks(w: Field): Sport {
                   wild() * loose * 0.5 -
                   under * 0.25,
               )
-            strike(look, u0, d0, tu, th, power, curl)
+            strike(look, u0, d0, tu, th, way === 1 ? power * 0.8 : power, curl)
+            if (way === 2) loft(tu, max(1.1, th))
           }
         }
       }
@@ -584,9 +629,10 @@ export function spotKicks(w: Field): Sport {
             0.5,
           )
       }
+      if (traffic && phase !== "after") wu = sin(time * 1.35) * 2.5
       if (phase === "fly" || phase === "after") {
         for (let i = 0; i < 6; i++) step(dt / 6)
-        if (men) leap += dt
+        if (men && !traffic) leap += dt
         if (phase === "fly" && t > 3) settle(false, "Didn’t get there")
       }
       if (phase === "after" && t > 1.15 * slow + 0.45) {
@@ -626,12 +672,17 @@ export function spotKicks(w: Field): Sport {
       wall.forEach((m, i) => {
         m.show(i < men)
         if (i >= men) return
+        const walk_ = traffic ? cos(time * 1.35) : 0
         const up = leap > 0 ? sin(clamp(leap / 0.7) * PI) * 0.55 : 0
-        stride(p, 0, 0, time + i)
+        stride(p, time * 7 + i, abs(walk_) * 0.9, time + i)
         p.x = X(wd)
         p.y = gy + up
         p.z = Z(wu + (i - (men - 1) / 2) * 0.68)
-        p.yaw = PI / 2 - atan2(u0 - wu, d0 - wd)
+        p.yaw = traffic
+          ? walk_ > 0
+            ? PI
+            : 0
+          : PI / 2 - atan2(u0 - wu, d0 - wd)
         p.floor = gy
         p.swing[2] = p.swing[3] = 0.5
         p.side[2] = 0.35
@@ -668,6 +719,7 @@ export function spotKicks(w: Field): Sport {
         }
         put(X(0.1), gy + ch, Z(cu), 0.12, 0xffffff, 1)
         strike(look, u0, d0, cu, ch, phase === "power" ? power : 0.7, curl)
+        if (way === 2) loft(cu, max(1.1, ch))
         const until = d0 * mix(0.3, 0.72, clamp(n / 14))
         let i = 0
         while (look.d > until && i++ < 60) {
@@ -706,11 +758,12 @@ export function spotKicks(w: Field): Sport {
       f.small =
         phase === "over"
           ? said
-          : `${free ? `Free kick, ${floor(d0)} m` : "Penalty"} · ${"●".repeat(max(0, 3 - misses))}${"○".repeat(misses)}`
+          : `${free ? `Free kick, ${floor(d0)} m` : traffic ? "Mind the traffic" : "Penalty"} · ${"●".repeat(max(0, 3 - misses))}${"○".repeat(misses)}`
       f.bar = phase === "power" ? power : -1
       f.lo = LO
       f.hi = HI
       f.main = phase === "aim" ? "Hold" : phase === "power" ? "Let go" : ""
+      f.second = phase === "aim" ? ["Drive", "Finesse", "Chip"][way] : ""
       return f
     },
     drop() {

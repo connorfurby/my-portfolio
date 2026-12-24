@@ -11,6 +11,7 @@ import { motion, useReducedMotion } from "framer-motion"
 import { Pixel, toolTabs } from "./Pixel"
 import { links, resume, rideOnly, stories } from "./stories"
 import { riding } from "./flight"
+import { pastimes } from "./pastimes"
 const items = [
   ...links.map(([a, b]) => [a, "/#" + b]),
   ...toolTabs.map(([key, name]) => [name + " · Live tools", "/#tools-" + key]),
@@ -19,22 +20,15 @@ const items = [
   ["Free roam", "#go-roam"],
   ["Send a postcard", "#go-card"],
   ["Passport", "#go-passport"],
-  ["Game: Field goal", "#go-game:kick"],
   ["Jukebox: my Spotify playlists", "#go-juke"],
-  ["Game: Ice boat", "#go-game:sail"],
-  ["Game: Mt. Mendota", "#go-game:wall"],
-  ["Game: Shoot around", "#go-game:hoops"],
-  ["Game: Keep it up", "#go-game:serve"],
-  ["Game: The scoop line", "#go-game:scoop"],
-  ["Game: Bone dig", "#go-game:dig"],
+  ...Object.values(pastimes).map((p) => [p.name, "#go-roam:out-" + p.id]),
+  ["Fishing", "#go-craft:angle"],
   ["Goose patrol", "#go-roam:out-geese"],
   ["Blown away: catch the papers", "#go-roam:out-papers"],
   ["Lunch rush", "#go-roam:out-lunch"],
   ["Photo walk", "#go-roam:out-photos"],
   ["Hill sprint", "#go-roam:out-sprint"],
   ["Disc golf", "#go-roam:out-discs"],
-  ["Game: Off the pier", "#go-game:fish"],
-  ["Game: Crew at dawn", "#go-game:row"],
   ["Ask Madison a question", "#go-ask"],
   ["I’m hiring: a tour for one job", "#go-ask:job"],
   ["A day at UW", "#go-roam:day"],

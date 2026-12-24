@@ -83,6 +83,8 @@ export type Field = {
   // Whoever is playing, as they are dressed.
   body: Limb[]
   hands: Hands
+  // Indoors, where in the building it is played.
+  at?: V3
   sound(s: SoundName): void
   // A word in the middle of the screen.
   shout(text: string, bad?: boolean): void

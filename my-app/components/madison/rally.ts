@@ -34,7 +34,7 @@ const [CX, CZ] = COURTS[4],
   R = 0.12,
   // How long after the press the racket gets there, and how far off is forgiven.
   MEET = 0.15,
-  SLACK = 0.2
+  SLACK = 0.29
 export const BASE: P2 = [CX, CZ + 10.4]
 export const NET: P2 = [CX, CZ]
 export type Rival = {
@@ -109,6 +109,12 @@ export function rally(w: Field): Sport {
     ),
     p = posed(0.9)
   let phase: "feed" | "play" | "point" | "over" = "feed",
+    // Points in this game, theirs and mine, and whose serve it is.
+    mine_ = 0,
+    his_ = 0,
+    serving = false,
+    // The toss: nought before it, and then how long it has been up.
+    toss = 0,
     t = 0,
     level = 0,
     foe = rivalOf(0),
@@ -117,6 +123,7 @@ export function rally(w: Field): Sport {
     score = 0,
     hits = 0,
     longest = 0,
+    fresh = false,
     // The player.
     u = 0,
     v = -11.5,
@@ -166,8 +173,18 @@ export function rally(w: Field): Sport {
     mu = bu + bvu * max(0, s)
     mv = line
   }
+  const call = () =>
+    mine_ >= 3 && his_ >= 3
+      ? mine_ === his_
+        ? "Deuce"
+        : mine_ > his_
+          ? "Your advantage"
+          : "Their advantage"
+      : `${["0", "15", "30", "40"][min(3, mine_)]}–${["0", "15", "30", "40"][min(3, his_)]}`
   function feed() {
     phase = "feed"
+    serving = (won + lost) % 2 === 1
+    toss = 0
     t = 0
     live = false
     turn = "me"
@@ -176,6 +193,11 @@ export function rally(w: Field): Sport {
     bh = floor(bv) + 2.2
     ou = bu
     ov = 11.4
+    if (serving) {
+      u = 1.6
+      v = -11.9
+      ou = any(-1, 1)
+    }
     swing = 9
     hits = 0
   }
@@ -187,18 +209,23 @@ export function rally(w: Field): Sport {
     longest = max(longest, hits)
     if (good) {
       won++
+      mine_++
       const more = 5 + min(12, hits)
       score += more
       w.shout(`${text} +${more}`)
       w.sound("roar")
       cheer(bits, X(u), floor(v) + 2.2, Z(v), 24)
-      if (won % 3 === 0) {
+      if (mine_ >= 4 && mine_ - his_ >= 2) {
+        // Game. Somebody better walks on.
         level++
         foe = rivalOf(level)
-        score += 10
+        score += 25
+        mine_ = his_ = 0
+        fresh = true
       }
     } else {
       lost++
+      his_++
       w.shout(text, true)
       w.sound("gasp")
     }
@@ -331,7 +358,39 @@ export function rally(w: Field): Sport {
       t += dt
       swing += dt
       oswing += dt
-      if (phase === "feed" && t > 1.1) {
+      if (phase === "feed" && serving) {
+        // Up it goes, and it wants hitting at the top.
+        if (!toss) {
+          bu = u + 0.35
+          bv = v + 0.5
+          bh = floor(v) + 1.3
+          if (k.hits) {
+            toss = 0.001
+            w.sound("tap")
+          }
+        } else {
+          toss += dt
+          bh = floor(v) + 1.5 + 6.2 * toss - 5.4 * toss * toss
+          if (k.hits && toss > 0.12) {
+            const q = clamp(1.1 - abs(toss - 0.57) / 0.4)
+            phase = "play"
+            live = true
+            swing = 0
+            hits = 1
+            spent = true
+            send(
+              clamp(k.x * 3.6 + wild() * (1.6 - q * 1.3), -4.6, 4.6),
+              5.4 + wild() * (1.4 - q),
+              mix(1.35, 0.72, q),
+            )
+            turn = "them"
+            meet(clamp(bv + bvv * 1.35, 7, 12.6))
+            w.sound(q > 0.75 ? "thump" : "toss")
+            if (q > 0.85) w.shout("Big serve")
+          } else if (toss > 1.15) toss = 0
+        }
+      }
+      if (phase === "feed" && !serving && t > 1.1) {
         phase = "play"
         live = true
         oswing = 0
@@ -340,7 +399,7 @@ export function rally(w: Field): Sport {
       }
       if (phase === "point") {
         if (t > 1.7) {
-          if (lost >= 3) {
+          if (his_ >= 4 && his_ - mine_ >= 2) {
             phase = "over"
             t = 0
             w.done({
@@ -360,8 +419,9 @@ export function rally(w: Field): Sport {
               ],
             })
           } else {
-            if (won && won % 3 === 0 && t < 1.75)
-              w.shout("Next up: " + foe.name)
+            if (fresh) w.shout("Game. Next up: " + foe.name)
+            else w.shout(call())
+            fresh = false
             feed()
           }
         }
@@ -382,10 +442,12 @@ export function rally(w: Field): Sport {
               : -11.4
           gv = clamp((want - v) * 3, -4.8, 4.8)
         }
-        if (abs(k.x) < 0.15 && phase === "play" && turn === "me") {
-          // And they lean toward it, though not all the way.
+        if (phase === "play" && turn === "me") {
+          // The feet go to the ball by themselves. Leaning is for aiming, and
+          // only shades where they stand.
           meet(v + 0.6)
-          if (bvv < 0) gx = clamp((mu - 0.1 - u) * 2, -2.3, 2.3)
+          if (bvv < 0)
+            gx = clamp((mu - 0.1 - k.x * 0.35 - u) * 4.2, -6.7, 6.7) * slow
         }
         const j = 1 - exp(-dt * 11)
         vu += (gx - vu) * j
@@ -393,7 +455,7 @@ export function rally(w: Field): Sport {
         u = clamp(u + vu * dt, -7, 7)
         v = clamp(v + vv * dt, -14.6, -1.6)
         beat += hypot(vu, vv) * dt * 2
-        if ((k.hits || k.hits2) && swing > 0.5) {
+        if ((k.hits || k.hits2) && swing > 0.5 && phase === "play") {
           swing = 0
           spent = false
           lob = !!k.hits2
@@ -503,6 +565,18 @@ export function rally(w: Field): Sport {
       bits.draw(dt, -1e9, (put) => {
         // Its shadow, and a ring where it comes down on this side.
         put(X(bu), floor(bv) + 0.02, Z(bv), 0.16, 0x2a2440, 0)
+        // Where a swing would send it, on their side.
+        if (phase !== "over" && (turn === "me" || serving)) {
+          const au = clamp(k.x * 4.45, -5.2, 5.2),
+            av =
+              phase === "feed" ? 5.4 : k.y < -0.55 ? 3.4 : 9 + max(0, k.y) * 1.8
+          for (let i = 0; i < 4; i++)
+            for (const s of [-1, 1]) {
+              const d = 0.16 + i * 0.13
+              put(X(au + d * s), floor(av) + 0.06, Z(av + d), 0.1, 0x7fe3f4, 1)
+              put(X(au + d * s), floor(av) + 0.06, Z(av - d), 0.1, 0x7fe3f4, 1)
+            }
+        }
         if (phase !== "play" || turn !== "me" || bounces || bvv >= 0) return
         const drop = bh - floor(-9) - R,
           s_ = (bvh + Math.sqrt(max(0, bvh * bvh + 2 * G * drop))) / G,
@@ -535,11 +609,18 @@ export function rally(w: Field): Sport {
         1 - exp(-dt * 4.5),
       )
       f.big = String(score)
-      f.small = `${foe.name} · ${"●".repeat(max(0, 3 - lost))}${"○".repeat(lost)}`
-      f.bar = ripe
-      f.lo = 1 - (MEET + 0.09) / 0.9
-      f.hi = 1 - (MEET - 0.07) / 0.9
-      f.main = phase === "over" ? "" : "Swing"
+      f.small = `${call()} · ${foe.name}`
+      f.bar = phase === "feed" && toss ? clamp(toss / 1.15) : ripe
+      f.lo = phase === "feed" ? 0.4 : 1 - (MEET + 0.13) / 0.9
+      f.hi = phase === "feed" ? 0.6 : 1 - (MEET - 0.1) / 0.9
+      f.main =
+        phase === "over"
+          ? ""
+          : phase === "feed" && serving
+            ? toss
+              ? "Hit it"
+              : "Toss"
+            : "Swing"
       f.second = phase === "over" ? "" : "Lob"
       return f
     },
