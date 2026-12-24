@@ -175,7 +175,8 @@ export function plug(slot: HTMLElement) {
           const playing = !data.isPaused && !data.isBuffering
           if (state.uri && data.playingURI && data.playingURI !== current)
             void name(data.playingURI)
-          duck(playing)
+          // Off for good while a tape is in, not just between songs.
+          if (playing) duck(true, stop)
           set({
             ready: true,
             playing,
@@ -206,6 +207,7 @@ export function put(uri: string, tape = -1, song = "", by = "", art = "") {
     ...(fresh ? { at: 0, long: 0 } : {}),
   })
   current = ""
+  duck(true, stop)
   count("/jukebox/play")
   if (!player) return
   if (fresh) player.loadUri(uri)
@@ -220,6 +222,12 @@ export function toggle() {
   if (!state.uri) return put(tapes[0].uri, 0)
   if (state.playing) player?.pause()
   else player?.resume()
+}
+// Takes the tape out, and the city gets its music back.
+export function stop() {
+  player?.pause()
+  set({ playing: false, waiting: false, uri: "", song: "", by: "", art: "" })
+  duck(false)
 }
 export const seek = (q: number) => {
   if (state.long) player?.seek((state.long * q) / 1000)

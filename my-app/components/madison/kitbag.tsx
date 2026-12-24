@@ -1,0 +1,72 @@
+"use client"
+// What everybody carries: the way to the map, the clothes, the vehicles and the
+// shops. The same list shows up in the pack, on the front desk and on foot.
+const art: Record<string, [string, string]> = {
+  map: ["#7fe0c0", "M0 1h3v1h3V1h3v7H6V7H3v1H0zM3 3v3h1V3zM5 3v3h1V3z"],
+  wear: ["#ff9ab0", "M3 1h1v1h1V1h1v1h2v1h1v2H7v3H2V5H0V3h1V2h2z"],
+  shop: ["#ffcf5a", "M2 2h5v1h1v1h1v3H8v1H6V7H3v1H1V7H0V4h1V3h1zM3 3v1h3V3z"],
+  arms: ["#8fd3ff", "M0 3h7V2h1v1h1v2H7v1H5v1H4v2H2V6H0z"],
+  store: ["#c8a6ff", "M1 1h7l1 3H8v4H1V4H0zM2 5v2h2V5zM5 5v3h2V5z"],
+  museum: [
+    "#f3d6a0",
+    "M4 0h1v1h2v1h2v1H0V2h2V1h2zM1 4h1v3H1zM4 4h1v3H4zM7 4h1v3H7zM0 8h9v1H0z",
+  ],
+  juke: ["#ff7a9a", "M3 1h5v6H7V3H4v5H3v1H1V8H0V7h1V6h2zM6 6h1v3H4V8h1V6z"],
+  menu: [
+    "#a1f5ec",
+    "M3 0h3v1h2v2h1v3H8v2H6v1H3V8H1V6H0V3h1V1h2zM5 3H4v1H3v2h1V5h1V4h1V3z",
+  ],
+  how: ["#fff4e0", "M1 2h7v1h1v4H6V6H3v1H0V3h1zM2 4h1v1H2zM6 4h1v1H6z"],
+  photo: ["#ffd9a8", "M3 1h3v1h3v6H0V2h3zM3 4v2h1v1h1V6h1V4H5V3H4v1z"],
+}
+export const Mark = ({ id, size = 27 }: { id: string; size?: number }) => {
+  const [ink, d] = art[id] ?? art.menu
+  return (
+    <svg
+      viewBox="0 0 9 9"
+      width={size}
+      height={size}
+      shapeRendering="crispEdges"
+      aria-hidden
+    >
+      <path fill={ink} fillRule="evenodd" d={d} />
+    </svg>
+  )
+}
+export const gear: { id: string; name: string; line: string }[] = [
+  { id: "map", name: "Map", line: "Go anywhere" },
+  { id: "wear", name: "Outfits", line: "Hats to shoes" },
+  { id: "shop", name: "Garage", line: "Paint and parts" },
+  { id: "arms", name: "Armory", line: "Blasters" },
+  { id: "juke", name: "Jukebox", line: "My playlists" },
+]
+export const send = (detail: string) =>
+  dispatchEvent(new CustomEvent("explore", { detail }))
+// The bag in the corner of every mode.
+export function PackKey({ name = "Pack" }: { name?: string }) {
+  return (
+    <button
+      className="packKey"
+      aria-label="Your pack: map, outfits, garage and shops"
+      onClick={() => {
+        document.exitPointerLock?.()
+        send("pack")
+      }}
+    >
+      <svg
+        viewBox="0 0 10 11"
+        width={20}
+        height={22}
+        shapeRendering="crispEdges"
+        aria-hidden
+      >
+        <path
+          fill="currentColor"
+          fillRule="evenodd"
+          d="M4 0h2v1h1v1h1v1h1v8H1V3h1V2h1V1h1zM4 2h2V1H4zM3 4v1h4V4zM3 7v2h4V7z"
+        />
+      </svg>{" "}
+      <span>{name}</span>
+    </button>
+  )
+}

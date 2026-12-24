@@ -22,12 +22,15 @@ const store: { state: State; box: SoundBox | null } = {
   box: null,
 }
 let loading: Promise<void> | null = null,
-  // A real song is playing on the jukebox, so the soundtrack sits it out.
-  ducked = false
-export function duck(on: boolean) {
+  // The jukebox is in use, so the city's own music sits it out.
+  ducked = false,
+  hush = () => {}
+export function duck(on: boolean, stop = hush) {
+  hush = stop
   if (ducked === on) return
   ducked = on
   store.box?.blend(mix(store.state))
+  tell()
 }
 const tell = () => dispatchEvent(new Event("soundchange"))
 const mix = ({ effects, music, track }: State): Mix => ({
@@ -42,6 +45,11 @@ export function setSound(next: Partial<State>) {
     localStorage.setItem(KEY, JSON.stringify(store.state))
   } catch {}
   tell()
+  // Picking one of the city's tunes puts the jukebox away.
+  if (next.track && next.track !== "off" && ducked) {
+    hush()
+    duck(false)
+  }
   const { on } = store.state
   if (!store.box && !on) return
   if (store.box) {
@@ -76,10 +84,11 @@ function connect() {
   flight.wake()
 }
 export const soundBox = () => store.box
+export const hushed = () => ducked
 export function useSound() {
   const [state, set] = useState(store.state)
   useEffect(() => {
-    const read = () => set(store.state)
+    const read = () => set({ ...store.state })
     read()
     addEventListener("soundchange", read)
     return () => removeEventListener("soundchange", read)
@@ -89,6 +98,7 @@ export function useSound() {
 // Sits in the top bar. The first tap turns the sound on and opens the mixer.
 export default function Mixer() {
   const state = useSound(),
+    juke = hushed(),
     panel = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     let resume = () => {}
@@ -215,10 +225,16 @@ export default function Mixer() {
           ))}
           <fieldset>
             <legend>What&rsquo;s playing</legend>
+            {juke && (
+              <p className="mixNote">
+                The jukebox is on, so the city&rsquo;s music is off. Pick a tune
+                here to switch back.
+              </p>
+            )}
             {choices.map(([id, name, note]) => (
               <button
                 key={id}
-                aria-pressed={state.track === id}
+                aria-pressed={!juke && state.track === id}
                 onClick={() => setSound({ track: id, on: true })}
               >
                 <i aria-hidden />

@@ -17,6 +17,8 @@ import Mirror from "./Mirror"
 import { doneOf, todays } from "./purse"
 import { cost, unlocked } from "./tuning"
 import { Balance, Curd, Level, usePurse } from "./Wallet"
+import { gear, Mark } from "./kitbag"
+import { current, setTheme, themes } from "./themes"
 
 // The front desk: everything there is to do here, with a picture of each, how
 // far somebody has got, and a way to be set down anywhere in town.
@@ -328,6 +330,20 @@ const famous = [
   "swenson",
   "dome",
 ]
+// Three different things to put at the front every day.
+const picks = [
+  ["roam", "craft:plane", "race:state"],
+  ["defend", "out:geese", "craft:jetski"],
+  ["fight", "drive:monster", "scope"],
+  ["craft:train", "curds", "out:discs"],
+  ["dive", "craft:sail", "bucky"],
+  ["craft:wake", "race:karts", "time"],
+  ["day", "craft:jet", "out:photos"],
+]
+const scenery =
+  "fall winter gameday aurora lanterns mars sunken storm fireworks blackout".split(
+    " ",
+  )
 const nth = ["", "1st", "2nd", "3rd", "4th", "5th"],
   clock = (t: number) =>
     Math.floor(t / 60) + ":" + (t % 60).toFixed(1).padStart(4, "0")
@@ -432,6 +448,7 @@ export default function ExploreMenu({
     [word, type] = useState(""),
     [seen] = useState(recall),
     [here, mark] = useState(0),
+    [sceneOn, light] = useState(() => current.theme.id as string),
     p = usePurse()
   useEffect(() => {
     box.current?.showModal()
@@ -488,6 +505,13 @@ export default function ExploreMenu({
       .map((id) => everything.find((i) => i.id === id))
       .filter((v): v is Item => !!v),
     shelf = shelves.find((s) => s.name === tabs[tab])
+  const front = (
+    again.length
+      ? picks[Math.floor(Date.now() / 864e5) % picks.length]
+      : ["roam", "drive:moped", "tour"]
+  )
+    .map((id) => everything.find((i) => i.id === id))
+    .filter((v): v is Item => !!v)
   const card = (it: Item) => {
     const off =
         !can && !/^(game:.*|mural|radio|juke|ask|job|built)$/.test(it.id),
@@ -592,6 +616,25 @@ export default function ExploreMenu({
           <X size={20} />
         </button>
       </header>
+      <div className="deskGear" role="group" aria-label="Your things">
+        {gear.map((g) => (
+          <button
+            key={g.id}
+            disabled={!can && g.id === "map"}
+            onClick={() => {
+              if (g.id === "map") box.current?.close()
+              start(g.id)
+            }}
+          >
+            <Mark id={g.id} size={18} />
+            {g.name}
+          </button>
+        ))}
+        <button onClick={() => start("pack:how")}>
+          <Mark id="how" size={18} />
+          Controls
+        </button>
+      </div>
       <div className="deskTabs" role="tablist" aria-label="Kinds of things">
         {signs.map(([name, path], i) => (
           <button
@@ -681,6 +724,28 @@ export default function ExploreMenu({
                     </button>
                   ))}
                 </nav>
+                <section className="deskPicks">
+                  <h3>
+                    {again.length
+                      ? "Today’s picks"
+                      : "New here? Start with these"}
+                  </h3>
+                  <div>
+                    {front.map((it) => (
+                      <button
+                        key={it.id}
+                        disabled={!can}
+                        onClick={() => open(it)}
+                      >
+                        <Shot id={it.shot ?? it.id} />
+                        <span>
+                          <b>{it.name}</b>
+                          {it.line}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
                 {can && (
                   <button
                     className="deskNote"
@@ -699,6 +764,38 @@ export default function ExploreMenu({
                     </span>
                   </button>
                 )}
+                <section className="deskScenes">
+                  <h3>
+                    Play in another season <small>{themes.length} scenes</small>
+                  </h3>
+                  <div>
+                    {scenery.map((id) => {
+                      const t = themes.find((t) => t.id === id)
+                      return (
+                        t && (
+                          <button
+                            key={id}
+                            aria-pressed={sceneOn === id}
+                            onClick={() => {
+                              setTheme(id)
+                              light(id)
+                            }}
+                          >
+                            <Image
+                              src={"/imgs/themes/" + id + ".webp"}
+                              width={208}
+                              height={117}
+                              unoptimized
+                              loading="lazy"
+                              alt=""
+                            />
+                            <b>{t.name}</b>
+                          </button>
+                        )
+                      )
+                    })}
+                  </div>
+                </section>
                 {rows.map((s) => (
                   <section key={s.name} className="deskShelf" data-shelf>
                     <h3>

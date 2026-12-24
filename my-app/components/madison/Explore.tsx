@@ -28,6 +28,8 @@ const Roam = dynamic(() => import("./Roam"), { ssr: false }),
   Defend = dynamic(() => import("./Defend"), { ssr: false }),
   Workshop = dynamic(() => import("./Workshop"), { ssr: false }),
   Armory = dynamic(() => import("./Armory"), { ssr: false }),
+  Pack = dynamic(() => import("./Pack"), { ssr: false }),
+  MapRoom = dynamic(() => import("./MapRoom"), { ssr: false }),
   Payday = dynamic(() => import("./Wallet"), { ssr: false }),
   Telescope = dynamic(() => import("./Telescope"), { ssr: false }),
   TimeMachine = dynamic(() => import("./TimeMachine"), { ssr: false }),
@@ -115,6 +117,9 @@ export default function Explore() {
     // The other two shops, and what the first was opened for.
     [garage, lift] = useState<string | null>(null),
     [arming, arm] = useState(false),
+    // The bag, and what it was opened at. The map on its own.
+    [bag, carry] = useState<string | null>(null),
+    [chart, unfold] = useState(false),
     [seen, want] = useState(false),
     [what, detail] = useState(""),
     [sky, setSky] = useState(false),
@@ -145,9 +150,15 @@ export default function Explore() {
     const start = (e: Event) => {
       const [what, which] = halves(String((e as CustomEvent).detail))
       if (what === "menu") return open()
-      if (/^(wear|shop|arms)$/.test(what)) {
+      if (/^(wear|shop|arms|pack|map)$/.test(what)) {
         allow(riding())
-        if (what === "wear") robe(true)
+        if (what === "pack") carry(which ?? "")
+        else if (what === "map") {
+          if (!riding()) return open()
+          if (now.current === "roam" && !town.indoors)
+            dispatchEvent(new Event("roammap"))
+          else unfold(true)
+        } else if (what === "wear") robe(true)
         else if (what === "arms") arm(true)
         else lift(which ?? "")
         return
@@ -186,11 +197,35 @@ export default function Explore() {
           go(what as Mode, which)
       }, 500)
     setSky(skyOn())
+    // I for the pack and M for the map, wherever nothing else wants them.
+    const keys = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase(),
+        el = e.target as HTMLElement
+      if (
+        (k !== "i" && k !== "m") ||
+        e.repeat ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        el.closest?.("input,textarea,select,[contenteditable]") ||
+        document.querySelector("dialog[open],.atlas") ||
+        // On foot, M is handled there.
+        (k === "m" && now.current === "roam" && !town.indoors) ||
+        !riding()
+      )
+        return
+      document.exitPointerLock?.()
+      dispatchEvent(
+        new CustomEvent("explore", { detail: k === "i" ? "pack" : "map" }),
+      )
+    }
+    addEventListener("keydown", keys)
     addEventListener("explore", start)
     flight.tracks.add(track)
     return () => {
       clearTimeout(late)
       removeEventListener("explore", start)
+      removeEventListener("keydown", keys)
       flight.tracks.delete(track)
     }
   }, [go])
@@ -212,6 +247,8 @@ export default function Explore() {
       if (mode === "wear") return robe(true)
       if (mode === "shop") return lift(which ?? "")
       if (mode === "arms") return arm(true)
+      if (/^(menu|map|pack)$/.test(mode))
+        return void dispatchEvent(new CustomEvent("explore", { detail: what }))
       if (mode === "juke") return deck(true)
       go(mode as Mode, which)
     }
@@ -296,6 +333,10 @@ export default function Explore() {
       )}
       <Jukebox />
       {(seen || mode) && <Payday />}
+      {bag !== null && (
+        <Pack can={can} first={bag} start={start} close={() => carry(null)} />
+      )}
+      {chart && <MapRoom start={start} close={() => unfold(false)} />}
       {garage !== null && (
         <Workshop
           first={garage}

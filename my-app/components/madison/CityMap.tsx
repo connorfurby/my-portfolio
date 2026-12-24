@@ -42,15 +42,19 @@ export default function CityMap({
   jump,
   clear,
   close,
+  wide,
   children,
 }: {
   told: () => Told
   found: Set<string>
   target: Poi | null
-  walk: (p: Poi) => void
+  // Follow a trail there, for somebody already on foot.
+  walk?: (p: Poi) => void
   jump: (p: Poi) => void
-  clear: () => void
+  clear?: () => void
   close: () => void
+  // Opens on as much of the city as fits.
+  wide?: boolean
   children?: React.ReactNode
 }) {
   const sheet = useRef<HTMLCanvasElement>(null),
@@ -61,7 +65,14 @@ export default function CityMap({
     [seek, find] = useState(""),
     now = useRef({ hide, pick })
   now.current = { hide, pick }
-  const lens = useRef({ x: 0, z: 0, k: 0.9, tx: 0, tz: 0, tk: 0.9 }),
+  const lens = useRef({
+      x: 0,
+      z: 0,
+      k: wide ? 0.1 : 0.9,
+      tx: 0,
+      tz: 0,
+      tk: wide ? 0.1 : 0.9,
+    }),
     nudge = useRef(() => {})
   const look = useCallback((p: Poi) => {
     const l = lens.current
@@ -262,7 +273,7 @@ export default function CityMap({
     }
     l.x = l.tx = me.x
     l.z = l.tz = me.z
-    l.k = l.tk = innerWidth < 700 ? 0.9 : 1.1
+    l.k = l.tk = wide ? 0.35 : innerWidth < 700 ? 0.9 : 1.1
     const watch = new ResizeObserver(fitIt)
     watch.observe(el)
     // Fingers and the mouse.
@@ -396,11 +407,17 @@ export default function CityMap({
               ["list", "Places"],
               ["more", "Errands"],
             ] as const
-          ).map(([id, name]) => (
-            <button key={id} aria-pressed={tab === id} onClick={() => turn(id)}>
-              {name}
-            </button>
-          ))}
+          )
+            .filter(([id]) => id !== "more" || children)
+            .map(([id, name]) => (
+              <button
+                key={id}
+                aria-pressed={tab === id}
+                onClick={() => turn(id)}
+              >
+                {name}
+              </button>
+            ))}
         </div>
         <button onClick={close} aria-label="Close the map">
           <X size={20} />
@@ -468,11 +485,18 @@ export default function CityMap({
               {target?.id === pick.id ? (
                 <button onClick={clear}>Stop the trail</button>
               ) : (
-                <button className="main" onClick={() => walk(pick)}>
-                  Show me the way
-                </button>
+                walk && (
+                  <button className="main" onClick={() => walk(pick)}>
+                    Show me the way
+                  </button>
+                )
               )}
-              <button onClick={() => jump(pick)}>Go there now</button>
+              <button
+                className={walk ? undefined : "main"}
+                onClick={() => jump(pick)}
+              >
+                Go there now
+              </button>
             </div>
           </div>
         )}

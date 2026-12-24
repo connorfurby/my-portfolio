@@ -18,6 +18,7 @@ import {
 import dynamic from "next/dynamic"
 import { flight } from "./flight"
 import Fireworks from "./Fireworks"
+import PlayStrip from "./PlayStrip"
 import { stories } from "./stories"
 import { current, type Report } from "./themes"
 const Blueprint = dynamic(() => import("./Blueprint"))
@@ -321,9 +322,10 @@ export default function Hero() {
                 <i /> UW–Madison
               </div>
               <p>
-                My 2026 portfolio is a walk through Madison. Scroll down State
-                Street and my work is on the marquees, walls and scoreboards
-                along the way.
+                My 2026 portfolio is a walk through Madison. Scroll for my work,
+                {running && !flat
+                  ? " or jump in and play."
+                  : " street by street."}
               </p>
               <div className="actions">
                 <motion.a
@@ -364,6 +366,7 @@ export default function Hero() {
                   Get in touch <ArrowUpRight size={17} />
                 </a>
               </div>
+              {running && !flat && <PlayStrip />}
               <div className="socials">
                 <a href="https://github.com/connorfurby" aria-label="GitHub">
                   <Github />

@@ -1,0 +1,466 @@
+/* The pack, the map from anywhere, and the ways in from the landing page. */
+.explore dialog.packBox {
+  width: min(94vw, 640px);
+  max-width: none;
+  max-height: min(90svh, 860px);
+  overflow: hidden;
+}
+.packBox[open] {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+.eggBook header.packTop {
+  position: static;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px 10px;
+}
+.packTop h2 {
+  flex: 1;
+}
+.eggBook .packTop .packYou {
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  background: #33285a;
+  align-items: start;
+}
+.packYou canvas {
+  width: 56px;
+  height: 65px;
+}
+.packPage {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 16px 18px 26px;
+  background: #33285a;
+}
+.packGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.packBox .packGrid button {
+  display: grid;
+  align-content: end;
+  gap: 2px;
+  min-height: 116px;
+  padding: 12px 12px 14px;
+  text-align: left;
+  color: #fff4e0;
+  background: #241c40;
+  box-shadow:
+    inset 0 2px #ffffff1f,
+    inset 0 -5px #17102d;
+  clip-path: var(--notch);
+}
+.packBox .packGrid button[data-big] {
+  grid-column: span 2;
+  background:
+    linear-gradient(100deg, #1d3f5c 30%, #1d3f5c33),
+    url(/map/atlas/all.webp) 50% 38% / 900px;
+  image-rendering: pixelated;
+}
+.packGrid svg {
+  margin-bottom: 6px;
+}
+.packGrid b {
+  font:
+    400 17px/1.15 var(--font-shore),
+    monospace;
+}
+.packGrid span {
+  font: 400 15px/1.2 var(--font-pixel);
+  color: #cfc8de;
+}
+.packBox .packGrid button:is(:hover, :focus-visible):not(:disabled) {
+  background-color: #4a3b80;
+}
+.packBox .packGrid button:disabled {
+  opacity: 0.5;
+}
+.packPage h3 {
+  margin: 20px 0 8px;
+  font:
+    400 19px/1.2 var(--font-shore),
+    monospace;
+}
+.packPage h3 small {
+  margin-left: 8px;
+  font: 400 16px var(--font-pixel);
+  color: #cfc8de;
+}
+.packHow > div:first-of-type {
+  display: flex;
+  gap: 4px;
+}
+.packHow [role="tab"] {
+  flex: 1;
+  min-height: 46px;
+  padding: 2px 8px 5px;
+  background: #241c40;
+  color: #cfc8de;
+  font: 400 17px/1.1 var(--font-pixel);
+}
+.packHow [role="tab"][aria-selected="true"] {
+  background: #ffcf8a;
+  color: #17102d;
+}
+.packHow dl {
+  margin: 0;
+  background: #241c40;
+}
+.packHow dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 14px 11px;
+  font: 400 17px/1.25 var(--font-pixel);
+}
+.packHow dl > div + div {
+  box-shadow: inset 0 2px #33285a;
+}
+.packHow dd {
+  margin: 0;
+  color: #a1f5ec;
+  text-align: right;
+}
+.packBox .packTry {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 8px;
+  background: #a1f5ec;
+  color: #17102d;
+  font: 400 19px var(--font-pixel);
+  box-shadow: inset 0 -5px #00000026;
+}
+.packBox .packTry:disabled {
+  opacity: 0.45;
+}
+.mixNote {
+  margin: 0 0 8px;
+  padding: 9px 12px 11px;
+  background: #1d3f5c;
+  font: 400 16px/1.35 var(--font-pixel);
+}
+.eggBook .jukeEject {
+  width: 100%;
+  min-height: 46px;
+  margin: 12px 0 0;
+  padding: 4px 14px 7px;
+  background: #241c40;
+  color: #fff4e0;
+  font: 400 17px/1.2 var(--font-pixel);
+}
+.eggBook .jukeEject:is(:hover, :focus-visible) {
+  background: #4a3b80;
+}
+
+/* ------------------------------------------------------ The map, on its own */
+dialog.mapRoom {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #17102d;
+}
+.mapRoom .roam {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------------------------------------- Your things, above the front desk */
+.deskBox[open] {
+  grid-template-rows: auto auto auto 1fr;
+}
+.deskGear {
+  display: flex;
+  gap: 5px;
+  padding: 0 18px 12px;
+  background: #161229;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.deskGear::-webkit-scrollbar {
+  display: none;
+}
+.eggBook .deskGear button {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 2px 14px 5px;
+  background: #2c2350;
+  color: #fff4e0;
+  font: 400 17px/1 var(--font-pixel);
+  white-space: nowrap;
+}
+.eggBook .deskGear button:is(:hover, :focus-visible):not(:disabled) {
+  background: #4a3b80;
+}
+.eggBook .deskGear button:disabled {
+  opacity: 0.45;
+}
+.deskPicks {
+  margin-bottom: 22px;
+}
+.deskPicks > div {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 10px;
+}
+.eggBook .deskPicks button {
+  position: relative;
+  display: block;
+  min-height: 128px;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  color: #fff4e0;
+  background: #17102d;
+  clip-path: var(--notch);
+}
+.eggBook .deskPicks button:first-child {
+  grid-row: span 2;
+}
+.deskPicks img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+html[data-motion="on"] .deskPicks button:is(:hover, :focus-visible) img {
+  scale: 1.05;
+  transition: scale 0.3s steps(6);
+}
+.deskPicks span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 34px 16px 14px;
+  background: linear-gradient(transparent, #120d28e6 55%);
+  font: 400 17px/1.25 var(--font-pixel);
+}
+.eggBook .deskPicks span b {
+  display: block;
+  margin-bottom: 2px;
+  color: #ffcf8a;
+  font:
+    400 19px/1.2 var(--font-shore),
+    monospace;
+}
+.eggBook .deskPicks button:first-child b {
+  font-size: 27px;
+}
+.deskScenes {
+  margin: 0 0 24px;
+}
+.deskScenes h3 small {
+  font: 400 16px var(--font-pixel);
+  color: #cfc8de;
+}
+.deskScenes > div {
+  display: flex;
+  gap: 8px;
+  margin-inline: -18px;
+  padding: 0 18px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.eggBook .deskScenes button {
+  flex: 0 0 148px;
+  display: block;
+  padding: 0 0 8px;
+  text-align: left;
+  background: #241c40;
+  color: #fff4e0;
+}
+.deskScenes img {
+  display: block;
+  width: 100%;
+  height: 74px;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+.eggBook .deskScenes b {
+  display: block;
+  padding: 7px 10px 0;
+  overflow: hidden;
+  font: 400 16px/1.2 var(--font-pixel);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eggBook .deskScenes button[aria-pressed="true"] {
+  background: #ffcf8a;
+  color: #17102d;
+}
+
+/* ------------------------------------------------- Straight in, up front */
+.playStrip {
+  --notch: polygon(
+    4px 0,
+    calc(100% - 4px) 0,
+    calc(100% - 4px) 4px,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    4px calc(100% - 4px),
+    0 calc(100% - 4px),
+    0 4px,
+    4px 4px
+  );
+  display: flex;
+  gap: 7px;
+  width: max-content;
+  max-width: min(62vw, 900px);
+  margin-top: 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.playStrip::-webkit-scrollbar {
+  display: none;
+}
+.hero .intro .playStrip button {
+  position: relative;
+  flex: 0 0 92px;
+  height: 62px;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  color: #fff4e0;
+  background: #191834;
+  box-shadow: inset 0 2px #ffffff24;
+  clip-path: var(--notch);
+}
+.playStrip img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+.playStrip b {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 12px 6px 6px;
+  background: linear-gradient(transparent, #0f0c24e0 60%);
+  font: 400 15px/1 var(--font-pixel);
+}
+.playStrip .playMap svg {
+  position: absolute;
+  left: 50%;
+  top: 9px;
+  translate: -50% 0;
+}
+.hero .intro .playStrip button:is(:hover, :focus-visible) {
+  outline: 3px solid #ffcf8a;
+  outline-offset: -3px;
+}
+.rideMap svg {
+  width: 18px;
+  height: 18px;
+}
+.roam .packKey svg {
+  flex: none;
+}
+
+@media (max-width: 700px) {
+  .explore dialog.packBox {
+    width: 100vw;
+    height: min(92dvh, 880px);
+    max-height: none;
+    margin: auto 0 0;
+  }
+  .packPage {
+    padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
+  }
+  .packGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .packBox .packGrid button {
+    min-height: 92px;
+  }
+  .packBox .packGrid button[data-big] {
+    min-height: 104px;
+  }
+  .packHow [role="tab"] {
+    font-size: 16px;
+  }
+  .deskBox[open] {
+    grid-template-rows: auto auto 1fr auto;
+  }
+  .deskGear {
+    padding: 0 12px 9px;
+  }
+  .eggBook .deskGear button {
+    padding-inline: 12px;
+  }
+  .deskPicks > div {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto;
+  }
+  .eggBook .deskPicks button {
+    min-height: 112px;
+  }
+  .eggBook .deskPicks button:first-child {
+    grid-row: auto;
+    grid-column: span 2;
+    min-height: 186px;
+  }
+  .deskPicks span {
+    padding: 26px 12px 11px;
+    font-size: 16px;
+  }
+  .eggBook .deskPicks button:not(:first-child) span {
+    font-size: 0;
+  }
+  .eggBook .deskPicks button:not(:first-child) b {
+    font-size: 16px;
+  }
+  .deskScenes > div {
+    margin-inline: -12px;
+    padding-inline: 12px;
+  }
+  .eggBook .deskScenes button {
+    flex-basis: 128px;
+  }
+  .playStrip {
+    width: auto;
+    max-width: none;
+    margin: 16px -5vw 0;
+    padding-inline: 5vw;
+  }
+  .hero .intro .playStrip button {
+    flex-basis: 84px;
+    height: 58px;
+  }
+  /* The next stop is the one that needs its words. */
+  .rideMap span,
+  .rideOff {
+    display: none;
+  }
+  .rideKey.rideOff {
+    display: none;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .packHow .forThumbs {
+    display: none;
+  }
+}
+@media (hover: none) {
+  .packHow .forKeys {
+    display: none;
+  }
+}

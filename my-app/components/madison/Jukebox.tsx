@@ -15,6 +15,7 @@ import {
   tapes,
   toggle,
   type Deck,
+  stop,
 } from "./deck"
 import { flight, type Track } from "./flight"
 import {
@@ -589,6 +590,11 @@ function Machine({ d }: { d: Deck }) {
           ) : (
             <Empty what="artists" live={d.live} />
           ))}
+        {d.uri && (
+          <button className="jukeEject" onClick={stop}>
+            Take the tape out and bring back the city’s music
+          </button>
+        )}
         <label className="jukeSway">
           <input
             type="checkbox"
@@ -629,6 +635,9 @@ function Machine({ d }: { d: Deck }) {
           </button>
           <button aria-label={d.playing ? "Pause" : "Play"} onClick={toggle}>
             {d.playing ? <Pause size={18} /> : <Play size={18} />}
+          </button>
+          <button aria-label="Take the tape out" onClick={stop}>
+            <X size={16} />
           </button>
         </div>
       )}

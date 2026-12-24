@@ -9,6 +9,7 @@ import { curd, dropped, PAY, pocket } from "./loose"
 import { earn, finished as paid } from "./purse"
 import { keepBest, outings, type Outing, type OutingId } from "./outings"
 import CityMap, { type Told } from "./CityMap"
+import { PackKey } from "./kitbag"
 import { bodyOf, bucky, ease, gait, stance, turned } from "./figures"
 import {
   bicycle,
@@ -184,6 +185,9 @@ export default function Roam({
     if (!on) return
     const html = document.documentElement,
       back = { ...flight.spot }
+    // The pack opens the map too.
+    const spread = () => open(true)
+    addEventListener("roammap", spread)
     let ground: Ground | null = null,
       city: Ground | null = null,
       room: Room | null = null,
@@ -2080,6 +2084,7 @@ export default function Roam({
       document.removeEventListener("pointerlockchange", gotIt)
       flight.free = null
       removeEventListener(EVENT, restyle)
+      removeEventListener("roammap", spread)
       wake?.drop()
       badger?.drop()
       town.me = null
@@ -2143,27 +2148,7 @@ export default function Roam({
         <button onClick={leave} aria-label="Leave free roam">
           <X size={20} /> <span>Leave</span>
         </button>
-        <button
-          onClick={() => {
-            document.exitPointerLock?.()
-            launch("wear")
-          }}
-          aria-label="Change your outfit"
-        >
-          <svg
-            viewBox="0 0 10 10"
-            width={20}
-            height={20}
-            shapeRendering="crispEdges"
-            aria-hidden
-          >
-            <path
-              fill="currentColor"
-              d="M3 1h1v1h2V1h1v1h2v1h1v2H8v4H2V5H0V3h1V2h2z"
-            />
-          </svg>{" "}
-          <span>Outfit</span>
-        </button>
+        <PackKey />
       </div>
       {!inside_ && state === "ready" && (
         <button

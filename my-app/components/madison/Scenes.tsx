@@ -1,4 +1,5 @@
 "use client"
+import { Mark, send } from "./kitbag"
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 import Image from "next/image"
 import { ChevronLeft, ChevronRight, Shuffle, X } from "./icons"
@@ -390,6 +391,19 @@ export default function Scenes({ close }: { close: () => void }) {
         </button>
         <button className="sceneShuffle" onClick={shuffle}>
           <Shuffle size={20} /> <span>Surprise me</span>
+        </button>
+        <button
+          className="sceneWalk"
+          onClick={() => {
+            close()
+            if (location.pathname === "/") send("roam")
+            else location.href = "/#roam"
+          }}
+        >
+          <Mark id="map" size={18} />
+          <span>
+            Walk<span className="wideOnly"> around in it</span>
+          </span>
         </button>
         <button
           className="sceneStart"

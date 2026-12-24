@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react"
 import { X } from "./icons"
+import { PackKey } from "./kitbag"
 import { tilt } from "./tilt"
 
 // The frame every full-screen thing shares: the picture to drag, a title, a way
@@ -88,6 +89,7 @@ export default function Stage({
             )}
           </div>
         )}
+        <PackKey />
         <button onClick={leave} aria-label="Leave">
           <X size={20} /> <span>Leave</span>
         </button>

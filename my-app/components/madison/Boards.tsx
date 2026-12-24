@@ -17,6 +17,7 @@ import {
   Copy,
   Mail,
 } from "./icons"
+import { Mark, send } from "./kitbag"
 import { RideSound } from "./Mixer"
 import { Pixel, toolTabs } from "./Pixel"
 import { ASPECT, sectionOf, stops as boards, TALL } from "./stops"
@@ -886,6 +887,17 @@ export default function Boards() {
       </div>
       <div className="rideBar" ref={bar} hidden>
         <RideSound />
+        <button
+          className="rideKey rideMap"
+          aria-label="Open the map"
+          onClick={() => send("map")}
+        >
+          <Mark id="map" size={18} />
+          <span>Map</span>
+        </button>
+        <button className="rideKey rideOff" onClick={() => send("roam")}>
+          <span>Walk here</span>
+        </button>
         {next && (
           <button className="rideKey nextStop" onClick={() => visit(next)}>
             <small>Next stop</small> {short[next]}
