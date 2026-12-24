@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { count } from "./count"
 import {
+  artwork,
   beat,
   catchUp,
   deck,
@@ -155,7 +156,9 @@ const title = (d: Deck) =>
       : d.waiting
         ? "Loading track…"
         : d.started
-          ? "Track details in Spotify"
+          ? d.track
+            ? "Loading song…"
+            : (tapes[d.tape]?.name ?? "Spotify")
           : "Press play below")
 
 function boombox(c: Pen, d: Deck, t: number) {
@@ -288,7 +291,7 @@ function facade(d: Deck, t: number) {
     under = on
       ? d.by || tapes[d.tape]?.name || "Spotify"
       : (mine?.artist ?? tapes.length + " tapes inside"),
-    art = on ? d.art : (mine?.imageUrl ?? "")
+    art = on ? artwork(d) : (mine?.imageUrl ?? "")
   dab(c, 0, 0, 128, 96, "#141032")
   dab(c, 0, 0, 128, 15, "#ffc53a")
   c.font = (head.length > 12 ? "10px " : "13px ") + face()
@@ -387,7 +390,6 @@ function Machine({ d }: { d: Deck }) {
   const box = useRef<HTMLDialogElement>(null),
     slot = useRef<HTMLDivElement>(null),
     art = useRef<HTMLCanvasElement>(null),
-    small = useRef<HTMLCanvasElement>(null),
     [shelf, turn] = useState(0),
     [scrub, drag] = useState<number | null>(null),
     seeking = useRef(false),
@@ -422,9 +424,6 @@ function Machine({ d }: { d: Deck }) {
         if (s.open) {
           const c = art.current?.getContext("2d")
           if (c) boombox(c, s, t)
-        } else if (s.uri) {
-          const c = small.current?.getContext("2d")
-          if (c) cover(c, 0, 0, 24, s, s.art)
         }
       }
     frame = requestAnimationFrame(draw)
@@ -510,7 +509,7 @@ function Machine({ d }: { d: Deck }) {
             aria-hidden
           />
           <div className="jukeNow">
-            <Tile src={d.art} n={Math.max(0, d.tape)} size={48} />
+            <Tile src={artwork(d)} n={Math.max(0, d.tape)} size={24} />
             <p role="status" aria-atomic="true">
               <span className="deckStatus">{status(d)}</span>
               <b>{title(d)}</b>
@@ -816,11 +815,13 @@ function Machine({ d }: { d: Deck }) {
               show(true)
             }}
           >
-            <canvas ref={small} width={24} height={24} aria-hidden />
-            <span>
+            <Tile src={artwork(d)} n={Math.max(0, d.tape)} size={24} />
+            <span aria-live="polite" aria-atomic="true">
               <small className="miniState">{status(d)}</small>
               <b>{title(d)}</b>
-              <small>{d.by || origin}</small>
+              <small>
+                {d.by || (d.started && !d.song ? "Spotify" : origin)}
+              </small>
             </span>
           </button>
           <button

@@ -15,6 +15,20 @@ type Controller = {
 }
 type Update = {
   playingURI?: string
+  playingUri?: string
+  trackURI?: string
+  trackUri?: string
+  trackId?: string
+  uri?: string
+  track?: {
+    uri?: string
+    id?: string
+    name?: string
+    artists?: { name: string }[]
+  }
+  trackIndex?: number
+  trackName?: string
+  artistName?: string
   isPaused?: boolean
   isBuffering?: boolean
   duration?: number
@@ -37,6 +51,7 @@ const id = (src: string) => src.match(/playlist\/(\w+)/)?.[1] ?? ""
 export type Tape = {
   uri: string
   name: string
+  cover: string
   line: string
   // Shell, label and ink.
   tones: [string, string, string]
@@ -103,6 +118,7 @@ const extras: Pick<Tape, "tones" | "beat" | "scene" | "place">[] = [
 export const tapes: Tape[] = spotifyPlaylists.map((p, i) => ({
   uri: "spotify:playlist:" + id(p.src),
   name: p.label,
+  cover: "/api/spotify/playlist?id=" + id(p.src) + "&cover=1",
   line: p.description,
   ...extras[i % extras.length],
 }))
@@ -171,11 +187,90 @@ const blank = { song: "", by: "", art: "" }
 const known = new Map<string, Details>()
 let lookup: AbortController | undefined
 
-// A playlist is the source. Only a track URI identifies the current song.
-async function identify(uri: string) {
-  const id = /^spotify:track:([a-zA-Z0-9]{22})$/.exec(uri)?.[1]
-  if (!id || state.track === uri) return
+type Entry = { id: string; song: string; by: string; ms: number }
+let items: (Entry | null)[] = []
+let lastIndex: number | undefined
+let firstPlay = false
+let retry: ReturnType<typeof setTimeout> | undefined
+
+export function artwork(d: Deck) {
+  return (d.uri && tapes[d.tape]?.cover) || d.art
+}
+
+// The source can stay a playlist throughout playback. Keep the track identity
+// separate and accept a Spotify track link as well as the SDK's URI.
+function trackId(data: Update) {
+  for (const raw of [
+    data.track?.uri,
+    data.track?.id,
+    data.trackId,
+    data.trackURI,
+    data.trackUri,
+    data.playingURI,
+    data.playingUri,
+    data.uri,
+  ]) {
+    if (typeof raw !== "string") continue
+    const match =
+      /^(?:spotify:track:|https:\/\/open\.spotify\.com\/(?:intl-[\w-]+\/)?(?:embed\/)?track\/)?([A-Za-z0-9]{22})(?:[/?#].*)?$/.exec(
+        raw.trim(),
+      )
+    if (match) return match[1]
+  }
+}
+
+// Only use the first entry for a fresh, deck-initiated preview. A manual
+// start or a later preview must supply an index or actual track metadata.
+function matchEntry() {
+  if (!state.started || state.tape < 0 || !items.length) return
+  const entry = lastIndex !== undefined ? items[lastIndex] : undefined
+  if (entry) return entry
+  if (firstPlay && state.long >= 29000 && state.long <= 31000) return items[0]
+  if (state.long <= 31000) return
+  const matches = items.filter(
+    (row) => row && Math.abs(row.ms - state.long) <= 100,
+  )
+  if (matches.length === 1) return matches[0]
+}
+
+async function loadTape(uri: string, source: number) {
+  try {
+    const r = await fetch(
+      "/api/spotify/playlist?id=" + uri.slice("spotify:playlist:".length),
+    )
+    if (!r.ok || source !== generation) return
+    const body = await r.json()
+    if (source !== generation || !Array.isArray(body.tracks)) return
+    items = body.tracks
+    for (const row of items) {
+      if (row)
+        known.set("spotify:track:" + row.id, {
+          song: row.song,
+          by: row.by,
+          art: "",
+        })
+    }
+    const hit = state.track ? known.get(state.track) : undefined
+    if (hit && (!state.song || !state.by)) set(hit)
+    if (!state.track && !state.song) {
+      const row = matchEntry()
+      if (row) identify(row.id)
+    }
+  } catch {
+    /* A track URI can still be resolved directly. */
+  }
+}
+
+function resetSong() {
+  clearTimeout(retry)
   lookup?.abort()
+  set({ track: "", ...blank })
+}
+
+function identify(id: string) {
+  const uri = "spotify:track:" + id
+  if (state.track === uri) return
+  resetSong()
   const mine = state.live?.topTracks.find((t) => t.id === id)
   const details =
     known.get(uri) ??
@@ -184,27 +279,56 @@ async function identify(uri: string) {
       by: mine.artist,
       art: mine.imageUrl ?? "",
     })
-  set({ track: uri, ...(details ?? blank), at: 0, long: 0 })
+  set({ track: uri, ...(details ?? blank) })
   if (details) return
   const request = new AbortController()
   lookup = request
-  try {
-    const response = await fetch("/api/spotify/track?id=" + id, {
-      signal: request.signal,
-    })
-    if (!response.ok) return
-    const result: Details = await response.json()
-    if (request.signal.aborted || state.track !== uri || !result.song) return
-    known.set(uri, result)
-    set(result)
-  } catch {
-    // A new selection cancels the old lookup. Never restore its title.
+  const resolve = async (attempt: number) => {
+    if (
+      request.signal.aborted ||
+      state.track !== uri ||
+      (state.song && state.by)
+    )
+      return
+    try {
+      const response = await fetch("/api/spotify/track?id=" + id, {
+        signal: request.signal,
+      })
+      if (response.ok) {
+        const result: Details = await response.json()
+        if (request.signal.aborted || state.track !== uri) return
+        if (result.song) {
+          if (result.by) known.set(uri, result)
+          set({ ...result, by: result.by || state.by })
+          if (result.by) return
+        }
+      }
+    } catch {
+      /* Retry transient lookup errors while this track is current. */
+    }
+    if (
+      attempt === 2 &&
+      !state.song &&
+      !request.signal.aborted &&
+      state.track === uri
+    ) {
+      const row = matchEntry()
+      if (row?.id === id) set({ song: row.song, by: row.by })
+      else set({ track: "" })
+    }
+    if (attempt < 2 && !request.signal.aborted && state.track === uri)
+      retry = setTimeout(() => void resolve(attempt + 1), 1200 * (attempt + 1))
   }
+  void resolve(0)
 }
 // Each controller owns one source. During a switch Spotify can still deliver
 // callbacks from the previous iframe, even after it has been detached.
 function dispose() {
   generation++
+  items = []
+  firstPlay = false
+  lastIndex = undefined
+  clearTimeout(retry)
   clearTimeout(deadline)
   pendingPlay = false
   lookup?.abort()
@@ -254,12 +378,14 @@ function requestPlay() {
   // If autoplay is blocked, leave the real Spotify controls within reach.
   const blocked = () => {
     if (id !== generation || state.playing) return
+    firstPlay = false
     clearTimeout(deadline)
     set({ waiting: false })
     if (!state.started) duck(false)
   }
   deadline = setTimeout(blocked, 3500)
   try {
+    if (!state.started && state.tape >= 0) firstPlay = true
     const attempt =
       state.started && (!state.long || state.at < state.long)
         ? player.resume()
@@ -270,7 +396,7 @@ function requestPlay() {
   }
 }
 
-function update(data: Update) {
+function update(data: Update, startedEvent = false) {
   const buffering = !!data.isBuffering
   const playing =
     !buffering &&
@@ -278,7 +404,39 @@ function update(data: Update) {
   // The first paused update describes the idle frame. It mustn't cancel a
   // queued play or make a preselected first track look like a paused song.
   if (!playing && !buffering && !state.started) return
-  if (data.playingURI && (playing || buffering)) void identify(data.playingURI)
+  const id = trackId(data)
+  const changed = !!id && state.track !== "spotify:track:" + id
+  const newDuration =
+    !!data.duration &&
+    !!state.long &&
+    Math.abs(data.duration - state.long) > 500
+  const switched =
+    startedEvent && state.started && state.playing && state.at > 0
+  if (id || switched || newDuration || data.trackIndex !== undefined)
+    firstPlay = false
+  if (switched || changed || newDuration) lastIndex = undefined
+  if (typeof data.trackIndex === "number" && Number.isInteger(data.trackIndex))
+    lastIndex = data.trackIndex
+  const song = data.track?.name || data.trackName
+  const by = Array.isArray(data.track?.artists)
+    ? data.track.artists
+        .map((a) => a.name)
+        .filter(Boolean)
+        .join(", ")
+    : data.artistName
+  if (id) {
+    if (song && by) known.set("spotify:track:" + id, { song, by, art: "" })
+    identify(id)
+    if (song && by && (!state.song || !state.by)) set({ song, by })
+  } else if (song && by) {
+    firstPlay = false
+    if (song !== state.song || by !== state.by) {
+      resetSong()
+      set({ song, by })
+    }
+  } else if (state.tape >= 0 && (newDuration || switched)) {
+    resetSong()
+  }
   if (playing) {
     clearTimeout(deadline)
     pendingPlay = false
@@ -290,8 +448,16 @@ function update(data: Update) {
       if (id === generation && state.waiting) set({ waiting: false })
     }, 8000)
   }
-  const long = data.duration && data.duration > 0 ? data.duration : state.long
-  const position = Math.max(0, data.position ?? state.at)
+  const long =
+    data.duration && data.duration > 0
+      ? data.duration
+      : changed || switched
+        ? 0
+        : state.long
+  const position = Math.max(
+    0,
+    data.position ?? (changed || switched ? 0 : state.at),
+  )
   set({
     playing,
     started: state.started || playing,
@@ -299,6 +465,14 @@ function update(data: Update) {
     at: long ? Math.min(position, long) : position,
     long,
   })
+  if (
+    !id &&
+    !song &&
+    ((!state.track && !state.song) || data.trackIndex !== undefined)
+  ) {
+    const row = matchEntry()
+    if (row) identify(row.id)
+  }
 }
 
 function mount() {
@@ -328,7 +502,7 @@ function mount() {
         })
         c.addListener("playback_started", ({ data }) => {
           if (id !== generation) return
-          update({ ...data, isPaused: false, isBuffering: false })
+          update({ ...data, isPaused: false, isBuffering: false }, true)
         })
         c.addListener("playback_update", ({ data }) => {
           if (id === generation) update(data)
@@ -414,6 +588,7 @@ export function put(
     at: 0,
     long: 0,
   })
+  if (tape >= 0) void loadTape(uri, generation)
   if (autoplay) count("/jukebox/play")
   prepare(autoplay)
 }

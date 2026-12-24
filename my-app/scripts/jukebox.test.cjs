@@ -19,7 +19,7 @@ const { outputText } = ts.transpileModule(source, {
 const track = (c) => "spotify:track:" + c.repeat(22)
 const tick = () => new Promise(setImmediate)
 
-function setup() {
+function setup(request) {
   const frames = [],
     children = [],
     timers = new Map()
@@ -66,10 +66,12 @@ function setup() {
       return fn
     },
     clearTimeout: (fn) => timers.delete(fn),
-    fetch: async (url) => ({
-      ok: true,
-      json: async () => ({ song: url.slice(-1), by: "Artist", art: "" }),
-    }),
+    fetch:
+      request ??
+      (async (url) => ({
+        ok: true,
+        json: async () => ({ song: url.slice(-1), by: "Artist", art: "" }),
+      })),
   })
   const connect = () =>
     window.onSpotifyIframeApiReady({
@@ -232,4 +234,121 @@ test("script failure and readiness timeout fall back to the requested embed", ()
     x.stop()
     assert.equal(x.children.length, 0)
   }
+})
+
+const rows = [
+  { id: "a".repeat(22), song: "First title", by: "First artist", ms: 196040 },
+  {
+    id: "b".repeat(22),
+    song: "Second title",
+    by: "Artist B, Artist C",
+    ms: 204060,
+  },
+]
+const catalog = async () => ({ ok: true, json: async () => ({ tracks: rows }) })
+
+test("playlist art stays the same while tracks and artists change", async () => {
+  const x = setup(catalog)
+  x.connect()
+  x.pick(3)
+  const frame = x.frames[0]
+  frame.send("ready")
+  const cover = x.artwork(x.deck())
+  assert.equal(cover, "/api/spotify/playlist?id=" + "3".repeat(22) + "&cover=1")
+  frame.send("playback_started", { playingURI: frame.uri })
+  frame.send("playback_update", {
+    isPaused: false,
+    playingURI: frame.uri,
+    position: 2000,
+    duration: 30000,
+  })
+  await tick()
+  assert.equal(x.deck().song, "First title")
+  assert.equal(x.deck().by, "First artist")
+  frame.send("playback_started", { playingURI: frame.uri, trackIndex: 1 })
+  assert.equal(x.deck().song, "Second title")
+  assert.equal(x.deck().by, "Artist B, Artist C")
+  assert.equal(x.artwork(x.deck()), cover)
+  x.show(false)
+  x.pick(5)
+  assert.notEqual(x.artwork(x.deck()), cover)
+  assert.equal(x.deck().song, "")
+})
+test("a unique full duration resolves playlist-only events, not ambiguous or manual previews", async () => {
+  const x = setup(catalog)
+  x.connect()
+  x.put(x.tapes[4].uri, 4, "", "", "", false)
+  const frame = x.frames[0]
+  frame.send("ready")
+  await tick()
+  frame.send("playback_update", {
+    playingURI: frame.uri,
+    duration: 30000,
+    isPaused: false,
+  })
+  assert.equal(x.deck().song, "")
+  frame.send("playback_update", {
+    playingURI: frame.uri,
+    duration: 204058,
+    isPaused: false,
+  })
+  assert.equal(x.deck().by, "Artist B, Artist C")
+  assert.equal(x.deck().song, "Second title")
+  frame.send("playback_update", {
+    playingURI: frame.uri,
+    duration: 180000,
+    isPaused: false,
+  })
+  assert.equal(x.deck().song, "")
+})
+test("track URLs, alternative ID fields and in-event names work", async () => {
+  const x = setup(catalog)
+  x.connect()
+  x.pick(4)
+  const frame = x.frames[0]
+  frame.send("ready")
+  await tick()
+  frame.send("playback_started", {
+    playingUri: "https://open.spotify.com/track/" + rows[1].id + "?si=example",
+  })
+  assert.equal(x.deck().by, "Artist B, Artist C")
+  frame.send("playback_started", { playingURI: frame.uri, trackId: rows[0].id })
+  assert.equal(x.deck().song, "First title")
+  frame.send("playback_started", {
+    track: { name: "Live title", artists: [{ name: "Artist D" }] },
+  })
+  assert.equal(x.deck().song, "Live title")
+  assert.equal(x.deck().by, "Artist D")
+})
+test("transient errors retry and delayed playlist data cannot overwrite a switch", async () => {
+  let calls = 0,
+    finish
+  const x = setup(async (url) => {
+    if (url.includes("/playlist?")) {
+      if (url.includes("0".repeat(22)))
+        return new Promise((r) => {
+          finish = r
+        })
+      return { ok: false }
+    }
+    calls++
+    if (calls === 1) return { ok: false }
+    return {
+      ok: true,
+      json: async () => ({ song: "Recovered", by: "Artist", art: "album" }),
+    }
+  })
+  x.connect()
+  x.pick(0)
+  x.pick(2)
+  const frame = x.frames[1]
+  frame.send("ready")
+  frame.play("a")
+  await tick()
+  x.expire(1200)
+  await tick()
+  finish(await catalog())
+  await tick()
+  assert.equal(x.deck().song, "Recovered")
+  assert.equal(x.artwork(x.deck()), x.tapes[2].cover)
 })

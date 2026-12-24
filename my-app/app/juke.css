@@ -597,7 +597,17 @@ html[data-roam] .jukeMini::after {
     grid-row: auto;
   }
   .jukeNow canvas {
-    display: none;
+    width: 42px;
+    height: 42px;
+  }
+  .jukeNow {
+    gap: 6px;
+  }
+  .jukeNow b {
+    font-size: 17px;
+  }
+  .jukeNow .deckArtist {
+    font-size: 15px;
   }
   .jukeTransport {
     grid-column: 1/-1;
@@ -637,8 +647,18 @@ html[data-roam] .jukeMini::after {
     width: 44px;
   }
   .jukeMini canvas {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
+  }
+  .jukeMini .jukeFace {
+    gap: 6px;
+  }
+  .jukeMini :is(b, small:not(.miniState)) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
   }
 }
 @media (max-width: 370px) {
