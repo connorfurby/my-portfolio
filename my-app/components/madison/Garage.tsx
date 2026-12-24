@@ -8,6 +8,7 @@ import { stateLine } from "./mall"
 import { drawMini } from "./minimap"
 import * as m from "./models"
 import { useStage } from "./stage"
+import { overhang } from "./tops"
 import Stage from "./StageFrame"
 import { doors } from "./interiors"
 import { courses, garage, type Course, type Ride } from "./rides"
@@ -222,6 +223,8 @@ export default function Drive({
         lean = 0,
         swing = 0,
         peek = 0.0,
+        // How far back the camera has got to.
+        room = 99,
         gates: Prop[] = [],
         next: Prop | null = null,
         // Before the start, a countdown. After it, the clock.
@@ -415,6 +418,12 @@ export default function Drive({
             if (map.low(u + cos(a) * r, w + sin(a) * r) === null) return false
           return map.low(u, w) !== null
         }
+        // It stays on the street, and never strays far from where it was laid.
+        const from = line.map((p) => ({
+          x: p[0],
+          z: p[2],
+          road: engine.paved(p[0], p[2]),
+        }))
         for (let k = 0; k < 60; k++)
           for (let i = 1; i < line.length - 1; i++) {
             const p = line[i],
@@ -422,6 +431,11 @@ export default function Drive({
               b = line[min(line.length - 1, i + 2)],
               u = p[0] + ((a[0] + b[0]) / 2 - p[0]) * 0.5,
               w = p[2] + ((a[2] + b[2]) / 2 - p[2]) * 0.5
+            if (
+              hypot(u - from[i].x, w - from[i].z) > 7 ||
+              (from[i].road && !engine.paved(u, w))
+            )
+              continue
             if (
               roomy(u, w, 2) ||
               (roomy(u, w, 1.3) && !roomy(p[0], p[2], 1.3))
@@ -432,6 +446,18 @@ export default function Drive({
             }
           }
       }
+      // The ground under a corner of it, felt for a metre at a time from the
+      // middle, so a steep hill is a hill and a wall is still a wall.
+      const under = (u: number, w: number) => {
+        const n = max(1, Math.ceil(hypot(u - x, w - z) / 1.1))
+        let h = y + 0.3,
+          f: number | null = null
+        for (let i = 1; i <= n; i++) {
+          f = map.floor(x + ((u - x) * i) / n, z + ((w - z) * i) / n, h + 0.35)
+          if (f !== null) h = f
+        }
+        return f
+      }
       const open = (u: number, w: number) =>
         spec().wet
           ? engine.height(u, w) < -0.25 &&
@@ -439,7 +465,7 @@ export default function Drive({
             u < 1600 &&
             w > -1760 &&
             w < 1000
-          : map.floor(u, w, y + 0.4 + spec().long * 0.24) !== null
+          : under(u, w) !== null
       // The part of it that hits things.
       const box: Rolling = {
         x: 0,
@@ -468,7 +494,7 @@ export default function Drive({
         return fits(open, { x: u, z: w, yaw: a, long, wide }, u, w, a)
       }
       const floorAt = (u: number, w: number) =>
-        spec().wet ? 0.05 : (map.floor(u, w, y + 1 + spec().long * 0.24) ?? y)
+        spec().wet ? 0.05 : (under(u, w) ?? y)
       function put(u: number, w: number, a: number) {
         for (let r = 0; r < 80; r++)
           for (let i = 0; i < max(1, r * 6); i++) {
@@ -476,6 +502,9 @@ export default function Drive({
               px = u + cos(g) * r * 0.8,
               pz = w + sin(g) * r * 0.8
             y = spec().wet ? 0 : (map.low(px, pz) ?? -99)
+            // Everything is measured from where it would be standing.
+            x = px
+            z = pz
             if (y < -50 || !clear(px, pz, a)) continue
             // Not into a dead end: it has to be able to pull out.
             if (
@@ -1283,14 +1312,20 @@ export default function Drive({
           if (c && t >= 0 && !done) {
             if (floor(t * 5) >= path.length) path.push([x, z, yaw])
             const [gx, gz] = c.gates[mark]
-            // Through it, or past it without having left the road.
-            let far = 0
-            for (let i = got; i > max(0, got - 14); i--)
-              if (hypot(line[i][0] - gx, line[i][2] - gz) < 2.2) far = got - i
+            // Through it, or past it without having left the road. Cutting the
+            // inside of a corner is just good driving.
+            let due = got
+            for (let i = max(0, got - 16); i < min(line.length, got + 40); i++)
+              if (
+                hypot(line[i][0] - gx, line[i][2] - gz) <
+                hypot(line[due][0] - gx, line[due][2] - gz) - 0.01
+              )
+                due = i
+            const there = hypot(line[due][0] - gx, line[due][2] - gz) < 7,
+              beside = hypot(line[got][0] - x, line[got][2] - z)
             if (
-              hypot(gx - x, gz - z) < c.wide * 0.72 + s.long * 0.5 ||
-              (far > 2 &&
-                hypot(line[got][0] - x, line[got][2] - z) < c.wide * 0.8)
+              hypot(gx - x, gz - z) < c.wide * 0.8 + s.long * 0.5 ||
+              (there && got > due + 1 && beside < c.wide * 1.25 + s.long * 0.5)
             ) {
               mark++
               pass(mark)
@@ -1354,13 +1389,25 @@ export default function Drive({
               (1 + abs(v) / 90) *
               // Upright, the picture is narrow, so stand further back.
               (innerHeight > innerWidth ? 1.3 : 1)
+          // As far back as there is room for, measured down both sides of the
+          // lens as well as the middle, and eased so it never jumps.
           let far = back
+          const airy = !overhang(x, z, 2)
           if (!s.wet)
-            for (let d = 2; d < back; d += 0.5)
-              if (map.over(x - sin(a) * d, z - cos(a) * d, y + s.up) === null) {
-                far = max(s.long + 1.5, d - 1)
-                break
+            for (let d = 1.5; d < back + 0.6 && far === back; d += 0.4)
+              for (const q of [0, 0.8, -0.8]) {
+                const u = x - sin(a) * d - cos(a) * q * min(1, d / 3),
+                  w = z - cos(a) * d + sin(a) * q * min(1, d / 3)
+                if (
+                  map.over(u, w, y + s.up) === null ||
+                  (airy && overhang(u, w, s.up))
+                ) {
+                  far = max(1.2, d - 0.9)
+                  break
+                }
               }
+          room = far < room ? far : room + (far - room) * (1 - exp(-dt * 2.4))
+          far = room
           kit.view({
             eye: [
               x - sin(a) * far + sin(now * 71) * shake * 0.3,
@@ -1371,6 +1418,7 @@ export default function Drive({
             fov: 46 + (abs(v) / s.top) * 9 + kick * 9,
             room: false,
             roll: -lean * 0.16,
+            on: [x, y + 1.2, z],
           })
           if (!s.wet) town.last = { x, z, yaw }
           // Straight onto the page: sixty of these a second is a lot of React.

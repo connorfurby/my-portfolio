@@ -6,6 +6,7 @@ import { won } from "./best"
 import { count } from "./count"
 import { fleet } from "./fleet"
 import { flight } from "./flight"
+import { guard } from "./guard"
 import { drawMini } from "./minimap"
 import { paddling, skiing } from "./sea"
 import { driving } from "./rail"
@@ -100,7 +101,8 @@ export default function CraftStage({
         told = false,
         inked = 0,
         n = 0,
-        glance = 0
+        glance = 0,
+        keep = guard(kit.engine)
       const build = () => {
         craft?.drop()
         const p = parts.current
@@ -115,6 +117,7 @@ export default function CraftStage({
         })
         told = false
         glance = 0
+        keep = guard(kit.engine)
         was = new Set()
       }
       const tapped = new Set<string>()
@@ -147,30 +150,45 @@ export default function CraftStage({
           })
           was = new Set(held)
           tapped.clear()
+          const [sx, sy, sz] = free.on ?? [
+            craft.at().x,
+            free.look[1],
+            craft.at().z,
+          ]
           if (Math.abs(glance) > 0.02) {
-            const at = craft.at(),
-              [ex, ey, ez] = free.eye,
+            const [ex, ey, ez] = free.eye,
               c = Math.cos(glance),
               q = Math.sin(glance),
-              dx = ex - at.x,
-              dz = ez - at.z
-            free.eye = [at.x + dx * c + dz * q, ey, at.z - dx * q + dz * c]
-            free.look = [at.x, free.look[1], at.z]
+              dx = ex - sx,
+              dz = ez - sz,
+              [lx, ly, lz] = free.look
+            if (Math.hypot(dx, dz) > 1.5) {
+              free.eye = [sx + dx * c + dz * q, ey, sz - dx * q + dz * c]
+              const k = Math.min(1, Math.abs(glance) * 1.5)
+              free.look = [lx + (sx - lx) * k, ly, lz + (sz - lz) * k]
+            } else {
+              // From the driver's seat it's the head that turns.
+              const u = lx - ex,
+                v = lz - ez
+              free.look = [ex + u * c - v * q, ly, ez + u * q + v * c]
+            }
           }
           // Upright, the picture is narrow, so everything stands further back.
-          if (innerHeight > innerWidth && !free.room) {
-            const at = craft.at(),
-              [ex, ey, ez] = free.eye,
+          if (innerHeight > innerWidth && !free.room && !free.set) {
+            const [ex, ey, ez] = free.eye,
+              // Less of it as the lens widens, and none from inside a cockpit.
               far =
-                Math.hypot(ex - at.x, ez - at.z) > 1.5 && free.fov < 61
-                  ? 1.42
+                Math.hypot(ex - sx, ez - sz) > 1.5
+                  ? 1 + 0.42 * Math.max(0, Math.min(1, (70 - free.fov) / 12))
                   : 1
             free.eye = [
-              at.x + (ex - at.x) * far,
+              sx + (ex - sx) * far,
               ey + (far - 1) * 2.2,
-              at.z + (ez - at.z) * far,
+              sz + (ez - sz) * far,
             ]
           }
+          free.on = [sx, sy, sz]
+          if (!free.room) free.eye = keep(dt, p.tops, free.eye, [sx, sy, sz])
           kit.view(free)
           const i = craft.shown(),
             put = (el: HTMLElement | null, text: string) => {

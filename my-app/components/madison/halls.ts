@@ -1738,11 +1738,13 @@ export function buildHalls(k: Kit, plans: P2[][]) {
     skin(
       plan.map(([x, z]): P2 => [x, z]),
       {
-        floors: 1,
-        tall: 8,
-        wall: [0x54404e],
-        bay: 9,
-        at: () => null,
+        // Mostly behind the shops, but a few sides of it look onto a street.
+        floors: 2,
+        tall: 4,
+        wall: [0x7e6660, 0x765f5a],
+        bay: 4.6,
+        pane: { w: 0.5, h: 0.6, sill: 0.2, frame: 0xc8b8a8, bars: [2, 2] },
+        crown: [0.5, 0.25, 0xb8a89a],
         roof: 0x3a3450,
       },
     )
@@ -1783,7 +1785,11 @@ export function buildHalls(k: Kit, plans: P2[][]) {
           first: 4.3,
           floors,
           tall: 3.5,
-          at: (_, w) => (w === 0 ? undefined : null),
+          // The ends of a row get windows as well, in case nothing is next door.
+          at: (_, w) =>
+            w === 0 || (w === 3 && !i) || (w === 1 && i === count - 1)
+              ? undefined
+              : null,
           piers: undefined,
           roof: slate,
         })

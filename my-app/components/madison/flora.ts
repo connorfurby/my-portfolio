@@ -136,8 +136,11 @@ void main(){ float k=aWhat.x, seed=aWhat.y, fir=step(k,2.5), turn=seed*6.283, c=
 ${common}
 varying vec3 vWorld; varying vec2 vQ; flat varying vec3 vOut; flat varying float vKind,vId,vAway,vUp; uniform float uMirror,uNear; uniform vec3 uStadium;
 ${tones}
+uniform vec4 uFollow;
+// How much something is in the way of whoever the camera is following.
+float inWay(vec3 w,float wide){ if(uFollow.w<.5) return 0.; vec3 d=uFollow.xyz-uEye; float l=length(d), t=dot(w-uEye,d)/(l*l); return (1.-smoothstep(wide*.7,wide,length(w-uEye-d*t)))*step(0.,t)*(1.-smoothstep(.87,.96,t)); }
 void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float dist=length(ray);
- if(hash(floor(gl_FragCoord.xy)+.5)<max(1.-smoothstep(1.2,3.6,dist),smoothstep(uNear*.82,uNear,vAway))) discard;
+ if(hash(floor(gl_FragCoord.xy)+.5)<max(max(1.-smoothstep(1.2,3.6,dist),inWay(vWorld,3.)*.88),smoothstep(uNear*.82,uNear,vAway))) discard;
  float grain=vKind<2.5?5.:5.5; vec2 cell=floor(vQ*grain+.5), at=cell/grain; float bit=hash(cell+vId*3.7), r=length(at*vec2(1.,1.06));
  if(r+.42*(bit-.5)>.88||hash(cell*1.7+vId+9.)>.965) discard;
  // Round clumps on a round crown.
@@ -218,6 +221,17 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float di
       else plots.set(k, Array.from(list.subarray(i, i + 5)))
     }
   return {
+    // Takes out the trees this says yes to. Told nothing, it puts them all back.
+    fell(gone?: (x: number, y: number, z: number, size: number) => boolean) {
+      plots.forEach((list) => {
+        for (let k = 0; k < list.length; k += 5) {
+          const size = abs(list[k + 3])
+          list[k + 3] = gone?.(list[k], list[k + 1], list[k + 2], size)
+            ? -size
+            : size
+        }
+      })
+    },
     // `bare` is winter, when the pictures know better than the clumps do.
     see(
       x: number,
@@ -240,6 +254,7 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float di
             const list = plots.get(plot(x + i * EACH, z + j * EACH))
             if (!list) continue
             for (let k = 0; k < list.length; k += 5) {
+              if (list[k + 3] <= 0) continue
               const d = hypot(list[k] - x, list[k + 2] - z)
               if (d < far) near.push([d, list, k])
             }

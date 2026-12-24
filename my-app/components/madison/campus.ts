@@ -180,7 +180,15 @@ export function buildCampus(
         glow < 0.45 &&
         g > (rgb >> 16) * 1.12 &&
         g > (rgb & 255) * 1.04 &&
-        abs(a[1] - height(a[0], a[2])) < 1.2
+        abs(a[1] - height(a[0], a[2])) < 1.2,
+      // A flat roof big enough to need seams and drains.
+      flat =
+        kind === PLAIN &&
+        !glow &&
+        l > 70 &&
+        ny / l > 0.97 &&
+        abs(g - (rgb >> 16)) < 46 &&
+        a[1] - height(a[0], a[2]) > 3.4
     const count = pts.length
     if (corners + count > room) grow()
     const sx = (nx / l) * 127,
@@ -189,7 +197,7 @@ export function buildCampus(
       red = (rgb >> 16) & 255,
       blue = rgb & 255,
       lit = min(255, glow * 255),
-      mark = lawn ? 251 : seed * 250
+      mark = lawn ? 251 : flat ? 240 : seed * 239
     for (let i = 0; i < count; i++) {
       const p = pts[i],
         v = corners++,
@@ -840,6 +848,7 @@ export function buildCampus(
       nor[v * 4 + 1] = 127
       col.set([(rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255], v * 4)
       fx[v * 4] = PLAIN
+      fx[v * 4 + 1] = 240
     }
     for (const [a, b, c] of ShapeUtils.triangulateShape(
       p.map(([x, z]) => new Vector2(x, z)),

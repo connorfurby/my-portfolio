@@ -17,7 +17,7 @@ import {
   type P2,
   type World,
 } from "./vessel"
-import { coach, platform } from "./hulls"
+import { bellows, cab, coach, platform } from "./hulls"
 import { LOOP } from "./loop"
 
 // The Last Train. Madison has talked about one for most of a century, so here it
@@ -26,14 +26,14 @@ import { LOOP } from "./loop"
 const { sin, cos, abs, hypot, min, max, PI, round, floor, sqrt } = Math
 const STEP = 4
 export const stations: { name: string; near: P2; tone: number }[] = [
-  { name: "Capitol Square", near: [-93, 8], tone: 0xc5203a },
-  { name: "Monona Bay", near: [16, 623], tone: 0x4a90e2 },
+  { name: "Capitol Square", near: [-93, 0], tone: 0xc5203a },
+  { name: "Monona Bay", near: [-88, 745], tone: 0x4a90e2 },
   { name: "Kohl Center", near: [-1013, 693], tone: 0xc5203a },
-  { name: "Union South", near: [-2012, 300], tone: 0xf9772f },
-  { name: "The Bakke", near: [-2862, -195], tone: 0x54b86a },
-  { name: "Lakeshore", near: [-2563, -476], tone: 0x7addd6 },
-  { name: "Memorial Union", near: [-1234, -360], tone: 0xffc53a },
-  { name: "James Madison Park", near: [-559, -518], tone: 0x8a5ac8 },
+  { name: "Union South", near: [-2027, 300], tone: 0xf9772f },
+  { name: "The Bakke", near: [-2588, -260], tone: 0x54b86a },
+  { name: "Lakeshore", near: [-2300, -492], tone: 0x7addd6 },
+  { name: "Memorial Union", near: [-1270, -362], tone: 0xffc53a },
+  { name: "Wisconsin Avenue", near: [-300, -311], tone: 0x8a5ac8 },
 ]
 export const track = () => {
   const pts: P2[] = []
@@ -48,29 +48,32 @@ export function driving(w: World): Craft {
     line = track(),
     n = line.length,
     long = n * STEP
-  // Its height: clear of whatever is underneath, then smoothed until nobody
-  // spills a coffee.
+  // Its height: clear of whatever is underneath, and never steeper than a train
+  // can climb, so it starts up for the hill while it is still out on the water.
+  const STEEP = 0.062
   let high = line.map(([x, z]) => {
     let h = 0
-    for (const [u, v] of [
-      [0, 0],
-      [2, 0],
-      [-2, 0],
-      [0, 2],
-      [0, -2],
-    ])
-      h = max(
-        h,
-        max(0, e.height(x + u, z + v)) +
-          min(12, w.tops?.tall(x + u, z + v) ?? 0) * 0.55,
-      )
-    return h + (e.height(x, z) < -0.3 ? 7 : 10.4)
+    for (const u of [-3, 0, 3])
+      for (const v of [-3, 0, 3]) {
+        const tall = w.tops?.tall(x + u, z + v) ?? 0
+        h = max(
+          h,
+          max(0, e.height(x + u, z + v)) +
+            (tall > 7 && tall < 14 ? tall - 7 : 0),
+        )
+      }
+    return h + (e.height(x, z) < -0.3 ? 7.5 : 10)
   })
-  for (let k = 0; k < 40; k++)
-    high = high.map((h, i) => {
-      const m = (high[(i + n - 4) % n] + high[(i + 4) % n]) / 2
-      return max(h * 0.5 + m * 0.5, k < 12 ? h - 0.05 : -9)
-    })
+  for (let turn = 0; turn < 2; turn++) {
+    for (let i = 1; i < n * 2; i++)
+      high[i % n] = max(high[i % n], high[(i - 1) % n] - STEP * STEEP)
+    for (let i = n * 2 - 1; i > 0; i--)
+      high[(i - 1) % n] = max(high[(i - 1) % n], high[i % n] - STEP * STEEP)
+  }
+  for (let k = 0; k < 60; k++)
+    high = high.map(
+      (h, i) => h * 0.5 + (high[(i + n - 3) % n] + high[(i + 3) % n]) / 4,
+    )
   const spot = (s: number) => {
     const q = (((s / STEP) % n) + n) % n,
       i = floor(q),
@@ -100,21 +103,71 @@ export function driving(w: World): Craft {
     limit = bend.map((_, i) => {
       let most = 0
       for (let k = -2; k <= 3; k++) most = max(most, bend[(i + k + n) % n])
-      return clamp(sqrt(3.1 / max(0.0016, most)), 8, 40)
+      return clamp(sqrt(3.7 / max(0.0016, most)), 11, 40)
     })
-  // Built in lengths of a hundred metres, so only the near ones are drawn.
+  // The trees that were in the way are cut back while there are trains.
+  const beside = new Map<number, number[]>(),
+    plot = (x: number, z: number) => floor(x / 24) * 4096 + floor(z / 24)
+  line.forEach(([x, z], i) => {
+    for (const u of [-24, 0, 24])
+      for (const v of [-24, 0, 24]) {
+        const id = plot(x + u, z + v),
+          had = beside.get(id)
+        if (had) had.push(i)
+        else beside.set(id, [i])
+      }
+  })
+  e.fell((x, y, z, size) =>
+    (beside.get(plot(x, z)) ?? []).some(
+      (i) =>
+        y + size > high[i] - 2.5 &&
+        hypot(line[i][0] - x, line[i][1] - z) < 4.6 + size * 0.36,
+    ),
+  )
+  // Whether there is a road down there, for anything that has to stand on it.
+  const street = (x: number, z: number) => e.paved(x, z)
+  // Built in lengths of a hundred metres, so only the near ones are drawn. Each
+  // piece turns and climbs with the line, and meets the next one end to end.
   const spans: { p: Prop; x: number; z: number }[] = []
   for (let i = 0; i < n; i += 25) {
     const mid = spot((i + 12) * STEP),
       bits: Bit[] = []
     for (let k = i; k < min(n, i + 25); k++) {
-      const s = (k + 0.5) * STEP,
-        c = spot(s),
-        { yaw } = way(s),
+      const a = spot(k * STEP),
+        b = spot((k + 1) * STEP),
+        yaw = facing([a.x, a.z], [b.x, b.z]),
+        flat = hypot(b.x - a.x, b.z - a.z),
+        rise = Math.atan2(b.y - a.y, flat),
+        long = hypot(flat, b.y - a.y),
+        c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 },
         lake = e.height(c.x, c.z) < -0.3,
         x = c.x - mid.x,
         y = c.y - mid.y,
         z = c.z - mid.z,
+        // Laid along the line, so many metres to its left and up.
+        lay = (
+          u: number,
+          h: number,
+          wide: number,
+          tall: number,
+          deep: number,
+          ink: number,
+          glow = 0,
+          on = 0,
+        ) =>
+          bits.push([
+            x + cos(yaw) * u + sin(yaw) * on,
+            y + h + (on * (b.y - a.y)) / flat,
+            z - sin(yaw) * u + cos(yaw) * on,
+            wide,
+            tall,
+            deep,
+            ink,
+            glow,
+            -yaw,
+            rise,
+          ]),
+        // Stood upright, whatever the line does.
         put = (
           u: number,
           h: number,
@@ -135,41 +188,75 @@ export function driving(w: World): Craft {
             glow,
             -yaw,
           ])
-      put(0, -0.75, 4, 0.55, STEP + 0.6, lake ? 0x7a5a48 : 0x9488a0)
-      put(-1.9, -0.2, 0.24, 0.55, STEP + 0.4, lake ? 0x94704f : 0xb6a8be)
-      put(1.9, -0.2, 0.24, 0.55, STEP + 0.4, lake ? 0x94704f : 0xb6a8be)
-      put(-0.75, -0.16, 0.14, 0.16, STEP + 0.3, 0xe0dcf0, 0.2)
-      put(0.75, -0.16, 0.14, 0.16, STEP + 0.3, 0xe0dcf0, 0.2)
-      for (const q of [-1.2, 0, 1.2])
-        bits.push([
-          x + sin(yaw) * q,
-          y - 0.19,
-          z + cos(yaw) * q,
-          2.4,
-          0.09,
-          0.42,
-          0x5c4a50,
-          0,
-          -yaw,
-        ])
+      const full = long + 0.12
+      lay(0, -0.8, 4.6, 0.5, full, lake ? 0x7a5a48 : 0x9488a0)
+      lay(0, -0.32, 3, 0.14, full, lake ? 0x5f473a : 0x75697f)
+      if (lake) {
+        for (const u of [-2.2, 2.2]) {
+          lay(u, 0.5, 0.12, 0.14, full, 0x94704f)
+          put(u, -0.3, 0.14, 0.9, 0.14, 0x7a5a48)
+        }
+        lay(0, -1.3, 1.6, 0.5, full, 0x6a4a3a)
+      } else {
+        for (const u of [-2.18, 2.18]) {
+          lay(u, -0.3, 0.26, 0.72, full, 0xb6a8be)
+          lay(u, 0.42, 0.36, 0.1, full, 0xd2c6d6)
+        }
+        lay(0, -1.5, 2.4, 0.72, full, 0x7d718c)
+      }
+      for (const u of [-0.75, 0.75])
+        lay(u, -0.06, 0.14, 0.14, full, 0xe0dcf0, 0.2)
+      for (const q of [-1.33, 0, 1.33])
+        lay(0, -0.19, 2.3, 0.12, 0.42, 0x5c4a50, 0, q)
       if (k % 6 === 3) {
         const foot = max(-2, e.height(c.x, c.z)),
           tall = c.y - foot
-        if (lake)
-          for (const q of [-1.5, 1.5]) {
-            put(q, -tall, 0.5, tall - 0.6, 0.5, 0x6a4a3a)
-            put(q, -tall * 0.5, 0.3, 0.3, 0.9, 0x7a5a48)
+        if (lake) {
+          for (const q of [-1.7, 1.7])
+            put(q, -tall, 0.5, tall - 0.8, 0.5, 0x6a4a3a)
+          for (let h = 3; h < tall - 1; h += 5)
+            put(0, -h, 3.8, 0.3, 0.34, 0x7a5a48)
+        } else {
+          // Straight down where there is a lawn or a median to stand on, and a
+          // leg on each kerb where there are cars to let through.
+          const span = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => 3 + i),
+            free = (q: number) => {
+              const u = c.x + cos(yaw) * q,
+                v = c.z - sin(yaw) * q
+              return !street(u, v) && (w.tops?.tall(u, v) ?? 0) < 1.5
+            },
+            mast = (q: number) => {
+              const f = max(
+                  0,
+                  e.height(c.x + cos(yaw) * q, c.z - sin(yaw) * q),
+                ),
+                t = c.y - f
+              put(q, -t - 0.5, 1.1, t - 1.6, 1.1, 0x8a7e96)
+              put(q, -t - 0.3, 1.7, 0.9, 1.7, 0x756a84)
+            }
+          if (free(0)) {
+            put(0, -tall - 0.4, 1.5, tall - 1.8, 1.3, 0x8a7e96)
+            put(0, -2.4, 3.9, 1, 1.6, 0x9d90a8)
+            put(0, -tall - 0.3, 2.4, 0.9, 2.2, 0x756a84)
+          } else {
+            const l = span.find(free),
+              r = span.find((q) => free(-q))
+            if (l && r) {
+              mast(l)
+              mast(-r)
+              put((l - r) / 2, -2.5, l + r + 1.3, 1.1, 1.5, 0x9d90a8)
+            } else if (l || r) {
+              const q = l ?? -(r ?? 0)
+              mast(q)
+              put(q / 2, -2.5, abs(q) + 2.4, 1.1, 1.5, 0x9d90a8)
+            }
           }
-        else {
-          put(0, -tall, 1.5, tall - 1.6, 1.3, 0x8a7e96)
-          put(0, -1.75, 3.7, 1, 1.6, 0x9d90a8)
-          put(0, -tall, 2.4, 0.8, 2.2, 0x756a84)
         }
       }
       // A lamp now and then, for the trip home.
       if (k % 9 === 4) {
-        put(1.95, 0.3, 0.12, 2.6, 0.12, 0x2a2440)
-        put(1.75, 2.8, 0.5, 0.2, 0.3, 0xfff0be, 1)
+        put(2.2, 0.5, 0.12, 2.6, 0.12, 0x2a2440)
+        put(1.95, 3, 0.55, 0.2, 0.3, 0xfff0be, 1)
       }
     }
     const p = kit.make(bits)
@@ -213,9 +300,14 @@ export function driving(w: World): Craft {
       }
     }),
     cars = [coach(1), coach(0), coach(-1)].map((b) => kit.make(b)),
+    // The rubber between the cars, and the desk in front of the driver.
+    joins = [0, 1].map(() => kit.make(bellows)),
+    desk = kit.make(cab),
+    // Lights along the track ahead: how fast it can be taken from here.
+    strip = e.swarm(80),
     CAR = 14.2,
     sparks = spray(e, 300, -50),
-    eye = chase(5),
+    eye = chase(4.5),
     folk = Array.from({ length: 7 }, (_, i) => ({
       body: e.figure(bodyOf(0, 40 + i * 13)),
       u: any(-15, 15),
@@ -243,7 +335,8 @@ export function driving(w: World): Craft {
     ended: End | null = null,
     late = 0,
     perfect = 0,
-    peek = 0
+    flank = 1,
+    swapped = -9
   function gap(a: number, b: number) {
     return (((b - a) % long) + long) % long
   }
@@ -270,7 +363,7 @@ export function driving(w: World): Craft {
       if (!ended) t += dt
       if (k.hit("c")) {
         view = (view + 1) % 3
-        w.shout(["Chase", "Cab", "Side on"][view])
+        w.shout(["Behind", "Driver’s seat", "From the side"][view])
       }
       if ((k.hit(" ") || k.hit("h")) && now - horn > 0.8) {
         horn = now
@@ -294,17 +387,20 @@ export function driving(w: World): Craft {
       // Heavy: the power takes a moment to arrive, and so do the brakes.
       lever = ease(lever, ended ? -1 : ask, 2.2, dt)
       const here = way(s - 14),
-        a = lever > 0 ? lever * 2.1 * (1 - v / 42) : lever * 2.9
+        // The power eases off by itself at the limit. Braking is up to you.
+        spare = clamp((limit[floor((((s / STEP) % n) + n) % n)] + 1 - v) / 3),
+        a = lever > 0 ? lever * 2.6 * (1 - v / 46) * spare : lever * 3.1
       was = acc
-      acc = v <= 0.02 && a <= 0 ? 0 : a - v * 0.012 - 9.8 * sin(here.rise) * 0.4
+      acc =
+        v <= 0.02 && a <= 0 ? 0 : a - v * 0.007 - 9.8 * sin(here.rise) * 0.22
       v = max(0, v + acc * dt)
       const i = floor((((s / STEP) % n) + n) % n),
         side = v * v * bend[i]
       // Jerks and fast corners are what people write letters about.
       const rough =
         max(0, abs(acc - was) / max(dt, 0.004) - 9) * 0.004 +
-        max(0, side - 4) * 0.055 +
-        max(0, abs(acc) - 2.6) * 0.1
+        max(0, side - 4.6) * 0.04 +
+        max(0, abs(acc) - 3) * 0.08
       comfort = clamp(comfort - rough * dt + (rough ? 0 : dt * 0.012))
       sway = ease(
         sway,
@@ -313,7 +409,7 @@ export function driving(w: World): Craft {
         2,
         dt,
       )
-      if (side > 5.6 && now - late > 3) {
+      if (side > 6 && now - late > 3) {
         late = now
         w.shout("Slow for the curve")
         w.sfx("skid")
@@ -393,8 +489,14 @@ export function driving(w: World): Craft {
           (p.z + r.z) / 2,
           facing([r.x, r.z], [p.x, p.z]),
           -Math.atan2(p.y - r.y, 8.8),
-          sway + sin(now * 5 + j) * min(0.008, v * 0.0004),
+          sway + sin(now * 5 + j) * min(0.006, v * 0.0003),
         )
+      })
+      joins.forEach((c, j) => {
+        const m = s - (j + 0.5) * CAR,
+          p = spot(m),
+          { yaw, rise } = way(m)
+        c.at(p.x, p.y + 0.02, p.z, yaw, -rise, sway)
       })
       const c = spot(s)
       for (const p of spans) p.p.show(hypot(p.x - c.x, p.z - c.z) < 950)
@@ -430,7 +532,7 @@ export function driving(w: World): Craft {
           ),
         })
       })
-      if ((lever < -0.5 && v > 6) || side > 5) {
+      if ((lever < -0.5 && v > 6) || side > 5.6) {
         const g = spot(s - 4),
           y_ = way(s).yaw
         for (const u of [-0.75, 0.75])
@@ -446,47 +548,115 @@ export function driving(w: World): Craft {
             0.4,
           )
       }
-      // Speed boards on the way into anything tight.
       sparks.draw(dt)
+      // Green is fine, amber is time to ease off, and red is late. It ends where
+      // the nose should.
+      let lit = 0
+      if (!ended && !doors) {
+        const from = s + 9,
+          stop = gap(s + 7.4, q.s + HEAD),
+          sure = wrapGap(stop, long)
+        for (let d = 2; d < 150 && lit < 80; d += 3.2) {
+          if (sure > 0 && d > sure) break
+          const g = spot(from + d),
+            here_ = limit[floor(((((from + d) / STEP) % n) + n) % n)],
+            // What the brakes could bring it down to by then.
+            then = sqrt(max(0, v * v - 2 * 2.5 * max(0, d - v * 0.45))),
+            halt = sure > 0 ? sqrt(2 * 2.5 * max(0, sure - d)) : 40,
+            over = max(then - here_ - 0.5, then - halt)
+          strip.set(
+            lit++,
+            g.x,
+            g.y + 0.12,
+            g.z,
+            0.5,
+            over > 1.6 ? 0xff4a4a : over > -1.5 ? 0xffc53a : 0x54e08a,
+            1,
+          )
+        }
+      }
+      strip.draw(lit)
       const yaw = way(s).yaw,
-        ahead = spot(s + 26)
-      peek = ease(peek, clamp(wrap(way(s + 30).yaw - yaw), -0.6, 0.6), 1.5, dt)
-      let to: [number, number, number], at: [number, number, number]
+        ahead = spot(s + 30),
+        tall = innerHeight > innerWidth
+      desk.show(view === 1)
       if (view === 1) {
-        to = [c.x + sin(yaw) * 6, c.y + 2.9, c.z + cos(yaw) * 6]
-        at = [ahead.x, ahead.y + 1.6, ahead.z]
-        const f = spot(s + 6.2)
+        // In the driver's seat, looking down the line.
+        const f = spot(s + 5.4),
+          { rise } = way(s + 5.4),
+          up = f.y + 3 + sin(now * 9) * 0.01 * min(1, v / 12)
+        desk.at(f.x, f.y, f.z, yaw, -rise, -sway * 0.3)
+        cars[0].show(false)
         return {
-          eye: [
-            f.x + sin(yaw) * 2.4,
-            f.y + 2.9 + sin(now * 9) * 0.012 * min(1, v / 12),
-            f.z + cos(yaw) * 2.4,
-          ],
-          look: at,
-          fov: 62,
+          eye: [f.x, up, f.z],
+          look: [ahead.x, ahead.y + 1.9, ahead.z],
+          fov: tall ? 52 : 58,
           room: false,
           roll: -sway * 0.8,
+          set: true,
+          on: [f.x, up, f.z],
         }
-      } else if (view === 2) {
-        const u = yaw + PI / 2 - 0.35
-        to = [c.x - sin(u) * 40, c.y + 9, c.z - cos(u) * 40]
-        at = [c.x - sin(yaw) * 14, c.y + 1, c.z - cos(yaw) * 14]
-      } else {
-        const b = yaw + peek * 0.4
-        to = [
-          c.x - sin(b) * 27 - cos(b) * 8.5,
-          c.y + 8.2,
-          c.z - cos(b) * 27 + sin(b) * 8.5,
-        ]
-        at = [c.x + sin(yaw + peek) * 14, c.y + 1.4, c.z + cos(yaw + peek) * 14]
       }
-      const [ey, lk] = eye(dt, to, at)
+      cars[0].show(true)
+      // Behind the last car and above the line, so it goes exactly where the
+      // train has just been and there is never a wall in the way.
+      let to: [number, number, number], at: [number, number, number]
+      const far = tall ? 34 : 38,
+        mid = spot(s - 12),
+        // How built up it is on one side, for the view from there.
+        wall = (k: number) => {
+          let sum = 0
+          for (let d = 8; d <= far; d += 5)
+            if (
+              max(0, e.height(mid.x, mid.z)) +
+                (w.tops?.tall(
+                  mid.x + sin(yaw + k * 1.1) * d,
+                  mid.z + cos(yaw + k * 1.1) * d,
+                ) ?? 0) >
+              mid.y + 3
+            )
+              sum++
+          return sum
+        }
+      if (view === 2 && now - swapped > 2.5) {
+        // Whichever side has the room, or from behind where neither has.
+        const near = wall(flank || 1),
+          other = wall(-(flank || 1)),
+          want =
+            min(near, other) > 1
+              ? 0
+              : near > other + 1
+                ? -(flank || 1)
+                : flank || 1
+        if (want !== flank) {
+          flank = want
+          swapped = now
+        }
+      }
+      if (view === 2 && flank) {
+        const u = yaw + flank * (PI / 2) - flank * 0.5
+        to = [mid.x + sin(u) * far, mid.y + 8, mid.z + cos(u) * far]
+        at = [mid.x, mid.y + 1.6, mid.z]
+      } else {
+        const back = tall ? 43 : 37,
+          b = spot(s - back),
+          f = spot(s + (tall ? 10 : 16))
+        to = [b.x, b.y + (tall ? 13.5 : 9.5), b.z]
+        at = [f.x, f.y + 1.2, f.z]
+      }
+      const [ey, lk] = eye(dt, to, at),
+        tail = spot(s - 22)
       return {
         eye: ey,
         look: lk,
-        fov: 52 + min(8, v * 0.2),
+        fov: (tall ? 40 : 50) + min(7, v * 0.2),
         room: false,
-        roll: -sway * 0.3,
+        roll: -sway * 0.25,
+        set: true,
+        on:
+          view === 2 && flank
+            ? [c.x, c.y + 3, c.z]
+            : [tail.x, tail.y + 4, tail.z],
       }
     },
     shown() {
@@ -495,8 +665,8 @@ export function driving(w: World): Craft {
         i = floor((((s / STEP) % n) + n) % n)
       // The slowest thing coming up, in time to do something about it.
       let slow = 40
-      for (let k = 0; k < 8 + v * 1.1; k++)
-        slow = min(slow, limit[(i + k) % n] + k * 0.5)
+      for (let k = 0; k < 40; k++)
+        slow = min(slow, sqrt(limit[(i + k) % n] ** 2 + 2 * 2.2 * k * STEP))
       const brake = (v * v) / (2 * 2.3) + v * 0.5
       return {
         big: mph(v),
@@ -510,11 +680,11 @@ export function driving(w: World): Craft {
           `${aboard} aboard`,
         ],
         bar: comfort,
-        bad: v > slow + 2,
+        bad: v > slow + 1,
         goal:
           open > 0
             ? `${lap ? "Boarding at " : "All aboard at "}${stops[(next - 1 + stops.length) % stops.length].name}`
-            : v > slow + 2
+            : v > slow + 1
               ? `Slow to ${mph(slow)}`
               : rest < 30
                 ? `Stop in ${max(0, rest).toFixed(0)} m`
@@ -523,9 +693,11 @@ export function driving(w: World): Craft {
       }
     },
     drop() {
+      e.fell()
       kit.drop()
       folk.forEach((f) => f.body.drop())
       sparks.drop()
+      strip.drop()
     },
   }
 }

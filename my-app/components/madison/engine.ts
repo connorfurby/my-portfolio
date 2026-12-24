@@ -30,6 +30,7 @@ import {
   Points,
   RepeatWrapping,
   RGBAFormat,
+  RedFormat,
   Scene,
   ShaderMaterial,
   Sphere,
@@ -77,7 +78,7 @@ import { sightlines } from "./sight"
 import { lampVertex, signals } from "./signals"
 import { start, used, type Head } from "./files"
 import { buildRegion, REACH } from "./region"
-import { COLS, LINES, paintGround, readStreets } from "./streets"
+import { COLS, LINES, paintGround, readStreets, TRAIL } from "./streets"
 import { ENTRY, WINDOW } from "./dorm"
 import { palette } from "./palette"
 import { around, floorAt, passing, reading, takes, when } from "./drive"
@@ -662,6 +663,15 @@ void main(){
  // Lawns laid by hand grow the same grass as the ground around them.
  if(vFx.y>250.5&&(vFx.x<.5||(vFx.x>2.5&&vFx.x<3.5))){ float px=dist*uPx, tuft=hash(floor(vWorld.xz/max(.45,px*2.)));
   c=mix(c,uGrass/max(uGain,vec3(.01)),day*.8)*(.92+.14*step(.62,tuft)-.08*step(tuft,.1)); }
+ // Flat roofs: grey membrane in long sheets, patched and stained, with gravel on
+ // the older ones and a dark ring where the rain stands.
+ bool deck_=vFx.x<.5&&vFx.y>239.5&&vFx.y<240.5&&n.y>.9;
+ if(deck_){ float px=dist*uPx, near_=1.-smoothstep(.1,.45,px), id=hash(vec2(floor(vWorld.y*3.+.3),7.)); vec2 q=id>.5?vWorld.xz:vWorld.zx; float g_=dot(c,vec3(.34,.5,.16));
+  c=mix(c,(id>.72?vec3(1.06,1.13,1.2):id>.34?vec3(.76,.86,1.02):vec3(1.,.97,.93))*(g_*.7+.1),.4+.45*day); float bay=floor(q.x/3.1), run=q.y/19.+hash(vec2(bay,3.));
+  c*=1.+near_*(.07*hash(vec2(bay,floor(run)))-.035); c*=1.-near_*.16*max(step(fract(q.x/3.1),max(.035,px/3.1)),step(fract(run),max(.008,px/19.)));
+  c*=1.-.07*smoothstep(.56,.62,noise(vWorld.xz*.085+id*9.))*(1.-smoothstep(.68,.8,noise(vWorld.xz*.085+id*9.))); c*=1.-.04*smoothstep(.45,.7,noise(vWorld.xz*vec2(.31,.23)));
+  vec2 k=floor(q/vec2(9.3,7.7)), f=fract(q/vec2(9.3,7.7)); float h=hash(k+id*31.); if(h>.88&&f.x>.25&&f.x<.3+.4*h&&f.y>.3&&f.y<.75) c*=h>.94?1.12:.86;
+  float grit=hash(floor(vWorld.xz/max(.3,px*1.5))); if(id<.34) c*=1.+near_*(.16*step(.8,grit)-.12*step(grit,.2)); }
  if(dot(vWorld.xz,vWorld.xz)<6400.&&vWorld.y>30.) c=mix(c,vec3(.45,.5,.585)*(.72+.55*ink_)*(n.y>.6?.95:lit>.62?1.2:lit>.3?1.:.78),day*.86*(1.-vTint.a*.3));
  c=expose(c*mix(uGain,vec3(1.),vTint.a*.6));
  // Shadow lies only on what faces the sun. The rest is in its own.
@@ -809,7 +819,7 @@ void main(){
 const groundVertex = /* glsl */ `varying vec3 vWorld; void main(){ vWorld=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`
 const groundFragment = /* glsl */ `
 ${common}
-varying vec3 vWorld; uniform sampler2D uMap,uStreets,uCover; uniform float uMirror,uXray; uniform vec4 uExtent; uniform vec3 uStadium,uYear;
+varying vec3 vWorld; uniform sampler2D uMap,uStreets,uCover,uTrail; uniform float uMirror,uXray; uniform vec4 uExtent; uniform vec3 uStadium,uYear;
 vec2 at(vec2 p){ return (p-uExtent.xy)/uExtent.zw; }
 void main(){
  vec2 w=vWorld.xz, uv=at(w); vec4 m=texture2D(uMap,uv); if(m.r<.5||(uMirror>.5&&vWorld.y<.3)) discard;
@@ -818,6 +828,7 @@ void main(){
   gl_FragColor=vec4(uXray<2.5?hex(16.,14.,40.)+hex(60.,70.,150.)*step(min(fract(w.x/30.),fract(w.y/30.)),max(.012,px/30.)):uXray<3.5?(.5+.5*cos(6.283*(hash(q+3.1)+vec3(0.,.33,.67))))*.45:uXray<4.5?(street?hex(161.,245.,236.):texture2D(uCover,uv).r>.5?hex(40.,84.,72.):hex(38.,30.,72.)):vec3(exp(-dist/140.)),.3); return; }
  vec4 s=texture2D(uStreets,uv)*255., g=texture2D(uCover,uv);
  float side=(s.r-128.)/7., past=(s.g-128.)/7., node=(s.b-40.)/4., half_=abs(side)-past, foot=(g.a*255.-128.)/24.;
+ { vec2 t=(w-vec2(${TRAIL.x}.,${TRAIL.z}.))/vec2(${TRAIL.wide * TRAIL.step}.,${TRAIL.deep * TRAIL.step}.); if(t.x>0.&&t.y>0.&&t.x<1.&&t.y<1.) foot=(texture2D(uTrail,t).r*255.-128.)/40.; }
  float lawn=step(.5,g.r), lot=step(.5,g.g), wood=step(.5,g.b), road=step(past,0.), walk=0.;
  float speck=hash(floor(w/max(.45,px*2.)));
  // The same tones as the pavements that are built by hand.
@@ -1080,9 +1091,14 @@ export type Free = {
   roll?: number
   // How dark it is, when that shouldn't follow the scene.
   night?: number
+  // Framed for this screen already, so nobody should move it.
+  set?: boolean
+  // What the camera is following, when that isn't the middle of the picture.
+  on?: [number, number, number]
 }
 // A dynamic thing built from boxes: middle x, bottom y, middle z, width, height,
-// depth, colour, how much it glows, and how far it is turned.
+// depth, colour, how much it glows, how far it is turned, and how
+// steeply its far end climbs.
 export type Bit = [
   number,
   number,
@@ -1091,6 +1107,7 @@ export type Bit = [
   number,
   number,
   number,
+  number?,
   number?,
   number?,
 ]
@@ -1297,6 +1314,11 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     t.needsUpdate = true
     return t
   })
+  const trail = keep(
+    new DataTexture(world.trail, TRAIL.wide, TRAIL.deep, RedFormat),
+  )
+  trail.minFilter = trail.magFilter = LinearFilter
+  trail.needsUpdate = true
   const sky = keep(paintSky())
   sky.wrapS = RepeatWrapping
   await breathe()
@@ -1318,6 +1340,9 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     uMap: { value: mask },
     uStreets: { value: paint },
     uCover: { value: cover },
+    uTrail: { value: trail },
+    // Who the camera is following, so nothing stands in between.
+    uFollow: { value: new Vector4() },
     uExtent: { value: [MAP.x0, MAP.z0, MAP.w, MAP.d] },
     uMirror: { value: 0 },
     uStadium: { value: new Vector3(...world.stadium) },
@@ -1727,19 +1752,23 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 n=vN, ray=vWorld-uEye; ${
       cp = cube.attributes.position.array,
       cn = cube.attributes.normal.array,
       ci = cube.index!.array
-    bits.forEach(([x, y, z, w, h, d, ink, glow = 0, turn = 0], b) => {
+    bits.forEach(([x, y, z, w, h, d, ink, glow = 0, turn = 0, rise = 0], b) => {
       const co = cos(turn),
-        si = sin(turn)
+        si = sin(turn),
+        cr = cos(rise),
+        sr = sin(rise)
       for (let i = 0; i < 24; i++) {
         const k = (b * 24 + i) * 3,
           u = cp[i * 3] * w,
-          v = cp[i * 3 + 2] * d
+          up = (cp[i * 3 + 1] + 0.5) * h,
+          v = cp[i * 3 + 2] * d * cr - up * sr,
+          nv = cn[i * 3 + 2] * cr - cn[i * 3 + 1] * sr
         p[k] = x + u * co - v * si
-        p[k + 1] = y + (cp[i * 3 + 1] + 0.5) * h
+        p[k + 1] = y + up * cr + cp[i * 3 + 2] * d * sr
         p[k + 2] = z + u * si + v * co
-        n[k] = cn[i * 3] * co - cn[i * 3 + 2] * si
-        n[k + 1] = cn[i * 3 + 1]
-        n[k + 2] = cn[i * 3] * si + cn[i * 3 + 2] * co
+        n[k] = cn[i * 3] * co - nv * si
+        n[k + 1] = cn[i * 3 + 1] * cr + cn[i * 3 + 2] * sr
+        n[k + 2] = cn[i * 3] * si + nv * co
         c.set(
           [
             ((ink >> 16) & 255) / 255,
@@ -2120,6 +2149,7 @@ ${cloth}void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec4 t=texture2D(uSpri
       list[i + 3] = 0
     }
   }
+  const planted: { list: Float32Array; spot: InstancedBufferAttribute }[] = []
   {
     const all = [world.sprites, outskirts.trees]
     // No trunk stands in front of the lens: trees right beside a ride come out.
@@ -2179,6 +2209,7 @@ void main(){ float kind=floor(aKind.x+.001); vec2 d=normalize(uShadeL.xz); vec3 
         spot.array.set(list.subarray(i * 5, i * 5 + 4), i * 4)
         kind.array.set([list[i * 5 + 4], i % 2 ? 1 : -1], i * 2)
       }
+      planted.push({ list, spot })
     }
   }
   const wood = flora({
@@ -2217,8 +2248,11 @@ void main(){ vec3 p=position, n=normal; float s=sin(aPose.z);
 ${common}
 varying vec3 vWorld,vN,vP,vTone; varying vec4 vPaint; varying float vWho; uniform float uMirror; uniform vec3 uStadium;
 ${cloth}
+uniform vec4 uFollow;
+// How much something is in the way of whoever the camera is following.
+float inWay(vec3 w,float wide){ if(uFollow.w<.5) return 0.; vec3 d=uFollow.xyz-uEye; float l=length(d), t=dot(w-uEye,d)/(l*l); return (1.-smoothstep(wide*.7,wide,length(w-uEye-d*t)))*step(0.,t)*(1.-smoothstep(.87,.96,t)); }
 void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float away=length(ray);
- if(hash(floor(gl_FragCoord.xy)+.5)<1.-smoothstep(1.,2.4,away)) discard;
+ if(hash(floor(gl_FragCoord.xy)+.5)<max(1.-smoothstep(1.,2.4,away),inWay(vWorld,1.8)*.92)) discard;
  vec3 c=vPaint.rgb, n=normalize(vN); float hi=max(c.r,max(c.g,c.b));
  // The same four key colors as the pictures, so nobody changes their coat.
  if(c.g<.02&&abs(c.r-c.b)<.02&&hi>.5) c=vTone.r>0.?vTone*1.12*hi:coat(vWho,0.)*weave(vWho,vec2(vP.x*14.,vP.y*14.),hi)*hi;
@@ -2347,6 +2381,38 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float aw
   const troupe = sprites(CROWD, true)
   troupe.kind.setUsage(DynamicDrawUsage)
   await breathe()
+  // Every stretch of street, filed by the forty-metre square it passes through.
+  const lanes = new Map<number, number[][]>(),
+    square = (x: number, z: number) =>
+      Math.floor(x / 40) * 4096 + Math.floor(z / 40)
+  for (const { half, kind, line } of readStreets(files.streets)) {
+    if (kind > 2) continue
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = line[i - 1],
+        [c, d] = line[i],
+        long = hypot(c - a, d - b),
+        held = new Set<number>()
+      for (let k = 0; k <= long + 12; k += 12) {
+        const t = min(1, k / (long || 1))
+        for (const u of [-half, half])
+          for (const v of [-half, half])
+            held.add(square(a + (c - a) * t + u, b + (d - b) * t + v))
+      }
+      held.forEach((id) => {
+        const list = lanes.get(id)
+        if (list) list.push([a, b, c, d, half])
+        else lanes.set(id, [[a, b, c, d, half]])
+      })
+    }
+  }
+  function paved(x: number, z: number) {
+    return (lanes.get(square(x, z)) ?? []).some(([a, b, c, d, half]) => {
+      const u = c - a,
+        v = d - b,
+        t = clamp(((x - a) * u + (z - b) * v) / (u * u + v * v || 1))
+      return hypot(a + u * t - x, b + v * t - z) < half + 0.9
+    })
+  }
   // The streets, from the same file that paints them.
   const net = network(readStreets(files.streets), world.height),
     strollers = walkers(net, world.height, 420)
@@ -3789,6 +3855,8 @@ void main(){
       fov += (square.fov - fov) * read
     }
     // Rooms need the camera to see things right in front of it.
+    if (free?.on && !free.room) uniforms.uFollow.value.set(...free.on, 1)
+    else uniforms.uFollow.value.w = 0
     const depth = free
       ? Number(free.room)
       : leg === "skills"
@@ -3800,7 +3868,7 @@ void main(){
           ? clamp((p - within[0]) * 200 + 1) * clamp((within[1] - p) * 200 + 1)
           : 0
     lens.near = mirror.near =
-      0.22 + (1 - depth) * (0.28 + clamp((y - 24) / 60) * 3.5)
+      0.22 + (1 - depth) * (0.28 + clamp((y - 24) / 60) * (free ? 0.8 : 3.5))
     finishUniforms.uNear.value = lens.near
     const dx = ax - x,
       dz = az - z,
@@ -4370,6 +4438,25 @@ void main(){
         points.push((mark.x + 1) / 2, (1 - mark.y) / 2)
       }
       return { points, tall: tallScreen }
+    },
+    // Whether cars use this ground, kerb to kerb.
+    paved,
+    // Clears a way through the trees, and grows them back when told nothing.
+    fell(gone?: (x: number, y: number, z: number, size: number) => boolean) {
+      wood.fell(gone)
+      for (const { list, spot } of planted) {
+        for (let i = 0; i < list.length; i += 5)
+          if (list[i + 4] < 7.5)
+            spot.array[(i / 5) * 4 + 3] = gone?.(
+              list[i],
+              list[i + 1],
+              list[i + 2],
+              list[i + 3],
+            )
+              ? 0
+              : list[i + 3]
+        spot.needsUpdate = true
+      }
     },
     hear(): Ear {
       const { x, y, z } = ear,

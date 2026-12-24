@@ -1422,14 +1422,24 @@ export function buildStreet(k: Kit) {
     const x = -178,
       z = 24
     k.place(x, z, 0, height(x, z))
+    // The lot is cut off by Carroll Street, which runs past on the slant.
+    const east = (v: number) => min(24, 7.4 + (v + 15) * 0.905),
+      rows = 10
     for (let j = 0; j < 4; j++) {
-      box(0, j * 4.2, 0, 48, 0.5, 30, 0x9a8c90, 0x8a7f92)
+      for (let r = 0; r < rows; r++) {
+        const v = -13.5 + r * 3,
+          far = east(v - 1.5)
+        box((far - 24) / 2, j * 4.2, v, far + 24, 0.5, 3, 0x9a8c90, 0x8a7f92)
+      }
       for (let i = 0; i < 7; i++)
         for (const q of [-14, 0, 14])
-          box(-22.5 + i * 7.5, j * 4.2 + 0.5, q, 0.7, 3.7, 0.7, 0x7d7488)
+          if (-22.5 + i * 7.5 < east(q - 1.5))
+            box(-22.5 + i * 7.5, j * 4.2 + 0.5, q, 0.7, 3.7, 0.7, 0x7d7488)
+      for (const q of [-9, -3, 3])
+        box(east(q - 1.5) - 0.6, j * 4.2 + 0.5, q, 0.7, 3.7, 0.7, 0x7d7488)
     }
-    box(0, 0.5, -14.8, 48, 8, 0.2, 0x35618c, 0x35618c, PLAIN, 0.4)
-    box(0, 0, -17, 52, 2.2, 0.2, 0x3f6a9a, 0x3f6a9a, PLAIN, 0.3)
+    box(-8.3, 0.5, -14.8, 31.4, 8, 0.2, 0x35618c, 0x35618c, PLAIN, 0.4)
+    box(-8.5, 0, -17, 35, 2.2, 0.2, 0x3f6a9a, 0x3f6a9a, PLAIN, 0.3)
     box(16, 0, 10, 1.4, 44, 1.4, 0xf0b030, 0xf0b030, PLAIN, 0.5)
     box(4, 42, 10, 44, 1, 1, 0xf0b030, 0xf0b030, PLAIN, 0.5)
     box(-12, 26, 10, 0.16, 16, 0.16, 0x2b2440)

@@ -31,3 +31,17 @@ export const topsOf = (v: Uint8Array): Tops => ({
     return i < 0 || j < 0 || i >= WIDE || j >= DEEP ? 0 : v[j * WIDE + i] / 2
   },
 })
+// What the walking map can't say: whether there is building over a spot at some
+// height. Porches and overhangs are open underneath, and no place for a camera
+// that is following something out in the open.
+let known: Tops | null = null
+export const overhang = (x: number, z: number, up: number) => {
+  if (!known) {
+    void loadTops()
+      .then((t) => (known = t))
+      .catch(() => {})
+    return false
+  }
+  const tall = known.tall(x, z)
+  return tall > 2.6 && tall > up - 0.4
+}

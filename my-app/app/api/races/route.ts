@@ -11,7 +11,7 @@ const courses = {
   langdon: 24,
   square: 20,
   cross: 40,
-  karts: 18,
+  karts: 26,
 } as Record<
   string,
   // Nobody honest is quicker than this, in seconds.

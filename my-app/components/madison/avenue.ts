@@ -901,22 +901,45 @@ export function buildAvenue(k: Kit) {
   // Chamberlin Hall: paired Ionic columns above three doors.
   {
     set(-1730, middle(-1730) - 50)
-    const buff = 0xc9a078
-    dress(0, 0, 0, 92, 5, 40, 0xb58c68, 0xb58c68)
+    const buff = 0xb9ab98
+    dress(0, 0, 0, 92, 5, 40, 0xa89a88, 0xa89a88)
     dress(0, 5, 0, 92, 13, 40, buff, 0x6b5a6e)
-    box(0, 15, 0, 94, 0.9, 42, 0xe2c6a0)
-    box(0, 18, 0, 92.6, 1, 40.6, 0xe2c6a0)
+    box(0, 15, 0, 94, 0.9, 42, 0xd2c6b4)
+    box(0, 18, 0, 92.6, 1, 40.6, 0xd2c6b4)
     box(0, 0, 21, 36, 19.4, 3, buff, 0x6b5a6e)
-    box(0, 15, 21.4, 38, 1.4, 5, 0xe2c6a0)
+    box(0, 15, 21.4, 38, 1.4, 5, 0xd2c6b4)
     for (const u of [-14, -6.2, -4, 4, 6.2, 14]) {
-      ring(u, 5.4, 24, 0.85, 0.75, 9.4, 0xd2b28e, 0, 10)
-      box(u, 14.4, 24, 2.2, 0.7, 2, 0xd2b28e)
+      ring(u, 5.4, 24, 0.85, 0.75, 9.4, 0xcfc3b2, 0, 10)
+      box(u, 14.4, 24, 2.2, 0.7, 2, 0xcfc3b2)
     }
     for (const u of [-10, 0, 10]) {
-      box(u, 0.6, 22.6, 2.8, 3.8, 0.2, 0xffe5aa, 0xffe5aa, LIGHT, 0.9)
-      for (const y of [6.2, 10.6])
-        box(u, y, 22.6, 2.2, 3, 0.2, 0xffdaab, 0xffdaab, LIGHT, 0.7)
+      // Doors under a stone hood, then two tall windows with their glazing bars.
+      box(u, 0.3, 22.55, 3.6, 4.6, 0.3, 0xcfc3b2)
+      box(u, 0.6, 22.75, 2.6, 3.6, 0.1, 0x5a3f38)
+      box(u, 3.1, 22.8, 2.4, 0.9, 0.1, 0xffe5aa, 0xffe5aa, LIGHT, 0.8)
+      box(u, 0.6, 22.82, 0.1, 2.5, 0.08, 0x2b2440)
+      box(u, 4.9, 22.8, 4.2, 0.35, 0.9, 0xd2c6b4)
+      for (const [y, h] of [
+        [6.1, 3.8],
+        [10.7, 3.4],
+      ]) {
+        box(u, y - 0.2, 22.55, 3.3, h + 0.5, 0.3, 0xcfc3b2)
+        box(u, y, 22.74, 2.7, h, 0.1, 0x4a5a78)
+        for (const q of [-0.45, 0.45])
+          box(u + q, y, 22.8, 0.12, h, 0.1, 0xe4dac8)
+        for (const q of [0.33, 0.66])
+          box(u, y + h * q, 22.8, 2.7, 0.12, 0.1, 0xe4dac8)
+        box(u, y - 0.35, 22.8, 3.5, 0.25, 0.6, 0xd2c6b4)
+      }
     }
+    // The bays either side of the columns have theirs too.
+    for (const u of [-16.2, 16.2])
+      for (const y of [1.6, 6.4, 10.9]) {
+        box(u, y - 0.2, 22.55, 2.2, 3.4, 0.3, 0xcfc3b2)
+        box(u, y, 22.74, 1.6, 2.9, 0.1, 0x4a5a78)
+        box(u, y, 22.8, 0.12, 2.9, 0.1, 0xe4dac8)
+        box(u, y + 1.4, 22.8, 1.6, 0.12, 0.1, 0xe4dac8)
+      }
     for (let i = 0; i < 6; i++)
       box(0, i * 0.3 - 1.2, 24.6 + (5 - i) * 0.9, 34 - i, 0.32, 1.2, 0xb9a7b2)
   }

@@ -9,6 +9,10 @@ const X0 = -3600,
   STEP = 2.5
 export const COLS = 2120,
   LINES = 1160
+// Footpaths are narrower than one of those pixels, so where people walk they get
+// a finer picture of their own.
+const FINE = 1.25
+export const TRAIL = { x: -3200, z: -640, wide: 2720, deep: 1280, step: FINE }
 const { abs, hypot, max, min, floor, ceil } = Math
 
 export type Street = { half: number; kind: number; line: [number, number][] }
@@ -50,7 +54,8 @@ export function paintGround(streets: Street[], cover: MapData) {
     lines = new Uint8Array(size * 4),
     ground = new Uint8Array(size * 4),
     near = new Float32Array(size).fill(1e3),
-    path = new Float32Array(size).fill(1e3)
+    path = new Float32Array(size).fill(1e3),
+    trail = new Uint8Array(TRAIL.wide * TRAIL.deep).fill(255)
   for (let i = 0; i < size; i++) {
     lines[i * 4] = 128
     lines[i * 4 + 1] = lines[i * 4 + 2] = 255
@@ -73,6 +78,26 @@ export function paintGround(streets: Street[], cover: MapData) {
         [bx, bz] = line[k + 1],
         l = hypot(bx - ax, bz - az)
       if (l < 0.1) continue
+      if (foot) {
+        const out = half + 3,
+          u = (bx - ax) / l,
+          v = (bz - az) / l,
+          i0 = max(0, floor((min(ax, bx) - out - TRAIL.x) / FINE)),
+          i1 = min(TRAIL.wide - 1, ceil((max(ax, bx) + out - TRAIL.x) / FINE)),
+          j0 = max(0, floor((min(az, bz) - out - TRAIL.z) / FINE)),
+          j1 = min(TRAIL.deep - 1, ceil((max(az, bz) + out - TRAIL.z) / FINE))
+        for (let j = j0; j <= j1; j++)
+          for (let i = i0; i <= i1; i++) {
+            const px = TRAIL.x + (i + 0.5) * FINE - ax,
+              pz = TRAIL.z + (j + 0.5) * FINE - az,
+              t = px * u + pz * v,
+              side = pz * u - px * v,
+              over = max(-t, t - l, 0),
+              d = 128 + (Math.sqrt(side * side + over * over) - half) * 40,
+              n = j * TRAIL.wide + i
+            if (d < trail[n]) trail[n] = max(0, d)
+          }
+      }
       const dx = (bx - ax) / l,
         dz = (bz - az) / l,
         [i0, i1] = reach(min(ax, bx) - wide, max(ax, bx) + wide, X0, COLS),
@@ -169,5 +194,5 @@ export function paintGround(streets: Street[], cover: MapData) {
       ground[n * 4 + 1] = b
       ground[n * 4 + 2] = c
     }
-  return { lines, floor: ground }
+  return { lines, floor: ground, trail }
 }

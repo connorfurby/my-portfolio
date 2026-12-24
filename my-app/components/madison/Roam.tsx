@@ -54,6 +54,7 @@ import {
   unfold,
   wardrobe,
 } from "./wardrobe"
+import { overhang } from "./tops"
 import { WALL, walled, yard } from "./yard"
 import { crashes, type Crashes } from "./crash"
 import { footing, openSpot, unstick, walk } from "./feet"
@@ -1025,13 +1026,24 @@ export default function Roam({
             : riding
               ? 9.5
               : 7.2
+      const open = !inside && !overhang(me.x, me.z, 2)
       let free = most,
         lid = 1e9
       for (let d = 0.4; d <= most; d += 0.25) {
-        const y = ey - fy * d
-        const top = ground.over(me.x - fx * d, me.z - fz * d, y)
-        if (top === null) {
-          free = max(0.25, d - 0.45)
+        const y = ey - fy * d,
+          // The lens has width, so both its edges have to clear the wall too.
+          edge = min(0.42, d * 0.2),
+          px = me.x - fx * d,
+          pz = me.z - fz * d,
+          top = ground.over(px, pz, y),
+          tight =
+            top === null ||
+            (open && overhang(px, pz, y - high)) ||
+            ground.over(px - cos(yaw) * edge, pz + sin(yaw) * edge, y) ===
+              null ||
+            ground.over(px + cos(yaw) * edge, pz - sin(yaw) * edge, y) === null
+        if (tight) {
+          free = max(0.25, d - 0.5)
           break
         }
         if (d < boom + 0.3) lid = min(lid, top)
@@ -1060,6 +1072,7 @@ export default function Roam({
         fov: riding ? 46 + min(8, me.pace * 0.36) : 46,
         room: inside,
         away: !!room,
+        on: [me.x, high + 1.2, me.z],
       }
       if (room) {
         flight.free.night = 0.5

@@ -153,9 +153,9 @@ export const fleet: Record<CraftId, Spec> = {
     id: "train",
     name: "The Last Train",
     line: "Eight stations Madison never got around to building",
-    keys: "W for power, S to brake. Stop with the nose on the red board. Space for the horn, C to change the view.",
+    keys: "W for power, S to brake. The lights on the track say when: green is fine, red is late. They end where the nose should. Space for the horn, C to change the view.",
     thumbs:
-      "Go and Brake. Stop with the nose on the red board, and slow down for the curves.",
+      "Hold Go, and Brake for the stations. The lights on the track say when: green is fine, red is late. They end where the nose should.",
     pad: "",
     left: [
       { k: "stop", name: "Brake", big: true },
