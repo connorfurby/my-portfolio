@@ -3,7 +3,8 @@ import type { Field, P2, Pads, Sport } from "./play"
 // The sports played out in the city: where each one is, what it is called on
 // the map, and how it is worked. The games themselves are only fetched when
 // somebody starts one.
-export type SportId = "kicks" | "hoops" | "rally" | "swim" | "skate" | "tray"
+export type SportId =
+  "kicks" | "hoops" | "rally" | "swim" | "skate" | "tray" | "birds"
 export type Pastime = {
   id: SportId
   name: string
@@ -128,7 +129,7 @@ export const pastimes: Record<SportId, Pastime> = {
     sign: "Quiet, please",
     label: "Borrow the binoculars",
     start: [-1797, -215],
-    see: [-1790, -235],
+    see: [-1777, -219],
     goal: "Spot as many birds as you can. The words up top say which way it called from.",
     keys: "Mouse or WASD looks. Hold Space or click for the glasses, and keep the bird in the ring. Move slowly or it’s gone.",
     thumbs:

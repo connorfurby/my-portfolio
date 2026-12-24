@@ -237,8 +237,8 @@ export function signpost(engine: Engine, name: string, line: string): Prop {
   fitted(name, 24, 23, "#fff4e0")
   fitted(line, 13, 43, "#7addd6")
   const post = engine.make([
-      [-0.9, 0, 0, 0.14, 2.7, 0.14, 0x6a4434],
-      [0.9, 0, 0, 0.14, 2.7, 0.14, 0x6a4434],
+      [-0.9, 0, 0, 0.14, 2.7, 0.1, 0x6a4434],
+      [0.9, 0, 0, 0.14, 2.7, 0.1, 0x6a4434],
       [0, 1.36, 0, 2.7, 1.24, 0.1, 0x17102d],
       [0, 2.6, 0, 2.84, 0.1, 0.24, 0x8a5a40],
     ]),
@@ -247,8 +247,8 @@ export function signpost(engine: Engine, name: string, line: string): Prop {
   return {
     at(x, y, z, yaw = 0) {
       post.at(x, y, z, yaw)
-      front.at(x + sin(yaw) * 0.07, y + 1.98, z + cos(yaw) * 0.07, yaw)
-      back.at(x - sin(yaw) * 0.07, y + 1.98, z - cos(yaw) * 0.07, yaw + PI)
+      front.at(x + sin(yaw) * 0.09, y + 1.98, z + cos(yaw) * 0.09, yaw)
+      back.at(x - sin(yaw) * 0.09, y + 1.98, z - cos(yaw) * 0.09, yaw + PI)
     },
     show(on) {
       post.show(on)

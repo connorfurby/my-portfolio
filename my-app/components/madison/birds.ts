@@ -129,8 +129,8 @@ export function birding(w: Field): Sport {
     f = frame(46),
     [X, Z] = STAND,
     Y = (g.low(X, Z) ?? e.height(X, Z)) + 2.1,
-    // Downhill, where the woods open up.
-    HOME = PI * 0.86,
+    // Into the woods, and away from the building.
+    HOME = PI * 0.56,
     H = (x: number, z: number) => max(0, e.height(x, z)) + 0.1
   const perches = Array.from({ length: 11 }, (_, i) => {
     const a = HOME + ((i - 5) / 5) * 1.25,
@@ -215,7 +215,7 @@ export function birding(w: Field): Sport {
     b.ay = q.y + 8
     b.az = q.z + cos(a) * 16
     b.focus = 0
-    b.stay = b.kind.sits * mix(1.25, 0.7, clamp(seen / 16)) * any(0.85, 1.2)
+    b.stay = b.kind.sits * mix(1.25, 0.6, clamp(seen / 20)) * any(0.85, 1.2)
     b.call = any(0.2, 0.9)
   }
   function leave(b: Bird) {
@@ -413,7 +413,8 @@ export function birding(w: Field): Sport {
               (fresh ? 10 : 0) +
               min(10, (streak - 1) * 2)
             score += got
-            left = min(80, left + (fresh ? 5 : 3))
+            // Worth less as the morning goes on.
+            left = min(80, left + (fresh ? 5 : 3) * max(0.1, 1 - seen / 18))
             lit = 0.4
             w.shout(`${fresh ? "New: " : ""}${b.kind.name} +${got}`)
             w.sound(fresh ? "found" : "coin")

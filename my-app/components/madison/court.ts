@@ -670,7 +670,7 @@ export function pickup(w: Field): Sport {
         X(u * mid * 0.7),
         gy + mix(2.9, 2.2, mid) + (has === "air" && live ? 0.4 : 0),
         Z(d * mid * 0.6),
-        1 - exp(-dt * 6),
+        1 - exp(-dt * 9),
       )
       f.big = String(score)
       f.small =

@@ -158,11 +158,15 @@
   color: #ffcf8a;
   font-weight: 400;
 }
+/* Down the side, so it never covers what it is about. */
 .roam .spHint {
+  left: calc(16px + env(safe-area-inset-left));
   bottom: auto;
-  top: calc(118px + env(safe-area-inset-top));
-  width: min(560px, 88vw);
+  top: calc(114px + env(safe-area-inset-top));
+  width: 300px;
   max-width: 88vw;
+  translate: none;
+  text-align: left;
 }
 .spEnd > b {
   color: #ffcf8a;
@@ -204,6 +208,8 @@
     bottom: calc(170px + env(safe-area-inset-bottom));
   }
   .roam .spHint {
+    width: calc(100vw - 32px);
+    max-width: 420px;
     font-size: 16px;
   }
 }
@@ -218,8 +224,11 @@
     bottom: calc(112px + env(safe-area-inset-bottom));
   }
   .roam .spHint {
-    top: 10px;
-    width: 46vw;
+    top: 84px;
+    width: 250px;
+    padding: 7px 11px 10px;
+    font-size: 14px;
+    line-height: 1.25;
   }
   .spScore b {
     font-size: 30px;
