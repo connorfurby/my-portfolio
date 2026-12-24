@@ -787,6 +787,36 @@ export const spotifyPlaylists: SpotifyPlaylist[] = [
     src: "https://open.spotify.com/embed/playlist/1mVVns1bUDQBd14TnNOu1I?utm_source=generator",
     description: "The higher-tempo rotation I use for runs or when I want a bit more energy in the background.",
   },
+  {
+    label: "EDMerpop",
+    src: "https://open.spotify.com/embed/playlist/13rpdI6FfxWz00Tewy3oET?utm_source=generator",
+    description: "Pop hooks and dance beats under the neon lights.",
+  },
+  {
+    label: "Pancakes and Waffles",
+    src: "https://open.spotify.com/embed/playlist/22ERbOrEj9yqv23bjjvF6d?utm_source=generator",
+    description: "A Saturday morning stack for the Terrace.",
+  },
+  {
+    label: "EDMrap",
+    src: "https://open.spotify.com/embed/playlist/3X0sQxZeAuKjAhhbh9ALfS?utm_source=generator",
+    description: "Rap and electronic music for a ride across campus.",
+  },
+  {
+    label: "vibalicious",
+    src: "https://open.spotify.com/embed/playlist/0SrjhscyqcEnqTtmN3JCO8?utm_source=generator",
+    description: "An easy rotation for a walk by the lake.",
+  },
+  {
+    label: "🧿🪬🍄",
+    src: "https://open.spotify.com/embed/playlist/0RX9koMMo64jyG5TiDD0Fa?utm_source=generator",
+    description: "Turn on the northern lights for this one.",
+  },
+  {
+    label: "Cranking 90s",
+    src: "https://open.spotify.com/embed/playlist/1JscdfEvSbqcCvfhqPVLza?utm_source=generator",
+    description: "A throwback tape for the old-school arcade.",
+  },
 ]
 
 export const contactLinks: ContactLink[] = [
