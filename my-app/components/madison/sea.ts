@@ -22,7 +22,7 @@ import {
   type P2,
   type World,
 } from "./vessel"
-import { animals, jetski, kayak, kicker, paddle } from "./hulls"
+import { animals, inked, jetski, kayak, kicker, paddle } from "./hulls"
 
 // Things on the lake with nobody pulling them: a jet ski that only steers with
 // the throttle open, and a kayak that goes as well as it's paddled.
@@ -113,7 +113,7 @@ export function skiing(w: World): Craft {
       : gates.filter((g) => g.ramp).map(({ x, z, yaw }) => ({ x, z, yaw }))
   ramps.forEach((r) => kit.make(kicker).at(r.x, 0, r.z, r.yaw))
   const me = kit.make([
-      ...jetski,
+      ...inked(jetski, w.ink),
       ...seated(w.look, 0, 0.86, -0.45, { astride: true }),
     ]),
     wet = spray(e, 620),
@@ -567,7 +567,7 @@ export function paddling(w: World): Craft {
     }
   })
   const hull = kit.make([
-      ...kayak,
+      ...inked(kayak, w.ink),
       ...seated(w.look, 0, 0.42, -0.1, { reach: 1.1 }),
     ]),
     blade = kit.make(paddle),

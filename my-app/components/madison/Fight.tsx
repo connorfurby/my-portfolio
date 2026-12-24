@@ -3,6 +3,7 @@ import { useRef, useState } from "react"
 import type { Bit, Figure, Prop } from "./engine"
 import { count } from "./count"
 import { flight } from "./flight"
+import { earn } from "./purse"
 import { bucky, ease, gait, outfit, person, stance, turned } from "./figures"
 import { add } from "./best"
 import { dressed, mine } from "./wardrobe"
@@ -851,6 +852,11 @@ export default function Fight({ leave }: { leave: () => void }) {
         })
         if (won) add("snow")
         count("/snowball/" + (won ? "won" : "lost"))
+        earn(
+          "fight",
+          (won ? 70 : 25) + me.hits * 3,
+          won ? "Held the hill" : "Snowball fight",
+        )
       }
       function reset() {
         points = [0, 0]

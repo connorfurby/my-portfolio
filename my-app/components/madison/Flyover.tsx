@@ -7,7 +7,7 @@ import { flight, riding } from "./flight"
 import { boardOf, stops as boards } from "./stops"
 import { current } from "./themes"
 import { start } from "./files"
-import { standIn } from "./stand"
+import { reach, watch } from "./progress"
 
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n))
 const ease = (a: number, b: number, v: number) => {
@@ -110,9 +110,14 @@ export function Leg({ to }: { to: StopName }) {
   )
 }
 
+// The isthmus from the lake, a hundred and sixty pixels wide.
+const skyline =
+  "M0 30V22H6V18H12V24H16V14H24V20H28V24H33V16H36V12H43V22H48V19H55V24H60V20H66V22H70V17H73V11H75V8H77V5H79V2H81V5H83V8H85V11H87V17H90V22H94V20H100V24H104V15H111V18H115V23H120V13H127V21H131V24H137V17H144V22H149V19H155V24H160V30Z"
 export default function Flyover() {
   const view = useRef<HTMLCanvasElement>(null),
-    double = useRef<HTMLCanvasElement>(null)
+    gate = useRef<HTMLDivElement>(null),
+    tally = useRef<HTMLElement>(null),
+    skip = useRef(() => {})
   useEffect(() => {
     const canvas = view.current!,
       html = document.documentElement,
@@ -187,20 +192,82 @@ export default function Flyover() {
       request()
     }
     flight.wake = update
-    // Pictures of the ride hold the place until the city itself is up.
-    const stand = standIn(double.current!, update)
-    let standing = false,
-      cast = 0
-    function rest() {
-      if (!standing) return
-      standing = false
-      double.current!.style.visibility = "hidden"
+    // Nobody moves until the city can move with them. The page holds still behind
+    // a loader, and anything asked for in the meantime happens the moment it ends.
+    let shut = false,
+      parked = 0,
+      later: HTMLElement | null = null,
+      patience = 0
+    const inside = (e: Event) =>
+        !!(e.target as HTMLElement).closest?.("dialog[open],[data-loose]"),
+      nudge = () => {
+        const el = gate.current
+        if (!el || el.getAnimations().length) return
+        el.animate(
+          [0, -6, 5, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+          { duration: 260 },
+        )
+      },
+      halt = (e: Event) => {
+        if (inside(e)) return
+        if (e.cancelable) e.preventDefault()
+        nudge()
+      },
+      keys = (e: KeyboardEvent) => {
+        const el = e.target as HTMLElement
+        if (inside(e) || el.closest?.("input,textarea,button,a")) return
+        if (/^( |Page(Up|Down)|End|Home|Arrow(Up|Down))$/.test(e.key)) halt(e)
+      },
+      slip = () => {
+        if (Math.abs(scrollY - parked) > 2)
+          scrollTo({ top: parked, behavior: "instant" })
+      },
+      link = (e: MouseEvent) => {
+        const a = (e.target as HTMLElement).closest?.<HTMLElement>(
+          'a[href^="#"],a[href^="/#"]',
+        )
+        if (!a) return
+        e.preventDefault()
+        later = a
+        nudge()
+      }
+    const unwatch = watch((n) => {
+      gate.current?.style.setProperty("--done", n.toFixed(3))
+      if (tally.current) tally.current.textContent = Math.round(n * 100) + "%"
+    })
+    function hold() {
+      if (shut || !running()) return
+      shut = true
+      parked = scrollY
+      html.dataset.raising = parked > innerHeight * 0.4 ? "deep" : "top"
+      addEventListener("wheel", halt, { passive: false })
+      addEventListener("touchmove", halt, { passive: false })
+      addEventListener("keydown", keys)
+      addEventListener("scroll", slip)
+      document.addEventListener("click", link, true)
+      // Something is very wrong if it takes this long.
+      patience = window.setTimeout(() => !engine && fail(), 45000)
+    }
+    function release_() {
+      clearTimeout(patience)
+      if (!shut) return
+      shut = false
       delete html.dataset.raising
-      stand.drop()
+      removeEventListener("wheel", halt)
+      removeEventListener("touchmove", halt)
+      removeEventListener("keydown", keys)
+      removeEventListener("scroll", slip)
+      document.removeEventListener("click", link, true)
+      const a = later
+      later = null
+      a?.click()
+    }
+    skip.current = () => {
+      if (!engine) fail()
     }
     function fail() {
       engine = null
-      rest()
+      release_()
       html.dataset.flight = "off"
       canvas.style.visibility = "hidden"
       if (poster) poster.style.opacity = poster.style.visibility = ""
@@ -214,13 +281,18 @@ export default function Flyover() {
     function load() {
       if (loading || engine || html.dataset.flight === "off") return
       loading = true
+      hold()
+      reach(0.04)
       // The files and the building don't wait for the engine to download.
       start().catch(() => {})
       import("./engine")
         .then(async (m) => {
           kit = m
+          reach(0.5)
           const built = await m.createEngine(canvas)
-          if (!alive) return built.dispose()
+          // Gone, or gave up waiting and is reading the plain page.
+          const over = () => !alive || html.dataset.flight === "off"
+          if (over()) return built.dispose()
           built.setTheme(current.theme, true)
           sized = canvas.clientWidth + ":" + canvas.clientHeight
           built.resize(canvas.clientWidth, canvas.clientHeight)
@@ -234,9 +306,26 @@ export default function Flyover() {
             py: 0,
             match,
           })
-          if (!alive) return built.dispose()
+          // The first stretch of street, drawn once where nobody sees it, so the
+          // first scroll has nothing left to wait for.
+          for (const p of [0.01, 0.03, 0.06, 0.1]) {
+            built.draw({
+              leg: "work",
+              p,
+              time: clock + 20,
+              view: [-1, 3],
+              night: 0,
+              px: 0,
+              py: 0,
+              match: null,
+            })
+            await new Promise((done) => requestAnimationFrame(done))
+          }
+          if (over()) return built.dispose()
           engine = built
           html.dataset.flight = "on"
+          reach(1)
+          window.setTimeout(release_, 260)
           update()
         })
         .catch(() => alive && fail())
@@ -463,37 +552,17 @@ export default function Flyover() {
       if ((opening[1] > 0 && (goal > 0.004 || leg !== "home")) || themed())
         load()
       const home = leg === "home"
-      // Until then the pictures move with the page.
-      if (move && ready < 1 && html.dataset.flight !== "off") {
-        if (!engine) stand.fetch(leg, now)
-        const lit = (!home || now > 0.14) && stand.draw(leg, now)
-        cast = lit
-          ? Math.min(home ? ease(0.15, 0.4, now) : 1, cast + dt * 3)
-          : 0
-        standing = true
-        const s = double.current!.style
-        s.visibility = cast > 0.001 ? "visible" : "hidden"
-        s.opacity = home ? "" : cast.toFixed(2)
-        const raising = !engine && (!home || now > 0.14)
-        if (raising) html.dataset.raising = "true"
-        else delete html.dataset.raising
-      } else {
-        cast = 0
-        rest()
-      }
-      const fly = home
-        ? Math.max(engine ? ease(0.01, 0.14, now) * ready : 0, cast)
-        : 0
+      const fly = home && engine ? ease(0.01, 0.14, now) * ready : 0
       // A city that arrives late fades in instead of popping.
       ready = !engine ? 0 : move ? Math.min(1, ready + dt / 0.7) : 1
-      const fade = home && !cast ? "" : ready.toFixed(2)
+      const fade = home ? "" : ready.toFixed(2)
       if (canvas.style.opacity !== fade) canvas.style.opacity = fade
       const cover = engine && themed() ? 1 : 0
       veil = move ? veil + clamp(cover - veil, -dt * 3, dt * 3) : cover
       const real = String(!!cover)
       if (html.dataset.themed !== real) html.dataset.themed = real
       const uncover = Math.max(fly, engine && home ? veil * ready : 0),
-        shown = engine || cast > 0
+        shown = !!engine
       dissolve(home ? 1 - uncover : shown ? 0 : 1)
       const f = (home ? fly : shown ? 1 : 0).toFixed(3)
       if (hero!.style.getPropertyValue("--fly") !== f) {
@@ -504,16 +573,12 @@ export default function Flyover() {
         !!engine && opening[1] > opening[0] && (!home || uncover > 0.001)
       canvas.style.visibility = visible ? "visible" : "hidden"
       // The top bar clears while the city fills the space behind it.
-      const aloft = String(
-        (visible || cast > 0.5) && opening[0] <= 0 && opening[1] > 0.12,
-      )
+      const aloft = String(visible && opening[0] <= 0 && opening[1] > 0.12)
       if (html.dataset.aloft !== aloft) html.dataset.aloft = aloft
       if (!visible || !engine) {
         flight.tracks.forEach((tell) => tell(null, leg, 0, opening))
         flight.hear?.(null)
-        if (kit && !home && cast) light(leg, kit.sign(leg, now))
-        const rising = cast > 0 && cast < 1 && !home
-        if ((settling || rising || (home && themed())) && move) request()
+        if ((settling || (home && themed())) && move) request()
         return
       }
       if (move) {
@@ -700,7 +765,8 @@ export default function Flyover() {
       delete html.dataset.aloft
       flight.wake = () => {}
       clearInterval(idle)
-      rest()
+      unwatch()
+      release_()
       settle.forEach(clearTimeout)
       clearTimeout(landed)
       takeover.forEach((e) => window.removeEventListener(e, release))
@@ -730,14 +796,26 @@ export default function Flyover() {
   }, [])
   return (
     <>
-      <canvas className="flyover stand" ref={double} aria-hidden />
       <canvas className="flyover" ref={view} aria-hidden />
-      <p className="raising" role="status">
+      <div className="gate" ref={gate} role="status">
+        <svg
+          viewBox="0 0 160 30"
+          preserveAspectRatio="none"
+          shapeRendering="crispEdges"
+          aria-hidden
+        >
+          <path d={skyline} />
+          <path d={skyline} className="lit" />
+        </svg>
+        <p>
+          <b>Building Madison</b>
+          <b ref={tally}>0%</b>
+        </p>
         <i aria-hidden />
-        <i aria-hidden />
-        <i aria-hidden />
-        Building Madison
-      </p>
+        <button onClick={() => skip.current()}>
+          Taking a while? Read the plain page
+        </button>
+      </div>
       <div className="flightShade" aria-hidden />
     </>
   )

@@ -5,6 +5,8 @@ import { pois, stations, way, type Poi } from "./atlas"
 import { bowl } from "./bowl"
 import { discs, TEE } from "./discs"
 import { flyers } from "./flyers"
+import { curd, dropped, PAY, pocket } from "./loose"
+import { earn, finished as paid } from "./purse"
 import { keepBest, outings, type Outing, type OutingId } from "./outings"
 import CityMap, { type Told } from "./CityMap"
 import { bodyOf, bucky, ease, gait, stance, turned } from "./figures"
@@ -523,6 +525,7 @@ export default function Roam({
         say: (text) => toast(text),
         done: (score, text) => {
           const fresh = keepBest(id, score)
+          paid("out-" + id, score, outings[id].name, fresh)
           find("out-" + id)
           flight.sfx("all")
           wave = 2
@@ -554,6 +557,7 @@ export default function Roam({
           find("out-discs")
           flight.sfx("all")
           const fresh = keepBest("discs", 40 - over)
+          paid("out-discs", 40 - over, "Disc golf", fresh)
           land(at[0], at[1])
           toast(
             `${over === 0 ? "Even par" : over < 0 ? `${-over} under par` : `${over} over par`} for three holes. ${over < 0 ? "The hill has never been treated like this." : over < 3 ? "A very respectable round." : "The wind was a factor."}${fresh ? " That’s your best yet." : ""}`,
@@ -685,6 +689,7 @@ export default function Roam({
           } catch {}
           flight.sfx("all")
           count("/errand/" + e.id + "/done")
+          earn("errand", 45, "Errand done", { foot: 1 })
           speak(e.end, () => {
             if (e.id === "day") return end(true)
             if (e.id === "look") return launch("scope")
@@ -1773,6 +1778,23 @@ export default function Roam({
             )
             if (won) flight.sfx("all")
           }
+        })
+        const loose = dropped()
+        loose.spots.forEach((at, i) => {
+          if (loose.got.has(i) || hypot(at[0] - me.x, at[1] - me.z) > 90) return
+          const id = "curd-" + i,
+            [x, y, z] = settle(id, at, g)
+          put(id, curd, x, y + 0.7 + sin(time * 2.6 + i) * 0.14, z, time * 1.7)
+          if (hypot(x - me.x, z - me.z) > 1.9 || abs(y - me.y) > 3) return
+          const n = pocket(i)
+          flight.sfx("coin")
+          earn(
+            "loose",
+            PAY,
+            n === loose.spots.length
+              ? "Every curd in town"
+              : `Loose curd, ${n} of ${loose.spots.length} today`,
+          )
         })
         stations.forEach((at, i) => {
           if (hypot(at[0] - me.x, at[1] - me.z) > 120) return

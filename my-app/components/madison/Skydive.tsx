@@ -2,6 +2,7 @@
 import { useRef, useState } from "react"
 import type { Bit, Prop } from "./engine"
 import { count } from "./count"
+import { finished } from "./purse"
 import { dressed, mine } from "./wardrobe"
 import { flight } from "./flight"
 import * as m from "./models"
@@ -438,6 +439,7 @@ export default function Skydive({
                   if (total > was)
                     localStorage.setItem("madison-dive-score", String(total))
                 } catch {}
+                finished("dive", total, "Skydive", total > was && was > 0)
                 tell({
                   off: far,
                   rings: hits,

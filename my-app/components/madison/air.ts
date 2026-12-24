@@ -21,7 +21,7 @@ import {
   type V3,
   type World,
 } from "./vessel"
-import { floatplane, jetpack, parcel, propeller } from "./hulls"
+import { inked, floatplane, jetpack, parcel, propeller } from "./hulls"
 import { dressed, seated } from "./wardrobe"
 
 // A floatplane off the lake, and a jet pack over the rooftops. Both know how
@@ -76,7 +76,10 @@ export function flying(w: World): Craft {
     mail = w.mode === "mail",
     free = w.mode === "free",
     limit = free ? 1e9 : mail ? 270 : 0,
-    me = kit.make([...floatplane, ...seated(w.look, 0, 1.95, 1.2)]),
+    me = kit.make([
+      ...inked(floatplane, w.ink),
+      ...seated(w.look, 0, 1.95, 1.2),
+    ]),
     prop = kit.make(propeller),
     dull =
       mail || free
@@ -664,7 +667,7 @@ export function jetting(w: World): Craft {
       },
     ),
     me = e.figure(dressed({ ...w.look, hand: "none" })),
-    pack = kit.make(jetpack),
+    pack = kit.make(inked(jetpack, w.ink)),
     jets = spray(e, 620),
     eye = chase(6),
     start: P2 = w.mode === "dome" ? [-960, -14] : [-1204, -84],

@@ -20,7 +20,7 @@ import {
   type P2,
   type World,
 } from "./vessel"
-import { board, kicker, skis, slider, towboat } from "./hulls"
+import { inked, board, kicker, skis, slider, towboat } from "./hulls"
 import { dressed } from "./wardrobe"
 
 // Everything done on the end of a rope. The boat holds its line and its speed.
@@ -69,8 +69,8 @@ export function towing(w: World, slalom: boolean): Craft {
         [u, v] = line[(i + 3) % all]
       return [mix(a, c, f), mix(b, d, f), facing([a, b], [u, v])]
     },
-    boat = kit.make(towboat),
-    feet = kit.make(slalom ? skis : board(0xf9772f)),
+    boat = kit.make(inked(towboat, w.ink)),
+    feet = kit.make(slalom ? skis : board(w.ink ?? 0xf9772f)),
     body = e.figure(dressed({ ...w.look, hand: "none" })),
     wet = spray(e, 760),
     eye = chase(5)

@@ -20,6 +20,28 @@ export const races = [
   ["karts", "Kart night"],
 ] as const
 export type Sheet = ReturnType<typeof tally>
+// What has been bought, straight out of the wallet's own notes.
+const stash = () => {
+  try {
+    const p = JSON.parse(localStorage.getItem("madison-purse") ?? "{}") ?? {},
+      up = (p.up ?? {}) as Record<string, number>,
+      cars: Record<string, number> = {}
+    for (const k of Object.keys(up))
+      if (!k.startsWith("arm.")) {
+        const car = k.split(".")[0]
+        cars[car] = (cars[car] ?? 0) + up[k]
+      }
+    return {
+      // Two come free.
+      blasters:
+        2 +
+        ((p.own ?? []) as string[]).filter((v) => v.startsWith("arm:")).length,
+      tuned: Math.max(0, ...Object.values(cars)),
+    }
+  } catch {
+    return { blasters: 2, tuned: 0 }
+  }
+}
 export function tally() {
   const seen = recall(),
     list = (key: string) => {
@@ -80,6 +102,12 @@ export function tally() {
     rings: read("madison-best-craft-plane-rings"),
     train: read("madison-best-craft-train-loop"),
     regatta: read("madison-best-craft-sail"),
+    defend: read("madison-best-defend"),
+    zaps: read("madison-best-zaps"),
+    held: "capitol,library,bascom,sigep,terrace,kohl,randall"
+      .split(",")
+      .filter((id) => read("madison-best-defend-" + id) >= 10).length,
+    ...stash(),
   }
 }
 export const most = {
@@ -292,6 +320,41 @@ export const trophies = (t: Sheet): Trophy[] => [
     now: t.regatta,
     goal: 1400,
     go: "craft:sail",
+  },
+  {
+    name: "Not on my hill",
+    line: "Hold any landmark for ten waves",
+    now: t.defend,
+    goal: 10,
+    go: "defend",
+  },
+  {
+    name: "Home field",
+    line: "Hold three different landmarks",
+    now: t.held,
+    goal: 3,
+    go: "defend",
+  },
+  {
+    name: "Pest control",
+    line: "Zap 500 invaders",
+    now: t.zaps,
+    goal: 500,
+    go: "defend",
+  },
+  {
+    name: "Fully loaded",
+    line: "Own eight blasters",
+    now: t.blasters,
+    goal: 8,
+    go: "arms",
+  },
+  {
+    name: "Gearhead",
+    line: "Fit every upgrade to one vehicle",
+    now: t.tuned,
+    goal: 16,
+    go: "shop",
   },
   {
     name: "Badger tracker",

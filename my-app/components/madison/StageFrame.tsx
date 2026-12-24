@@ -4,7 +4,8 @@ import { tilt } from "./tilt"
 
 // The frame every full-screen thing shares: the picture to drag, a title, a way
 // out, and everything a pair of thumbs needs on a touch screen.
-export type Key = { k: string; name: string; big?: boolean }
+// `aim` keys turn the view as well, for a trigger under a thumb.
+export type Key = { k: string; name: string; big?: boolean; aim?: boolean }
 const Dots = () => (
   <svg viewBox="0 0 11 11" shapeRendering="crispEdges" aria-hidden>
     <path d="M0 1h11v2H0zM0 5h11v2H0zM0 9h11v2H0z" />
@@ -34,8 +35,13 @@ export default function Stage({
     [lean, set] = useState(tilt.on)
   const keys = (list: Key[], side: string) => (
     <div className={"thumbKeys " + side} aria-hidden>
-      {list.map(({ k, name, big }) => (
-        <span key={k} data-key={k} data-big={big || undefined}>
+      {list.map(({ k, name, big, aim }) => (
+        <span
+          key={k}
+          data-key={k}
+          data-big={big || undefined}
+          data-aim={aim || undefined}
+        >
           {name}
         </span>
       ))}

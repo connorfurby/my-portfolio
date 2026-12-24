@@ -9,55 +9,112 @@
   visibility: hidden;
   image-rendering: pixelated;
 }
-.flyover.stand {
-  filter: var(--plate, none);
-}
-/* Says why the picture is soft for a moment. */
-.raising {
+/* The page holds still while the city goes up, and says how far along it is. */
+.gate {
+  --done: 0;
   position: fixed;
-  z-index: 3;
-  right: 20px;
-  bottom: calc(20px + env(safe-area-inset-bottom));
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  margin: 0;
+  z-index: 30;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  width: min(440px, 100vw - 32px);
+  margin-left: calc(min(440px, 100vw - 32px) / -2);
+  padding: 12px 14px 14px;
+  background: #15102e;
+  box-shadow:
+    inset 0 3px #3a2f63,
+    0 4px #08061a;
   color: #fff0d9;
-  font-size: 13px;
-  line-height: 14px;
-  text-shadow: 0 1px 0 #100d27;
-  pointer-events: none;
   visibility: hidden;
   opacity: 0;
-  transition: opacity 0.3s;
+  transition:
+    opacity 0.35s,
+    visibility 0.35s;
 }
-html[data-raising] .raising {
+html[data-raising] .gate {
   visibility: visible;
   opacity: 1;
 }
-.raising i {
-  width: 5px;
-  height: 14px;
+.gate svg {
+  display: block;
+  width: 100%;
+  height: 42px;
+}
+.gate path {
+  fill: #2c2350;
+}
+.gate .lit {
+  fill: #ffb86c;
+  clip-path: inset(calc(100% - var(--done) * 100%) 0 0 0);
+  transition: clip-path 0.7s steps(8);
+}
+.gate p {
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 0 7px;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.gate p b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.gate i {
+  display: block;
+  height: 10px;
+  background: #2c2350;
+}
+.gate i::before {
+  content: "";
+  display: block;
+  height: 100%;
   background: #ffb86c;
-  transform-origin: bottom;
-  animation: raising 0.9s steps(4) infinite alternate;
+  transform: scaleX(var(--done));
+  transform-origin: left;
+  transition: transform 0.7s linear;
 }
-.raising i:nth-child(2) {
-  animation-delay: -0.3s;
+.gate button {
+  display: block;
+  width: 100%;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: #cfc4ec;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  opacity: 0;
+  pointer-events: none;
 }
-.raising i:nth-child(3) {
-  margin-right: 7px;
-  animation-delay: -0.65s;
+html[data-raising] .gate button {
+  animation: offer 0.3s 9s forwards;
 }
-@keyframes raising {
-  from {
-    transform: scaleY(0.25);
+@keyframes offer {
+  to {
+    height: 44px;
+    margin: 4px 0 -10px;
+    opacity: 1;
+    pointer-events: auto;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .raising i {
-    animation: none;
-  }
+/* Arriving part way down the page, there is nothing behind it to look at yet. */
+.gate::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: #0d0a20;
+  display: none;
+}
+html[data-raising="deep"] .gate {
+  bottom: 40vh;
+}
+html[data-raising="deep"] .gate::after {
+  display: block;
+}
+html[data-raising="top"] .hero :is(.actions, .hud) {
+  visibility: hidden;
 }
 /* A filter over the whole city costs every frame, so only when it does something. */
 html[data-tint] .flyover {
@@ -70,7 +127,7 @@ html[data-tint] .flyover {
   background: none;
   overflow: clip;
 }
-html:is([data-flight="on"], [data-raising])
+html[data-flight="on"]
   .heroTrack:not(.flat)
   .hero:not(.inspecting)
   .sceneFrame {

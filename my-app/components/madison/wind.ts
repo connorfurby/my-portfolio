@@ -22,7 +22,7 @@ import {
   type P2,
   type World,
 } from "./vessel"
-import { jib, mainsail, rig, sloop, windboard } from "./hulls"
+import { inked, jib, mainsail, rig, sloop, windboard } from "./hulls"
 import { dressed, seated } from "./wardrobe"
 
 // Two things the wind does all the work for. Nothing sails straight at it, so
@@ -159,8 +159,11 @@ export function sailing(w: World): Craft {
       heel: 0,
       spin: 0,
     },
-    hull = kit.make([...sloop, ...seated(w.look, 0.62, 0.9, -1.75)]),
-    main = kit.make(mainsail(0xc5203a)),
+    hull = kit.make([
+      ...inked(sloop, w.ink),
+      ...seated(w.look, 0.62, 0.9, -1.75),
+    ]),
+    main = kit.make(mainsail(w.ink ?? 0xc5203a)),
     front = kit.make(jib),
     fleet = rivals.map((r, i) => ({
       ...r,
@@ -545,8 +548,8 @@ export function surfing(w: World): Craft {
       m.at(p[0], 0, p[1], 0, 0, 0, 0.8)
       return m
     }),
-    deck = kit.make(windboard),
-    sail = kit.make(rig(0xc5203a)),
+    deck = kit.make(inked(windboard, w.ink)),
+    sail = kit.make(rig(w.ink ?? 0xc5203a)),
     body = e.figure(dressed({ ...w.look, hand: "none" })),
     wet = spray(e, 620),
     eye = chase(4.5),

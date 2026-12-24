@@ -2,6 +2,7 @@
 // page, so the files and the building work start before the engine has arrived.
 import type { buildCampus, MapData } from "./campus"
 import type { paintGround } from "./streets"
+import { reach } from "./progress"
 import { loadSight, unpack } from "./sight"
 
 // Reads a picture back as numbers.
@@ -71,13 +72,17 @@ let head: Promise<Head> | null = null
 export function start(root = "/map/") {
   head ??= loadMap(root).then((files) => {
     const { data, map, streets, cover, tidy } = files
+    reach(0.2)
     return {
       files,
       built: Promise.all([
         hand<Town>({ data, map, tidy }),
         hand<Ground>({ streets, cover }),
       ]).then(
-        ([town, ground]) => ({ ...town, ...ground }),
+        ([town, ground]) => {
+          reach(0.62)
+          return { ...town, ...ground }
+        },
         () => null,
       ),
     }

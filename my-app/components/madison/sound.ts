@@ -4,6 +4,7 @@
 import { DOOR, ENTRY, inRoom, WINDOW } from "./dorm"
 import { fountain as mallFountain } from "./mall"
 import { HEART, room } from "./morgridge"
+import * as b from "./blasts"
 import * as s from "./samples"
 import type { Bed, Hit } from "./samples"
 import { FIELD, saturday } from "./saturday"
@@ -454,6 +455,20 @@ export const sounds = {
   crash: s.plates,
   grab: s.grab,
   sip: s.espresso,
+  // Holding off the invaders.
+  zap: b.zap,
+  tick: b.tick,
+  boom: b.boom,
+  thump: b.thump,
+  hiss: b.sizzle,
+  toll: b.toll,
+  honk: b.honk,
+  hum: b.hum,
+  crackle: b.crackle,
+  pop: b.pop,
+  tock: b.tock,
+  alarm: b.alarm,
+  click: b.click,
 } satisfies Record<string, Hit>
 export type SoundName = keyof typeof sounds
 

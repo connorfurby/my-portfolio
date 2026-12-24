@@ -4,6 +4,8 @@ import type { Craft, CraftId, End, World } from "./vessel"
 import { flying, jetting } from "./air"
 import { won } from "./best"
 import { count } from "./count"
+import { finished, owns } from "./purse"
+import { paints } from "./tuning"
 import { fleet } from "./fleet"
 import { flight } from "./flight"
 import { guard } from "./guard"
@@ -31,6 +33,14 @@ const make: Record<CraftId, (w: World) => Craft> = {
   jet: jetting,
   train: driving,
 }
+const HUES = "madison-craft-paint",
+  hues = (): Record<string, number> => {
+    try {
+      return JSON.parse(localStorage.getItem(HUES) ?? "{}") ?? {}
+    } catch {
+      return {}
+    }
+  }
 const others: CraftId[][] = [
   ["jetski", "wake", "ski"],
   ["kayak", "windsurf", "sail"],
@@ -51,6 +61,7 @@ export default function CraftStage({
     [mode, choose] = useState(firstMode ?? spec.modes?.[0][0] ?? ""),
     [on, go] = useState(false),
     [round, again] = useState(0),
+    [hue, dip] = useState(hues),
     [tops, map] = useState<Tops | null>(null),
     [call, shout] = useState<{ text: string; n: number } | null>(null),
     [note, say] = useState(""),
@@ -111,6 +122,7 @@ export default function CraftStage({
           tops: p.tops,
           look: mine(),
           mode: p.mode,
+          ink: hues()["craft-" + p.id],
           sfx: (s) => void flight.sfx(s),
           shout: (text) => shout({ text, n: n++ }),
           say,
@@ -250,6 +262,7 @@ export default function CraftStage({
               best = won(id_, done.score)
             won("craft-" + p.id, done.score)
             count("/craft/" + p.id)
+            finished(id_, done.score, s.name, done.score > before && before > 0)
             setTimeout(
               () => finish({ ...done, best, fresh: done.score > before }),
               900,
@@ -354,6 +367,31 @@ export default function CraftStage({
                   <small>{line}</small>
                 </button>
               ))}
+            </div>
+          )}
+          {id !== "train" && (
+            <div className="swatches briefInks" role="group" aria-label="Paint">
+              {paints
+                .filter(([, ink, cost]) => !cost || owns("paint:" + ink))
+                .map(([name, ink]) => (
+                  <button
+                    key={name}
+                    aria-label={name}
+                    title={name}
+                    aria-pressed={(hue["craft-" + id] ?? 0xc5203a) === ink}
+                    style={{
+                      background: "#" + ink.toString(16).padStart(6, "0"),
+                    }}
+                    onClick={() => {
+                      const next = { ...hue, ["craft-" + id]: ink }
+                      dip(next)
+                      try {
+                        localStorage.setItem(HUES, JSON.stringify(next))
+                      } catch {}
+                      again((n) => n + 1)
+                    }}
+                  />
+                ))}
             </div>
           )}
           <button className="main" autoFocus onClick={() => go(true)}>

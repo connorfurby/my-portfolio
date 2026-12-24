@@ -78,6 +78,7 @@ import { sightlines } from "./sight"
 import { lampVertex, signals } from "./signals"
 import { start, used, type Head } from "./files"
 import { buildRegion, REACH } from "./region"
+import { reach as along } from "./progress"
 import { COLS, LINES, paintGround, readStreets, TRAIL } from "./streets"
 import { ENTRY, WINDOW } from "./dorm"
 import { palette } from "./palette"
@@ -1321,6 +1322,7 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
   trail.needsUpdate = true
   const sky = keep(paintSky())
   sky.wrapS = RepeatWrapping
+  along(0.68)
   await breathe()
   const uniforms = {
     uTime: { value: 0 },
@@ -2380,6 +2382,7 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float aw
   let reach = 1
   const troupe = sprites(CROWD, true)
   troupe.kind.setUsage(DynamicDrawUsage)
+  along(0.74)
   await breathe()
   // Every stretch of street, filed by the forty-metre square it passes through.
   const lanes = new Map<number, number[][]>(),
@@ -2577,6 +2580,7 @@ void main(){ vec3 p=position4.xyz; float i=position4.w, k=mod(i,3.), d=distance(
       ),
     ),
   )
+  along(0.79)
   await breathe()
   const masts: number[] = [],
     roofs: number[] = []
@@ -3309,6 +3313,7 @@ void main(){ float id=position.x,span=2.7,clock=uTime+id*.83,cycle=floor(clock/s
     ),
   )
 
+  along(0.84)
   await breathe()
   const blurUniforms = {
     uFrom: { value: null as Texture | null },
@@ -4083,6 +4088,7 @@ void main(){
     }
     pass(finish, null)
   }
+  along(0.9)
   await breathe()
   // Shaders compile in the background where the browser can.
   scene.setSize(4, 4)
@@ -4144,6 +4150,7 @@ void main(){
     async warm(shot: Shot) {
       const probe = new Uint8Array(4),
         ctx = gl.getContext()
+      along(0.94)
       for (let i = 0; i < 3; i++) {
         draw(shot)
         await new Promise((done) => requestAnimationFrame(done))

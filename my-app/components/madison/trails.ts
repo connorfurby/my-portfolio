@@ -47,6 +47,20 @@ const kinds: Record<
     long: 2.2,
     glow: 0.45,
   },
+  curds: {
+    inks: [0xffd04a, 0xffe07a, 0xffc02a],
+    fall: -1.4,
+    size: 0.2,
+    long: 1.5,
+    glow: 0.3,
+  },
+  stars: {
+    inks: [0xfff4e0, 0xffe07a, 0xb8a8ff, 0x9fe8f0],
+    fall: 0.35,
+    size: 0.14,
+    long: 2,
+    glow: 1,
+  },
 }
 const MOST = 70
 export function trailing(engine: Engine) {

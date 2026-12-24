@@ -14,6 +14,9 @@ import { town } from "./town"
 import type { CraftId } from "./vessel"
 import { EVENT, mine } from "./wardrobe"
 import Mirror from "./Mirror"
+import { doneOf, todays } from "./purse"
+import { cost, unlocked } from "./tuning"
+import { Balance, Curd, Level, usePurse } from "./Wallet"
 
 // The front desk: everything there is to do here, with a picture of each, how
 // far somebody has got, and a way to be set down anywhere in town.
@@ -86,6 +89,12 @@ const play: Shelf[] = [
         go: "roam:bucky",
       },
       {
+        id: "defend",
+        name: "Hold the line",
+        line: "Invaders want a landmark. Fifteen blasters say no.",
+        go: "defend",
+      },
+      {
         id: "fight",
         name: "Snowball fight",
         line: "Five a side on Bascom Hill. First to fifteen.",
@@ -133,6 +142,9 @@ const play: Shelf[] = [
       craft("train"),
       ride("racer"),
       ride("kart"),
+      ride("wedge"),
+      ride("monster"),
+      ride("hover"),
       ride("cruiser"),
       ride("pickup"),
       ride("cab"),
@@ -334,6 +346,8 @@ const score = (id: string, t: Sheet): string => {
         { craft: "craft-", out: "out-", game: "" }[kind] +
         which,
     )
+    if (kind === "drive" && !unlocked(which as Ride))
+      return `${cost[which as Ride]} curds in the Workshop`
     return best && kind !== "drive"
       ? `Best ${best.toLocaleString("en-US")}`
       : ""
@@ -349,6 +363,10 @@ const score = (id: string, t: Sheet): string => {
       return t.curds ? `Best night $${t.curds}` : ""
     case "dive":
       return t.dive ? `Best ${t.dive.toLocaleString("en-US")}` : ""
+    case "defend":
+      return t.defend
+        ? `${t.held} of 7 held, best ${t.defend} ${t.defend === 1 ? "wave" : "waves"}`
+        : ""
     case "fight":
       return t.snow ? `${t.snow} ${t.snow === 1 ? "win" : "wins"}` : ""
     case "passport":
@@ -413,7 +431,8 @@ export default function ExploreMenu({
     [look, dress] = useState(mine),
     [word, type] = useState(""),
     [seen] = useState(recall),
-    [here, mark] = useState(0)
+    [here, mark] = useState(0),
+    p = usePurse()
   useEffect(() => {
     box.current?.showModal()
     box.current?.focus()
@@ -453,6 +472,10 @@ export default function ExploreMenu({
           ),
         )
       } catch {}
+      const [mode, which] = (it.go ?? "").split(":")
+      // Not theirs yet, so off to look at it.
+      if (mode === "drive" && which in garage && !unlocked(which as Ride))
+        return start("shop:" + which)
       if (it.go) start(it.go)
     },
     surprise = () => {
@@ -548,6 +571,7 @@ export default function ExploreMenu({
               : "Turn animation on to walk, drive or fly."}
           </small>
         </h2>
+        <Balance />
         <label className="deskFind">
           <span className="gone">Search</span>
           <input
@@ -736,11 +760,38 @@ export default function ExploreMenu({
               <div className="deskSelf">
                 <div className="deskFigure">
                   <Mirror look={look} wide={150} high={190} spin />
-                  <button onClick={() => start("wear")}>
-                    Open the wardrobe
-                  </button>
+                  <button onClick={() => start("wear")}>Wardrobe</button>
+                  <button onClick={() => start("shop")}>Workshop</button>
+                  <button onClick={() => start("arms")}>Armory</button>
                 </div>
                 <div>
+                  <Balance />
+                  <Level p={p} />
+                  <h3>Today’s jobs</h3>
+                  <ul className="deskJobs">
+                    {todays().map((j, i) => {
+                      const got = doneOf(p, j)
+                      return (
+                        <li key={j.id} data-done={p.claimed.includes(i)}>
+                          <b>{j.line}</b>
+                          <span>
+                            {p.claimed.includes(i) ? (
+                              "Paid"
+                            ) : (
+                              <>
+                                {j.goal > 1 && `${got} of ${j.goal}, `}
+                                <Curd size={14} /> {j.pay}
+                              </>
+                            )}
+                          </span>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  <p className="deskNone">
+                    Everything you play pays in curds, and curds buy clothes,
+                    vehicles, parts and blasters.
+                  </p>
                   <h3>
                     Trophies, {have} of {prizes.length}
                   </h3>

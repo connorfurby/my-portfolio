@@ -51,19 +51,19 @@ export const options = {
     "jeans:Pants,shorts:Shorts,overalls:Striped overalls,skirt:Skirt,snow:Snow pants",
   ),
   hat: list(
-    "none:None,beanie:Beanie,cap:Cap,backward:Backward cap,cheese:Cheesehead,grad:Grad cap,cowboy:Cowboy hat,hardhat:Hard hat,ears:Badger ears,crown:Crown,santa:Santa hat,phones:Headphones,helmet:Bike helmet,propeller:Propeller",
+    "none:None,beanie:Beanie,cap:Cap,backward:Backward cap,cheese:Cheesehead,grad:Grad cap,cowboy:Cowboy hat,hardhat:Hard hat,ears:Badger ears,crown:Crown,santa:Santa hat,phones:Headphones,helmet:Bike helmet,propeller:Propeller,viking:Viking,wizard:Wizard,halo:Halo,chef:Chef",
   ),
   face: list(
     "none:None,glasses:Glasses,shades:Sunglasses,goggles:Ski goggles,beard:Beard,mustache:Mustache,paint:Game day paint,mask:Goalie mask",
   ),
   back: list(
-    "none:None,pack:Backpack,cape:Cape,flag:W flag,guitar:Guitar,skis:Skis,wings:Wings,jet:Jetpack,tuba:Tuba,chair:Terrace chair",
+    "none:None,pack:Backpack,cape:Cape,flag:W flag,guitar:Guitar,skis:Skis,wings:Wings,jet:Jetpack,tuba:Tuba,chair:Terrace chair,curd:Curd sack,balloon:Balloon",
   ),
   hand: list(
     "none:Nothing,coffee:Coffee,finger:Foam finger,book:Book,curds:Cheese curds,brolly:Umbrella,phone:Phone,lantern:Lantern",
   ),
   trail: list(
-    "none:None,snow:Snow,leaves:Leaves,sparks:Sparks,hearts:Hearts,confetti:Confetti,bubbles:Bubbles",
+    "none:None,snow:Snow,leaves:Leaves,sparks:Sparks,hearts:Hearts,confetti:Confetti,bubbles:Bubbles,curds:Cheese curds,stars:Stars",
   ),
 }
 export type Part = keyof typeof options
@@ -714,6 +714,43 @@ function hatBits(l: Look): Bit[] {
         [0, 2.84, 0, 0.8, 0.05, 0.14, 0x4a90e2],
         [0, 2.85, 0, 0.14, 0.05, 0.8, 0x54b86a],
       ]
+    case "viking":
+      return [
+        [0, 2.36, 0, 0.84, 0.36, 0.8, 0x8f88a0],
+        [0, 2.34, 0, 0.88, 0.1, 0.84, c],
+        [0, 2.72, 0, 0.2, 0.1, 0.6, c],
+        ...[-1, 1].flatMap((s): Bit[] => [
+          [s * 0.52, 2.46, 0, 0.24, 0.2, 0.2, white],
+          [s * 0.66, 2.56, 0, 0.16, 0.26, 0.16, white],
+          [s * 0.68, 2.8, 0, 0.1, 0.18, 0.1, 0xe2d4b8],
+        ]),
+      ]
+    case "wizard":
+      return [
+        [0, 2.4, 0, 1.3, 0.08, 1.26, c],
+        [0, 2.48, 0, 0.78, 0.3, 0.74, c],
+        [0, 2.78, -0.05, 0.56, 0.26, 0.52, c],
+        [0.05, 3.04, -0.12, 0.34, 0.24, 0.32, c],
+        [0.14, 3.26, -0.2, 0.18, 0.18, 0.18, c],
+        [0, 2.48, 0, 0.81, 0.09, 0.77, gold],
+        [-0.16, 2.6, 0.38, 0.1, 0.1, 0.02, gold, 0.8],
+        [0.18, 2.8, 0.22, 0.08, 0.08, 0.02, gold, 0.8],
+      ]
+    case "halo":
+      return [
+        [0, 2.86, 0.34, 0.72, 0.09, 0.1, gold, 1],
+        [0, 2.86, -0.34, 0.72, 0.09, 0.1, gold, 1],
+        [0.36, 2.86, 0, 0.1, 0.09, 0.62, gold, 1],
+        [-0.36, 2.86, 0, 0.1, 0.09, 0.62, gold, 1],
+      ]
+    case "chef":
+      return [
+        [0, 2.4, 0, 0.78, 0.34, 0.74, white],
+        [0, 2.72, 0, 1, 0.34, 0.94, white],
+        [-0.22, 3.02, 0.1, 0.42, 0.14, 0.42, white],
+        [0.22, 3, -0.12, 0.42, 0.16, 0.42, 0xf0e8f4],
+        [0, 2.4, 0, 0.8, 0.08, 0.76, c],
+      ]
   }
   return []
 }
@@ -870,6 +907,23 @@ function backBits(l: Look): Bit[] {
           0.2,
         ]),
         [0, 1.9, -0.36, 0.56, 0.1, 0.08, c, 0.2],
+      ]
+    case "curd":
+      return [
+        [0, 0.86, -0.5, 0.84, 0.8, 0.5, 0xd8b48a],
+        [0, 1.1, -0.76, 0.4, 0.36, 0.02, 0xc5203a],
+        [-0.22, 1.62, -0.5, 0.3, 0.26, 0.3, gold, 0.3],
+        [0.14, 1.64, -0.56, 0.32, 0.3, 0.3, 0xffd35a, 0.3],
+        [0, 1.8, -0.42, 0.26, 0.22, 0.26, 0xffe07a, 0.3],
+        [0.32, 1.6, -0.36, 0.2, 0.2, 0.2, gold, 0.3],
+      ]
+    case "balloon":
+      return [
+        [0.3, 1.2, -0.34, 0.03, 2, 0.03, white],
+        [0.3, 3.2, -0.34, 0.5, 0.2, 0.5, c],
+        [0.3, 3.36, -0.34, 0.76, 0.6, 0.76, c, 0.2],
+        [0.3, 3.92, -0.34, 0.5, 0.16, 0.5, c, 0.2],
+        [0.12, 3.62, 0.06, 0.12, 0.2, 0.02, white, 0.5],
       ]
   }
   return []

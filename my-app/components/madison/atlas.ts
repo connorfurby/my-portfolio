@@ -112,6 +112,33 @@ const inWorld: Poi[] = [
 ]
 const things: Poi[] = [
   {
+    id: "siege-capitol",
+    name: "The Capitol under attack",
+    kind: "do",
+    at: [-104, 34],
+    line: "Something landed on the lawn.",
+    go: "defend:capitol",
+    label: "Hold the line",
+  },
+  {
+    id: "siege-library",
+    name: "Library Mall under attack",
+    kind: "do",
+    at: [-1240, -78],
+    line: "They want the mall. Hold the line.",
+    go: "defend:library",
+    label: "Hold the line",
+  },
+  {
+    id: "siege-randall",
+    name: "Camp Randall under attack",
+    kind: "do",
+    at: [-2322, 520],
+    line: "Visitors on the fifty-yard line, and not from Iowa.",
+    go: "defend:randall",
+    label: "Hold the line",
+  },
+  {
     id: "fight",
     name: "Snowball fight",
     kind: "do",

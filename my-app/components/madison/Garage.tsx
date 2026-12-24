@@ -13,6 +13,18 @@ import Stage from "./StageFrame"
 import { doors } from "./interiors"
 import { courses, garage, type Course, type Ride } from "./rides"
 import { won } from "./best"
+import { earn } from "./purse"
+import {
+  builds,
+  dress,
+  isStock,
+  plume,
+  tuned,
+  TUNED,
+  unlocked,
+  cost,
+} from "./tuning"
+import type { SoundName } from "./sound"
 import { current } from "./themes"
 import { town } from "./town"
 import { crashes } from "./crash"
@@ -37,51 +49,19 @@ const mass: Record<Ride, number> = {
   cab: 1.6,
   engine: 6,
   kart: 0.5,
+  monster: 5,
+  wedge: 1.6,
+  hover: 1.2,
 }
 // Where the driver sits, and the colour that a new paint job changes.
 const seats: Partial<Record<Ride, [number, number, number, boolean?]>> = {
-    moped: [0, 1.15, -0.4, true],
-    bike: [0, 1.5, -0.2, true],
-    boat: [0, 0.95, -1.7],
-    zamboni: [0, 2.4, -1.2],
-    cruiser: [-0.4, 1.16, -0.45],
-    kart: [0, 0.66, -0.35],
-  },
-  coats: Record<Ride, number> = {
-    moped: 0x7addd6,
-    bus: 0x26407c,
-    boat: 0xc5203a,
-    zamboni: 0x3f72b8,
-    bike: 0xc5203a,
-    cruiser: 0xc5203a,
-    plow: 0xffa03a,
-    racer: 0xc5203a,
-    pickup: 0x4a90e2,
-    cab: 0xffc53a,
-    engine: 0xc5203a,
-    kart: 0x7addd6,
-  }
-export const paints: [string, number][] = [
-  ["Cardinal", 0xc5203a],
-  ["Tangerine", 0xf9772f],
-  ["Butter", 0xffc53a],
-  ["Terrace green", 0x54b86a],
-  ["Lake mint", 0x7addd6],
-  ["Mendota blue", 0x4a90e2],
-  ["Midnight", 0x26407c],
-  ["Grape", 0x6a5ac0],
-  ["Flamingo", 0xfb829c],
-  ["Snow", 0xf4f2fc],
-  ["Blackout", 0x2a2440],
-]
-const PAINT = "madison-paint",
-  painted = (): Record<string, number> => {
-    try {
-      return JSON.parse(localStorage.getItem(PAINT) ?? "{}") ?? {}
-    } catch {
-      return {}
-    }
-  }
+  moped: [0, 1.15, -0.4, true],
+  bike: [0, 1.5, -0.2, true],
+  boat: [0, 0.95, -1.7],
+  zamboni: [0, 2.4, -1.2],
+  cruiser: [-0.4, 1.16, -0.45],
+  kart: [0, 0.66, -0.35],
+}
 // Curds and where they go. `at` is a door or the front of somewhere known.
 const LONG = 80
 type Drop = { name: string; at: [number, number] }
@@ -170,7 +150,8 @@ export default function Drive({
     [tally, sum] = useState<{ n: number; cash: number; best: number } | null>(
       null,
     ),
-    [coat, dip] = useState<Record<string, number>>({}),
+    // Whether to leave the good parts in the shop, for the shared board.
+    [plain, stock] = useState(false),
     purse = useRef<HTMLElement>(null),
     chart = useRef<HTMLCanvasElement>(null),
     back = useRef(() => {}),
@@ -178,11 +159,10 @@ export default function Drive({
     dial = useRef<HTMLSpanElement>(null),
     needle = useRef<HTMLElement>(null),
     boostBar = useRef<HTMLElement>(null)
-  const repaint = useRef(() => {}),
-    last = useRef<number[][]>([]),
+  const last = useRef<number[][]>([]),
     ground = useRef<Ground | null>(null),
-    parts = useRef({ ride, course, book, curds, coat })
-  parts.current = { ride, course, book, curds, coat }
+    parts = useRef({ ride, course, book, curds, plain })
+  parts.current = { ride, course, book, curds, plain }
   const [ready, set] = useState(false)
   useEffect(() => {
     const [what, which] = start.split("@"),
@@ -191,8 +171,7 @@ export default function Drive({
       race(c)
       pick(c.ride)
     } else if (what === "curds") run(true)
-    else if (what in garage) pick(what as Ride)
-    dip(painted())
+    else if (what in garage && unlocked(what as Ride)) pick(what as Ride)
     void which
     try {
       sign(localStorage.getItem("madison-name") ?? "")
@@ -212,6 +191,9 @@ export default function Drive({
       const { engine } = kit,
         map = ground.current!
       let me: Prop | null = null,
+        // How fast the others go, and what comes out of the back.
+        pace_ = 20,
+        fumes = plume.fire,
         key = "",
         x = 0,
         z = 0,
@@ -237,7 +219,17 @@ export default function Drive({
         trail: Prop[] = []
       let laid = 0,
         since = 0
-      const spec = () => garage[parts.current.ride]
+      let fit = tuned(parts.current.ride),
+        fitted = ""
+      const spec = () => {
+        const { ride, plain, course } = parts.current,
+          bare = plain && !!course
+        if (fitted !== ride + bare) {
+          fitted = ride + bare
+          fit = tuned(ride, bare)
+        }
+        return fit
+      }
       // The racing line, one point every two metres, and who is on it.
       let line: [number, number, number][] = [],
         got = 0,
@@ -572,30 +564,25 @@ export default function Drive({
         const r = parts.current.ride
         const fast = r === "boat" && current.theme.ice < 0.4,
           bits = m.empty(fast ? m.speedboat : garage[r].bits),
-          ink = parts.current.coat[r],
           // Whoever they dressed up as is who drives.
           at = fast ? ([0, 0.9, -0.7, false] as const) : seats[r]
+        const build = builds()[r] ?? {}
+        fumes = plume[build.flame ?? "fire"] ?? plume.fire
         return [
-          ...(ink === undefined
-            ? bits
-            : bits.map((b): Bit => {
-                if (b[6] !== coats[r]) return b
-                const k = [...b] as unknown as Bit
-                k[6] = ink
-                return k
-              })),
+          ...dress(r, bits, build),
           ...(at
             ? seated(mine(), at[0], at[1], at[2], { astride: !!at[3] })
             : []),
         ]
       }
       const redo = () => {
+        fitted = ""
         if (!me) return
         me.drop()
         me = engine.make(looks(), "bright")
       }
       addEventListener(EVENT, redo)
-      repaint.current = redo
+      addEventListener(TUNED, redo)
       function begin() {
         tidy()
         me = engine.make(looks(), "bright")
@@ -639,7 +626,14 @@ export default function Drive({
         put(a[0] - sin(turn) * 9, a[1] - cos(turn) * 9, turn)
         lay(c)
         engine.traffic(false)
-        const paint = looks()
+        // Everybody else runs what came out of the factory.
+        const paint = [
+          ...(parts.current.ride === "boat" && current.theme.ice < 0.4
+            ? m.speedboat
+            : garage[parts.current.ride].bits),
+        ]
+        const quick = garage[parts.current.ride].top
+        pace_ = quick
         bots = rivals.map((r, i): Bot => {
           const side =
             (i % 2 ? 1 : -1) * (c.wide > 15 ? 5 : 2.1) * (i > 1 ? 0.55 : 1)
@@ -761,6 +755,10 @@ export default function Drive({
       }
       return {
         key(k) {
+          if (k === "h") {
+            honk()
+            return true
+          }
           if (k === "r") {
             const on =
               !parts.current.course && !spec().wet && engine.street(x, z, yaw)
@@ -806,7 +804,7 @@ export default function Drive({
           // A tank of boost, topped up by cheese.
           const boosting = !held && tank > 0 && v > 2 && kit.held.has("shift")
           if (boosting) {
-            tank = max(0, tank - dt / 2.6)
+            tank = max(0, tank - dt / 2.6 / s.tank)
             kick = min(1, kick + dt * 4)
           } else kick = max(0, kick - dt * 1.6)
           if (boostBar.current)
@@ -814,7 +812,7 @@ export default function Drive({
           dazed = max(0, dazed - dt)
           shake *= exp(-dt * 6)
           // Reverse is slow, and brakes are better than engines.
-          const brisk = gas * v < 0 ? s.go * 2.4 : s.go
+          const brisk = gas * v < 0 ? s.go * 2.4 * s.stop : s.go
           v += (gas * brisk + kick * s.go * 1.7) * dt
           v *= exp(-dt * (gas ? s.go / s.top : s.wet ? 0.25 : 0.7))
           v = max(-s.top * 0.3, min(s.top * (1 + kick * 0.42), v))
@@ -876,6 +874,7 @@ export default function Drive({
           // Two wheels and a wall only end one way.
           const spill = (hit: number, dir: number) => {
             shake = 1
+            hit /= s.tough
             if (light && hit > 9.5 && !wreck) {
               wreck = 0.001
               flop = dir
@@ -1026,7 +1025,7 @@ export default function Drive({
                 x - sin(yaw) * (s.long + 0.4),
                 y + 0.7,
                 z - cos(yaw) * (s.long + 0.4),
-                [0xffd04a, 0xff7a3c, 0xfff4e0][floor(Math.random() * 3)],
+                fumes[floor(Math.random() * fumes.length)],
                 2,
               )
           if (s.wet && abs(v) > 6)
@@ -1101,7 +1100,7 @@ export default function Drive({
             if (say !== said_) nag((said_ = say))
             let ahead = 0
             bots.forEach((b) => {
-              const top = s.top * b.fast,
+              const top = pace_ * b.fast,
                 k = min(line.length - 3, max(0, floor(b.d / 2))),
                 [ax, ay, az] = line[k],
                 [bx, by, bz] = line[k + 1],
@@ -1238,6 +1237,7 @@ export default function Drive({
               flight.sfx("horn")
               sum({ n: dropped, cash, best: won("curds", cash) })
               count("/curds")
+              if (cash) earn("curds", cash * 1.2, "Curd run")
             }
           }
           if (purse.current) {
@@ -1346,6 +1346,20 @@ export default function Drive({
                   6 - (1 + bots.filter((b) => b.home && b.home < t).length),
                 )
                 count("/race/" + c.id)
+                {
+                  const place =
+                    1 + bots.filter((b) => b.home && b.home < t).length
+                  earn(
+                    "race-" + c.id,
+                    [0, 120, 90, 70, 50, 40][place] ?? 40,
+                    `${c.name}, ${nth(place)}`,
+                    {
+                      races: 1,
+                      ...(place < 4 ? { podium: 1 } : {}),
+                      ...(was && t < was.time ? { best: 1 } : {}),
+                    },
+                  )
+                }
                 if (!was || t < was.time)
                   try {
                     localStorage.setItem(
@@ -1430,6 +1444,7 @@ export default function Drive({
         },
         stop() {
           removeEventListener(EVENT, redo)
+          removeEventListener(TUNED, redo)
           tidy()
           dust.drop()
           engine.crossing(null)
@@ -1471,6 +1486,14 @@ export default function Drive({
     }
   }
   const board = course ? (book[course.id]?.best ?? []) : []
+  const honk = () =>
+      void flight.sfx((builds()[ride]?.horn ?? "horn") as SoundName),
+    shop = (id?: unknown) =>
+      dispatchEvent(
+        new CustomEvent("explore", {
+          detail: "shop:" + (typeof id === "string" ? id : ride),
+        }),
+      )
   return (
     <Stage
       title={
@@ -1521,6 +1544,8 @@ export default function Drive({
           >
             Radio
           </button>
+          <button onClick={honk}>Honk</button>
+          <button onClick={shop}>Workshop</button>
           <button onClick={() => list(!menu)} aria-expanded={menu}>
             Garage
           </button>
@@ -1617,29 +1642,6 @@ export default function Drive({
               </button>
             </li>
           </ul>
-          <h2>Paint</h2>
-          <div className="swatches">
-            {paints.map(([name, ink]) => (
-              <button
-                key={name}
-                aria-label={name}
-                title={name}
-                aria-pressed={(coat[ride] ?? coats[ride]) === ink}
-                style={{
-                  background: "#" + ink.toString(16).padStart(6, "0"),
-                }}
-                onClick={() => {
-                  const next = { ...coat, [ride]: ink }
-                  dip(next)
-                  parts.current.coat = next
-                  try {
-                    localStorage.setItem(PAINT, JSON.stringify(next))
-                  } catch {}
-                  repaint.current()
-                }}
-              />
-            ))}
-          </div>
           <div className="roamLooks">
             <button
               onClick={() =>
@@ -1648,6 +1650,7 @@ export default function Drive({
             >
               Change the driver
             </button>
+            <button onClick={shop}>Paint, parts and upgrades</button>
           </div>
           <h2>Take out</h2>
           <ul>
@@ -1656,6 +1659,7 @@ export default function Drive({
                 <button
                   aria-pressed={ride === id && !course}
                   onClick={() => {
+                    if (!unlocked(id)) return shop(id)
                     race(null)
                     if (garage[id].wet) run(false)
                     pick(id)
@@ -1664,6 +1668,7 @@ export default function Drive({
                   }}
                 >
                   {garage[id].name}
+                  {!unlocked(id) && <small>{cost[id]} curds</small>}
                 </button>
               </li>
             ))}
@@ -1692,10 +1697,12 @@ export default function Drive({
       {state === "ready" && !course && !curds && !menu && (
         <p className="roamHint fades">
           <span className="forKeys">
-            WASD to drive, Shift to boost, Space to drift. The Garage has races.
+            WASD to drive, Shift to boost, Space to drift, H to honk. The Garage
+            has races, and the Workshop has paint and parts.
           </span>
           <span className="forThumbs">
-            Left thumb steers, right thumb goes. The Garage has races.
+            Left thumb steers, right thumb goes. Races, paint and parts are
+            under the menu.
           </span>
         </p>
       )}
@@ -1721,7 +1728,21 @@ export default function Drive({
               ))}
             </ol>
           )}
-          {sent === "sent" ? (
+          {!plain && !isStock(ride) ? (
+            <p>
+              The shared board is for factory parts, and yours are better than
+              that.{" "}
+              <button
+                className="plainKey"
+                onClick={() => {
+                  stock(true)
+                  again((n) => n + 1)
+                }}
+              >
+                Race it stock
+              </button>
+            </p>
+          ) : sent === "sent" ? (
             <p>You’re one of the ghosts now.</p>
           ) : (
             <form
@@ -1747,6 +1768,16 @@ export default function Drive({
             <button className="main" onClick={() => again((n) => n + 1)}>
               Race again
             </button>
+            {plain && !isStock(ride) && (
+              <button
+                onClick={() => {
+                  stock(false)
+                  again((n) => n + 1)
+                }}
+              >
+                Use my parts
+              </button>
+            )}
             <button onClick={() => race(null)}>Just drive</button>
           </div>
         </div>

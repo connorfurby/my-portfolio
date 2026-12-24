@@ -4,7 +4,10 @@ import { count } from "./count"
 import { flight } from "./flight"
 import { X } from "./icons"
 import Mirror from "./Mirror"
+import { priceOf, racked } from "./prices"
+import { buy, owns } from "./purse"
 import { earned, needs, tally } from "./records"
+import { Balance, Curd, usePurse } from "./Wallet"
 import {
   bodies,
   chance,
@@ -100,6 +103,8 @@ const bits: Record<string, string[]> = {
   hearts: ["#f58cb0", "#c5203a", "#ffb8cc"],
   confetti: ["#c5203a", "#ffc53a", "#7addd6", "#6a5ac0"],
   bubbles: ["#9fe8f0", "#d8f8ff", "#c8b8ff"],
+  curds: ["#ffd04a", "#ffe07a", "#ffc02a"],
+  stars: ["#fff4e0", "#ffe07a", "#b8a8ff", "#9fe8f0"],
 }
 export default function Closet({
   can,
@@ -117,7 +122,15 @@ export default function Closet({
     [rack, turn] = useState(0),
     [kept, keep] = useState(hangers),
     [back, undo] = useState(0),
-    [sheet] = useState(tally)
+    [sheet] = useState(tally),
+    // Something being tried on that hasn't been paid for.
+    [trying, attempt] = useState<{
+      part: Part | "who"
+      id: string
+      name: string
+      price: number
+    } | null>(null),
+    p = usePurse()
   useEffect(() => {
     box.current?.showModal()
     box.current?.focus()
@@ -129,9 +142,31 @@ export default function Closet({
     undo(past.current.length)
     set(next)
     wear(next)
+    attempt(null)
     if (!quiet) flight.sfx("tap")
   }
   const change = (p: Partial<Look>) => put({ ...look, ...p })
+  const locked = (part: Part | "who", id: string) =>
+      priceOf(part, id) > 0 && !owns(part + ":" + id) && look[part] !== id,
+    choose = (part: Part | "who", id: string, name: string) => {
+      if (!locked(part, id)) return change({ [part]: id })
+      attempt({ part, id, name, price: priceOf(part, id) })
+      flight.sfx("tap")
+    },
+    shown = trying ? { ...look, [trying.part]: trying.id } : look,
+    // Only out of what's theirs.
+    mix = () => {
+      const l = chance()
+      for (const part of racked)
+        if (part !== "who" && locked(part, l[part])) l[part] = "none"
+      return l
+    },
+    tag = (part: Part | "who", id: string) =>
+      locked(part, id) && (
+        <small>
+          <Curd size={14} /> {priceOf(part, id)}
+        </small>
+      )
   const r = racks[rack],
     // Hats and packs fit everybody. Trousers don't fit a goose.
     animal = /goose|rover|turkey|golden/.test(look.who),
@@ -152,9 +187,9 @@ export default function Closet({
       onClose={close}
     >
       <div className="closetMirror">
-        <Mirror look={look} wide={200} high={240} spin />
+        <Mirror look={shown} wide={200} high={240} spin />
         <div className="closetTools">
-          <button onClick={() => put(chance())}>Shuffle</button>
+          <button onClick={() => put(mix())}>Shuffle</button>
           <button
             disabled={!back}
             onClick={() => {
@@ -201,6 +236,7 @@ export default function Closet({
       <div className="closetSide">
         <header>
           <h2>Wardrobe</h2>
+          <Balance />
           <button aria-label="Close" onClick={() => box.current?.close()}>
             <X size={20} />
           </button>
@@ -216,6 +252,7 @@ export default function Closet({
               tabIndex={rack === i ? 0 : -1}
               onClick={(e) => {
                 turn(i)
+                attempt(null)
                 e.currentTarget.scrollIntoView({
                   inline: "center",
                   block: "nearest",
@@ -307,7 +344,7 @@ export default function Closet({
                     key={b.id}
                     disabled={!ok}
                     aria-pressed={look.who === b.id}
-                    onClick={() => change({ who: b.id })}
+                    onClick={() => choose("who", b.id, b.name)}
                   >
                     <Mirror
                       look={{ ...look, who: b.id }}
@@ -315,6 +352,7 @@ export default function Closet({
                       high={116}
                     />
                     <b>{b.name}</b>
+                    {ok && tag("who", b.id)}
                     {!ok && <small>All 12 stray chairs</small>}
                   </button>
                 )
@@ -325,7 +363,7 @@ export default function Closet({
                 <button
                   key={o.id}
                   aria-pressed={look[r.part!] === o.id}
-                  onClick={() => change({ [r.part!]: o.id })}
+                  onClick={() => choose(r.part!, o.id, o.name)}
                 >
                   {r.part === "trail" ? (
                     <i className="closetDust" aria-hidden>
@@ -356,14 +394,38 @@ export default function Closet({
                     />
                   )}
                   <b>{o.name}</b>
+                  {tag(r.part!, o.id)}
                 </button>
               ))}
           </div>
         </div>
         <footer>
-          <button className="main" disabled={!can} onClick={walk}>
-            Go for a walk in this
-          </button>
+          {trying ? (
+            <>
+              <button
+                className="main"
+                disabled={p.curds < trying.price}
+                onClick={() => {
+                  if (!buy(trying.part + ":" + trying.id, trying.price)) return
+                  change({ [trying.part]: trying.id })
+                  flight.sfx("coin")
+                }}
+              >
+                {p.curds < trying.price ? (
+                  `${trying.price - p.curds} more curds to go`
+                ) : (
+                  <>
+                    Buy it for <Curd /> {trying.price}
+                  </>
+                )}
+              </button>
+              <button onClick={() => attempt(null)}>Take it off</button>
+            </>
+          ) : (
+            <button className="main" disabled={!can} onClick={walk}>
+              Go for a walk in this
+            </button>
+          )}
         </footer>
       </div>
     </dialog>

@@ -31,6 +31,8 @@ type Run = (kit: Kit) => {
   // The main button, down and up: a mouse button once the mouse is steering, or
   // a quick tap on the picture. Having this is what makes a click grab the mouse.
   press?(down: boolean): void
+  // The other mouse button.
+  second?(down: boolean): void
   stop?(): void
 }
 export function useStage(on: boolean, run: Run, leave: () => void) {
@@ -46,7 +48,8 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
       moved = { x: 0, y: 0, zoom: 0 },
       fingers = new Map<number, [number, number]>(),
       // Which on-screen key each thumb is on.
-      thumbs = new Map<number, HTMLElement>()
+      thumbs = new Map<number, HTMLElement>(),
+      slid = new Map<number, [number, number]>()
     let play: ReturnType<Run> | null = null,
       alive = true,
       time = 0,
@@ -144,10 +147,22 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
           e.preventDefault()
           if (key.hasPointerCapture?.(e.pointerId))
             key.releasePointerCapture(e.pointerId)
+          slid.set(e.pointerId, [e.clientX, e.clientY])
           return press_(e.pointerId, key)
         }
       } else if (thumbs.has(e.pointerId)) {
-        if (e.type !== "pointermove") return press_(e.pointerId, null)
+        if (e.type !== "pointermove") {
+          slid.delete(e.pointerId)
+          return press_(e.pointerId, null)
+        }
+        // A trigger also turns the view, so one thumb can do both.
+        if (thumbs.get(e.pointerId)?.dataset.aim) {
+          const was = slid.get(e.pointerId) ?? [e.clientX, e.clientY]
+          moved.x += e.clientX - was[0]
+          moved.y += e.clientY - was[1]
+          slid.set(e.pointerId, [e.clientX, e.clientY])
+          return
+        }
         const under = document
           .elementFromPoint(e.clientX, e.clientY)
           ?.closest<HTMLElement>("[data-key]")
@@ -247,6 +262,16 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
         }
       }
     }
+    // With one button already down, the other only shows up as a mouse event.
+    const other = (e: MouseEvent) => {
+      if (!document.pointerLockElement) return
+      if (e.button === 2) play?.second?.(e.type === "mousedown" && !busy())
+      else if (e.button === 0 && e.buttons & 2)
+        play?.press?.(e.type === "mousedown" && !busy())
+      else if (e.button === 0 && e.type === "mouseup") play?.press?.(false)
+    }
+    addEventListener("mousedown", other)
+    addEventListener("mouseup", other)
     const wheel = (e: WheelEvent) => {
       if ((e.target as HTMLElement).closest?.("[data-view]"))
         moved.zoom -= e.deltaY / 500
@@ -286,6 +311,8 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
         document.removeEventListener(k, feel as EventListener),
       )
       removeEventListener("wheel", wheel)
+      removeEventListener("mousedown", other)
+      removeEventListener("mouseup", other)
       removeEventListener("keydown", down)
       removeEventListener("keyup", up)
       removeEventListener("blur", drop)

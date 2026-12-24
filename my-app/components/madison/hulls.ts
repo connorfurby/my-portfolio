@@ -11,6 +11,16 @@ const red = 0xc5203a,
   wood = 0xa8683f,
   glass = 0x2c3a66,
   mint = 0x7addd6
+// The red on any of them, in whatever color somebody has picked instead.
+export const inked = (bits: Bit[], tone?: number): Bit[] =>
+  tone === undefined
+    ? bits
+    : bits.map((b): Bit => {
+        if (b[6] !== red) return b
+        const k = [...b] as unknown as Bit
+        k[6] = tone
+        return k
+      })
 export const jetski: Bit[] = [
   [0, -0.1, -0.2, 1.1, 0.4, 2.7, cream],
   [0, 0, 1.35, 0.86, 0.36, 0.7, cream],

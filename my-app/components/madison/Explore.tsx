@@ -25,6 +25,10 @@ const Roam = dynamic(() => import("./Roam"), { ssr: false }),
   Craft = dynamic(() => import("./Craft"), { ssr: false }),
   Skydive = dynamic(() => import("./Skydive"), { ssr: false }),
   Fight = dynamic(() => import("./Fight"), { ssr: false }),
+  Defend = dynamic(() => import("./Defend"), { ssr: false }),
+  Workshop = dynamic(() => import("./Workshop"), { ssr: false }),
+  Armory = dynamic(() => import("./Armory"), { ssr: false }),
+  Payday = dynamic(() => import("./Wallet"), { ssr: false }),
   Telescope = dynamic(() => import("./Telescope"), { ssr: false }),
   TimeMachine = dynamic(() => import("./TimeMachine"), { ssr: false }),
   Mural = dynamic(() => import("./Mural"), { ssr: false }),
@@ -43,6 +47,7 @@ type Trip =
   | "craft"
   | "dive"
   | "fight"
+  | "defend"
   | "scope"
   | "time"
   | "xray"
@@ -55,7 +60,7 @@ type Trip =
   | "ask"
 // Everything here that needs the city drawn.
 const rides =
-  "tour roam card drive craft dive fight scope time xray flamingos carillon photo build".split(
+  "tour roam card drive craft dive fight defend scope time xray flamingos carillon photo build".split(
     " ",
   )
 const machines: (Pin & { id: Cabinet; label: string })[] = [
@@ -107,6 +112,9 @@ export default function Explore() {
     [can, allow] = useState(false),
     [menu, show] = useState(false),
     [robing, robe] = useState(false),
+    // The other two shops, and what the first was opened for.
+    [garage, lift] = useState<string | null>(null),
+    [arming, arm] = useState(false),
     [seen, want] = useState(false),
     [what, detail] = useState(""),
     [sky, setSky] = useState(false),
@@ -137,9 +145,12 @@ export default function Explore() {
     const start = (e: Event) => {
       const [what, which] = halves(String((e as CustomEvent).detail))
       if (what === "menu") return open()
-      if (what === "wear") {
+      if (/^(wear|shop|arms)$/.test(what)) {
         allow(riding())
-        return robe(true)
+        if (what === "wear") robe(true)
+        else if (what === "arms") arm(true)
+        else lift(which ?? "")
+        return
       }
       // The jukebox plays over whatever else is going on.
       if (what === "juke") return deck(true)
@@ -199,6 +210,8 @@ export default function Explore() {
     start = (what: string) => {
       const [mode, which] = halves(what)
       if (mode === "wear") return robe(true)
+      if (mode === "shop") return lift(which ?? "")
+      if (mode === "arms") return arm(true)
       if (mode === "juke") return deck(true)
       go(mode as Mode, which)
     }
@@ -227,6 +240,7 @@ export default function Explore() {
       {mode === "craft" && <Craft key={what} start={what} leave={leave} />}
       {mode === "dive" && <Skydive leave={leave} walk={hop} />}
       {mode === "fight" && <Fight leave={leave} />}
+      {mode === "defend" && <Defend key={what} start={what} leave={leave} />}
       {mode === "scope" && <Telescope leave={leave} />}
       {mode === "time" && <TimeMachine leave={leave} />}
       {mode === "xray" && <XRay leave={leave} />}
@@ -281,6 +295,28 @@ export default function Explore() {
         />
       )}
       <Jukebox />
+      {(seen || mode) && <Payday />}
+      {garage !== null && (
+        <Workshop
+          first={garage}
+          can={can}
+          close={() => lift(null)}
+          drive={(r) => {
+            lift(null)
+            go("drive", r)
+          }}
+        />
+      )}
+      {arming && (
+        <Armory
+          can={can}
+          close={() => arm(false)}
+          defend={() => {
+            arm(false)
+            if (now.current !== "defend") go("defend")
+          }}
+        />
+      )}
       {robing && (
         <Wardrobe
           can={can}

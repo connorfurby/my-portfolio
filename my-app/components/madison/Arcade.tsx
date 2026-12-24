@@ -5,6 +5,8 @@ import { H, kick, sail, W, wall, type Game } from "./games"
 import { dig, fish, hoops, row, scoop, serve } from "./sports"
 import { RotateCcw, X } from "./icons"
 import { count } from "./count"
+import { finished } from "./purse"
+import { Curd } from "./Wallet"
 
 export const cabinets = {
   kick: {
@@ -103,7 +105,7 @@ export default function Arcade({
     screen = useRef<HTMLCanvasElement>(null),
     line = useRef<HTMLParagraphElement>(null),
     [stage, set] = useState<"start" | "on" | "over">("start"),
-    [end, tell] = useState({ line: "", score: 0, best: 0, fresh: false }),
+    [end, tell] = useState({ line: "", score: 0, best: 0, fresh: false, pay: 0 }),
     start = useRef(() => {})
   useEffect(() => {
     if (!id) return
@@ -172,7 +174,14 @@ export default function Arcade({
             try {
               localStorage.setItem(key(id), String(score))
             } catch {}
+          const pay = finished(
+            id,
+            score,
+            cabinets[id].name,
+            score > was && was > 0,
+          )
           tell({
+            pay,
             line: why,
             score,
             best: Math.max(was, score),
@@ -343,6 +352,11 @@ export default function Arcade({
                     ? "That’s your best yet."
                     : "Your best is " + end.best + "."}
                 </span>
+                {end.pay > 0 && (
+                  <span className="paidOut">
+                    <Curd /> {end.pay} curds
+                  </span>
+                )}
               </p>
             )}
             <button onClick={() => start.current()}>

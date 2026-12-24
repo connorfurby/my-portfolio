@@ -22,6 +22,8 @@ export type World = {
   tops: Tops | null
   look: Look
   mode: string
+  // The paint they picked for it, if they did.
+  ink?: number
   sfx(s: SoundName): void
   // A word in the middle of the screen, and something longer underneath it.
   shout(text: string): void
