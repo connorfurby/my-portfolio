@@ -8,10 +8,10 @@ from lay import *
 from plans import plans
 lines=pickle.load(open(GEO+'lines.pkl','rb'));z=np.load(GEO+'mask.npz');wide=z['wide']
 h,w=wide.shape
-st=streets()
+st=streets();walked=[(hf,L) for hf,k,L,drive in streets(drives=True) if k<3 and hf>2.7 and len(L)>1 and not drive]
 roads=unary_union([LineString(L).buffer(hf,cap_style=2) for hf,k,L in st if k<3 and len(L)>1])
-walk=unary_union([LineString(L).buffer(hf+4.8) for hf,k,L in st if k<3 and hf>2.7 and len(L)>1])
-band=walk.difference(unary_union([LineString(L).buffer(hf+2.0) for hf,k,L in st if k<3 and hf>2.7 and len(L)>1]))
+walk=unary_union([LineString(L).buffer(hf+4.8) for hf,L in walked])
+band=walk.difference(unary_union([LineString(L).buffer(hf+2.0) for hf,L in walked]))
 homes=unary_union([Polygon(q).buffer(0) for q in plans() if len(q)>2])
 # plazas
 def smooth(m,eps=.7):

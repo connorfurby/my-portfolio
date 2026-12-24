@@ -13,6 +13,9 @@ import {
 import { glyphs, spell } from "./glyphs"
 import { buildBoards } from "./frames"
 import { LIFT, rise } from "./ground"
+import { buildRails, MAIN, onTracks } from "./rails"
+import type { Street } from "./streets"
+import { cut, STEP, WIDE, type Level } from "./level"
 export { LIFT, rise }
 import { buildHill, inAirway } from "./hill"
 import { sortCells } from "./cells"
@@ -49,8 +52,16 @@ const smooth = (a: number, b: number, v: number) => {
   const t = min(1, max(0, (v - a) / (b - a)))
   return t * t * (3 - 2 * t)
 }
-export type MapData = { pixels: Uint8ClampedArray; w: number; h: number }
-export function terrain({ pixels, w, h }: MapData) {
+export type MapData = {
+  pixels: Uint8ClampedArray
+  w: number
+  h: number
+  // How far the streets are cut into the hills, once that is known.
+  level?: Level | null
+  // And the streets themselves, for whatever has to meet them.
+  ways?: Street[]
+}
+export function terrain({ pixels, w, h, level }: MapData) {
   const shore = (x: number, z: number) => {
     const u = min(w - 1.01, max(0, ((x - MAP.x0) / MAP.w) * w - 0.5)),
       v = min(h - 1.01, max(0, ((z - MAP.z0) / MAP.d) * h - 0.5))
@@ -69,7 +80,8 @@ export function terrain({ pixels, w, h }: MapData) {
     const hills = rise(x, z)
     return d <= 0.5
       ? -1.4
-      : (1.2 + min(d / 22, 7) + hills * smooth(0, 90, d)) * LIFT
+      : (1.2 + min(d / 22, 7) + hills * smooth(0, 90, d)) * LIFT +
+          (level ? cut(level, x, z) : 0)
   }
 }
 
@@ -696,6 +708,36 @@ export function buildCampus(
         z,
       )
     }
+  // Squares where a street is cut into a slope are drawn finer than the rest.
+  const BITS = cell / STEP,
+    finer = new Int32Array(nx * nz).fill(-1)
+  let bits = 0
+  // And wherever the railroad runs, so its bed sits right.
+  const bed = new Set(
+    MAIN.map(
+      ([x, z]) => floor((z - MAP.z0) / cell) * nx + floor((x - MAP.x0) / cell),
+    ),
+  )
+  if (map.level)
+    for (let j = 1; j < nz - 1; j++)
+      for (let i = 1; i < nx - 1; i++) {
+        let least = 0,
+          most = 0
+        for (let v = 0; v <= BITS; v++)
+          for (let u = 0; u <= BITS; u++) {
+            const y = map.level[(j * BITS + v) * WIDE + i * BITS + u]
+            least = min(least, y)
+            most = max(most, y)
+          }
+        const x = MAP.x0 + i * cell,
+          z = MAP.z0 + j * cell
+        if (
+          (most - least > 45 || bed.has(j * nx + i)) &&
+          !(x > -3066 && x < -2814 && z > -366 && z < -204) &&
+          !(abs(x + 2322) < 100 && abs(z - 521) < 120)
+        )
+          finer[j * nx + i] = bits++
+      }
   for (let j = 0; j < nz; j++)
     for (let i = 0; i < nx; i++) {
       const a = j * (nx + 1) + i,
@@ -703,7 +745,41 @@ export function buildCampus(
         c = a + nx + 1,
         d = c + 1
       if (max(lift[a], lift[b], lift[c], lift[d]) < 0) continue
-      gi.push(a, c, b, b, c, d)
+      if (finer[j * nx + i] < 0) gi.push(a, c, b, b, c, d)
+    }
+  // Those squares in small pieces. Where one meets a plain square its edge runs
+  // straight, so no gap opens between the two.
+  const fine: number[] = []
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++) {
+      if (finer[j * nx + i] < 0) continue
+      const a = j * (nx + 1) + i,
+        first = gp.length / 3,
+        corner = (u: number, v: number) => gp[(a + u + v * (nx + 1)) * 3 + 1],
+        open = (u: number, v: number) => (finer[(j + v) * nx + i + u] ?? -1) < 0
+      for (let v = 0; v <= BITS; v++)
+        for (let u = 0; u <= BITS; u++) {
+          const x = MAP.x0 + i * cell + u * STEP,
+            z = MAP.z0 + j * cell + v * STEP,
+            p = u / BITS,
+            q = v / BITS,
+            side = u % BITS === 0,
+            end = v % BITS === 0,
+            y =
+              (side && (end || open(u ? 1 : -1, 0))) ||
+              (end && open(0, v ? 1 : -1))
+                ? (corner(0, 0) * (1 - p) + corner(1, 0) * p) * (1 - q) +
+                  (corner(0, 1) * (1 - p) + corner(1, 1) * p) * q
+                : max(0.3, height(x, z))
+          gp.push(x, y, z)
+          fine.push(y)
+        }
+      for (let v = 0; v < BITS; v++)
+        for (let u = 0; u < BITS; u++) {
+          const n = first + v * (BITS + 1) + u,
+            s = n + BITS + 1
+          gi.push(n, s, n + 1, n + 1, s, s + 1)
+        }
     }
 
   // The plain tools, for the buildings that are put together by rule.
@@ -2525,6 +2601,7 @@ export function buildCampus(
   buildBakke(kit)
   buildMorgridge(kit)
   buildOrchard(kit)
+  buildRails(kit, map.ways ?? [])
   buildDetails(kit)
   buildEntries(kit)
   buildKiosks(kit)
@@ -2632,6 +2709,7 @@ export function buildCampus(
   for (let i = 0; i < kept.length; i += 5) {
     if (inRoad.some(([x, z]) => hypot(kept[i] - x, kept[i + 2] - z) < 0.9))
       continue
+    if (onTracks(kept[i], kept[i + 2])) continue
     for (let k = 0; k < 5; k++) kept[clearOf + k] = kept[i + k]
     clearOf += 5
   }
@@ -2651,6 +2729,8 @@ export function buildCampus(
     tallIndex: tall.index,
     tallCells: tall.cells,
     ground: ground3,
+    finer,
+    fine: new Float32Array(fine),
     groundIndex: soil.index,
     groundCells: soil.cells,
     sprites: new Float32Array(kept),

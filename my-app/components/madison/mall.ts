@@ -8,7 +8,7 @@ type P2 = [number, number]
 
 // The centre line of State Street, and of the mall once cars turn off.
 const bends = [
-  [-1086, -21.5],
+  [-1074, -21.5],
   [-964, -21],
   [-874, -19.1],
   [-545, -11.5],
@@ -24,10 +24,12 @@ export const stateLine = (x: number) => {
 }
 // Lake Street, from the houses down to the avenue.
 export const lakeStreet: P2[] = [
-  [-1075.5, -178],
-  [-1076, -104],
-  [-1086, -52],
-  [-1086, 132],
+  [-1070.5, -178],
+  [-1071.5, -104],
+  [-1073, -52],
+  [-1076, 10],
+  [-1079.5, 70],
+  [-1081, 132],
 ]
 export const MALL_X = -1208.5
 // Food carts: x, z, and which side they serve from.
@@ -46,8 +48,8 @@ export const carts: [number, number, number][] = [
 export const fountain: P2 = [-1212, -76]
 // Mapped trees that would stand in the way. This file plants its own.
 export function onRoute(x: number, z: number) {
-  if (x > -1086 && x < -128 && abs(z - stateLine(x)) < 34) return true
-  if (x > -1330 && x < -1080 && z > -44 && z < -4) return true
+  if (x > -1074 && x < -128 && abs(z - stateLine(x)) < 34) return true
+  if (x > -1330 && x < -1066 && z > -44 && z < -4) return true
   if (x > -1312 && x < -1190 && z >= -4 && z < 142) return true
   return x > -1262 && x < -1164 && z > -112 && z <= -44
 }
@@ -85,12 +87,12 @@ export function buildMall(k: Kit) {
   const lake = bend(lakeStreet)
   course(lake.slice(0, -12), 9.6, pale, 0.28)
   course(lake, 6, road, 0.38)
-  for (const x of [-1094.4, -1077.6])
+  for (const x of [-1082.6, -1066.2])
     for (let z = -29; z < -11; z += 1.7)
       lay(x - 1.5, x + 1.5, z, z + 0.85, white, 0.52, PAVE, 0.7)
   // The pedestrian mall: light concrete, darker granite bands, the bike line.
-  lay(-1262, -1096, -34, -9, pale, 0.3)
-  for (let x = -1100; x > -1258; x -= 7.5) lay(x - 0.5, x, -34, -9, dark, 0.35)
+  lay(-1262, -1083.6, -34, -9, pale, 0.3)
+  for (let x = -1087; x > -1258; x -= 7.5) lay(x - 0.5, x, -34, -9, dark, 0.35)
   for (let x = -1098; x > -1176; x -= 5)
     lay(x - 2.6, x, -21.7, -21.4, white, 0.38, PAVE, 0.6)
   // East Campus Mall runs south to the avenue in long narrow pavers.

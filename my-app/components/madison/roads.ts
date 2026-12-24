@@ -66,20 +66,31 @@ const CYCLE = 26,
 
 // The big one-way pairs, each drawn the way it runs.
 const oneWays: P2[][] = [
-  // Johnson, east.
+  // Campus Drive into Johnson, east.
   [
-    [-2010, 235],
-    [-1788, 281],
-    [-805, 300],
-    [-745, 262],
+    [-3597, 199],
+    [-3331, 170],
+    [-2765, 74],
+    [-2527, 64],
+    [-2445, 70],
+    [-2346, 126],
+    [-2283, 149],
+    [-2148, 157],
+    [-2069, 189],
+    [-1890, 270],
+    [-1754, 283],
+    [-1083, 298],
+    [-856, 303],
+    [-806, 300],
+    [-764, 273],
     [1370, -1790],
   ],
   // Gorham, then University, west.
   [
     [1045, -1610],
-    [-805, 175],
-    [-1060, 160],
-    [-1995, 180],
+    [-800, 165],
+    [-1080, 161],
+    [-2137, 142],
   ],
   // Broom up, Bassett down.
   [
@@ -94,11 +105,21 @@ const oneWays: P2[][] = [
 // Where the avenue's cars go once they are past the stadium.
 export const onward: P2[] = [
   [-2110, 143],
-  [-2142, 142],
-  [-2186, 149],
-  [-2268, 142],
-  [-2342, 118],
-  [-2900, 84],
+  [-2172, 140],
+  [-2208, 139],
+  [-2248, 135],
+  [-2303, 119],
+  [-2351, 92],
+  [-2409, 68],
+  [-2465, 56],
+  [-2532, 53],
+  [-2669, 60],
+  [-2760, 63],
+  [-2889, 76],
+  [-2986, 90],
+  [-3231, 142],
+  [-3330, 158],
+  [-3597, 172],
 ]
 const nearest = (x: number, z: number, line: P2[]) => {
   let far = 1e9,
@@ -343,13 +364,17 @@ export function network(streets: Street[]) {
     // The same street traced twice.
     if (seen.has(key) || long < 9) continue
     seen.add(key)
-    let one = 0
+    let one = 0,
+      by = 13
     const dx = (line[line.length - 1][0] - line[0][0]) / long,
       dz = (line[line.length - 1][1] - line[0][1]) / long
     for (const w of oneWays) {
       const n = nearest(mx, mz, w),
         d = n.dx * dx + n.dz * dz
-      if (n.far < 13 && abs(d) > 0.75) one = d > 0 ? 1 : -1
+      if (n.far < by && abs(d) > 0.75) {
+        one = d > 0 ? 1 : -1
+        by = n.far
+      }
     }
     const flat = abs(dx) > 0.9,
       onState = flat && mx > -1100 && mx < -50 && abs(mz - stateLine(mx)) < 14,
@@ -360,10 +385,11 @@ export function network(streets: Street[]) {
         mx < -960 &&
         abs(mz - middle(mx)) < 20,
       after =
-        half > 7.5 &&
+        half > 4 &&
         mx < onward[0][0] &&
-        nearest(mx, mz, onward).far < 90 &&
-        abs(dz) < 0.5,
+        // Only the side that runs west. The other has its own cars.
+        nearest(mx, mz, onward).far < 5 &&
+        abs(dz) < 0.6,
       steps = max(2, Math.round(long / 7)),
       calm = new Float32Array(steps + 1).fill(40)
     const e: Edge = {
@@ -605,7 +631,9 @@ const lanesOf = (e: Edge) =>
 export const laneAt = (e: Edge, lane: number) => {
   const n = lanesOf(e)
   if (e.one) return (lane - (n - 1) / 2) * min(3.5, (e.half * 2 - 2.6) / n)
-  return n === 1 ? min(3.1, e.half * 0.46) : 1.9 + lane * 3.2
+  // A road this wide has a median.
+  if (e.half > 11) return 3.9 + lane * 3.4
+  return n === 1 ? min(3.1, max(1.85, e.half * 0.46)) : 1.9 + lane * 3.2
 }
 const slow = (e: Edge, s: number) => {
   const f = min(1, max(0, s / e.long)) * (e.calm.length - 1),

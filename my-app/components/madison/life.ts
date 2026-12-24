@@ -649,7 +649,7 @@ export function traffic(
       if (!k) continue
       // Heading west, so north is to the right.
       const side =
-        -r.lane! * (1 - k) + k * (r.bus ? 6.5 : 3.6 - (r.lane! + 0.3) * 0.78)
+        -r.lane! * (1 - k) + k * (r.bus ? 3.6 : 0.9 - (r.lane! + 0.3) * 0.68)
       if (x > west) {
         place[i * 3 + 2] = middle(x) - side
         continue

@@ -6,7 +6,7 @@ import { glyphs } from "./glyphs"
 const { sin, cos, max, PI, floor, abs, hypot, round } = Math
 type P2 = [number, number]
 
-export const RANDALL_X = -2026.5
+export const RANDALL_X = -2021.5
 export const DAYTON_Z = 403
 export const arch: P2 = [-2055, DAYTON_Z]
 // The path the band takes, from the arch to the north gate.
@@ -18,12 +18,13 @@ export const march: P2[] = [
 ]
 // Johnson Street, from University past Union South and behind Morgridge Hall.
 export const johnson: P2[] = [
-  [-2140, 176],
-  [RANDALL_X, 216],
-  [-1905, 262],
-  [-1884, 269],
-  [-1840, 277],
-  [-1788, 281],
+  [-2140, 159.5],
+  [-2075, 187],
+  [-2020, 214],
+  [-1919, 260],
+  [-1888, 271],
+  [-1853, 281],
+  [-1788, 282.3],
 ]
 export const plaza: P2 = [-1950, 366]
 export function onRandall(x: number, z: number) {
@@ -86,7 +87,7 @@ export function buildRandall(k: Kit, fx: number, turf: number, fz: number) {
     )
     lay(X + q * 9.4 - 1.3, X + q * 9.4 + 1.3, 186, 392, grass, 0.4, PLAIN, 0.05)
   }
-  // Johnson Street cuts across on a slant, with the tracks just behind it.
+  // Johnson Street cuts across on a slant. The tracks behind it are in rails.ts.
   for (let i = 1; i < johnson.length; i++) {
     const [a, b] = [johnson[i - 1], johnson[i]],
       l = hypot(b[0] - a[0], b[1] - a[1]),
@@ -130,9 +131,6 @@ export function buildRandall(k: Kit, fx: number, turf: number, fz: number) {
       )
     }
   }
-  walk([-2070, 220], [-1905, 292], 2.4, 0x4a3f4c, 0.47)
-  for (const q of [-0.8, 0.8])
-    walk([-2070, 220 + q], [-1905, 292 + q], 0.12, 0xb0a8c0, 0.56, PAVE, 0.4)
   lay(-2160, X - 7, 269, 277, road, 0.44)
   lay(X + 6, -1890, 398, 408, road, 0.44)
   for (const z of [204, 229, 266, 280, 394, 412])

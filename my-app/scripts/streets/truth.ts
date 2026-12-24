@@ -34,6 +34,10 @@ export function truth(dir: string) {
         else cells.set(id(i, j), [k])
       }
   }
+  // Squares with a street cut into them are drawn in twenty-five pieces.
+  const small = fs.readFileSync(dir + "/finer.i32"),
+    finer = new Int32Array(small.buffer, small.byteOffset, small.length / 4),
+    fine = read(dir + "/fine.f32")
   const sheet = (x: number, z: number) => {
     const u = (x - x0) / step,
       v = (z - z0) / step,
@@ -41,7 +45,20 @@ export function truth(dir: string) {
       j = floor(v),
       a = u - i,
       b = v - j,
-      y = (p: number, q: number) => mesh[((j + q) * cols + i + p) * 3 + 1]
+      y = (p: number, q: number) => mesh[((j + q) * cols + i + p) * 3 + 1],
+      piece = finer[j * (cols - 1) + i]
+    if (piece >= 0) {
+      const s = min(4, floor(a * 5)),
+        t = min(4, floor(b * 5)),
+        c = a * 5 - s,
+        d = b * 5 - t,
+        g = (p: number, q: number) => fine[piece * 36 + (t + q) * 6 + s + p]
+      return c + d < 1
+        ? g(0, 0) + (g(1, 0) - g(0, 0)) * c + (g(0, 1) - g(0, 0)) * d
+        : g(1, 1) +
+            (g(0, 1) - g(1, 1)) * (1 - c) +
+            (g(1, 0) - g(1, 1)) * (1 - d)
+    }
     // Cut from the far corner to the near one, the way it is drawn.
     return a + b < 1
       ? y(0, 0) + (y(1, 0) - y(0, 0)) * a + (y(0, 1) - y(0, 0)) * b

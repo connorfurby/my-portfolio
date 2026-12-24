@@ -23,14 +23,14 @@ export const lanes = {
 }
 // Cross streets: name, x, and half the width of the opening.
 export const crossings: [string, number, number][] = [
-  ["Lake", -1086, 6],
+  ["Lake", -1081, 6],
   ["Mall", -1208.5, 5],
-  ["Park", -1345, 11],
-  ["Brooks", -1489, 6],
-  ["Mills", -1627, 7],
+  ["Park", -1339, 11],
+  ["Brooks", -1487, 6],
+  ["Mills", -1622, 7],
   ["Charter", -1773, 23],
   ["Orchard", -1890, 6],
-  ["Randall", -2024, 8],
+  ["Randall", -2020, 8],
 ]
 export const stopsAt = [-1187, -1846]
 const level = (height: Height) => (x: number) =>
