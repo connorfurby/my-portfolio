@@ -6,11 +6,9 @@ import { duck } from "./Mixer"
 // The jukebox. Spotify does the playing, through its own embedded player; this
 // keeps track of what is on so the rest of the city can join in.
 type Controller = {
-  loadUri(uri: string): void
-  play(): void
-  resume(): void
-  pause(): void
-  togglePlay(): void
+  play(): void | Promise<void>
+  resume(): void | Promise<void>
+  pause(): void | Promise<void>
   seek(seconds: number): void
   destroy(): void
   addListener(event: string, fn: (e: { data: Update }) => void): void
@@ -65,6 +63,42 @@ const extras: Pick<Tape, "tones" | "beat" | "scene" | "place">[] = [
     scene: ["fall", "Make it fall"],
     place: ["drive:bike", "Hear it on a bike"],
   },
+  {
+    tones: ["#de55a4", "#ffceef", "#620941"],
+    beat: 128,
+    scene: ["neon", "Switch on neon"],
+    place: ["drive:bike", "Ride through town"],
+  },
+  {
+    tones: ["#eaa443", "#fff2c1", "#633414"],
+    beat: 95,
+    scene: ["spring", "Bring on spring"],
+    place: ["roam:at-post", "Walk the Terrace"],
+  },
+  {
+    tones: ["#3d62cd", "#c5e7ff", "#162260"],
+    beat: 140,
+    scene: ["storm", "Start a storm"],
+    place: ["drive:bike", "Hop on a bike"],
+  },
+  {
+    tones: ["#19a4aa", "#bafaff", "#03445a"],
+    beat: 88,
+    scene: ["dusk", "Set the sun"],
+    place: ["roam:at-post", "Walk by the lake"],
+  },
+  {
+    tones: ["#9266cf", "#e5ffad", "#3e1866"],
+    beat: 105,
+    scene: ["aurora", "Light the aurora"],
+    place: ["roam:at-swenson", "Visit my old dorm"],
+  },
+  {
+    tones: ["#d34251", "#ffe8b1", "#751227"],
+    beat: 112,
+    scene: ["gameday", "Make it game day"],
+    place: ["roam:at-cabinet", "Go to the arcade"],
+  },
 ]
 export const tapes: Tape[] = spotifyPlaylists.map((p, i) => ({
   uri: "spotify:playlist:" + id(p.src),
@@ -81,9 +115,11 @@ export type Deck = {
   failed: boolean
   playing: boolean
   waiting: boolean
+  started: boolean
   // What was asked for, and the song that turned out to be on.
   uri: string
   tape: number
+  track: string
   song: string
   by: string
   art: string
@@ -99,8 +135,10 @@ let state: Deck = {
   failed: false,
   playing: false,
   waiting: false,
+  started: false,
   uri: "",
   tape: 0,
+  track: "",
   song: "",
   by: "",
   art: "",
@@ -121,119 +159,310 @@ function set(next: Partial<Deck>) {
 }
 export const beat = () => (state.playing ? (tapes[state.tape]?.beat ?? 112) : 0)
 
-let player: Controller | null = null,
-  called = false,
-  current = ""
-// The embed says which song is on but not its name, so that is looked up.
-const known = new Map<string, { song: string; by: string; art: string }>()
-async function name(uri: string) {
-  current = uri
-  const had = known.get(uri)
-  if (had) return set(had)
-  const mine = state.live?.topTracks.find((t) => uri.endsWith(t.id))
-  if (mine) {
-    const found = {
+let player: Controller | null = null
+let host: HTMLElement | null = null
+let sdk: Api | undefined
+let script: HTMLScriptElement | undefined
+let generation = 0
+let deadline: ReturnType<typeof setTimeout> | undefined
+let pendingPlay = false
+type Details = Pick<Deck, "song" | "by" | "art">
+const blank = { song: "", by: "", art: "" }
+const known = new Map<string, Details>()
+let lookup: AbortController | undefined
+
+// A playlist is the source. Only a track URI identifies the current song.
+async function identify(uri: string) {
+  const id = /^spotify:track:([a-zA-Z0-9]{22})$/.exec(uri)?.[1]
+  if (!id || state.track === uri) return
+  lookup?.abort()
+  const mine = state.live?.topTracks.find((t) => t.id === id)
+  const details =
+    known.get(uri) ??
+    (mine && {
       song: mine.title,
       by: mine.artist,
       art: mine.imageUrl ?? "",
-    }
-    known.set(uri, found)
-    return set(found)
-  }
+    })
+  set({ track: uri, ...(details ?? blank), at: 0, long: 0 })
+  if (details) return
+  const request = new AbortController()
+  lookup = request
   try {
-    const [, kind, key] = uri.split(":"),
-      r = await fetch(
-        "https://open.spotify.com/oembed?url=" +
-          encodeURIComponent(`https://open.spotify.com/${kind}/${key}`),
-      )
-    if (!r.ok) return
-    const got = (await r.json()) as {
-        title?: string
-        thumbnail_url?: string
-      },
-      found = { song: got.title ?? "", by: "", art: got.thumbnail_url ?? "" }
-    known.set(uri, found)
-    if (current === uri) set(found)
-  } catch {}
+    const response = await fetch("/api/spotify/track?id=" + id, {
+      signal: request.signal,
+    })
+    if (!response.ok) return
+    const result: Details = await response.json()
+    if (request.signal.aborted || state.track !== uri || !result.song) return
+    known.set(uri, result)
+    set(result)
+  } catch {
+    // A new selection cancels the old lookup. Never restore its title.
+  }
 }
-export function plug(slot: HTMLElement) {
-  if (called) return
-  called = true
+// Each controller owns one source. During a switch Spotify can still deliver
+// callbacks from the previous iframe, even after it has been detached.
+function dispose() {
+  generation++
+  clearTimeout(deadline)
+  pendingPlay = false
+  lookup?.abort()
+  const old = player
+  player = null
+  try {
+    old?.destroy()
+  } catch {
+    /* The frame may already be detached. */
+  }
+  host?.replaceChildren()
+}
+
+export function nativePlayer() {
+  if (!host || !state.uri) return
+  dispose()
+  const frame = document.createElement("iframe")
+  frame.src =
+    "https://open.spotify.com/embed/" +
+    state.uri.slice(8).replace(":", "/") +
+    "?utm_source=generator"
+  frame.title = "Spotify player"
+  frame.allow =
+    "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+  frame.width = "100%"
+  frame.height = "352"
+  host.append(frame)
+  set({
+    failed: true,
+    ready: false,
+    waiting: false,
+    playing: false,
+    started: false,
+    at: 0,
+    long: 0,
+    ...(state.tape >= 0 ? { track: "", ...blank } : {}),
+  })
+  duck(true, stop)
+}
+
+function requestPlay() {
+  if (!player || !state.ready) return
+  pendingPlay = false
+  const id = generation
+  clearTimeout(deadline)
+  set({ waiting: true })
+  // If autoplay is blocked, leave the real Spotify controls within reach.
+  const blocked = () => {
+    if (id !== generation || state.playing) return
+    clearTimeout(deadline)
+    set({ waiting: false })
+    if (!state.started) duck(false)
+  }
+  deadline = setTimeout(blocked, 3500)
+  try {
+    const attempt =
+      state.started && (!state.long || state.at < state.long)
+        ? player.resume()
+        : player.play()
+    void Promise.resolve(attempt).catch(blocked)
+  } catch {
+    blocked()
+  }
+}
+
+function update(data: Update) {
+  const buffering = !!data.isBuffering
+  const playing =
+    !buffering &&
+    (data.isPaused === false || (data.isPaused === undefined && state.playing))
+  // The first paused update describes the idle frame. It mustn't cancel a
+  // queued play or make a preselected first track look like a paused song.
+  if (!playing && !buffering && !state.started) return
+  if (data.playingURI && (playing || buffering)) void identify(data.playingURI)
+  if (playing) {
+    clearTimeout(deadline)
+    pendingPlay = false
+    duck(true, stop)
+  } else if (buffering && state.ready && !state.waiting) {
+    const id = generation
+    clearTimeout(deadline)
+    deadline = setTimeout(() => {
+      if (id === generation && state.waiting) set({ waiting: false })
+    }, 8000)
+  }
+  const long = data.duration && data.duration > 0 ? data.duration : state.long
+  const position = Math.max(0, data.position ?? state.at)
+  set({
+    playing,
+    started: state.started || playing,
+    waiting: buffering,
+    at: long ? Math.min(position, long) : position,
+    long,
+  })
+}
+
+function mount() {
+  if (!host || !sdk || !state.uri || state.failed) return
+  const id = generation
   const el = document.createElement("div")
-  slot.append(el)
-  window.onSpotifyIframeApiReady = (api) =>
-    api.createController(
+  host.append(el)
+  try {
+    sdk.createController(
       el,
-      { uri: state.uri || tapes[0].uri, width: "100%", height: 152 },
+      { uri: state.uri, width: "100%", height: 352 },
       (c) => {
+        if (id !== generation) {
+          try {
+            c.destroy()
+          } catch {
+            /* Already gone. */
+          }
+          return
+        }
         player = c
-        c.addListener("ready", () => set({ ready: true, failed: false }))
+        c.addListener("ready", () => {
+          if (id !== generation || state.ready) return
+          clearTimeout(deadline)
+          set({ ready: true, waiting: pendingPlay })
+          if (pendingPlay) requestPlay()
+        })
         c.addListener("playback_started", ({ data }) => {
-          if (data.playingURI && state.uri) void name(data.playingURI)
+          if (id !== generation) return
+          update({ ...data, isPaused: false, isBuffering: false })
         })
         c.addListener("playback_update", ({ data }) => {
-          const playing = !data.isPaused && !data.isBuffering
-          if (state.uri && data.playingURI && data.playingURI !== current)
-            void name(data.playingURI)
-          // Off for good while a tape is in, not just between songs.
-          if (playing) duck(true, stop)
-          set({
-            ready: true,
-            playing,
-            waiting: !!data.isBuffering,
-            at: data.position ?? state.at,
-            long: data.duration || state.long,
-          })
+          if (id === generation) update(data)
         })
       },
     )
+  } catch {
+    if (id === generation) nativePlayer()
+  }
+}
+
+function loadApi() {
+  if (sdk || script) return
   const s = document.createElement("script")
+  script = s
+  window.onSpotifyIframeApiReady = (api) => {
+    if (script !== s || sdk) return
+    sdk = api
+    mount()
+  }
   s.src = "https://open.spotify.com/embed/iframe-api/v1"
   s.async = true
-  // Blocked, or no connection.
-  s.onerror = () => set({ failed: true })
+  s.onerror = () => {
+    if (script !== s || sdk) return
+    script = undefined
+    s.remove()
+    if (state.uri && !state.failed) nativePlayer()
+  }
   document.body.append(s)
-  setTimeout(() => !state.ready && !player && set({ failed: true }), 12_000)
 }
-export function put(uri: string, tape = -1, song = "", by = "", art = "") {
-  const fresh = uri !== state.uri
+
+function prepare(autoplay: boolean) {
+  pendingPlay = autoplay
+  if (!host) return
+  const id = generation
+  deadline = setTimeout(() => {
+    if (id !== generation || state.ready) return
+    if (!sdk) {
+      script?.remove()
+      script = undefined
+    }
+    nativePlayer()
+  }, 12000)
+  if (sdk) mount()
+  else loadApi()
+}
+
+export function plug(slot: HTMLElement) {
+  if (host === slot) return
+  const resume = state.playing || pendingPlay
+  dispose()
+  host = slot
+  if (state.uri) {
+    set({ ready: false, failed: false, playing: false, waiting: true })
+    prepare(resume)
+  } else loadApi()
+}
+
+export function put(
+  uri: string,
+  tape = -1,
+  song = "",
+  by = "",
+  art = "",
+  autoplay = true,
+) {
+  if (uri === state.uri && !state.failed) return toggle()
+  dispose()
+  if (autoplay) duck(true, stop)
+  if (song) known.set(uri, { song, by, art })
   set({
     uri,
     tape,
-    song: song || (tape >= 0 ? tapes[tape].name : ""),
+    song,
     by,
     art,
+    track: song ? uri : "",
+    playing: false,
     waiting: true,
-    ...(fresh ? { at: 0, long: 0 } : {}),
+    started: false,
+    ready: false,
+    failed: false,
+    at: 0,
+    long: 0,
   })
-  current = ""
-  duck(true, stop)
-  count("/jukebox/play")
-  if (!player) return
-  if (fresh) player.loadUri(uri)
-  player.play()
-  // If the browser wouldn't start it by itself, Spotify's own button will.
-  setTimeout(
-    () => state.waiting && !state.playing && set({ waiting: false }),
-    5000,
-  )
+  if (autoplay) count("/jukebox/play")
+  prepare(autoplay)
 }
-export function toggle() {
+export function toggle(): void {
   if (!state.uri) return put(tapes[0].uri, 0)
-  if (state.playing) player?.pause()
-  else player?.resume()
+  if (state.failed) return show(true)
+  if (!state.ready) {
+    pendingPlay = true
+    return
+  }
+  if (state.playing) {
+    const id = generation
+    const failed = () => {
+      if (id === generation && state.playing) nativePlayer()
+    }
+    try {
+      void Promise.resolve(player?.pause()).catch(failed)
+    } catch {
+      failed()
+    }
+  } else if (!state.waiting) requestPlay()
 }
-// Takes the tape out, and the city gets its music back.
 export function stop() {
-  player?.pause()
-  set({ playing: false, waiting: false, uri: "", song: "", by: "", art: "" })
+  dispose()
+  set({
+    ...blank,
+    playing: false,
+    waiting: false,
+    started: false,
+    ready: false,
+    failed: false,
+    uri: "",
+    track: "",
+    tape: 0,
+    at: 0,
+    long: 0,
+  })
   duck(false)
 }
 export const seek = (q: number) => {
-  if (state.long) player?.seek((state.long * q) / 1000)
+  if (!state.long || !state.ready || !player) return
+  const at = Math.round((state.long * Math.max(0, Math.min(q, 1000))) / 1000)
+  player.seek(Math.floor(at / 1000))
+  set({ at })
 }
 export const next = (by: number) => {
-  const i = (Math.max(0, state.tape) + by + tapes.length) % tapes.length
+  const i =
+    ((state.tape < 0 ? (by > 0 ? -1 : 0) : state.tape) + by + tapes.length) %
+    tapes.length
   put(tapes[i].uri, i)
 }
 export const show = (open: boolean) => set({ open, used: true })

@@ -1,0 +1,235 @@
+// Run with node --test scripts/jukebox.test.cjs. No network or audio.
+const test = require("node:test")
+const assert = require("node:assert/strict")
+const fs = require("node:fs")
+const path = require("node:path")
+const vm = require("node:vm")
+const ts = require("typescript")
+
+const source = fs.readFileSync(
+  path.join(__dirname, "../components/madison/deck.ts"),
+  "utf8",
+)
+const { outputText } = ts.transpileModule(source, {
+  compilerOptions: {
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.CommonJS,
+  },
+})
+const track = (c) => "spotify:track:" + c.repeat(22)
+const tick = () => new Promise(setImmediate)
+
+function setup() {
+  const frames = [],
+    children = [],
+    timers = new Map()
+  const slot = {
+    append: (el) => children.push(el),
+    replaceChildren: () => {
+      children.length = 0
+    },
+  }
+  const exports = {},
+    window = {}
+  let script,
+    ducked = false
+  const modules = {
+    "./count": { count() {} },
+    "./Mixer": {
+      duck: (value) => {
+        ducked = value
+      },
+    },
+    "../portfolio/data": {
+      spotifyPlaylists: Array.from({ length: 9 }, (_, i) => ({
+        label: "Tape " + i,
+        description: "",
+        src: "https://open.spotify.com/embed/playlist/" + String(i).repeat(22),
+      })),
+    },
+  }
+  vm.runInNewContext(outputText, {
+    exports,
+    require: (name) => modules[name],
+    window,
+    AbortController,
+    document: {
+      createElement: (tag) => ({ tag, remove() {} }),
+      body: {
+        append: (el) => {
+          script = el
+        },
+      },
+    },
+    setTimeout: (fn, ms) => {
+      timers.set(fn, ms)
+      return fn
+    },
+    clearTimeout: (fn) => timers.delete(fn),
+    fetch: async (url) => ({
+      ok: true,
+      json: async () => ({ song: url.slice(-1), by: "Artist", art: "" }),
+    }),
+  })
+  const connect = () =>
+    window.onSpotifyIframeApiReady({
+      createController(el, opts, cb) {
+        const handlers = {},
+          actions = []
+        const frame = {
+          uri: opts.uri,
+          actions,
+          send(name, data = {}) {
+            handlers[name]({ data })
+          },
+          play(c) {
+            this.send("playback_update", {
+              isPaused: false,
+              playingURI: track(c),
+              duration: 180000,
+              position: 24000,
+            })
+          },
+        }
+        frames.push(frame)
+        cb({
+          addListener: (key, fn) => {
+            handlers[key] = fn
+          },
+          play: () => actions.push("play"),
+          pause: () => actions.push("pause"),
+          resume: () => actions.push("resume"),
+          destroy: () => actions.push("destroy"),
+          seek: (seconds) => actions.push(seconds),
+        })
+      },
+    })
+  exports.plug(slot)
+  return {
+    ...exports,
+    frames,
+    children,
+    connect,
+    fail: () => script.onerror(),
+    ducked: () => ducked,
+    pick: (i) => exports.put(exports.tapes[i].uri, i),
+    expire(ms) {
+      for (const [fn, delay] of timers)
+        if (ms === delay) {
+          timers.delete(fn)
+          fn()
+        }
+    },
+  }
+}
+test("only the latest selection starts when Spotify loads late", () => {
+  const x = setup()
+  x.pick(0)
+  x.pick(8)
+  x.connect()
+  assert.equal(x.frames.length, 1)
+  const frame = x.frames[0]
+  assert.equal(frame.uri, x.tapes[8].uri)
+  assert.equal(frame.actions.length, 0)
+  frame.send("ready")
+  frame.send("ready")
+  assert.deepEqual(frame.actions, ["play"])
+  x.next(1)
+  assert.equal(x.deck().tape, 0)
+  x.next(-1)
+  assert.equal(x.deck().tape, 8)
+})
+test("old readiness, track, timer and metadata events cannot cross tapes or eject", async () => {
+  const x = setup()
+  x.connect()
+  x.pick(0)
+  const stale = x.frames[0]
+  x.pick(1)
+  stale.send("ready")
+  assert.deepEqual(stale.actions, ["destroy"])
+  const current = x.frames[1]
+  current.send("ready")
+  current.play("a")
+  x.pick(2)
+  current.play("b")
+  await tick()
+  assert.equal(x.deck().song, "")
+  assert.equal(x.deck().track, "")
+  assert.equal(x.deck().at, 0)
+  const last = x.frames[2]
+  last.send("ready")
+  last.play("c")
+  x.stop()
+  last.send("playback_started", { playingURI: track("d") })
+  last.play("d")
+  x.expire(12000)
+  await tick()
+  assert.equal(x.deck().uri, "")
+  assert.equal(x.deck().song, "")
+  assert.equal(x.deck().playing, false)
+  assert.equal(x.ducked(), false)
+  assert.equal(x.children.length, 0)
+})
+test("track changes, seek, pause and reopen preserve one controller", async () => {
+  const x = setup()
+  x.connect()
+  x.pick(3)
+  const frame = x.frames[0]
+  frame.send("ready")
+  frame.play("e")
+  frame.play("f")
+  await tick()
+  assert.equal(x.deck().song, "f")
+  assert.equal(x.deck().by, "Artist")
+  x.seek(500)
+  assert.equal(frame.actions.at(-1), 90)
+  x.show(false)
+  x.toggle()
+  assert.equal(frame.actions.at(-1), "pause")
+  frame.send("playback_update", { isPaused: true })
+  x.show(true)
+  assert.equal(x.deck().song, "f")
+  x.toggle()
+  assert.equal(frame.actions.at(-1), "resume")
+  assert.equal(x.frames.length, 1)
+})
+test("blocked autoplay leaves the native controls usable and allows a second play", () => {
+  const x = setup()
+  x.connect()
+  x.pick(4)
+  const frame = x.frames[0]
+  frame.send("ready")
+  frame.send("playback_update", { isPaused: true, playingURI: track("g") })
+  x.expire(3500)
+  assert.equal(x.deck().waiting, false)
+  assert.equal(x.deck().started, false)
+  assert.equal(x.ducked(), false)
+  x.toggle()
+  assert.deepEqual(frame.actions, ["play", "play"])
+  frame.play("g")
+  assert.equal(x.deck().playing, true)
+  assert.equal(x.ducked(), true)
+})
+test("script failure and readiness timeout fall back to the requested embed", () => {
+  for (const condition of ["error", "timeout"]) {
+    const x = setup()
+    x.pick(5)
+    if (condition === "error") x.fail()
+    else {
+      x.connect()
+      x.expire(12000)
+      x.frames[0].send("ready")
+    }
+    assert.equal(x.children.length, 1)
+    assert.equal(x.children[0].tag, "iframe")
+    assert.equal(
+      x.children[0].src,
+      "https://open.spotify.com/embed/playlist/" +
+        "5".repeat(22) +
+        "?utm_source=generator",
+    )
+    assert.equal(x.deck().failed, true)
+    x.stop()
+    assert.equal(x.children.length, 0)
+  }
+})

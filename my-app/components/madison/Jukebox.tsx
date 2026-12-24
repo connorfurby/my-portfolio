@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { count } from "./count"
 import {
   beat,
@@ -7,6 +7,7 @@ import {
   deck,
   hear,
   next,
+  nativePlayer,
   plug,
   put,
   seek,
@@ -24,6 +25,7 @@ import {
   ChevronRight,
   Pause,
   Play,
+  Speaker,
   X,
 } from "./icons"
 import { setTheme } from "./themes"
@@ -31,9 +33,7 @@ import { yard } from "./yard"
 
 // Every tick redraws, so anything reading the deck reads it from here.
 function useDeck() {
-  const [state, set] = useState(deck)
-  useEffect(() => hear(() => set(deck())), [])
-  return state
+  return useSyncExternalStore(hear, deck, deck)
 }
 const time = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000))
@@ -131,6 +131,33 @@ function cover(c: Pen, x: number, y: number, s: number, d: Deck, art: string) {
 // The machine: two speakers, a deck with turning reels, and a row of lights.
 const BW = 208,
   BH = 108
+const pad = (n: number) => String(n).padStart(2, "0")
+const status = (d: Deck) =>
+  d.failed
+    ? "Spotify player"
+    : d.waiting
+      ? d.started
+        ? "Buffering"
+        : "Loading"
+      : d.playing
+        ? "Now playing"
+        : d.started
+          ? "Paused"
+          : d.uri
+            ? "Ready to play"
+            : "Select a tape"
+const title = (d: Deck) =>
+  d.song ||
+  (!d.uri
+    ? "Pick a playlist"
+    : d.failed
+      ? "Use Spotify’s controls"
+      : d.waiting
+        ? "Loading track…"
+        : d.started
+          ? "Track details in Spotify"
+          : "Press play below")
+
 function boombox(c: Pen, d: Deck, t: number) {
   const tape = tapes[Math.max(0, d.tape)],
     per = beat() / 60,
@@ -194,7 +221,7 @@ function boombox(c: Pen, d: Deck, t: number) {
   c.fillStyle = "#1a1433"
   c.font = "8px " + face()
   c.textBaseline = "alphabetic"
-  c.fillText("SIDE " + "ABC"[Math.max(0, d.tape)], 82, 48)
+  c.fillText(d.tape < 0 ? "SINGLE" : "TAPE " + pad(d.tape + 1), 82, 48)
   dab(c, 90, 52, 28, 12, "#1a1433")
   const played = d.long ? d.at / d.long : 0
   ;[
@@ -249,18 +276,18 @@ function facade(d: Deck, t: number) {
   if (!sheet) return
   const c = sheet.getContext("2d")!,
     mine = d.live?.playback,
-    on = d.playing || !!d.song,
-    head = d.playing
-      ? "NOW PLAYING"
-      : on
-        ? "PAUSED"
-        : mine?.state === "playing"
-          ? "CONNOR IS PLAYING"
-          : mine?.title
-            ? "CONNOR LAST PLAYED"
-            : "JUKEBOX",
-    title = on ? d.song : (mine?.title ?? "Press play"),
-    under = on ? d.by : (mine?.artist ?? "Three tapes inside"),
+    on = !!d.uri,
+    head = on
+      ? status(d).toUpperCase()
+      : mine?.state === "playing"
+        ? "CONNOR IS PLAYING"
+        : mine?.title
+          ? "CONNOR LAST PLAYED"
+          : "JUKEBOX",
+    titleText = on ? title(d) : (mine?.title ?? "Press play"),
+    under = on
+      ? d.by || tapes[d.tape]?.name || "Spotify"
+      : (mine?.artist ?? tapes.length + " tapes inside"),
     art = on ? d.art : (mine?.imageUrl ?? "")
   dab(c, 0, 0, 128, 96, "#141032")
   dab(c, 0, 0, 128, 15, "#ffc53a")
@@ -268,7 +295,7 @@ function facade(d: Deck, t: number) {
   c.fillStyle = "#1a1433"
   c.textBaseline = "alphabetic"
   c.textAlign = "center"
-  c.fillText(head, 64, 11)
+  c.fillText(head, 64, 11, 122)
   c.textAlign = "left"
   cover(c, 6, 21, 44, d, art)
   c.strokeStyle = "#7addd6"
@@ -290,7 +317,7 @@ function facade(d: Deck, t: number) {
       y,
     )
   }
-  run(title, 80, 14, "#fff4e0")
+  run(titleText, 80, 14, "#fff4e0")
   run(under, 92, 11, "#cbbfe4")
   yard.spin()
 }
@@ -361,7 +388,10 @@ function Machine({ d }: { d: Deck }) {
     slot = useRef<HTMLDivElement>(null),
     art = useRef<HTMLCanvasElement>(null),
     small = useRef<HTMLCanvasElement>(null),
-    [shelf, turn] = useState(0)
+    [shelf, turn] = useState(0),
+    [scrub, drag] = useState<number | null>(null),
+    seeking = useRef(false),
+    rack = useRef<HTMLDivElement>(null)
   useFacade()
   useEffect(() => {
     if (slot.current) plug(slot.current)
@@ -400,7 +430,37 @@ function Machine({ d }: { d: Deck }) {
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
   }, [])
+  useEffect(() => {
+    if (slot.current) slot.current.inert = shelf !== 1
+    if (rack.current) rack.current.scrollTop = 0
+    if (box.current) box.current.scrollTop = 0
+  }, [shelf, d.uri])
+  useEffect(() => {
+    if (!d.uri && shelf === 1) turn(0)
+  }, [d.uri, shelf])
+  useEffect(() => {
+    seeking.current = false
+    drag(null)
+  }, [d.track, d.uri, d.open])
+  const openPlayer = () => {
+    turn(1)
+    if (!deck().uri) put(tapes[0].uri, 0, "", "", "", false)
+  }
+  const play = () => {
+    if (!d.started || d.failed) turn(1)
+    if (d.failed && shelf === 1) {
+      put(d.uri, d.tape, d.tape < 0 ? d.song : "", d.by, d.art)
+      return
+    }
+    toggle()
+  }
   const tape = tapes[Math.max(0, d.tape)],
+    source = d.uri || tape.uri,
+    origin = d.tape < 0 && d.uri ? "Top songs" : tape.name,
+    spotify = "https://open.spotify.com/" + source.slice(8).replace(":", "/"),
+    progress = d.long ? Math.min(100, (d.at / d.long) * 100) : 0,
+    slider = scrub ?? Math.round(progress * 10),
+    cursor = scrub === null ? d.at : (slider / 1000) * d.long,
     mine = d.live?.playback,
     songs = d.live?.topTracks ?? [],
     acts = d.live?.topArtists ?? [],
@@ -419,21 +479,29 @@ function Machine({ d }: { d: Deck }) {
         tabIndex={-1}
         className="eggBook makeBox jukeBox"
         aria-label="Jukebox"
-        onClose={() => show(false)}
+        onClose={(e) => {
+          if (!e.currentTarget.open) show(false)
+        }}
         onClick={(e) => {
-          if (e.target === e.currentTarget) show(false)
+          if (e.target !== e.currentTarget) return
+          const bounds = e.currentTarget.getBoundingClientRect()
+          if (
+            e.clientX < bounds.left ||
+            e.clientX > bounds.right ||
+            e.clientY < bounds.top ||
+            e.clientY > bounds.bottom
+          )
+            show(false)
         }}
       >
         <header>
-          <h2>
-            Jukebox
-            <small>My real playlists. Put one on and keep exploring.</small>
-          </h2>
+          <h2>Jukebox</h2>
+          <span className="jukeCount">{pad(tapes.length)} tapes</span>
           <button aria-label="Close" onClick={() => show(false)}>
             <X size={20} />
           </button>
         </header>
-        <div className="jukeTop">
+        <div className="jukeTop" data-playing={d.playing}>
           <canvas
             ref={art}
             width={BW}
@@ -442,198 +510,332 @@ function Machine({ d }: { d: Deck }) {
             aria-hidden
           />
           <div className="jukeNow">
-            <Tile key={d.art} src={d.art} n={Math.max(0, d.tape)} size={32} />
-            <p aria-live="polite">
-              <b>{d.song || "Pick a tape"}</b>
-              <span>
-                {d.by ||
-                  (d.tape >= 0 && d.uri
-                    ? tape.name
-                    : "Three on the shelf below")}
+            <Tile src={d.art} n={Math.max(0, d.tape)} size={48} />
+            <p role="status" aria-atomic="true">
+              <span className="deckStatus">{status(d)}</span>
+              <b>{title(d)}</b>
+              {d.by && <span className="deckArtist">{d.by}</span>}
+              <span className="deckOrigin">
+                {d.uri
+                  ? d.tape < 0
+                    ? origin
+                    : "Tape " + pad(d.tape + 1) + " · " + origin
+                  : "Press play or choose a tape"}
               </span>
             </p>
           </div>
-          <input
-            type="range"
-            min={0}
-            max={1000}
-            value={d.long ? Math.round((d.at / d.long) * 1000) : 0}
-            disabled={!d.long}
-            aria-label="Position in the song"
-            aria-valuetext={time(d.at) + " of " + time(d.long)}
-            onChange={(e) => seek(Number(e.target.value))}
-          />
-          <div className="jukeKeys">
-            <time>{time(d.at)}</time>
-            <button aria-label="Tape before" onClick={() => next(-1)}>
-              <ChevronLeft size={20} />
-            </button>
-            <button
-              className="main"
-              aria-label={d.playing ? "Pause" : "Play"}
-              onClick={toggle}
-            >
-              {d.playing ? <Pause size={22} /> : <Play size={22} />}
-            </button>
-            <button aria-label="Next tape" onClick={() => next(1)}>
-              <ChevronRight size={20} />
-            </button>
-            <time>{time(d.long)}</time>
+          <div className="jukeTransport">
+            <div className="jukeMeter">
+              <time>{time(cursor)}</time>
+              <input
+                type="range"
+                min={0}
+                max={1000}
+                value={slider}
+                style={{ "--played": slider / 10 + "%" } as React.CSSProperties}
+                disabled={!d.long}
+                aria-label="Position in the song"
+                aria-valuetext={time(cursor) + " of " + time(d.long)}
+                onPointerDown={(e) => {
+                  seeking.current = true
+                  e.currentTarget.setPointerCapture(e.pointerId)
+                }}
+                onPointerUp={(e) => {
+                  if (seeking.current) seek(e.currentTarget.valueAsNumber)
+                  seeking.current = false
+                  drag(null)
+                }}
+                onLostPointerCapture={() => {
+                  seeking.current = false
+                  drag(null)
+                }}
+                onChange={(e) => {
+                  if (seeking.current) drag(e.currentTarget.valueAsNumber)
+                  else seek(e.currentTarget.valueAsNumber)
+                }}
+              />
+              <time>{time(d.long)}</time>
+            </div>
+            <div className="jukeKeys">
+              <button
+                aria-label="Previous tape"
+                title="Previous playlist"
+                onClick={() => {
+                  turn(1)
+                  next(-1)
+                }}
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                className="main"
+                disabled={d.waiting}
+                aria-label={
+                  d.failed
+                    ? shelf === 1
+                      ? "Retry Spotify connection"
+                      : "Show Spotify player"
+                    : d.playing
+                      ? "Pause"
+                      : "Play"
+                }
+                onClick={play}
+              >
+                {d.playing ? <Pause size={18} /> : <Play size={18} />}
+                {d.failed
+                  ? shelf === 1
+                    ? "Retry"
+                    : "Player"
+                  : d.waiting
+                    ? "Wait"
+                    : d.playing
+                      ? "Pause"
+                      : "Play"}
+              </button>
+              <button
+                aria-label="Next tape"
+                title="Next playlist"
+                onClick={() => {
+                  turn(1)
+                  next(1)
+                }}
+              >
+                <ChevronRight size={18} />
+              </button>
+              {d.uri && (
+                <button
+                  className="eject"
+                  aria-label="Eject and restore city audio"
+                  onClick={stop}
+                >
+                  Eject
+                </button>
+              )}
+            </div>
           </div>
         </div>
         <div className="jukeTabs" role="group" aria-label="Shelves">
-          {["Tapes", "Top songs", "Posters"].map((name, i) => (
+          {["Tapes", "Spotify", "Top songs", "Posters"].map((name, i) => (
             <button
               key={name}
               aria-pressed={shelf === i}
-              onClick={() => turn(i)}
+              onClick={() => (i === 1 ? openPlayer() : turn(i))}
             >
               {name}
             </button>
           ))}
         </div>
-        {shelf === 0 && (
-          <ul className="tapeShelf">
-            {tapes.map((t, i) => (
-              <li
-                key={t.uri}
-                data-on={d.tape === i && !!d.uri}
-                style={
-                  {
-                    "--a": t.tones[0],
-                    "--b": t.tones[1],
-                    "--c": t.tones[2],
-                  } as React.CSSProperties
-                }
+        <div className="jukeRack" ref={rack}>
+          <div
+            className="jukeNative"
+            data-hidden={shelf !== 1}
+            aria-hidden={shelf !== 1}
+          >
+            <div className="jukeSlot" ref={slot} />
+            <p className="makeNote">
+              {d.failed
+                ? "Use Spotify’s controls here. If the player is blocked, open the playlist in Spotify."
+                : d.waiting
+                  ? "Connecting to Spotify…"
+                  : !d.started
+                    ? "If playback doesn’t start, press play inside Spotify."
+                    : "Choose a song in Spotify or switch playlists under Tapes."}
+            </p>
+            {d.ready && !d.started && !d.waiting && (
+              <button
+                type="button"
+                className="jukeReload"
+                onClick={nativePlayer}
               >
-                <button
-                  className="tape"
-                  aria-label={"Play " + t.name}
-                  onClick={() => (d.uri === t.uri ? toggle() : put(t.uri, i))}
-                >
-                  <i aria-hidden />
-                  <i aria-hidden />
-                  <b>{t.name}</b>
-                </button>
-                <p>{t.line}</p>
-                <div>
-                  <button onClick={() => setTheme(t.scene[0])}>
-                    {t.scene[1]}
-                  </button>
-                  <button onClick={() => go(t.place[0])}>{t.place[1]}</button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        {shelf === 1 &&
-          (songs.length ? (
-            <>
-              {mine?.title && (
-                <p className="jukeLive" data-on={mine.state === "playing"}>
-                  {mine.state === "playing"
-                    ? "I’m listening right now: "
-                    : "Last thing I played: "}
-                  <b>{mine.title}</b>
-                  {mine.artist && " by " + mine.artist}
-                </p>
-              )}
-              <ol className="songShelf">
-                {songs.slice(0, 10).map((s, i) => (
-                  <li key={s.id} data-on={d.uri.endsWith(s.id)}>
+                Reload with Spotify’s standard player
+              </button>
+            )}
+          </div>
+          {shelf === 0 && (
+            <ul className="tapeShelf">
+              {tapes.map((t, i) => {
+                const selected = d.uri === t.uri
+                const spinning = selected && d.playing
+                return (
+                  <li
+                    key={t.uri}
+                    data-on={selected}
+                    data-spin={spinning}
+                    style={
+                      {
+                        "--a": t.tones[0],
+                        "--b": t.tones[1],
+                        "--c": t.tones[2],
+                      } as React.CSSProperties
+                    }
+                  >
                     <button
-                      aria-label={`Play ${s.title} by ${s.artist}`}
-                      onClick={() =>
-                        put(
-                          "spotify:track:" + s.id,
-                          -1,
-                          s.title,
-                          s.artist,
-                          s.imageUrl ?? "",
-                        )
+                      className="tape"
+                      aria-label={
+                        (d.failed ? "Select " : spinning ? "Pause " : "Play ") +
+                        t.name
                       }
+                      aria-pressed={selected}
+                      title={t.line}
+                      onClick={() => {
+                        if (!spinning) turn(1)
+                        if (!selected || !d.failed) put(t.uri, i)
+                      }}
                     >
-                      <Tile src={s.imageUrl ?? ""} n={i} />
-                      <span>
-                        <b>{s.title}</b>
-                        {s.artist}
+                      <b>{t.name}</b>
+                      <span className="reels" aria-hidden>
+                        <i />
+                        <i />
                       </span>
-                      <em>{i + 1}</em>
+                      <span className="tapeNumber" aria-hidden>
+                        {pad(i + 1)}
+                      </span>
+                      <span className="tapeIcon" aria-hidden>
+                        {spinning ? <Pause size={13} /> : <Play size={13} />}
+                      </span>
                     </button>
                   </li>
-                ))}
-              </ol>
-            </>
-          ) : (
-            <Empty what="songs" live={d.live} />
-          ))}
-        {shelf === 2 &&
-          (acts.length ? (
-            <ul className="postShelf">
-              {acts.slice(0, 10).map((a, i) => (
-                <li key={a.id}>
-                  <a
-                    href={a.url ?? "https://open.spotify.com"}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <Tile src={a.imageUrl ?? ""} n={i} size={44} />
-                    <b>{a.name}</b>
-                    <span>
-                      {i === 0 ? "Headliner this month" : `Number ${i + 1}`}
-                      <ArrowUpRight size={14} />
-                    </span>
-                  </a>
-                </li>
-              ))}
+                )
+              })}
             </ul>
-          ) : (
-            <Empty what="artists" live={d.live} />
-          ))}
-        {d.uri && (
-          <button className="jukeEject" onClick={stop}>
-            Take the tape out and bring back the city’s music
-          </button>
-        )}
-        <label className="jukeSway">
-          <input
-            type="checkbox"
-            checked={d.dance}
-            onChange={(e) => sway(e.target.checked)}
-          />
-          <span>
+          )}
+          {shelf === 2 &&
+            (songs.length ? (
+              <>
+                {mine?.title && (
+                  <p className="jukeLive" data-on={mine.state === "playing"}>
+                    {mine.state === "playing"
+                      ? "I’m listening right now: "
+                      : "Last thing I played: "}
+                    <b>{mine.title}</b>
+                    {mine.artist && " by " + mine.artist}
+                  </p>
+                )}
+                <ol className="songShelf">
+                  {songs.slice(0, 10).map((s, i) => (
+                    <li
+                      key={s.id}
+                      data-on={d.track === "spotify:track:" + s.id}
+                    >
+                      <button
+                        aria-label={`${d.playing && d.uri === "spotify:track:" + s.id ? "Pause" : "Play"} ${s.title} by ${s.artist}`}
+                        onClick={() => {
+                          turn(1)
+                          put(
+                            "spotify:track:" + s.id,
+                            -1,
+                            s.title,
+                            s.artist,
+                            s.imageUrl ?? "",
+                          )
+                        }}
+                      >
+                        <Tile src={s.imageUrl ?? ""} n={i} />
+                        <span>
+                          <b>{s.title}</b>
+                          {s.artist}
+                        </span>
+                        <em>
+                          {d.playing && d.track === "spotify:track:" + s.id ? (
+                            <Speaker size={18} />
+                          ) : (
+                            i + 1
+                          )}
+                        </em>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            ) : (
+              <Empty what="songs" live={d.live} />
+            ))}
+          {shelf === 3 &&
+            (acts.length ? (
+              <ul className="postShelf">
+                {acts.slice(0, 10).map((a, i) => (
+                  <li key={a.id}>
+                    <a
+                      href={a.url ?? "https://open.spotify.com"}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <Tile src={a.imageUrl ?? ""} n={i} size={44} />
+                      <b>{a.name}</b>
+                      <span>
+                        {i === 0 ? "Headliner this month" : `Number ${i + 1}`}
+                        <ArrowUpRight size={14} />
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Empty what="artists" live={d.live} />
+            ))}
+        </div>
+        <div className="deckFoot">
+          <label className="jukeSway">
+            <input
+              type="checkbox"
+              checked={d.dance}
+              onChange={(e) => sway(e.target.checked)}
+            />
             Let the city dance
-            <small>People, tents and traffic bounce along to the tape.</small>
-          </span>
-        </label>
-        <div className="jukeSlot" ref={slot} />
-        <p className="makeNote">
-          {d.failed
-            ? "Spotify’s player didn’t load. A blocker or a slow connection can do that. The playlists still open on Spotify itself."
-            : "Played by Spotify. Signed in, you get whole songs; otherwise short previews. If a tape won’t start, press play on Spotify’s own player just above."}{" "}
-          <a
-            href={"https://open.spotify.com/playlist/" + tape.uri.split(":")[2]}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Open in Spotify
+          </label>
+          <a href={spotify} target="_blank" rel="noreferrer">
+            Open in Spotify <ArrowUpRight size={13} />
           </a>
-        </p>
+        </div>
+        {shelf === 1 && d.uri && d.tape >= 0 && (
+          <div className="tapeScene">
+            <button onClick={() => setTheme(tape.scene[0])}>
+              {tape.scene[1]}
+            </button>
+            <button onClick={() => go(tape.place[0])}>{tape.place[1]}</button>
+          </div>
+        )}
       </dialog>
       {d.uri && !d.open && (
-        <div className="jukeMini" role="group" aria-label="Jukebox">
+        <div
+          className="jukeMini"
+          style={{ "--played": progress + "%" } as React.CSSProperties}
+          role="group"
+          aria-label="Jukebox"
+        >
           <button
             className="jukeFace"
-            aria-label={"Open the jukebox. On now: " + d.song}
-            onClick={() => show(true)}
+            aria-label={["Open the jukebox", status(d), title(d), d.by, origin]
+              .filter(Boolean)
+              .join(". ")}
+            title={[status(d), title(d), d.by, origin]
+              .filter(Boolean)
+              .join(" · ")}
+            onClick={() => {
+              turn(1)
+              show(true)
+            }}
           >
             <canvas ref={small} width={24} height={24} aria-hidden />
             <span>
-              <b>{d.song || tape.name}</b>
-              {d.by && <small>{d.by}</small>}
+              <small className="miniState">{status(d)}</small>
+              <b>{title(d)}</b>
+              <small>{d.by || origin}</small>
             </span>
           </button>
-          <button aria-label={d.playing ? "Pause" : "Play"} onClick={toggle}>
+          <button
+            disabled={d.waiting}
+            aria-label={
+              d.failed ? "Show Spotify player" : d.playing ? "Pause" : "Play"
+            }
+            onClick={() => {
+              if (!d.started || d.failed) {
+                turn(1)
+                show(true)
+              }
+              toggle()
+            }}
+          >
             {d.playing ? <Pause size={18} /> : <Play size={18} />}
           </button>
           <button aria-label="Take the tape out" onClick={stop}>
