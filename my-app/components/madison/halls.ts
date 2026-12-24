@@ -2,11 +2,14 @@
 // walls, windows, doors and roofs from photos of each one.
 import { ShapeUtils, Vector2 } from "three"
 import { tools, type Kit } from "./avenue"
+import { lot } from "./lots"
 import { stateLine } from "./mall"
 const { hypot, max, min, round, floor, abs, sin, cos, PI } = Math
 export type P2 = [number, number]
 
 // Outlines modelled here.
+// Where the middle of Bascom Hall's front block stands.
+export const BASCOM_X = -1628
 export const hallIds = [
   1266,
   1003,
@@ -487,7 +490,7 @@ export function clad(k: Kit) {
 }
 
 export function buildHalls(k: Kit, plans: P2[][]) {
-  const { PLAIN, LIGHT, rand, quad, box, ring, gable, hip, height, place } = k
+  const { PLAIN, LIGHT, rand, box, ring, gable, hip, height, place } = k
   const { pick, sign } = tools(k)
   const { patch, shelf, skin, rect, units, steps, pane, spot } = clad(k)
   const cream = 0xd9c4a4,
@@ -504,8 +507,15 @@ export function buildHalls(k: Kit, plans: P2[][]) {
   }
   // These two would otherwise stand out in Lake Street and Randall Avenue.
   const curbs: Record<number, number> = { 974: -1095, 1128: -2035.5 }
+  // And these were only ever a rough box on the map.
+  const own: Record<number, P2[]> = {
+    1221: lot("mills"),
+    1144: lot("luther"),
+    790: lot("agengineering"),
+    782: lot("poultry"),
+  }
   const of = (id: number) =>
-    [...(plans[id] ?? [])]
+    [...(own[id] ?? plans[id] ?? [])]
       .reverse()
       .map(([x, z]): P2 => [min(x, curbs[id] ?? 1e9), z])
   const on = (id: number, s: Skin, lift = 0) => {
@@ -541,496 +551,6 @@ export function buildHalls(k: Kit, plans: P2[][]) {
         0.8,
       )
     }
-  }
-
-  // ------------------------------------------------------- Engineering Hall
-  {
-    stand(rect(-2202, -2040, 278, 369), 0.3)
-    const brick = [0xa0604a, 0x985844, 0xa56650],
-      steel = 0xb4b4c4,
-      paneled: Pane = {
-        w: 0.62,
-        h: 0.62,
-        sill: 0.2,
-        bars: [3, 2],
-        frame: 0xd8c8a8,
-        ledge: 0xd8c8a8,
-        panel: 0xc8b48c,
-        lit: 0.4,
-      }
-    const wing = (
-      x0: number,
-      x1: number,
-      z0: number,
-      z1: number,
-      floors: number,
-      bare?: Skin["bare"],
-    ) => {
-      const top = skin(rect(x0, x1, z0, z1), {
-        floors,
-        tall: 4.1,
-        wall: brick,
-        bay: 3.6,
-        pane: paneled,
-        piers: [0.7, 0.3, 0xc4a486],
-        foot: [0.5, 0x9a8c84],
-        crown: [0.9, 0.35, 0x54404a],
-        roof: 0x4a3838,
-        bare,
-      })
-      units(
-        (x0 + x1) / 2,
-        (z0 + z1) / 2,
-        top,
-        (x1 - x0) * 0.7,
-        (z1 - z0) * 0.7,
-        5,
-      )
-    }
-    wing(-2202, -2166, 281, 366, 3)
-    wing(-2166, -2084, 306, 366, 4)
-    wing(-2084, -2060, 284, 366, 4)
-    // Three fingers toward Randall Avenue, with courts between them.
-    for (const [z0, z1] of [
-      [281, 300],
-      [315, 334],
-      [349, 367],
-    ])
-      wing(-2060, -2040, z0, z1, 3)
-    // The long silver bar over an open ground floor, facing Engineering Drive.
-    const bar = rect(-2168, -2082, 283, 306)
-    skin(bar, {
-      low: 4.6,
-      first: 4.6,
-      floors: 2,
-      tall: 4,
-      wall: [steel, 0xa6a6b8],
-      bay: 2.7,
-      pane: {
-        w: 0.7,
-        h: 0.42,
-        sill: 0.3,
-        bars: [2, 1],
-        frame: 0x5a5a70,
-        lit: 0.55,
-      },
-      band: 0x8a8aa0,
-      crown: [0.7, 0.5, 0xd0d0dc],
-      roof: 0x5a5a6e,
-    })
-    k.quad(
-      [-2168, 4.6, 283],
-      [-2082, 4.6, 283],
-      [-2082, 4.6, 306],
-      [-2168, 4.6, 306],
-      0x8a8098,
-    )
-    for (let i = 0; i < 12; i++) {
-      const x = -2164 + i * 7.1
-      ring(x, -1, 285.4, 0.5, 0.5, 5.6, white, 0, 10)
-      patch(
-        [-2082, 292],
-        [-2168, 292],
-        i * 7.1 + 0.6,
-        i * 7.1 + 6.8,
-        0,
-        4.4,
-        pick([0xffdfa8, 0xffc98a, 0x4a6a80]),
-        0,
-        LIGHT,
-        0.55,
-      )
-      patch(
-        [-2082, 292],
-        [-2168, 292],
-        i * 7.1 + 3.6,
-        i * 7.1 + 3.8,
-        0,
-        4.4,
-        0x4a4a5e,
-        0.1,
-      )
-    }
-    box(-2125, -1, 292.4, 86, 1.05, 14, 0x9a8c90, 0xa89ca4)
-    // The red canopy over the way in.
-    box(-2125, 4.1, 279, 20, 1.5, 7, 0xb02438, 0x7a1c2c, PLAIN, 0.35)
-    for (const x of [-2134, -2116])
-      ring(x, -1, 276.4, 0.34, 0.34, 5.2, white, 0, 8)
-    sign("ENGINEERING HALL", -2125, 4.4, 275.3, 0.24, 0xfff4e4, [-1, 0])
-    // Labs and fans up on the roof.
-    skin(rect(-2150, -2100, 316, 346), {
-      low: 16.4,
-      first: 16.4,
-      floors: 1,
-      tall: 5,
-      wall: [0xb49a7c],
-      bay: 6,
-      at: () => null,
-      band: 0x9a8468,
-      crown: [0.4, 0.2, 0x8a745c],
-      roof: 0x5a4a4a,
-    })
-    for (let i = 0; i < 7; i++) {
-      ring(-2146 + i * 7, 21.4, 331, 0.9, 0.7, 3.4, 0xb8b4c4, 0x6a6478, 10)
-      for (let j = 0; j < 6; j++)
-        patch(
-          [-2100, 316],
-          [-2150, 316],
-          2 + i * 7,
-          7 + i * 7,
-          17 + j * 0.6,
-          17.3 + j * 0.6,
-          0x8a745c,
-          0.1,
-        )
-    }
-  }
-
-  // ------------------------------------------------------------- Birge Hall
-  {
-    const stone = [0xa48a6a, 0x9c8262, 0xaa9070, 0xa0866a]
-    on(1003, {
-      floors: 4,
-      tall: 4.4,
-      first: 1,
-      wall: stone,
-      bay: 4.6,
-      foot: [0.4, 0x8a745c],
-      pane: {
-        w: 0.42,
-        h: 0.6,
-        sill: 0.2,
-        frame: white,
-        bars: [2, 2],
-        ledge: cream,
-        lit: 0.45,
-      },
-      at: (f) =>
-        f === 1 ? { arch: true, w: 0.48, h: 0.58, bars: [3, 3] } : undefined,
-      piers: [0.9, 0.42, 0xb49a78],
-      crown: [1.4, 0.8, 0xc8b08c],
-      roof: slate,
-      bare: (w, i, f, n) => w === 0 && f === 0 && abs(i - (n - 1) / 2) < 3,
-    })
-    const x = -1598,
-      z = 14.6
-    for (let i = 0; i < 5; i++) {
-      box(
-        x + (i - 2) * 4,
-        0.6,
-        z - 0.4,
-        2.2,
-        3.4,
-        0.4,
-        0xa82a38,
-        0xa82a38,
-        PLAIN,
-        0.3,
-      )
-      box(x + (i - 2) * 4, 2.2, z - 0.6, 1.5, 1.4, 0.2, lamp, lamp, LIGHT, 0.75)
-      box(x + (i - 2) * 4, 4.2, z - 0.5, 2.8, 0.4, 0.6, cream)
-    }
-    steps(x, z - 7.4, 26, 8, 0, 1, -1.2)
-    box(x, -2, z - 2, 26, 2.5, 4, 0xa89a9a, 0xb9aebf)
-    box(x, 5.9, 11.2, 13, 1.3, 0.5, 0xc8b08c)
-    sign("BIRGE HALL", x, 6.1, 10.9, 0.15, 0x4a3a34, [-1, 0], PLAIN, 0.1)
-    // Greenhouses behind.
-    for (let i = 0; i < 3; i++)
-      gable(-1625 + i * 16, 0, 72, 12, 4, 10, 0xa8d0c8, false, 0xc8e0d8, 0.5)
-  }
-
-  // -------------------------------------------------------- Helen C. White
-  {
-    const plan = of(699),
-      [x, z] = stand(plan, 0.2),
-      raw = [0xa39080, 0x9a8878, 0xa89686]
-    skin(plan, {
-      floors: 3,
-      tall: 3.9,
-      wall: raw,
-      bay: 4.8,
-      pane: {
-        w: 0.72,
-        h: 0.62,
-        sill: 0.24,
-        glass: 0x2a2c44,
-        bars: [2, 1],
-        bar: 0x3a3448,
-        deep: true,
-        ledge: 0xc4b4a2,
-        lit: 0.35,
-        frame: 0x5a4e58,
-      },
-      piers: [0.9, 0.7, 0xb09e8c],
-      roof: 0x7a6e72,
-    })
-    // A dark band of glass on columns, and the reading floors that hang over it.
-    skin(plan, {
-      low: 11.7,
-      first: 11.7,
-      floors: 1,
-      tall: 3,
-      wall: [0x2c2a40],
-      bay: 4.8,
-      pane: {
-        w: 0.94,
-        h: 0.86,
-        sill: 0.06,
-        bars: [2, 1],
-        bar: 0x2a2634,
-        lit: 0.8,
-      },
-      roof: null,
-    })
-    const wide = plan.map(([a, b]): P2 => [
-      x + (a - x) * 1.05,
-      z + (b - z) * 1.06,
-    ])
-    const top = skin(wide, {
-      low: 14.7,
-      first: 14.7,
-      floors: 2,
-      tall: 4.2,
-      wall: [0xb09e8c, 0xa89684],
-      bay: 5.2,
-      pane: {
-        w: 0.66,
-        h: 0.72,
-        sill: 0.14,
-        glass: 0x262840,
-        bars: [3, 1],
-        bar: 0x3a3448,
-        deep: true,
-        lit: 0.6,
-        frame: 0x54485a,
-      },
-      piers: [1.3, 0.9, 0xb8a694],
-      crown: [1.3, 0.95, 0xbcaa98],
-      roof: 0x5a5064,
-    })
-
-    for (const [a, b] of [
-      [-1384, -240],
-      [-1430, -236],
-      [-1410, -186],
-      [-1362, -210],
-    ])
-      box(a, -3, b, 8, top + 7, 7, 0xb4a290, 0x5a5064)
-    sign("HELEN C WHITE", -1351.2, 21.6, -222, 0.2, 0x3a3040, [0, -1])
-    units(x, z, top, 40, 30, 8)
-  }
-
-  // --------------------------------------------------------- Ingraham Hall
-  {
-    const buff = [0xa88f6c, 0xa08664]
-    on(867, {
-      floors: 4,
-      tall: 3.8,
-      wall: buff,
-      bay: 3.2,
-      pane: {
-        w: 0.94,
-        h: 0.46,
-        sill: 0.3,
-        frame: 0x3a3440,
-        bars: [2, 1],
-        bar: 0x3a3440,
-        lit: 0.45,
-        panel: 0xb8ac9c,
-      },
-      foot: [0.6, 0x9a8c84],
-      crown: [0.9, 0.3, 0xb8a888],
-      roof: slate,
-      edge: 2.4,
-    })
-    // A blank limestone cube over the door, on brick piers.
-    box(-1698, 4.4, -90, 8, 9, 16, 0xc4b8a4, 0xa89c94, PLAIN, 0.3)
-    for (const z of [-96.6, -90, -83.4])
-      box(-1695.4, -3, z, 1.6, 7.6, 1.6, 0x9a8060)
-    for (let i = 0; i < 9; i++)
-      box(-1693.8, 5, -97 + i * 1.75, 0.5, 7.8, 0.18, 0x2a2634)
-    box(-1701, 0, -90, 0.4, 3.8, 12, lamp, lamp, LIGHT, 0.7)
-    sign("INGRAHAM HALL", -1693.5, 13.6, -90, 0.24, 0xf0e4d4, [0, -1])
-  }
-
-  // ------------------------------------------------------ Soils and King Hall
-  on(736, {
-    floors: 3,
-    tall: 3.8,
-    first: 0.8,
-    wall: [0xa98a62, 0xb0926a, 0xa4855e],
-    bay: 3.9,
-    pane: {
-      w: 0.46,
-      h: 0.58,
-      sill: 0.22,
-      frame: white,
-      ledge: cream,
-      head: cream,
-      lit: 0.45,
-    },
-    at: (f) => (f === 2 ? { arch: true, h: 0.46 } : undefined),
-    foot: [0.3, 0x8a7a70],
-    band: cream,
-    crown: [0.8, 0.9, 0x6a4a40],
-    roof: tile,
-  })
-
-  // ------------------------------------------------- Nancy Nicholas Hall
-  {
-    const { plan, top } = on(866, {
-      floors: 4,
-      tall: 4,
-      wall: [0xb8aa94, 0xa88f6c, 0xb0987a],
-      bay: 2.9,
-      pane: {
-        w: 0.42,
-        h: 0.72,
-        sill: 0.14,
-        frame: 0x4a4250,
-        bars: [1, 3],
-        bar: 0x4a4250,
-        lit: 0.5,
-      },
-      foot: [0.8, 0xb4a89c],
-      band: 0xc4b8a4,
-      roof: 0x5a4a50,
-    })
-    const cx = -1990,
-      cz = -109,
-      inner = plan.map(([a, b]): P2 => [
-        cx + (a - cx) * 0.975,
-        cz + (b - cz) * 0.84,
-      ])
-    skin(inner, {
-      low: top,
-      first: top,
-      floors: 1,
-      tall: 3.8,
-      wall: [0x8a2f38],
-      bay: 2.9,
-      pane: {
-        w: 0.6,
-        h: 0.7,
-        sill: 0.14,
-        bars: [2, 1],
-        bar: 0x3a2a34,
-        lit: 0.7,
-      },
-      crown: [0.6, 2.6, 0x322c3c],
-      roof: 0x322c3c,
-    })
-    box(-1984, 4.2, -127, 34, 0.5, 6, 0x3a3444, 0x3a3444)
-    for (let i = 0; i < 6; i++)
-      box(-1999 + i * 6, -2, -129, 0.4, 6.2, 0.4, 0x4a4454)
-    k.place(-1984, -124.6, 0, height(-1984, -124))
-    k.reset()
-  }
-
-  // ------------------------------------------------------------- Law School
-  {
-    const plan = of(972)
-    stand(plan, 0.4)
-    const buff = [0xa88c68, 0xa08462]
-    const a = skin(rect(-1515, -1478, -11, 45), {
-      floors: 5,
-      tall: 3.9,
-      wall: buff,
-      bay: 2.6,
-      pane: {
-        w: 0.3,
-        h: 0.78,
-        sill: 0.12,
-        frame: 0x4a4048,
-        bars: [1, 3],
-        lit: 0.45,
-      },
-      foot: [0.6, 0x9a8c84],
-      crown: [1, 0.3, 0xc0b090],
-      roof: slate,
-    })
-    units(-1496, 16, a, 26, 40, 6)
-    skin(rect(-1478, -1457, -9, 49), {
-      floors: 3,
-      tall: 4.2,
-      wall: [0xb49c7c, 0xbca486],
-      bay: 3.4,
-      pane: {
-        w: 0.5,
-        h: 0.62,
-        sill: 0.2,
-        frame: 0x5a5a6c,
-        bars: [2, 2],
-        lit: 0.5,
-      },
-      band: 0x9a866c,
-      roof: slate,
-    })
-    skin(rect(-1477, -1458, -6, 46), {
-      low: 12.6,
-      first: 12.6,
-      floors: 1,
-      tall: 3.6,
-      wall: [0x6a6a7c],
-      bay: 2.4,
-      pane: {
-        w: 0.86,
-        h: 0.8,
-        sill: 0.08,
-        bars: [2, 1],
-        bar: 0x8a8a9c,
-        lit: 0.8,
-      },
-      crown: [0.4, 1, 0x8a8a9c],
-      roof: slate,
-    })
-    // The library's glass reading room, under a barrel of steel.
-    const R = rect(-1457, -1431, 0, 47)
-    skin(R, {
-      floors: 3,
-      tall: 4.4,
-      wall: [0x5a6478],
-      bay: 3.1,
-      pane: {
-        w: 0.94,
-        h: 0.9,
-        sill: 0.06,
-        bars: [2, 2],
-        bar: 0x9a9aae,
-        lit: 0.8,
-        glass: 0x4a7088,
-      },
-      piers: [0.3, 0.3, 0xa8a8b8],
-      foot: [0.8, 0xb49c7c],
-      roof: null,
-    })
-    for (let i = 0; i < 10; i++) {
-      const p = (i / 10) * PI,
-        q = ((i + 1) / 10) * PI,
-        at = (t: number, z: number): [number, number, number] => [
-          -1444 + cos(t) * 13.4,
-          13.2 + sin(t) * 5.6,
-          z,
-        ]
-      quad(
-        at(p, 47.6),
-        at(p, -0.6),
-        at(q, -0.6),
-        at(q, 47.6),
-        i % 2 ? 0x8a8a9e : 0x9a9aae,
-        PLAIN,
-        0.2,
-      )
-      for (const z of [-0.2, 47.2]) {
-        const c: [number, number, number] = [-1444, 13.2, z],
-          s = [at(p, z), at(q, z)]
-        if (z < 0) quad(c, s[1], s[0], s[0], 0xffdfa8, LIGHT, 0.6)
-        else quad(c, s[0], s[1], s[1], 0xffdfa8, LIGHT, 0.6)
-      }
-    }
-    for (let i = 0; i < 4; i++)
-      box(-1476 + i * 5.4, 5, -9.7, 1.4, 5, 0.2, 0xb8283a, 0xb8283a, PLAIN, 0.4)
-    sign("LAW", -1467, 11, -9.6, 0.4, 0xf4e8d8, [-1, 0])
   }
 
   // ----------------------------------------------- State and Lake, south side
@@ -1090,107 +610,6 @@ export function buildHalls(k: Kit, plans: P2[][]) {
     units(-1115, 12, t, 24, 18, 6)
   }
 
-  // --------------------------------------------------------- Education
-  {
-    const plan = of(833)
-    stand(plan, 0.6)
-    const brick = [0xa8705c, 0xb07a64, 0xa46a58]
-    const body = rect(-1499, -1446, -125, -91)
-    skin(body, {
-      first: 1.6,
-      floors: 3,
-      tall: 4.3,
-      wall: brick,
-      bay: 3.7,
-      foot: [0.2, 0xb8a898],
-      pane: {
-        w: 0.44,
-        h: 0.6,
-        sill: 0.2,
-        frame: white,
-        ledge: cream,
-        head: cream,
-        lit: 0.45,
-      },
-      at: (f) => (f === 2 ? { arch: true, h: 0.48 } : undefined),
-      band: 0xc8b49c,
-      crown: [0.9, 0.9, 0xd4c4ac],
-      corner: 0xc8b49c,
-      roof: null,
-    })
-    hip(-1472.5, 15.4, -108, 55, 7, 36, 0x4a4460)
-    for (const z of [-124.4, -91.6])
-      for (let i = 0; i < 7; i++) {
-        const x = -1492 + i * 6.6,
-          s = z < -100 ? 1 : -1
-        box(x, 15.6, z + s * 3.4, 2.4, 2.6, 3, 0xb8a898)
-        gable(
-          x,
-          18.2,
-          z + s * 3.4,
-          2.8,
-          1.4,
-          3.4,
-          0x4a4460,
-          false,
-          0xb8a898,
-          0.2,
-        )
-        box(x, 16.2, z + s * 1.8, 1.4, 1.6, 0.2, lamp, lamp, LIGHT, 0.7)
-      }
-    skin(rect(-1461, -1450.6, -142, -125), {
-      first: 1.6,
-      floors: 2,
-      tall: 4.3,
-      wall: brick,
-      bay: 3.6,
-      pane: {
-        w: 0.44,
-        h: 0.6,
-        sill: 0.2,
-        frame: white,
-        ledge: cream,
-        lit: 0.45,
-      },
-      crown: [0.7, 0.5, 0xd4c4ac],
-      roof: 0x4a4460,
-    })
-    // A white Doric porch over four red doors, on both long sides.
-    for (const [z, s] of [
-      [-125, -1],
-      [-91, 1],
-    ]) {
-      box(-1472, 5.6, z + s * 1.6, 13, 1.3, 3.4, white, 0xc4bcc4, PLAIN, 0.4)
-      for (const q of [-5.4, -2, 2, 5.4])
-        ring(
-          -1472 + q,
-          0.2,
-          z + s * 2.6,
-          0.42,
-          0.42,
-          5.5,
-          white,
-          0,
-          10,
-          PLAIN,
-          0.4,
-        )
-      doors(-1472, z + s * 0.25, 0.4, 4, 0xa82a38, 1, 0)
-      steps(-1472, z + s * 7, 13, 7, 0, -s, -0.8)
-      sign(
-        "EDUCATION",
-        -1472,
-        5.9,
-        z + s * 3.4,
-        0.2,
-        0x54444c,
-        [s, 0],
-        PLAIN,
-        0.1,
-      )
-    }
-  }
-
   // ------------------------------------------------ Pres House Apartments
   on(1024, {
     first: 3.6,
@@ -1240,34 +659,9 @@ export function buildHalls(k: Kit, plans: P2[][]) {
     })
   sign("VETERINARY MEDICINE", -2970, 13.2, -178.4, 0.34, 0xf4e8d8, [-1, 0])
 
-  // ------------------------------------- Sewell Social Sciences
-  for (const [id, floors] of [
-    [740, 3],
-    [683, 4],
-  ])
-    on(id, {
-      floors,
-      tall: 3.9,
-      wall: [0x4a4a5c],
-      bay: 1.7,
-      pane: {
-        w: 0.96,
-        h: 0.88,
-        sill: 0.06,
-        bars: [1, 2],
-        bar: 0x3a3444,
-        lit: 0.55,
-        glass: 0x3a5670,
-      },
-      piers: [0.22, 0.7, 0x9a6a48],
-      foot: [1, 0xc0b49c],
-      crown: [0.8, 0.9, 0x5a4a48],
-      roof: slate,
-    })
-
   // --------------------------------------------- Agricultural Hall
   {
-    const body = rect(-2154, -2091, -124, -92)
+    const body = rect(-2155, -2092.4, -114, -92.4)
     stand(body, 0.4)
     const brick = [0x93503f, 0x9b5846, 0x8c4a3a]
     skin(body, {
@@ -1290,9 +684,9 @@ export function buildHalls(k: Kit, plans: P2[][]) {
       corner: 0xb0a08c,
       roof: null,
     })
-    hip(-2122.5, 15.1, -108, 66, 6.4, 35, tile, 0.25)
+    hip(-2123.7, 15.1, -103.2, 65.6, 6, 24.6, tile, 0.25)
     for (const x of [-2144, -2130, -2115, -2101])
-      box(x, 17, -108, 1.6, 6.6, 2.4, 0x93503f, 0xc8b49c)
+      box(x, 16, -103.2, 1.6, 6.6, 2.4, 0x93503f, 0xc8b49c)
     // The bowed library behind and the portico in front.
     ring(-2122, -3, -124, 11, 11, 14, 0x9b5846, 0, 18)
     ring(-2122, 11, -124, 11.8, 0.4, 5, tile, 0, 18, PLAIN, 0.2)
@@ -1322,145 +716,6 @@ export function buildHalls(k: Kit, plans: P2[][]) {
     doors(-2122.5, -91.7, 2.4, 3, 0x5a3a34, 1, 0)
     steps(-2122.5, -82, 18, 10, 0, -1, 0.2)
   }
-
-  // -------------------------------------------------- Animal Science
-  {
-    const plan = of(785)
-    stand(plan)
-    skin(plan, {
-      floors: 1,
-      tall: 5.4,
-      wall: [0x8c4a3e],
-      bay: 5,
-      pane: {
-        w: 0.5,
-        h: 0.4,
-        sill: 0.4,
-        frame: 0x3a3444,
-        bars: [3, 1],
-        lit: 0.5,
-      },
-      crown: [0.8, 0.4, 0xb4a698],
-      roof: 0x4a4458,
-    })
-    const top = skin(rect(-2456, -2414, -170, -150), {
-      low: 5.4,
-      first: 5.8,
-      floors: 6,
-      tall: 3.6,
-      wall: [0x92503f, 0x8a4a3c],
-      bay: 3.4,
-      pane: {
-        w: 0.24,
-        h: 0.8,
-        sill: 0.1,
-        bars: [1, 2],
-        frame: 0x3a3040,
-        lit: 0.45,
-      },
-      piers: [1.1, 0.8, 0xb8aa9a],
-      crown: [2, 0.9, 0xb8aa9a],
-      roof: slate,
-    })
-    box(-2435, top, -160, 20, 4, 9, 0xa89a8c, slate)
-    sign("ANIMAL SCIENCES", -2434, 5.7, -176.6, 0.24, 0xf4e8d8, [-1, 0])
-  }
-
-  // ------------------------------------------------------ Steenbock Library
-  {
-    const plan = of(786)
-    stand(plan, 0.2)
-    const main = rect(-2394, -2350, -175, -152)
-    skin(main, {
-      floors: 1,
-      tall: 4.6,
-      wall: [0x8c4a3e],
-      bay: 4.4,
-      pane: {
-        w: 0.7,
-        h: 0.72,
-        sill: 0.06,
-        frame: 0x3a3444,
-        bars: [2, 1],
-        lit: 0.75,
-      },
-      roof: null,
-    })
-    const top = skin(rect(-2397, -2347, -178, -149), {
-      low: 4.6,
-      first: 4.6,
-      floors: 3,
-      tall: 3.7,
-      wall: [0xb0a294, 0xa89a8c],
-      bay: 3.3,
-      pane: {
-        w: 0.6,
-        h: 0.58,
-        sill: 0.2,
-        frame: 0x4a4250,
-        deep: true,
-        bars: [2, 1],
-        lit: 0.6,
-      },
-      piers: [0.5, 0.9, 0xbcae9e],
-      crown: [1.4, 1.1, 0x7a2f34],
-      roof: 0x5a3440,
-    })
-    k.quad(
-      [-2397, 4.6, -178],
-      [-2347, 4.6, -178],
-      [-2347, 4.6, -149],
-      [-2397, 4.6, -149],
-      0x7a6e78,
-    )
-    for (let i = 0; i < 8; i++)
-      box(-2394 + i * 6.3, -3, -176.8, 1, 7.6, 1.6, 0xbcae9e)
-    units(-2372, -163, top, 30, 16, 5)
-    steps(-2372, -185, 24, 8, 0, 1, -1)
-    sign("STEENBOCK LIBRARY", -2372, 15.8, -179.3, 0.25, 0xf4e8d8, [-1, 0])
-  }
-
-  // ------------------------------------------------- Medical Sciences
-  on(961, {
-    first: 0.8,
-    floors: 5,
-    tall: 4,
-    wall: [0x9c7a62, 0xa4826a, 0x967460],
-    bay: 3.7,
-    pane: {
-      w: 0.46,
-      h: 0.6,
-      sill: 0.2,
-      frame: 0xcfc4bc,
-      ledge: cream,
-      bars: [2, 3],
-      lit: 0.45,
-    },
-    at: (f) => (f === 4 ? { h: 0.44, w: 0.4 } : undefined),
-    foot: [0.6, 0xb0a294],
-    piers: [0.8, 0.28, 0xa98a70],
-    crown: [1.1, 0.5, 0xc4b49c],
-    corner: 0xb8a48c,
-    roof: slate,
-  })
-
-  // --------------------------------------------- Van Vleck's low wing
-  on(970, {
-    floors: 2,
-    tall: 4,
-    wall: [0xb0a294],
-    bay: 2.6,
-    pane: {
-      w: 0.5,
-      h: 0.6,
-      sill: 0.2,
-      frame: 0x54485a,
-      deep: true,
-      bars: [1, 1],
-    },
-    crown: [0.6, 0.6, 0xc0b2a2],
-    roof: slate,
-  })
 
   // ----------------------------------------------- Around University Avenue
   on(980, {
@@ -1535,7 +790,6 @@ export function buildHalls(k: Kit, plans: P2[][]) {
     [1176, 3, [0xa88c68, 0xa08462], cream],
     [1144, 3, [0x8e5446, 0x965c4c], cream],
     [1221, 5, [0xa07a62, 0x98725c], 0xc4b49c],
-    [1153, 4, [0x8a4a42, 0x92524a], cream],
     [268, 5, [0x92604e, 0x9a6856], cream],
   ] as [number, number, number[], number][])
     on(id, {
@@ -1559,26 +813,6 @@ export function buildHalls(k: Kit, plans: P2[][]) {
       crown: [0.9, 0.5, trim],
       roof: slate,
     })
-  on(1324, {
-    floors: 5,
-    tall: 3.9,
-    wall: [0xa8856a, 0xa07d64],
-    bay: 3,
-    pane: {
-      w: 0.42,
-      h: 0.76,
-      sill: 0.12,
-      frame: 0x4a4048,
-      bars: [1, 2],
-      deep: true,
-      lit: 0.55,
-    },
-    piers: [0.7, 0.45, 0xb8967a],
-    foot: [0.8, 0x9a8c84],
-    crown: [1.4, 0.5, 0xc0b0a0],
-    roof: slate,
-  })
-
   // The rest of what stands beside the road: floors, brick, trim, window look.
   const looks: Pane[] = [
     { w: 0.48, h: 0.58, sill: 0.22, frame: white, ledge: cream, lit: 0.45 },
@@ -1594,17 +828,12 @@ export function buildHalls(k: Kit, plans: P2[][]) {
     { w: 0.4, h: 0.72, sill: 0.14, frame: 0x4a4250, bars: [1, 3], lit: 0.5 },
   ]
   for (const [id, floors, tall, rgb, trim, look] of [
-    [1094, 4, 3.8, 0xa98468, cream, 0],
     [790, 3, 3.9, 0x8f4e40, 0xc4b4a2, 1],
     [895, 5, 3.2, 0x8a5a4a, cream, 0],
     [1128, 4, 3.8, 0x9a7a64, 0xc4b4a2, 2],
-    [1185, 4, 3.8, 0x8a4a42, cream, 0],
     [782, 1, 5.2, 0x8a4a40, 0xc4b4a2, 1],
     [859, 4, 3.4, 0x92604e, cream, 0],
     [648, 3, 3.6, 0x9a7a60, cream, 0],
-    [869, 4, 3.9, 0xa08464, 0xc4b49c, 2],
-    [796, 3, 3.8, 0x8f5444, cream, 0],
-    [1314, 5, 3.8, 0x9a8a80, 0xc4b4a2, 1],
     [795, 5, 3.9, 0xa89a90, 0xc4b4a2, 1],
     [491, 4, 3.6, 0x9a7458, cream, 0],
     [651, 4, 3.4, 0x9a8468, cream, 0],
@@ -1857,10 +1086,11 @@ export function buildOld(k: Kit) {
     }
 
   // ------------------------------------------------------------ Bascom Hall
-  place(-1643, -70)
+  // Its front stands where the county has it. The wings behind are in academy.ts.
+  place(BASCOM_X, -70)
   for (const q of [-1, 1]) {
-    const body = rect(-10, 10, min(q * 14, q * 38), max(q * 14, q * 38)),
-      end = rect(-10.5, 13.5, min(q * 37.5, q * 52.5), max(q * 37.5, q * 52.5))
+    const body = rect(-10, 10, min(q * 14, q * 35), max(q * 14, q * 35)),
+      end = rect(-10.5, 17, min(q * 34.5, q * 47.5), max(q * 34.5, q * 47.5))
     for (const plan of [body, end])
       skin(plan, {
         low: -8,
@@ -1891,10 +1121,10 @@ export function buildOld(k: Kit) {
 
   // --------------------------------------------------- North and South Hall
   for (const [x, z, north] of [
-    [-1526, -112, 1],
-    [-1547, -12, 0],
+    [-1527.6, -107.3, 1],
+    [-1542, -8.1, 0],
   ]) {
-    place(x, z)
+    place(x, z, 0.146)
     const rough = [0x9a7f62, 0x927659, 0xa2876a, 0x967b5e],
       plan = rect(-7, 7, -18, 18)
     skin(plan, {
@@ -1979,7 +1209,8 @@ export function buildOld(k: Kit) {
   }
 
   // ------------------------------------------------------------- Music Hall
-  place(-1392, 14)
+  // The gable, the great window and the clock tower look down on Park Street.
+  place(-1402, 11, PI / 2)
   {
     const trim = 0x9a4a3c
     skin(rect(-11, 11, -19, 19), {
@@ -2008,14 +1239,14 @@ export function buildOld(k: Kit) {
     gable(0, 8, 0, 25, 15, 39, 0x3f3a54, false, 0xa88a68, 0.25)
     gable(0, 7, 8, 32, 11, 13, 0x3f3a54, true, 0xa88a68, 0.25)
     // The great north window and the door under it.
-    pane([3.4, -19.1], [-10.4, -19.1], 6.6, 4.6, 6, 7, {
+    pane([10.4, -19.1], [-3.4, -19.1], 7.2, 4.6, 6, 7, {
       frame: trim,
       arch: true,
       bars: [5, 4],
       bar: 0x5a3a40,
       lit: 1,
     })
-    pane([3.4, -19.1], [-10.4, -19.1], 6.6, 0, 3, 3, {
+    pane([10.4, -19.1], [-3.4, -19.1], 7.2, 0, 3, 3, {
       frame: trim,
       bars: [2, 1],
       lit: 0,
@@ -2032,7 +1263,7 @@ export function buildOld(k: Kit) {
         { frame: trim, arch: true, bars: [3, 4], lit: 1 },
       )
     // The clock tower.
-    const T = rect(4, 12, -25, -17)
+    const T = rect(-12, -4, -25, -17)
     skin(T, {
       low: -3,
       first: 0,
@@ -2102,10 +1333,10 @@ export function buildOld(k: Kit) {
       ])
         patch(a, b, 3.86 + u, 4.14 + u, 21.76 + v, 22.04 + v, 0x2a2434, 0.18)
     })
-    hip(8, 26.6, -21, 9.6, 13, 9.6, 0x3f3a54, 0.25)
-    for (const x of [4.4, 11.6])
+    hip(-8, 26.6, -21, 9.6, 13, 9.6, 0x3f3a54, 0.25)
+    for (const x of [-11.6, -4.4])
       for (const z of [-24.6, -17.4]) hip(x, 26.6, z, 1.6, 3.4, 1.6, 0xb09270)
-    box(8, 39, -21, 0.3, 3.4, 0.3, 0xe0a848)
+    box(-8, 39, -21, 0.3, 3.4, 0.3, 0xe0a848)
   }
 
   // ----------------------------------------------------------- Science Hall
@@ -2234,74 +1465,6 @@ export function buildOld(k: Kit) {
     box(25.55, -0.2, 0, 0.1, 2.8, 2.6, lamp, lamp, LIGHT, 0.7)
     sign("SCIENCE HALL", 25.45, 5.5, 0, 0.19, 0x3a2f3a, [0, -1], PLAIN, 0.1)
     steps(30.4, 0, 9, 9, -1, 0, -1.6)
-  }
-
-  // --------------------------------------------------------------- Van Hise
-  place(-1849, -100, 0.06)
-  {
-    const frame = 0xb8a48c
-    skin(rect(-27, 27, -11, 11), {
-      low: -5,
-      first: 0,
-      floors: 1,
-      tall: 4.6,
-      wall: [0x3a3448],
-      bay: 3,
-      pane: { w: 0.9, h: 0.8, sill: 0.08, lit: 0.8, bars: [1, 1] },
-      roof: null,
-    })
-    for (let i = 0; i < 9; i++)
-      for (const z of [-12, 12]) box(-28 + i * 7, -4, z, 1.4, 8.8, 1.4, frame)
-    k.quad(
-      [-29, 4.6, -12.5],
-      [29, 4.6, -12.5],
-      [29, 4.6, 12.5],
-      [-29, 4.6, 12.5],
-      0x5a5064,
-    )
-    const top = skin(rect(-29, 29, -12.5, 12.5), {
-      low: 4.6,
-      first: 4.8,
-      floors: 17,
-      tall: 3.86,
-      wall: [frame],
-      bay: 2.9,
-      edge: 2.6,
-      pane: {
-        w: 0.62,
-        h: 0.6,
-        sill: 0.2,
-        bars: [1, 1],
-        glass: 0x2a2c44,
-        lit: 0.34,
-        frame: 0x8a7664,
-      },
-      piers: [0.4, 0.4, 0xc4b098],
-      crown: [2.2, 0.5, 0xc4b098],
-      roof: slate,
-    })
-    skin(rect(-17, 17, -7.5, 7.5), {
-      low: top,
-      first: top,
-      floors: 1,
-      tall: 5.6,
-      wall: [0x9a8874],
-      bay: 4,
-      at: () => null,
-      roof: slate,
-    })
-    units(0, 0, top + 5.6, 24, 9, 4)
-    skin(rect(29, 47, -8, 10), {
-      low: -5,
-      first: 0,
-      floors: 2,
-      tall: 4,
-      wall: [0x9a5f4c],
-      bay: 3,
-      pane: { w: 0.24, h: 0.7, sill: 0.14, bars: [1, 1], lit: 0.5 },
-      crown: [0.6, 0.4, 0xb8a48c],
-      roof: slate,
-    })
   }
 
   // ------------------------------------------------------------ The Red Gym

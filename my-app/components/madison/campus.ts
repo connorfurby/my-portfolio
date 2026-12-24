@@ -29,8 +29,9 @@ import { buildShore, inYard, onShore } from "./shore"
 import { buildDorm, lakeshoreStone, onDorm, rebuilt } from "./dorm"
 import { buildGarden } from "./garden"
 import { builder } from "./edifice"
+import { buildAcademy, onAcademy } from "./academy"
 import { buildMosse } from "./mosse"
-import { buildHalls, buildOld, clad, hallIds } from "./halls"
+import { BASCOM_X, buildHalls, buildOld, clad, hallIds } from "./halls"
 import { buildFields, fieldHalls, trueHeights } from "./fields"
 import { buildWest, onWest } from "./west"
 import { buildLangdon, onLangdon, replaced } from "./langdon"
@@ -881,7 +882,13 @@ export function buildCampus(
       p.push([view.getInt16(at, true) / 4, view.getInt16(at + 2, true) / 4])
     plans[i] = p
     // Nothing stands there any more, but the numbering has to hold.
-    if (p[0][0] > 7000 || modelled.includes(i) || onKohl(p) || onShore(p))
+    if (
+      p[0][0] > 7000 ||
+      modelled.includes(i) ||
+      onKohl(p) ||
+      onShore(p) ||
+      onAcademy(p)
+    )
       continue
     let mx = 0,
       mz = 0
@@ -1018,12 +1025,12 @@ export function buildCampus(
     slate = 0x2a2350,
     copper = 0x2f6a5a,
     crimson = 0xb8283a
-  place(-1643, -70)
+  place(BASCOM_X, -70)
   for (const q of [-1, 1]) {
     // Four stories of sandstone either side, ending in a shallow pavilion.
     for (const [x, z, w, d] of [
-      [0, q * 28, 21, 28],
-      [1.5, q * 45, 25, 16],
+      [0, q * 24.5, 21, 21],
+      [3.25, q * 41, 28.5, 14],
     ]) {
       box(x, 5.4, z, w, 0.6, d, cream, cream, PLAIN, 0.62)
       box(x, 14.4, z, w + 1, 1, d + 1, cream, slate, PLAIN, 0.85)
@@ -1037,7 +1044,7 @@ export function buildCampus(
     arch(10.3, -0.6, q * 25, 2.6, 4.4, EAST)
     box(16, -1, q * 25, 0.35, 25, 0.35, pale, pale, PLAIN, 1)
     box(16, 20.6, q * 25 - 2, 0.3, 2.6, 4, crimson, crimson, LIGHT, 0.9)
-    for (let i = 20; i < 52; i += 6.4)
+    for (let i = 20; i < 46; i += 6.4)
       box(11.4, -2, q * i, 3, 2.4, 4.6, 0x244a48, 0x2f6a5a, PLAIN, 0.3)
   }
   // The centre block with its low slate roof behind the portico.
@@ -2534,6 +2541,7 @@ export function buildCampus(
   buildShore(kit)
   const works = builder(kit, face, cap)
   buildMosse(kit, works)
+  buildAcademy(works)
   // Drop whatever a neighbor hides, and brick up the windows it cuts through.
   // A list made for another version of the city is left alone.
   if (tidy && tidy[0] === corners) {

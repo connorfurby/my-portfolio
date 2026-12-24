@@ -2,6 +2,7 @@
 // walls are made of and what shape the windows are. Each wall is one painted
 // quad, so a whole hall costs less than one window used to. What stands proud
 // of the wall, like piers, cornices, porches and steps, is still built.
+import { ShapeUtils, Vector2 } from "three"
 import type { Kit } from "./avenue"
 import { areaOf, inset, SPAN } from "./blocks"
 import { PANE, STOREY } from "./panes"
@@ -109,6 +110,8 @@ export type Edifice = {
   on?: P2
   lift?: number
   parts: Part[]
+  // Round roofs: x, z, how high it sits, radius, color.
+  domes?: [x: number, z: number, y: number, r: number, c: number][]
   doors?: Door[]
   signs?: Sign[]
 }
@@ -117,6 +120,23 @@ const tone = (c: number, f: number) =>
   (min(255, ((c >> 16) & 255) * f) << 16) |
   (min(255, ((c >> 8) & 255) * f) << 8) |
   min(255, (c & 255) * f)
+
+export const covers = (at: Part["at"], x: number, z: number) => {
+  if (typeof at[0] === "number") {
+    const [a, b, c, d] = at as number[]
+    return x > a && x < b && z > c && z < d
+  }
+  return within(at as P2[], x, z)
+}
+const within = (p: P2[], x: number, z: number) => {
+  let odd = false
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const [a, b] = p[i],
+      [c, d] = p[j]
+    if (b > z !== d > z && x < ((c - a) * (z - b)) / (d - b) + a) odd = !odd
+  }
+  return odd
+}
 
 export function builder(k: Kit, face: Face, cap: Cap) {
   const { PLAIN, WINDOWS, LIGHT, LIFT, quad, height } = k
@@ -127,12 +147,12 @@ export function builder(k: Kit, face: Face, cap: Cap) {
   const wound = (at: Part["at"]): P2[] => {
     const p: P2[] =
       typeof at[0] === "number"
-        ? (([a, b, c, d]) => [
+        ? ((([a, b, c, d]) => [
             [a, c],
             [b, c],
             [b, d],
             [a, d],
-          ])(at as number[]) as P2[]
+          ])(at as number[]) as P2[])
         : (at as P2[])
     return areaOf(p) < 0 ? [...p].reverse() : p
   }
@@ -202,8 +222,7 @@ export function builder(k: Kit, face: Face, cap: Cap) {
     )
     quad([x0, y0, -out], [x0, y0, 0], [x0, y1, 0], [x0, y1, -out], rgb)
     quad([x1, y0, 0], [x1, y0, -out], [x1, y1, -out], [x1, y1, 0], rgb)
-    if (top)
-      quad([x0, y1, 0], [x1, y1, 0], [x1, y1, -out], [x0, y1, -out], rgb)
+    if (top) quad([x0, y1, 0], [x1, y1, 0], [x1, y1, -out], [x0, y1, -out], rgb)
     if (under)
       quad(
         [x0, y0, -out],
@@ -246,7 +265,13 @@ export function builder(k: Kit, face: Face, cap: Cap) {
   const facing = ([ax, az]: P2, [bx, bz]: P2) => {
     const nx = bz - az,
       nz = -(bx - ax)
-    return Math.abs(nx) > Math.abs(nz) ? (nx > 0 ? "e" : "w") : nz > 0 ? "s" : "n"
+    return Math.abs(nx) > Math.abs(nz)
+      ? nx > 0
+        ? "e"
+        : "w"
+      : nz > 0
+        ? "s"
+        : "n"
   }
   function part(o: Part, g: number) {
     const p = wound(o.at),
@@ -262,8 +287,7 @@ export function builder(k: Kit, face: Face, cap: Cap) {
         look: Look = { ...o, ...o.but?.[facing(a, b)], ...o.but?.[i] },
         from = o.foot ? foot : y0,
         d = o.foot ? 0 : deep,
-        rows =
-          o.floors ?? max(1, round((top - from - d) / 3.9))
+        rows = o.floors ?? max(1, round((top - from - d) / 3.9))
       if (o.foot)
         wall(
           a,
@@ -302,18 +326,18 @@ export function builder(k: Kit, face: Face, cap: Cap) {
     for (const [y, tall, out, c] of o.bands ?? []) band(p, g + y, tall, out, c)
     if (o.from) {
       // The underside of whatever hangs over.
-      const under = [...p]
-      for (let i = 1; i < under.length - 1; i++) {
-        if (under.length > 4) break
-        const [a, b, c] = [under[0], under[i], under[i + 1]]
+      const c = tone(o.c, 0.7)
+      for (const [a, b, d] of ShapeUtils.triangulateShape(
+        p.map(([x, z]) => new Vector2(x, z)),
+        [],
+      ))
         quad(
-          [a[0], y0, a[1]],
-          [b[0], y0, b[1]],
-          [c[0], y0, c[1]],
-          [c[0], y0, c[1]],
-          tone(o.c, 0.7),
+          [p[d][0], y0, p[d][1]],
+          [p[b][0], y0, p[b][1]],
+          [p[a][0], y0, p[a][1]],
+          [p[a][0], y0, p[a][1]],
+          c,
         )
-      }
     }
     if (o.roof) return pitch(p, top, o)
     const deck = o.deck === undefined ? 0x565062 : o.deck
@@ -343,15 +367,6 @@ export function builder(k: Kit, face: Face, cap: Cap) {
       })
     cap(p, top, deck)
     plant(p, top, o.plant ?? 0)
-  }
-  const within = (p: P2[], x: number, z: number) => {
-    let odd = false
-    for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-      const [a, b] = p[i],
-        [c, d] = p[j]
-      if (b > z !== d > z && x < ((c - a) * (z - b)) / (d - b) + a) odd = !odd
-    }
-    return odd
   }
   function plant(p: P2[], y: number, n: number) {
     const x0 = min(...p.map((q) => q[0])),
@@ -417,17 +432,7 @@ export function builder(k: Kit, face: Face, cap: Cap) {
         cz = (p[0][1] + p[2][1]) / 2
       k.place(cx, cz, atan2(b[1] - a[1], b[0] - a[0]), 0)
       if (r.gable)
-        k.gable(
-          0,
-          y,
-          0,
-          l + over * 2,
-          r.up,
-          d + over * 2,
-          r.c,
-          l > d,
-          o.c,
-        )
+        k.gable(0, y, 0, l + over * 2, r.up, d + over * 2, r.c, l > d, o.c)
       else k.hip(0, y, 0, l + over * 2, r.up, d + over * 2, r.c, 0)
       k.reset()
     } else {
@@ -522,8 +527,7 @@ export function builder(k: Kit, face: Face, cap: Cap) {
           1.9 + i * 0.32,
           i % 2 ? tone(trim, 0.92) : trim,
         )
-    } else
-      proud(u - w / 2 - 0.8, u + w / 2 + 0.8, earth - 1, y, 1.6, trim)
+    } else proud(u - w / 2 - 0.8, u + w / 2 + 0.8, earth - 1, y, 1.6, trim)
     if (as !== "arch")
       proud(u - w / 2 - 0.5, u + w / 2 + 0.5, y, y + tall + 0.6, 0.3, trim)
     for (let i = 0; i < n; i++) {
@@ -557,7 +561,16 @@ export function builder(k: Kit, face: Face, cap: Cap) {
         [u + m, y + tall + 0.9, -2.6],
         trim,
       )
-      proud(u - m, u + m, y + tall + 0.6, y + tall + 0.95, 2.6, trim, true, true)
+      proud(
+        u - m,
+        u + m,
+        y + tall + 0.6,
+        y + tall + 0.95,
+        2.6,
+        trim,
+        true,
+        true,
+      )
     } else if (as === "stone") {
       proud(
         u - w / 2 - 0.9,
@@ -614,9 +627,27 @@ export function builder(k: Kit, face: Face, cap: Cap) {
         const v = u - m + 0.6 + ((m * 2 - 1.2) * i) / 3
         k.ring(v, y, -2.4, 0.46, 0.38, t - y, trim, 0, 8)
       }
-      quad([u + m, t + 1, -3], [u - m, t + 1, -3], [u, t + 2.7, -3], [u, t + 2.7, -3], trim)
-      quad([u - m, t + 1, 0], [u - m, t + 1, -3], [u, t + 2.7, -3], [u, t + 2.7, 0], tone(trim, 0.8))
-      quad([u + m, t + 1, -3], [u + m, t + 1, 0], [u, t + 2.7, 0], [u, t + 2.7, -3], tone(trim, 0.8))
+      quad(
+        [u + m, t + 1, -3],
+        [u - m, t + 1, -3],
+        [u, t + 2.7, -3],
+        [u, t + 2.7, -3],
+        trim,
+      )
+      quad(
+        [u - m, t + 1, 0],
+        [u - m, t + 1, -3],
+        [u, t + 2.7, -3],
+        [u, t + 2.7, 0],
+        tone(trim, 0.8),
+      )
+      quad(
+        [u + m, t + 1, -3],
+        [u + m, t + 1, 0],
+        [u, t + 2.7, 0],
+        [u, t + 2.7, -3],
+        tone(trim, 0.8),
+      )
     }
     k.reset()
   }
@@ -640,7 +671,10 @@ export function builder(k: Kit, face: Face, cap: Cap) {
   // Everything about one building. Gives back its ground, in metres.
   function raise(o: Edifice) {
     // The same building gets the same dice whatever was built before it.
-    s = o.name.split("").reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 2147483000, 7) + 1
+    s =
+      o.name
+        .split("")
+        .reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 2147483000, 7) + 1
     k.reset()
     const p = wound(o.parts[0].at),
       [x, z] = o.on ?? [
@@ -651,6 +685,10 @@ export function builder(k: Kit, face: Face, cap: Cap) {
     for (const q of o.parts) {
       part(q, g)
       k.reset()
+    }
+    for (const [u, v, y, r, c] of o.domes ?? []) {
+      k.ring(u, g + y, v, r * 0.96, r, r * 0.5, c, 0, 14)
+      k.dome?.(u, g + y + r * 0.5, v, r, r, c, 14, 4, 0)
     }
     for (const d of o.doors ?? []) door(o, d, g)
     for (const d of o.signs ?? []) sign(o, d, g)
