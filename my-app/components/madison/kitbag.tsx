@@ -38,7 +38,7 @@ export const gear: { id: string; name: string; line: string }[] = [
   { id: "store", name: "Store", line: "Outfits, pets, moves" },
   { id: "museum", name: "Museum", line: "48 things to find" },
   { id: "wear", name: "Outfits", line: "What you have on" },
-  { id: "shop", name: "Garage", line: "Paint and parts" },
+  { id: "shop", name: "Garage", line: "Rides, paint and parts" },
   { id: "arms", name: "Armory", line: "Blasters" },
   { id: "juke", name: "Jukebox", line: "My playlists" },
 ]

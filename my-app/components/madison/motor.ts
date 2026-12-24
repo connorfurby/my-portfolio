@@ -8,7 +8,7 @@ import { afloat, floats, inLake } from "./slipway"
 import type { SoundName } from "./sound"
 import { current } from "./themes"
 import { tallAt } from "./tops"
-import { builds, dress, plume, tuned, type Tuned } from "./tuning"
+import { builds, dress, plume, tuned, type Build, type Tuned } from "./tuning"
 import { perch } from "./underfoot"
 import { swell } from "./vessel"
 import type { Ground } from "./walk"
@@ -98,9 +98,12 @@ const sign = (v: number) => (v < 0 ? -1 : 1)
 const FOAM = 0xe8f6ff
 const icy = () => current.theme.ice >= 0.4
 // The boxes of it, painted, with whoever is on it.
-export function outfit(r: Ride, bare = false): Bit[] {
+export function outfit(
+  r: Ride,
+  bare = false,
+  build: Build = builds()[r] ?? {},
+): Bit[] {
   const g = garage[r],
-    build = builds()[r] ?? {},
     fast = r === "boat" && !icy(),
     bits = dress(r, empty(fast ? speedboat : g.bits), build),
     seat = fast ? ([0, 0.9, -0.7] as const) : g.seat

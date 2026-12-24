@@ -7,7 +7,7 @@ import { keepLook, looks, savedLook, type Look } from "./rig"
 import { ashore, launch } from "./slipway"
 import type { SoundName } from "./sound"
 import { current, setTheme } from "./themes"
-import { builds, TUNED, unlocked } from "./tuning"
+import { builds, cost, TUNED, unlocked } from "./tuning"
 import type { Ground } from "./walk"
 import { EVENT } from "./wardrobe"
 
@@ -96,7 +96,9 @@ export function stable(engine: Engine, map: Ground, yard: Yard) {
     dragged = 0,
     look = savedLook(),
     thawed: (() => void) | null = null,
-    alive = true
+    alive = true,
+    // Seconds of a test drive to go.
+    left = Infinity
   const height = engine.height
   const redo = () => on?.refit()
   addEventListener(TUNED, redo)
@@ -135,10 +137,11 @@ export function stable(engine: Engine, map: Ground, yard: Yard) {
     me.pace = 0
   }
   // Brings something out right here. `anywhere` carries them to the water when
-  // there isn't any about.
-  function mount(ride: Ride, anywhere = false): boolean {
+  // there isn't any about, and `trial` is a minute on one that isn't theirs.
+  function mount(ride: Ride, anywhere = false, trial = false): boolean {
     if (!(ride in garage)) return false
-    if (!unlocked(ride)) {
+    trial &&= !unlocked(ride)
+    if (!trial && !unlocked(ride)) {
       yard.shop(ride)
       return false
     }
@@ -207,7 +210,8 @@ export function stable(engine: Engine, map: Ground, yard: Yard) {
       { law: !g.wet && g.kind !== "plane" && g.kind !== "lift", look },
     )
     on.put(x, z, a)
-    write(LAST, ride)
+    left = trial ? 60 : Infinity
+    if (!trial) write(LAST, ride)
     sit(on.me.x, on.me.z, on.me.y, on.me.yaw)
     yard.on(ride, look)
     yard.sound(g.wet ? "splash" : "grab")
@@ -317,6 +321,14 @@ export function stable(engine: Engine, map: Ground, yard: Yard) {
       me.dz = cos(m.yaw)
       me.pace = abs(m.v)
       yard.gauge(on.dial)
+      if (!still && (left -= dt) <= 0) {
+        const r = on.ride
+        left = Infinity
+        off(false)
+        yard.toast(
+          `That was your minute. The ${garage[r].name.toLowerCase()} is ${cost(r)} curds in the Garage.`,
+        )
+      }
       return free
     },
     // What is standing about waiting to be got back on.

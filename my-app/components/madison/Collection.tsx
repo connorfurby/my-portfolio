@@ -21,7 +21,7 @@ import {
 } from "./treasures"
 import { topper } from "./tuning"
 import { whole } from "./wardrobe"
-import { Turntable } from "./Workshop"
+import Turntable from "./Turntable"
 
 // The museum without the walk: every case, what's in it, and a hint for
 // whatever isn't.

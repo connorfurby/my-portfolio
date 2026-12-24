@@ -27,7 +27,7 @@ import {
 } from "./stock"
 import { Balance, Curd, usePurse } from "./Wallet"
 import { dressed, mine, portrait, type Look } from "./wardrobe"
-import { Turntable } from "./Workshop"
+import Turntable from "./Turntable"
 
 // One place for everything there is to buy for yourself. Try it on first; it's
 // all paid for in curds, and nothing here costs real money.
@@ -380,10 +380,8 @@ export default function Store({
             <ul className="storeDoors">
               <li>
                 <div>
-                  <b>Workshop</b>
-                  <span>
-                    Paint, wheels, toppers and engines for all fifteen vehicles.
-                  </span>
+                  <b>Garage</b>
+                  <span>Every vehicle, with paint, parts and upgrades.</span>
                 </div>
                 <button onClick={() => shop("shop")}>Go in</button>
               </li>

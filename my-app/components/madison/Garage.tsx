@@ -1,77 +1,41 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
-import type { Bit, Prop } from "./engine"
 import { pois, way } from "./atlas"
+import { won } from "./best"
 import { count } from "./count"
+import type { Bit, Prop } from "./engine"
 import { flight } from "./flight"
+import { kicker } from "./hulls"
+import { doors } from "./interiors"
 import { stateLine } from "./mall"
 import { drawMini } from "./minimap"
-import * as m from "./models"
-import { useStage } from "./stage"
-import { overhang } from "./tops"
-import Stage from "./StageFrame"
-import { doors } from "./interiors"
-import { courses, garage, type Course, type Ride } from "./rides"
-import { won } from "./best"
+import * as models from "./models"
+import { motor, outfit, pad, type Motor, type Ticket } from "./motor"
 import { earn, pay } from "./purse"
-import {
-  builds,
-  dress,
-  isStock,
-  plume,
-  tuned,
-  TUNED,
-  unlocked,
-  cost,
-} from "./tuning"
+import { lessons, thumbs } from "./RideHud"
+import RideStill from "./RideStill"
+import { courses, garage, rides, type Course, type Ride } from "./rides"
+import { keepLook, lookNames, looks, savedLook } from "./rig"
+import { onRamp, type Ramp } from "./sea"
 import type { SoundName } from "./sound"
+import { useStage } from "./stage"
+import Stage from "./StageFrame"
 import { current } from "./themes"
-import { town } from "./town"
-import { crashes } from "./crash"
+import { TicketCard, Wanted } from "./Ticket"
+import { builds, cost, isStock, TUNED, unlocked } from "./tuning"
 import { perch, smoothed } from "./underfoot"
-import {
-  fits,
-  overlap,
-  ride as bounce,
-  roll,
-  sprung,
-  type Rolling,
-} from "./wheels"
+import { Curd } from "./Wallet"
 import { loadGround, type Ground } from "./walk"
-import { EVENT, mine, seated } from "./wardrobe"
+import { EVENT } from "./wardrobe"
 
-// Vehicles with a bit of weight to them, four timed courses, and the last ten
-// people who ran each one to race against.
-const { sin, cos, abs, min, max, hypot, atan2, PI, exp, floor } = Math
-// How heavy each one is, next to a car's 1.5.
-const mass: Record<Ride, number> = {
-  moped: 0.4,
-  bike: 0.25,
-  boat: 1,
-  cruiser: 1.5,
-  zamboni: 4,
-  plow: 5,
-  bus: 7,
-  racer: 1.4,
-  pickup: 2.2,
-  cab: 1.6,
-  engine: 6,
-  kart: 0.5,
-  monster: 5,
-  wedge: 1.6,
-  hover: 1.2,
-}
-// Where the driver sits, and the colour that a new paint job changes.
-const seats: Partial<Record<Ride, [number, number, number, boolean?]>> = {
-  moped: [0, 1.15, -0.4, true],
-  bike: [0, 1.5, -0.2, true],
-  boat: [0, 0.95, -1.7],
-  zamboni: [0, 2.4, -1.2],
-  cruiser: [-0.4, 1.16, -0.45],
-  kart: [0, 0.66, -0.35],
-}
-// Curds and where they go. `at` is a door or the front of somewhere known.
-const LONG = 80
+// Things to do with a set of wheels, or a hull: ten timed courses with the last
+// ten people who ran each one, a shift delivering curds, and ninety seconds of
+// tricks. Just driving about happens in free roam. All of them drive the same
+// way there as here. See motor.ts.
+const { sin, cos, abs, min, max, hypot, atan2, PI, floor } = Math
+// How long a shift lasts, and how long the tricks do.
+const LONG = 80,
+  SHOW = 90
 type Drop = { name: string; at: [number, number] }
 type P2 = [number, number]
 // Whoever else is on the line.
@@ -128,18 +92,65 @@ const best = (id: string): Run | null => {
     return null
   }
 }
+// What it is going to be: a race, a shift, or a show.
+type Job = "race" | "curds" | "stunt"
+// What was picked for each last time.
+const PICKED = "madison-picked",
+  picked = (): Record<string, Ride> => {
+    try {
+      return JSON.parse(localStorage.getItem(PICKED) ?? "{}") ?? {}
+    } catch {
+      return {}
+    }
+  }
+// What makes any sense to take: something that floats on the lake, something
+// with an engine for a delivery, and something that will wheelie for a show.
+const fits = (r: Ride, job: Job, c: Course | null) => {
+  const { kind, wet, lift } = garage[r]
+  if (kind === "plane" || kind === "lift" || kind === "jets") return false
+  if (job === "race") return !!c && garage[c.ride].wet === wet
+  return job === "curds" ? !wet : !!lift
+}
+const plain_ = (r: Ride) =>
+  r === "boat" && current.theme.ice < 0.4 ? models.speedboat : garage[r].bits
+// The straight stretch of State Street the show is on, and its ramps.
+const SHOWN = [-300, -1010] as const,
+  ramps: Ramp[] = [-380, -470, -560, -680, -790, -900].map((x, i) => ({
+    x,
+    z: stateLine(x) + (i % 2 ? 2.4 : -2.4),
+    yaw: atan2(-10, stateLine(x - 10) - stateLine(x)),
+  }))
 export default function Drive({
   start,
   leave,
-  walk,
 }: {
+  // A course, "curds" or "stunt", with a vehicle after an @ if it matters.
   start: string
   leave: () => void
-  walk: () => void
 }) {
-  const [ride, pick] = useState<Ride>("moped"),
-    [course, race] = useState<Course | null>(null),
-    [round, again] = useState(0),
+  const [what, which] = start.split("@"),
+    [job, take] = useState<Job>(
+      what === "curds" || what === "stunt" ? what : "race",
+    ),
+    [course, race] = useState<Course | null>(
+      job === "race"
+        ? (courses.find((c) => c.id === what) ?? courses[0])
+        : null,
+    )
+  const usual = (j: Job, c: Course | null): Ride => {
+    const own = picked()[c?.id ?? j],
+      none = c?.ride ?? (j === "stunt" ? "bmx" : "moped")
+    return own && own in garage && unlocked(own) && fits(own, j, c) ? own : none
+  }
+  const [ride, pick] = useState<Ride>(() =>
+      which in garage &&
+      unlocked(which as Ride) &&
+      fits(which as Ride, job, course)
+        ? (which as Ride)
+        : usual(job, course),
+    ),
+    // Waiting at the start, choosing what to take.
+    [ready_, line_] = useState(true),
     [at, pass] = useState(0),
     [call, shout] = useState(""),
     [end, finish] = useState<{
@@ -150,45 +161,37 @@ export default function Drive({
     [book, open] = useState<Book>({}),
     [name, sign] = useState(""),
     [sent, post] = useState<"" | "sending" | "sent" | string>(""),
-    [menu, list] = useState(false),
     [place, rank] = useState(0),
     [tip_, nag] = useState(""),
-    [curds, run] = useState(false),
     [order, tell] = useState<{ to: string; full: boolean } | null>(null),
     [tally, sum] = useState<{ n: number; cash: number; best: number } | null>(
       null,
     ),
-    // How badly the police want a word, and what came of it.
+    [bow, clap] = useState<{ score: number; top: string; best: number } | null>(
+      null,
+    ),
     [stars, want_] = useState(0),
-    [ticket, write] = useState<{
-      said: string
-      fine: number
-      paid: number
-      stars: number
-    } | null>(null),
+    [ticket, write] = useState<(Ticket & { paid: number }) | null>(null),
+    [look, see] = useState(savedLook),
     // Whether to leave the good parts in the shop, for the shared board.
-    [plain, stock] = useState(false),
-    purse = useRef<HTMLElement>(null),
+    [plain, stock] = useState(false)
+  const purse = useRef<HTMLElement>(null),
     chart = useRef<HTMLCanvasElement>(null),
     back = useRef(() => {}),
+    restart = useRef(() => {}),
     clockFace = useRef<HTMLElement>(null),
     dial = useRef<HTMLSpanElement>(null),
     needle = useRef<HTMLElement>(null),
-    boostBar = useRef<HTMLElement>(null)
+    boostBar = useRef<HTMLElement>(null),
+    trick = useRef<HTMLDivElement>(null),
+    level = useRef<HTMLElement>(null),
+    pin = useRef<HTMLElement>(null)
   const last = useRef<number[][]>([]),
     ground = useRef<Ground | null>(null),
-    parts = useRef({ ride, course, book, curds, plain })
-  parts.current = { ride, course, book, curds, plain }
+    parts = useRef({ ride, course, book, job, plain, ready_, look })
+  parts.current = { ride, course, book, job, plain, ready_, look }
   const [ready, set] = useState(false)
   useEffect(() => {
-    const [what, which] = start.split("@"),
-      c = courses.find((c) => c.id === what)
-    if (c) {
-      race(c)
-      pick(c.ride)
-    } else if (what === "curds") run(true)
-    else if (what in garage && unlocked(what as Ride)) pick(what as Ride)
-    void which
     try {
       sign(localStorage.getItem("madison-name") ?? "")
     } catch {}
@@ -200,31 +203,21 @@ export default function Drive({
       .then((r) => (r.ok ? r.json() : null))
       .then((r) => r?.book && open(r.book))
       .catch(() => {})
-  }, [start])
+  }, [])
+  // The shared board, and its ghosts, are for the vehicle the course is known for.
+  const own_ = (c: Course) => parts.current.ride === c.ride,
+    book_ = (c: Course) => (own_(c) ? c.id : c.id + "@" + parts.current.ride)
   const state = useStage(
     ready,
     (kit) => {
       const { engine } = kit,
         map = smoothed(ground.current!, engine.foot),
-        // The body on its springs, and the road under it.
-        body = sprung(),
+        p = pad(),
         seat = [0, 0, 0]
-      let me: Prop | null = null,
-        // How fast the others go, and what comes out of the back.
+      let m: Motor | null = null,
+        // How fast the others go.
         pace_ = 20,
-        fumes = plume.fire,
         key = "",
-        x = 0,
-        z = 0,
-        y = 0,
-        yaw = 0,
-        v = 0,
-        slip = 0,
-        lean = 0,
-        swing = 0,
-        peek = 0.0,
-        // How far back the camera has got to.
-        room = 99,
         gates: Prop[] = [],
         next: Prop | null = null,
         // Before the start, a countdown. After it, the clock.
@@ -232,27 +225,14 @@ export default function Drive({
         path: number[][] = [],
         mark = 0,
         done = false,
-        said = -1
+        said = -1,
+        said_ = ""
       const ghosts: { prop: Prop; path: number[][] }[] = [],
-        trail: Prop[] = []
-      let laid = 0,
-        since = 0
-      let fit = tuned(parts.current.ride),
-        fitted = ""
-      const spec = () => {
-        const { ride, plain, course } = parts.current,
-          bare = plain && !!course
-        if (fitted !== ride + bare) {
-          fitted = ride + bare
-          fit = tuned(ride, bare)
-        }
-        return fit
-      }
+        posts: Prop[] = [],
+        spec_ = () => m!.spec
       // The racing line, one point every two metres, and who is on it.
       let line: [number, number, number][] = [],
         got = 0,
-        kick = 0,
-        tank = 1,
         wrong = 0,
         jam = 0,
         took = 0,
@@ -268,6 +248,13 @@ export default function Drive({
         token: Prop | null = null,
         worth = 0,
         streak = 0
+      // The show: what has been banked, and the best single run of it.
+      let score = 0,
+        most = 0,
+        named = ""
+      let x = 0,
+        y = 0,
+        z = 0
       const shops = doors().filter((d) => d.shop),
         homes = pois().filter((p) => /inside|see|work/.test(p.kind))
       const seek = () => {
@@ -317,7 +304,7 @@ export default function Drive({
         }
         if (!to) return
         token?.drop()
-        token = engine.make(load ? m.mark : m.sack, "bright")
+        token = engine.make(load ? models.mark : models.sack, "bright")
         seek()
         worth = 3 + Math.round(line.length / 22)
         if (load) left += line.length / 7 + 5
@@ -339,8 +326,9 @@ export default function Drive({
       let bots: Bot[] = [],
         cakes: { x: number; y: number; z: number; prop: Prop; back: number }[] =
           []
-      const dust = engine.swarm(260),
-        specks: number[][] = []
+      const dust = engine.swarm(60)
+      const spark = (a: number, b: number, c: number, ink: number, n: number) =>
+        m?.spark(a, b, c, ink, n)
       // Whether there is a clear run from one gate to the next.
       const straight = (a: P2, b: P2) => {
         const l = hypot(b[0] - a[0], b[1] - a[1]),
@@ -371,7 +359,7 @@ export default function Drive({
                     : n,
                 0,
               ),
-            leg = spec().wet
+            leg = spec_().wet
               ? [g]
               : c.road
                 ? [...c.road.slice(near(was) + 1, near(g)), g]
@@ -385,7 +373,7 @@ export default function Drive({
           })
         })
         let soft = pts
-        if (spec().wet)
+        if (spec_().wet)
           // Out on the water the line swings through every gate.
           soft = pts.flatMap((p, i): P2[] => {
             if (!i) return [p]
@@ -412,7 +400,7 @@ export default function Drive({
           for (let k = 1; k <= n; k++) {
             const u = d + ((a - d) * k) / n,
               w = e + ((b - e) * k) / n,
-              h = spec().wet ? 0 : map.low(u, w)
+              h = spec_().wet ? 0 : map.low(u, w)
             line.push([
               u,
               h ?? line[line.length - 1]?.[1] ?? engine.height(u, w),
@@ -420,7 +408,7 @@ export default function Drive({
             ])
           }
         })
-        if (spec().wet) return
+        if (spec_().wet) return
         // Pulled tight like a string, but never closer to anything solid than
         // it takes to get past.
         const roomy = (u: number, w: number, r: number) => {
@@ -456,95 +444,22 @@ export default function Drive({
             }
           }
       }
-      // The ground under a corner of it, felt for a metre at a time from the
-      // middle, so a steep hill is a hill and a wall is still a wall.
-      const under = (u: number, w: number) => {
-        const n = max(1, Math.ceil(hypot(u - x, w - z) / 1.1))
-        let h = y + 0.3,
-          f: number | null = null
-        for (let i = 1; i <= n; i++) {
-          f = map.floor(x + ((u - x) * i) / n, z + ((w - z) * i) / n, h + 0.35)
-          if (f !== null) h = f
-        }
-        return f
-      }
-      const open = (u: number, w: number) =>
-        spec().wet
-          ? engine.height(u, w) < -0.25 &&
-            u > -3500 &&
-            u < 1600 &&
-            w > -1760 &&
-            w < 1000
-          : under(u, w) !== null
-      // The part of it that hits things.
-      const box: Rolling = {
-        x: 0,
-        z: 0,
-        yaw: 0,
-        long: 1,
-        wide: 1,
-        v: 0,
-        slip: 0,
-        deep: 0,
-        good: null,
-      }
-      const mess = crashes(engine, map)
-      mess.onKick(() => flight.sfx("thud"))
-      // Over it goes, with whoever is on it. Seconds since, and which way.
-      let wreck = 0,
-        flop = 1,
-        shake = 0,
-        dazed = 0,
-        squat = 0,
-        paceWas = 0,
-        stuck = 0,
-        anchor = [0, 0]
-      const clear = (u: number, w: number, a: number) => {
-        const { long, wide } = spec()
-        return fits(open, { x: u, z: w, yaw: a, long, wide }, u, w, a)
-      }
-      const floorAt = (u: number, w: number) =>
-        spec().wet ? 0.05 : (under(u, w) ?? y)
-      function put(u: number, w: number, a: number) {
-        for (let r = 0; r < 80; r++)
-          for (let i = 0; i < max(1, r * 6); i++) {
-            const g = (i / max(1, r * 6)) * PI * 2,
-              px = u + cos(g) * r * 0.8,
-              pz = w + sin(g) * r * 0.8
-            y = spec().wet ? 0 : (map.low(px, pz) ?? -99)
-            // Everything is measured from where it would be standing.
-            x = px
-            z = pz
-            if (y < -50 || !clear(px, pz, a)) continue
-            // Not into a dead end: it has to be able to pull out.
-            if (
-              r < 60 &&
-              !spec().wet &&
-              ![1, -1].some((q) =>
-                [4, 8].every((d) =>
-                  clear(px + sin(a) * d * q, pz + cos(a) * d * q, a),
-                ),
-              )
-            )
-              continue
-            x = px
-            z = pz
-            yaw = a
-            Object.assign(body, sprung(y))
-            v = slip = wreck = dazed = 0
-            box.deep = 0
-            box.good = [x, z, yaw]
-            return
-          }
+      const sign_ = (v: number) => (v < 0 ? -1 : 1)
+      const put = (u: number, w: number, a: number) => {
+        m?.put(u, w, a)
+        ;({ x, y, z } = m!.me)
       }
       function tidy() {
-        me?.drop()
+        m?.drop()
+        m = null
         next?.drop()
         next = null
         gates.forEach((g) => g.drop())
         gates = []
         ghosts.forEach((g) => g.prop.drop())
         ghosts.length = 0
+        posts.forEach((g) => g.drop())
+        posts.length = 0
         bots.forEach((b) => b.prop.drop())
         bots = []
         cakes.forEach((c) => c.prop.drop())
@@ -554,84 +469,59 @@ export default function Drive({
         token?.drop()
         token = null
         tell(null)
-        engine.traffic(true)
-        engine.law.forgive()
-        want_((shown = 0))
-        mess.drop()
+        want_(0)
       }
-      // Where they are up to with the police, and when it was last heard.
-      let shown = 0,
-        wail = 0
-      // Out for a drive, rather than racing or working.
-      const free = () =>
-        !parts.current.course && !parts.current.curds && !spec().wet
-      let said_ = "",
-        hush = 0
-      const sign_ = (v: number) => (v < 0 ? -1 : 1)
-      const spark = (
-        a: number,
-        b: number,
-        c: number,
-        ink: number,
-        hard: number,
-      ) => {
-        if (specks.length > 190) return
-        specks.push([
-          a,
-          b,
-          c,
-          (Math.random() - 0.5) * hard * 1.6,
-          Math.random() * hard,
-          (Math.random() - 0.5) * hard * 1.6,
-          ink,
-          0.4 + Math.random() * 0.5,
-        ])
+      // Fewer people and cars along the course, and no cars on it. They are
+      // back once it is over and nobody is looking.
+      const thinOut = (share: number, clear: boolean) => {
+        const near = new Map<number, number>(),
+          cell = (u: number, w: number) =>
+            floor((u + 3600) / 8) * 1024 + floor((w + 1800) / 8)
+        for (let i = 0; i < line.length; i += 3)
+          for (let a = -72; a <= 72; a += 8)
+            for (let b = -72; b <= 72; b += 8) {
+              const d = hypot(a, b),
+                id = cell(line[i][0] + a, line[i][2] + b)
+              if (d > 74) continue
+              near.set(id, max(near.get(id) ?? 0, clear && d < 15 ? 2 : 1))
+            }
+        engine.thin({ share, near: (u, w) => near.get(cell(u, w)) ?? 0 }, true)
       }
-      const looks = () => {
-        const r = parts.current.ride
-        const fast = r === "boat" && current.theme.ice < 0.4,
-          bits = m.empty(fast ? m.speedboat : garage[r].bits),
-          // Whoever they dressed up as is who drives.
-          at = fast ? ([0, 0.9, -0.7, false] as const) : seats[r]
-        const build = builds()[r] ?? {}
-        fumes = plume[build.flame ?? "fire"] ?? plume.fire
-        return [
-          // Its own patch of shade.
-          ...(garage[r].wet
-            ? []
-            : ([
-                [
-                  0,
-                  0.02,
-                  0,
-                  garage[r].wide * 2 + 0.3,
-                  0.03,
-                  garage[r].long * 2 + 0.2,
-                  0x2a2140,
-                ],
-              ] as Bit[])),
-          ...dress(r, bits, build),
-          ...(at
-            ? seated(mine(), at[0], at[1], at[2], { astride: !!at[3] })
-            : []),
-        ]
-      }
-      const redo = () => {
-        fitted = ""
-        if (!me) return
-        me.drop()
-        me = engine.make(looks(), "bright")
-      }
+      const redo = () => m?.refit(parts.current.plain)
       addEventListener(EVENT, redo)
       addEventListener(TUNED, redo)
       function begin() {
         tidy()
-        me = engine.make(looks(), "bright")
-        got = kick = wrong = 0
-        tank = 1
-        nag("")
+        const { ride, job, plain, course: c } = parts.current
+        m = motor(
+          engine,
+          map,
+          ride,
+          {
+            sound: (s) => flight.sfx(s),
+            shout: (text) => {
+              if (text) shout(text)
+              else shout("")
+            },
+            say: nag,
+            stars: want_,
+            ticket: (t) => write({ ...t, paid: pay(t.fine) }),
+            tricks(points, what) {
+              if (parts.current.job !== "stunt" || done) return
+              score += points
+              if (points > most) {
+                most = points
+                named = what
+              }
+              shout("+" + points.toLocaleString("en-US"))
+              setTimeout(() => shout(""), 900)
+            },
+          },
+          { stock: plain && !!c, look: parts.current.look },
+        )
+        got = wrong = jam = 0
+        nag((said_ = ""))
         rank(0)
-        const c = parts.current.course
         t = -3.2
         path = []
         mark = 0
@@ -639,41 +529,65 @@ export default function Drive({
         said = -1
         pass(0)
         finish(null)
+        sum(null)
+        clap(null)
+        shout("")
         post("")
-        if (!c && parts.current.curds) {
+        if (job === "curds") {
           left = LONG
           cash = dropped = streak = 0
           load = false
-          sum(null)
           put(-452, stateLine(-452), -PI / 2)
           order_()
           // Pointed the right way to begin with.
           const on = line[min(line.length - 1, 8)] as
             [number, number, number] | undefined
           if (on) put(x, z, atan2(on[0] - x, on[2] - z))
+          engine.thin(
+            {
+              share: 0.4,
+              near: (u, w) => (hypot(u - x, w - z) < 130 ? 1 : 0),
+            },
+            true,
+          )
           return
         }
-        if (!c) {
-          // Out of whatever yard they were standing in, and onto the road.
-          const was = town.last,
-            here = was && (engine.street(was.x, was.z, was.yaw) ?? was)
-          if (spec().wet) put(-1300, -340, -PI * 0.75)
-          else if (here) put(here.x, here.z, here.yaw)
-          else put(-240, stateLine(-240), -PI / 2)
+        if (job === "stunt") {
+          left = SHOW
+          score = most = 0
+          named = ""
+          put(SHOWN[0] + 20, stateLine(SHOWN[0] + 20), -PI / 2)
+          for (let u = SHOWN[0]; u > SHOWN[1]; u -= 2) {
+            const w = stateLine(u)
+            line.push([u, map.low(u, w) ?? y, w])
+          }
+          for (const r of ramps) {
+            const g = map.low(r.x, r.z)
+            if (g === null) continue
+            const post = engine.make(kicker, "bright")
+            post.at(r.x, g, r.z, r.yaw)
+            posts.push(post)
+          }
+          m.floors.push((u, w) => {
+            let h = 0
+            for (const r of ramps) h = max(h, onRamp(r, u, w))
+            return h
+          })
+          thinOut(0.5, true)
+          line = []
           return
         }
+        if (!c) return
         const [a, b] = c.gates,
           turn = atan2(b[0] - a[0], b[1] - a[1])
         put(a[0] - sin(turn) * 9, a[1] - cos(turn) * 9, turn)
         lay(c)
-        engine.traffic(false)
+        thinOut(0.42, true)
         // Everybody else runs what came out of the factory.
-        const paint = [
-          ...(parts.current.ride === "boat" && current.theme.ice < 0.4
-            ? m.speedboat
-            : garage[parts.current.ride].bits),
-        ]
-        const quick = garage[parts.current.ride].top
+        const paint = plain_(parts.current.ride)
+        const quick =
+          garage[parts.current.ride].top *
+          (spec_().kind === "paddle" ? 0.86 : 1)
         pace_ = quick
         bots = rivals.map((r, i): Bot => {
           const side =
@@ -683,12 +597,12 @@ export default function Drive({
               // The same thing, in their own colour.
               paint.map((b): Bit => {
                 const k = [...b] as unknown as Bit
-                if (k[6] === 0xc5203a || k[6] === 0x7addd6) k[6] = r.ink
+                if (k[6] === garage[parts.current.ride].coat) k[6] = r.ink
                 return k
               }),
               "bright",
             ),
-            d: -6 - Math.floor(i / 2) * 6 - (spec().long > 5 ? i * 12 : 0),
+            d: -6 - Math.floor(i / 2) * 6 - (spec_().long > 5 ? i * 12 : 0),
             v: 0,
             side,
             want: side,
@@ -709,30 +623,35 @@ export default function Drive({
             w = pz + ((qx - px) / l) * s
           cakes.push({
             x: u,
-            y: spec().wet ? 0.3 : (map.low(u, w) ?? py),
+            y: spec_().wet ? 0.3 : (map.low(u, w) ?? py),
             z: w,
             back: 0,
             prop: engine.make(cheese, "bright"),
           })
         }
         c.gates.forEach((g, i) => {
-          const p = engine.make(m.gate(c.wide, false)),
+          const p = engine.make(models.gate(c.wide, false)),
             [u, w] = c.gates[min(i + 1, c.gates.length - 1)],
             [q, r] = c.gates[max(0, i - 1)]
           p.at(
             g[0],
-            spec().wet ? 0 : (map.low(g[0], g[1]) ?? engine.height(g[0], g[1])),
+            spec_().wet
+              ? 0
+              : (map.low(g[0], g[1]) ?? engine.height(g[0], g[1])),
             g[1],
             atan2(u - q, w - r),
           )
           gates.push(p)
         })
-        next = engine.make(m.gate(c.wide, true))
+        next = engine.make(models.gate(c.wide, true))
         aim()
-        const mine = best(c.id),
+        const mine = best(book_(c)),
           runs = [
             ...(mine ? [mine] : []),
-            ...(parts.current.book[c.id]?.last ?? []).slice(0, 10),
+            ...(own_(c) ? (parts.current.book[c.id]?.last ?? []) : []).slice(
+              0,
+              10,
+            ),
           ]
         runs.forEach((r, i) => {
           try {
@@ -741,7 +660,7 @@ export default function Drive({
             ghosts.push({
               path,
               prop: engine.make(
-                looks().map((b): Bit => {
+                outfit(parts.current.ride).map((b): Bit => {
                   const [x, y, z, w, h, d, , , turn] = b
                   // Yours is gold. Everybody else is ice.
                   return [
@@ -770,7 +689,7 @@ export default function Drive({
           [gx, gz] = c.gates[mark]
         next.at(
           gx,
-          spec().wet ? 0 : (map.low(gx, gz) ?? engine.height(gx, gz)),
+          spec_().wet ? 0 : (map.low(gx, gz) ?? engine.height(gx, gz)),
           gz,
           atan2(u - q, w - r),
         )
@@ -778,7 +697,7 @@ export default function Drive({
       // Mid-race, back to the last gate with the clock still going.
       back.current = () => {
         const c = parts.current.course
-        if (!c || t <= 0 || done || !line.length) return again((n) => n + 1)
+        if (!c || t <= 0 || done || !line.length) return begin()
         const from = c.gates[max(0, mark - 1)]
         let k = 0
         for (let i = 0; i < min(line.length - 6, got + 30); i++)
@@ -794,46 +713,53 @@ export default function Drive({
         jam = wrong = 0
         flight.sfx("swish")
       }
+      restart.current = begin
       return {
         key(k) {
           if (k === "h") {
             honk()
             return true
           }
+          if (k === "v") {
+            turnView()
+            return true
+          }
           if (k === "r") {
-            const on =
-              !parts.current.course && !spec().wet && engine.street(x, z, yaw)
-            if (on) {
-              put(on.x, on.z, on.yaw)
-              flight.sfx("swish")
-            } else back.current()
+            if (parts.current.course) back.current()
+            else m?.rescue()
             return true
           }
         },
         frame(dt, now) {
-          const want =
-            parts.current.ride +
-            (parts.current.course?.id ?? "") +
-            (parts.current.curds ? "curds" : "") +
-            document.documentElement.dataset.round
+          const { course: c, job, ready_, plain } = parts.current,
+            want = parts.current.ride + job + (c?.id ?? "") + plain
           if (want !== key) {
             key = want
             begin()
           }
-          const s = spec(),
-            racing = !!parts.current.course,
+          if (!m) return
+          const s = m.spec,
+            racing = !!c,
             { x: sx, y: sy } = kit.steer(),
-            held =
+            { held, stick } = kit,
+            bike = s.kind === "bike",
+            halt =
               kit.busy() ||
-              wreck > 0 ||
-              dazed > 0 ||
+              ready_ ||
               (racing && (t < 0 || done)) ||
-              (parts.current.curds && !to),
-            gas = held ? 0 : max(-1, min(1, sy + (kit.held.has("go") ? 1 : 0))),
-            // The handbrake: the back lets go, and a slide held well earns boost.
-            sliding = !held && !s.wet && kit.held.has(" ") && abs(v) > 6,
-            pull = held ? 0 : sx
-          if (racing && !done) {
+              (job === "curds" && !to) ||
+              (job === "stunt" && left <= 0)
+          if (m.view !== parts.current.look) m.turnView(parts.current.look)
+          p.x = halt ? 0 : sx
+          p.gas = halt
+            ? 0
+            : max(-1, min(1, sy - stick.y + (held.has("go") ? 1 : 0)))
+          p.y = halt ? 0 : bike ? stick.y : sy
+          p.boost = !halt && held.has("shift")
+          p.odd = !halt && held.has(" ")
+          p.low = !halt && held.has("c")
+          p.drag = kit.drag().x
+          if (racing && !done && !ready_) {
             t += dt
             const n = Math.ceil(-t)
             if (n !== said && n <= 3) {
@@ -842,313 +768,12 @@ export default function Drive({
               if (n >= 0) flight.sfx(n ? "tap" : "bells")
             }
           }
-          // A tank of boost, topped up by cheese.
-          const boosting = !held && tank > 0 && v > 2 && kit.held.has("shift")
-          if (boosting) {
-            tank = max(0, tank - dt / 2.6 / s.tank)
-            kick = min(1, kick + dt * 4)
-          } else kick = max(0, kick - dt * 1.6)
+          const free = m.frame(kit.busy() ? 0 : dt, now, p, halt),
+            { yaw, v } = m.me,
+            gas = p.gas
+          ;({ x, y, z } = m.me)
           if (boostBar.current)
-            boostBar.current.style.scale = tank.toFixed(3) + " 1"
-          dazed = max(0, dazed - dt)
-          shake *= exp(-dt * 6)
-          // Reverse is slow, and brakes are better than engines.
-          const brisk = gas * v < 0 ? s.go * 2.4 * s.stop : s.go
-          // Nothing to push against in the air.
-          const flying = body.air > 0.05
-          if (!flying) v += (gas * brisk + kick * s.go * 1.7) * dt
-          // Hills pull. Left alone on one it stays put, brake on.
-          if (!s.wet && !flying) {
-            if (abs(gas) < 0.05 && abs(v) < 0.7) v *= exp(-dt * 9)
-            else v -= sin(body.nose) * 8.5 * dt
-            slip += sin(body.side) * -3 * dt * min(1, abs(v) / 6)
-          }
-          v *= exp(-dt * (gas ? s.go / s.top : s.wet ? 0.25 : 0.7))
-          v = max(-s.top * 0.3, min(s.top * (1 + kick * 0.42), v))
-          // Enough grip to swing the nose round from a standstill.
-          const bite = max(
-              s.wet ? 0 : abs(gas) * 0.34,
-              min(1, abs(v) / (s.top * 0.28)),
-            ),
-            turned =
-              pull *
-              (sliding ? 1.5 : 1) *
-              s.turn *
-              bite *
-              (flying ? 0.15 : 1) *
-              dt *
-              ((abs(v) > 0.4 ? v : gas || 1) < 0 ? 1 : -1)
-          yaw += turned
-          swing += (pull * bite - swing) * min(1, dt * 5)
-          // On ice the hull keeps going the way it was going.
-          slip += turned * abs(v) * (s.wet ? 0.9 : sliding ? 0.72 : 0.12)
-          slip *= exp(-dt * s.grip * (sliding ? 0.3 : 1))
-          if (sliding && abs(slip) > 1.4) {
-            tank = min(1, tank + abs(slip) * dt * 0.06)
-            v *= exp(-dt * 0.22)
-          }
-          // Weight goes back under power and forward under the brakes.
-          squat +=
-            (max(-0.05, min(0.05, ((v - paceWas) * 0.0022) / max(dt, 0.004))) -
-              squat) *
-            min(1, dt * 7)
-          paceWas = v
-          const light = s.wide < 0.6,
-            weight = mass[parts.current.ride]
-          Object.assign(box, {
-            x,
-            z,
-            yaw: yaw - turned,
-            long: s.long,
-            wide: s.wide,
-            v,
-            slip: slip * (s.wet ? 1.4 : 1),
-          })
-          const tried = box.v,
-            hard = roll(open, box, turned, dt)
-          x = box.x
-          z = box.z
-          yaw = box.yaw
-          v = box.v
-          slip = box.slip / (s.wet ? 1.4 : 1)
-          const nose = (n: number) => {
-            for (let k = 0; k < n; k++)
-              spark(
-                x + sin(yaw) * s.long * sign_(tried),
-                y + 1,
-                z + cos(yaw) * s.long * sign_(tried),
-                [0xffd98a, 0xfff4e0, 0xb8a8c8][k % 3],
-                4 + hard * 0.2,
-              )
-          }
-          // Two wheels and a wall only end one way.
-          const spill = (hit: number, dir: number) => {
-            shake = 1
-            hit /= s.tough
-            if (light && hit > 9.5 && !wreck) {
-              wreck = 0.001
-              flop = dir
-              shout(["Ouch.", "Yard sale!", "Walk it off."][floor(hit) % 3])
-              setTimeout(() => shout(""), 1300)
-            } else if (hit > 13) dazed = 0.45
-          }
-          if (hard > 3) {
-            flight.sfx(hard > 6 ? "crash" : "thud")
-            nose(min(24, floor(hard * 1.6)))
-            shake = max(shake, min(1, hard / 14))
-            spill(hard, slip > 0 ? 1 : -1)
-          }
-          // Cars, buses, and whoever is parked: everybody gets a share of it.
-          if (!s.wet)
-            for (const w of engine.wheels(x, z, s.long + 12)) {
-              if (abs(w.y - y) > 4) continue
-              const o = overlap({ x, z, yaw, long: s.long, wide: s.wide }, w)
-              if (!o) continue
-              const vx = sin(yaw) * v + cos(yaw) * slip,
-                vz = cos(yaw) * v - sin(yaw) * slip,
-                theirs = w.bus ? 7 : 1.5,
-                closing = -((vx - w.vx) * o.x + (vz - w.vz) * o.z),
-                // The lighter one gives up more ground.
-                give = theirs / (theirs + weight)
-              const px = x + o.x * (o.deep * give + 0.02),
-                pz = z + o.z * (o.deep * give + 0.02)
-              if (clear(px, pz, yaw)) {
-                x = px
-                z = pz
-              } else engine.knock(w.i, -o.x * o.deep * 4, -o.z * o.deep * 4, 0)
-              if (closing > 0.4) {
-                const j = (1.3 * closing) / (1 / weight + 1 / theirs),
-                  ux = vx + (o.x * j) / weight,
-                  uz = vz + (o.z * j) / weight,
-                  // Where along its side the blow landed turns it.
-                  twist = -(x - w.x) * o.z + (z - w.z) * o.x
-                v = max(-s.top * 0.4, sin(yaw) * ux + cos(yaw) * uz)
-                slip = max(-6, min(6, cos(yaw) * ux - sin(yaw) * uz))
-                if (closing > 1.5)
-                  engine.knock(
-                    w.i,
-                    (-o.x * j) / theirs,
-                    (-o.z * j) / theirs,
-                    max(-2.4, min(2.4, (twist * j) / theirs / 14)),
-                  )
-                // Anybody would call that in, and the police don't have to.
-                if (closing > 5 && free())
-                  engine.law.offend(w.i < 0 ? 0.6 : 0.42)
-                if (closing > 3) {
-                  flight.sfx("crash")
-                  if (closing > 5) flight.sfx("horn")
-                  nose(min(28, floor(closing * 1.8)))
-                  shake = max(shake, min(1, closing / 13))
-                  spill(closing * give * 1.2, slip > 0 ? 1 : -1)
-                }
-              }
-            }
-          // People, cones and whatever else is in the way.
-          if (!s.wet) {
-            const c = mess.step(dt, now, {
-              x,
-              y,
-              z,
-              yaw,
-              long: s.long,
-              wide: s.wide,
-              vx: sin(yaw) * v,
-              vz: cos(yaw) * v,
-              foot: false,
-              mass: weight * 4,
-            })
-            v *= c.keep
-            if (c.over) {
-              if (free()) engine.law.offend(0.36 * c.over)
-              flight.sfx("thud")
-              shake = max(shake, 0.4)
-            }
-            if (c.said && !parts.current.course) {
-              nag("“" + c.said + "”")
-              hush = now + 3
-            } else if (hush && now > hush) {
-              hush = 0
-              nag("")
-            }
-          }
-          // Whoever is after them.
-          if (free() && dt > 0) {
-            const n = engine.law.chase(dt, {
-              x,
-              y,
-              z,
-              yaw,
-              v,
-              long: s.long,
-              wide: s.wide,
-            })
-            if (n.what === "star" || n.what === "away") {
-              nag(n.what === "star" ? "“" + n.said + "”" : n.said)
-              hush = now + 4
-            }
-            if (n.what === "away") flight.sfx("coin")
-            if (n.what === "ticket") {
-              v = slip = kick = 0
-              dazed = 2.2
-              flight.sfx("whistle")
-              write({
-                said: n.said,
-                fine: n.fine,
-                paid: pay(n.fine),
-                stars: n.stars,
-              })
-              count("/ticket")
-            }
-            const now_ = engine.law.law.stars
-            if (now_ !== shown) want_((shown = now_))
-            if (now_ && now - wail > (n.near < 60 ? 1.15 : 2.4)) {
-              wail = now
-              flight.sfx("siren")
-            }
-          }
-          if (wreck > 0) {
-            wreck += dt
-            v *= exp(-dt * 3.5)
-            slip *= exp(-dt * 3)
-            if (wreck > 1.9) {
-              wreck = 0
-              v = slip = 0
-            }
-          }
-          // Foot down and going nowhere: after a while it is simply put back
-          // on the last street it was on.
-          if (hypot(x - anchor[0], z - anchor[1]) > 2.6 || wreck) {
-            anchor = [x, z]
-            stuck = 0
-          } else if (!held && abs(gas) > 0.4) stuck += dt
-          if (stuck > 4.5 && !s.wet) {
-            stuck = 0
-            const on = engine.street(x, z, yaw)
-            if (on) put(on.x, on.z, on.yaw)
-            flight.sfx("swish")
-          }
-          // Down where the wheels are, a little in from the corners.
-          perch(
-            floorAt,
-            x,
-            z,
-            sin(yaw),
-            cos(yaw),
-            s.long * 0.66,
-            s.long * 0.66,
-            light ? 0 : s.wide * 0.8,
-            seat,
-          )
-          bounce(body, seat[0], seat[1], seat[2], v, dt)
-          y = body.y
-          const b = seat[0]
-          if (body.bump > 3) {
-            flight.sfx("thud")
-            shake = max(shake, min(0.8, body.bump / 12))
-            nose(min(14, floor(body.bump * 2)))
-          }
-          const bob =
-            s.wet && current.theme.ice < 0.4 ? sin(now * 1.7) * 0.12 : 0
-          lean +=
-            (swing *
-              (parts.current.ride === "moped" ? 0.42 : s.wet ? 0.2 : -0.07) *
-              min(1, abs(v) / 8) -
-              lean) *
-            min(1, dt * 6)
-          // Down on its side, a slide, and up again.
-          const lying =
-            wreck > 0
-              ? min(1, wreck * 4) * max(0, min(1, (1.9 - wreck) * 2.6))
-              : 0
-          me?.at(
-            x,
-            y + bob + lying * 0.25,
-            z,
-            yaw + lying * flop * 0.5,
-            -body.nose - (s.wet ? v * 0.002 : light ? 0 : squat),
-            lean - body.side + lying * flop * 1.35,
-          )
-          // What the Zamboni leaves behind it.
-          since += abs(v) * dt
-          if (parts.current.ride === "zamboni" && since > 1.5) {
-            since = 0
-            let p = trail[laid % 70]
-            if (!p)
-              p = trail[laid] = engine.make([
-                [0, 0, 0, 2.7, 0.05, 1.7, 0xd9f1ff, 0.65],
-              ])
-            p.at(x - sin(yaw) * 3, b + 0.04, z - cos(yaw) * 3, yaw)
-            laid = (laid + 1) % 70
-          }
-          const c = parts.current.course
-          engine.crossing(
-            s.wet ? null : [[x, z] as [number, number], ...mess.lying()],
-          )
-          if (boosting)
-            for (let k = 0; k < 2; k++)
-              spark(
-                x - sin(yaw) * (s.long + 0.4),
-                y + 0.7,
-                z - cos(yaw) * (s.long + 0.4),
-                fumes[floor(Math.random() * fumes.length)],
-                2,
-              )
-          if (s.wet && abs(v) > 6)
-            spark(
-              x - sin(yaw) * s.long,
-              0.4,
-              z - cos(yaw) * s.long,
-              0xe8f6ff,
-              abs(v) * 0.16,
-            )
-          if (!s.wet && abs(slip) > 1.1 && ++laid)
-            spark(
-              x - sin(yaw) * s.long,
-              y + 0.2,
-              z - cos(yaw) * s.long,
-              0xb8a8c8,
-              1.4,
-            )
+            boostBar.current.style.scale = m.tank.toFixed(3) + " 1"
           cakes.forEach((q) => {
             q.back -= dt
             const on = q.back <= 0
@@ -1165,7 +790,7 @@ export default function Drive({
             )
             if (hypot(q.x - x, q.z - z) > s.long + (s.wet ? 3 : 1.4)) return
             q.back = 14
-            tank = min(1, tank + 0.55)
+            m!.fill(0.55)
             flight.sfx("coin")
             for (let k = 0; k < 12; k++) spark(q.x, q.y + 1, q.z, 0xffd04a, 5)
           })
@@ -1257,12 +882,10 @@ export default function Drive({
                 near = hypot(du, dw),
                 room = s.wide * 2 + 0.7
               if (near < room && near > 0.01 && !done) {
-                const a = x - (du / near) * (room - near) * 0.5,
-                  e = z - (dw / near) * (room - near) * 0.5
-                if (clear(a, e, yaw)) {
-                  x = a
-                  z = e
-                }
+                m!.shove(
+                  -(du / near) * (room - near) * 0.5,
+                  -(dw / near) * (room - near) * 0.5,
+                )
                 b.want += sign_(nx * du + nz * dw) * 1.2
                 b.v *= 0.98
               }
@@ -1294,17 +917,13 @@ export default function Drive({
                 w,
                 b.yaw,
                 s.wet ? 0 : -seat[1],
-                max(-0.4, min(0.4, turn)) *
-                  (parts.current.ride === "moped" ||
-                  parts.current.ride === "bike"
-                    ? 0.8
-                    : 0.1),
+                max(-0.4, min(0.4, turn)) * (s.kind === "bike" ? 0.8 : 0.1),
               )
               if (b.home ? done : b.d > got * 2) ahead++
             })
             if (!done && ahead + 1 !== spot_) rank((spot_ = ahead + 1))
           }
-          if (to && !held) {
+          if (to && !halt) {
             left -= dt
             sought += dt
             let d = 1e9
@@ -1346,6 +965,7 @@ export default function Drive({
               order_()
             }
             if (left <= 0) {
+              done = true
               to = null
               token?.drop()
               token = null
@@ -1357,8 +977,20 @@ export default function Drive({
               if (cash) earn("curds", cash * 1.2, "Curd run")
             }
           }
+          if (job === "stunt" && !halt) {
+            left -= dt
+            if (left <= 0) {
+              flight.sfx("horn")
+              // Whatever was still going counts.
+              score += m.dial.points
+              clap({ score, top: named, best: won("stunts", score) })
+              count("/stunts")
+              if (score) earn("stunt-run", min(110, score / 130), "Trick show")
+            }
+          }
           if (purse.current) {
-            const say = "$" + cash
+            const say =
+              job === "stunt" ? score.toLocaleString("en-US") : "$" + cash
             if (purse.current.textContent !== say)
               purse.current.textContent = say
           }
@@ -1378,28 +1010,6 @@ export default function Drive({
                 1,
               )
             }
-          for (let i = specks.length - 1; i >= 0; i--) {
-            const p = specks[i]
-            p[7] -= dt
-            if (p[7] < 0) {
-              specks[i] = specks[specks.length - 1]
-              specks.pop()
-              continue
-            }
-            p[4] -= 9 * dt
-            p[0] += p[3] * dt
-            p[1] = max(y + 0.05, p[1] + p[4] * dt)
-            p[2] += p[5] * dt
-            dust.set(
-              n_++,
-              p[0],
-              p[1],
-              p[2],
-              0.32 * min(1, p[7] * 2.4),
-              p[6],
-              0.7,
-            )
-          }
           dust.draw(n_)
           if (needle.current && ((c && !done) || to)) {
             const [gx, gz] = c ? c.gates[min(mark, c.gates.length - 1)] : to!.at
@@ -1415,11 +1025,14 @@ export default function Drive({
               zoom: s.wet ? 0.28 : 0.62,
               line: (c && !done) || to ? line : undefined,
               from: got,
-              dots: bots.map((b, i) => ({
-                x: b.x,
-                z: b.z,
-                ink: rivals[i].css,
-              })),
+              dots:
+                job === "stunt"
+                  ? ramps.map((r) => ({ x: r.x, z: r.z, ink: "#ffd04a" }))
+                  : bots.map((b, i) => ({
+                      x: b.x,
+                      z: b.z,
+                      ink: rivals[i].css,
+                    })),
               to:
                 c && !done
                   ? c.gates[min(mark, c.gates.length - 1)]
@@ -1452,7 +1065,7 @@ export default function Drive({
                 took = t
                 rank(1 + bots.filter((b) => b.home && b.home < t).length)
                 last.current = path
-                const was = best(c.id)
+                const was = best(book_(c))
                 finish({
                   time: t,
                   was: was?.time ?? 0,
@@ -1480,7 +1093,7 @@ export default function Drive({
                 if (!was || t < was.time)
                   try {
                     localStorage.setItem(
-                      "madison-run-" + c.id,
+                      "madison-run-" + book_(c),
                       JSON.stringify({
                         name: "You",
                         time: t,
@@ -1510,73 +1123,41 @@ export default function Drive({
             // One right on top of you would only be in the way.
             g.prop.show(hypot(u - x, w - z) > 2.5)
           })
-          const drag = kit.drag()
-          peek = drag.x
-            ? max(-2.4, min(2.4, peek - drag.x * 0.006))
-            : peek * exp(-dt * (abs(v) > 2 ? 1.6 : 0.2))
-          const a = yaw - swing * 0.22 + peek,
-            back =
-              s.back *
-              (1 + abs(v) / 90) *
-              // Upright, the picture is narrow, so stand further back.
-              (innerHeight > innerWidth ? 1.3 : 1)
-          // As far back as there is room for, measured down both sides of the
-          // lens as well as the middle, and eased so it never jumps.
-          let far = back
-          const airy = !overhang(x, z, 2)
-          if (!s.wet)
-            for (let d = 1.5; d < back + 0.6 && far === back; d += 0.4)
-              for (const q of [0, 0.8, -0.8]) {
-                const u = x - sin(a) * d - cos(a) * q * min(1, d / 3),
-                  w = z - cos(a) * d + sin(a) * q * min(1, d / 3)
-                if (
-                  map.over(u, w, y + s.up) === null ||
-                  (airy && overhang(u, w, s.up))
-                ) {
-                  far = max(1.2, d - 0.9)
-                  break
-                }
-              }
-          room = far < room ? far : room + (far - room) * (1 - exp(-dt * 2.4))
-          far = room
-          kit.view({
-            eye: [
-              x - sin(a) * far + sin(now * 71) * shake * 0.3,
-              y + s.up + sin(now * 83) * shake * 0.34,
-              z - cos(a) * far + sin(now * 67) * shake * 0.3,
-            ],
-            look: [x + sin(a) * 9, y + s.up * 0.42, z + cos(a) * 9],
-            fov: 46 + (abs(v) / s.top) * 9 + kick * 9,
-            room: false,
-            roll: -lean * 0.16,
-            on: [x, y + 1.2, z],
-          })
-          if (!s.wet) town.last = { x, z, yaw }
+          kit.view(free)
           // Straight onto the page: sixty of these a second is a lot of React.
           const [a_, b_] = [clockFace.current, dial.current],
-            fast = Math.round(abs(v) * 2.237) + " mph",
-            when = clock(max(0, parts.current.curds ? left : done ? took : t))
+            d = m.dial,
+            fast = d.mph + " mph",
+            when = clock(max(0, job !== "race" ? left : done ? took : t))
           if (b_ && b_.textContent !== fast) b_.textContent = fast
           if (a_ && a_.textContent !== when) a_.textContent = when
+          if (trick.current) {
+            trick.current.hidden = !d.trick
+            const [b, q] = Array.from(trick.current.children),
+              worth_ =
+                d.points.toLocaleString("en-US") +
+                (d.times > 1 ? " x" + d.times : "")
+            if (d.trick && b.textContent !== d.trick) b.textContent = d.trick
+            if (d.trick && q.textContent !== worth_) q.textContent = worth_
+          }
+          if (level.current) level.current.hidden = d.tilt > 2
+          if (pin.current && d.tilt < 2) {
+            pin.current.style.left = max(0, min(100, 50 + d.tilt * 50)) + "%"
+            pin.current.dataset.good = String(abs(d.tilt) < 0.34)
+          }
         },
         stop() {
           removeEventListener(EVENT, redo)
           removeEventListener(TUNED, redo)
           tidy()
           dust.drop()
+          engine.thin(null)
           engine.crossing(null)
-          mess.drop()
-          trail.forEach((p) => p?.drop())
         },
       }
     },
     leave,
   )
-  // Read by the frame loop, so a restart is a fresh start.
-  useEffect(() => {
-    document.documentElement.dataset.round = String(round)
-    return () => void delete document.documentElement.dataset.round
-  }, [round, course, ride])
   async function send() {
     if (!course || !end) return
     post("sending")
@@ -1602,58 +1183,75 @@ export default function Drive({
       post("That didn’t send")
     }
   }
-  const board = course ? (book[course.id]?.best ?? []) : []
-  const honk = () =>
-      void flight.sfx((builds()[ride]?.horn ?? "horn") as SoundName),
-    shop = (id?: unknown) =>
+  const board = course ? (book[course.id]?.best ?? []) : [],
+    honk = () =>
+      void flight.sfx(
+        (builds()[parts.current.ride]?.horn ??
+          garage[parts.current.ride].horn ??
+          "horn") as SoundName,
+      ),
+    turnView = () => {
+      const to = looks[(looks.indexOf(parts.current.look) + 1) % looks.length]
+      keepLook(to)
+      see(to)
+    },
+    // From the line again, on whatever it was.
+    go = () => {
+      line_(false)
+      try {
+        localStorage.setItem(
+          PICKED,
+          JSON.stringify({ ...picked(), [course?.id ?? job]: ride }),
+        )
+      } catch {}
+      restart.current()
+    },
+    choose = () => {
+      restart.current()
+      line_(true)
+    },
+    change = (j: Job, c: Course | null) => {
+      take(j)
+      race(c)
+      pick(usual(j, c))
+      line_(true)
+    },
+    roam = () =>
       dispatchEvent(
-        new CustomEvent("explore", {
-          detail: "shop:" + (typeof id === "string" ? id : ride),
-        }),
-      )
+        new CustomEvent("explore", { detail: "roam:ride-" + ride }),
+      ),
+    can = rides
+      .filter((r) => fits(r, job, course))
+      .sort(
+        (a, b) =>
+          Number(b === course?.ride) - Number(a === course?.ride) ||
+          Number(unlocked(b)) - Number(unlocked(a)) ||
+          cost(a) - cost(b),
+      ),
+    title = course?.name ?? (job === "curds" ? "Curd run" : "Trick show"),
+    kind = garage[ride].kind,
+    running = !ready_ && !end && !tally && !bow && state === "ready"
   return (
     <Stage
-      title={
-        state !== "ready"
-          ? "Turning the key"
-          : (course?.name ??
-            (ride === "boat" && current.theme.ice < 0.4
-              ? "Speedboat"
-              : curds
-                ? "Curd run"
-                : garage[ride].name))
-      }
+      title={state !== "ready" ? "Turning the key" : title}
       line={
-        course
-          ? `${place ? nth(place) + " of 5. " : ""}Gate ${min(at + 1, course.gates.length)} of ${course.gates.length}`
-          : curds
-            ? "Fetch hot curds, drop them off, keep the tips"
-            : garage[ride].line
+        ready_
+          ? undefined
+          : course
+            ? `${place ? nth(place) + " of 5. " : ""}Gate ${min(at + 1, course.gates.length)} of ${course.gates.length}`
+            : job === "curds"
+              ? "Fetch hot curds, drop them off, keep the tips"
+              : "Wheelies, flips and ramps. Longer runs are worth more"
       }
       leave={leave}
-      pad="x"
-      right={
-        garage[ride].wet
-          ? [
-              { k: "go", name: "Go", big: true },
-              { k: "s", name: "Brake" },
-              { k: "shift", name: "Boost" },
-            ]
-          : [
-              { k: "go", name: "Go", big: true },
-              { k: "s", name: "Brake" },
-              { k: "shift", name: "Boost" },
-              { k: " ", name: "Drift" },
-            ]
-      }
+      pad={running ? (kind === "bike" ? true : "x") : undefined}
+      right={running ? thumbs[kind] : undefined}
       tools={
         <>
-          {!garage[ride].wet && !course && !curds && (
-            <button onClick={walk}>Hop off</button>
-          )}
-          {(course || curds) && (
-            <button onClick={() => again((n) => n + 1)}>Restart</button>
-          )}
+          {!ready_ && <button onClick={go}>Restart</button>}
+          {!ready_ && <button onClick={choose}>Change ride</button>}
+          <button onClick={turnView}>View: {lookNames[look]}</button>
+          <button onClick={honk}>Honk</button>
           <button
             onClick={() =>
               dispatchEvent(new CustomEvent("explore", { detail: "juke" }))
@@ -1661,65 +1259,32 @@ export default function Drive({
           >
             Radio
           </button>
-          <button onClick={honk}>Honk</button>
-          <button onClick={shop}>Workshop</button>
-          <button onClick={() => list(!menu)} aria-expanded={menu}>
-            Garage
-          </button>
         </>
       }
     >
-      <div className="dash" aria-hidden>
-        {(course || curds) && <b ref={clockFace}>0:00.0</b>}
-        {curds && <b ref={purse}>$0</b>}
+      <div className="dash" aria-hidden hidden={ready_}>
+        <b ref={clockFace}>0:00.0</b>
+        {job !== "race" && <b ref={purse}>0</b>}
         <span ref={dial}>0 mph</span>
         <span className="tank">
           <i ref={boostBar} />
         </span>
       </div>
-      {stars > 0 && (
-        <p
-          className="wanted"
-          role="status"
-          aria-label={`Wanted, ${stars} of 3 stars`}
-        >
-          {[0, 1, 2].map((i) => (
-            <i key={i} data-on={i < stars || undefined} aria-hidden />
-          ))}
-          <span>{tip_ || "Lose them, or pull over"}</span>
-        </p>
-      )}
-      {!stars && !course && !ticket && tip_ && (
-        <p className="wanted">
-          <span>{tip_}</span>
-        </p>
-      )}
-      {ticket && (
-        <div className="ticket" role="status">
-          <small>City of Madison</small>
-          <h2>Ticket</h2>
-          <p>{ticket.said}</p>
-          <dl>
-            <dt>Fine</dt>
-            <dd>{ticket.fine} curds</dd>
-            <dt>Paid</dt>
-            <dd>
-              {ticket.paid < ticket.fine
-                ? `${ticket.paid}, which was all of them`
-                : ticket.paid}
-            </dd>
-          </dl>
-          <button className="main" onClick={() => write(null)}>
-            Fair enough
-          </button>
-        </div>
-      )}
-      {state === "ready" && !menu && (
+      <div className="rideTrick" ref={trick} hidden aria-hidden>
+        <b />
+        <span />
+        <i className="rideLevel" ref={level} hidden>
+          <i ref={pin} />
+        </i>
+      </div>
+      {!course && !ticket && !ready_ && <Wanted stars={stars} line={tip_} />}
+      {ticket && <TicketCard ticket={ticket} close={() => write(null)} />}
+      {running && (
         <div className="miniMap still" aria-hidden>
           <canvas ref={chart} />
         </div>
       )}
-      {course && !end && state === "ready" && (
+      {course && running && (
         <div className="goal gateway">
           <i ref={needle} aria-hidden>
             ↑
@@ -1733,7 +1298,7 @@ export default function Drive({
           )}
         </div>
       )}
-      {order && !tally && state === "ready" && (
+      {order && running && (
         <div className="goal gateway">
           <i ref={needle} aria-hidden>
             ↑
@@ -1742,6 +1307,100 @@ export default function Drive({
             {order.full ? "Deliver to " : "Pick up at "}
             {order.to}
           </b>
+        </div>
+      )}
+      {ready_ && state === "ready" && (
+        <div className="finale brief lineup" role="dialog" aria-label={title}>
+          <b>{title}</b>
+          <p>
+            {course?.line ??
+              (job === "curds"
+                ? "Eighty seconds. Pick up hot curds, drop them off, keep the tips"
+                : "Ninety seconds on State Street, six ramps, any trick you like")}
+            .
+          </p>
+          <div className="lineupRow" role="group" aria-label="What to take">
+            {can.map((r) => (
+              <button
+                key={r}
+                aria-pressed={r === ride}
+                ref={(el) => {
+                  if (el && r === ride && !el.dataset.seen) {
+                    el.dataset.seen = "true"
+                    el.scrollIntoView({ inline: "center", block: "nearest" })
+                  }
+                }}
+                onClick={() =>
+                  unlocked(r)
+                    ? pick(r)
+                    : dispatchEvent(
+                        new CustomEvent("explore", { detail: "shop:" + r }),
+                      )
+                }
+              >
+                <RideStill ride={r} dark={!unlocked(r)} />
+                <span>{garage[r].name}</span>
+                {!unlocked(r) && (
+                  <small>
+                    <Curd size={14} /> {cost(r)}
+                  </small>
+                )}
+              </button>
+            ))}
+          </div>
+          <p className="forKeys">{lessons[kind][0]}</p>
+          <p className="forThumbs">{lessons[kind][1]}</p>
+          <button className="main" autoFocus onClick={go}>
+            Start
+          </button>
+          <details>
+            <summary>Something else to do</summary>
+            <div className="briefMore">
+              {courses.map((c) => (
+                <button
+                  key={c.id}
+                  aria-pressed={c.id === course?.id}
+                  onClick={() => change("race", c)}
+                >
+                  {c.name}
+                </button>
+              ))}
+              <button
+                aria-pressed={job === "curds"}
+                onClick={() => change("curds", null)}
+              >
+                Curd run
+              </button>
+              <button
+                aria-pressed={job === "stunt"}
+                onClick={() => change("stunt", null)}
+              >
+                Trick show
+              </button>
+              <button onClick={roam}>Just drive around</button>
+            </div>
+          </details>
+        </div>
+      )}
+      {bow && (
+        <div className="finale" role="status">
+          <b>{bow.score.toLocaleString("en-US")}</b>
+          <p>
+            {bow.score === 0
+              ? "Ninety seconds on two wheels, both of them on the ground."
+              : `Best run: ${bow.top || "still going at the bell"}.`}{" "}
+            {bow.score >= bow.best && bow.score > 0
+              ? "That’s your best show."
+              : bow.best > 0
+                ? `Your best is ${bow.best.toLocaleString("en-US")}.`
+                : ""}
+          </p>
+          <div className="resultKeys">
+            <button className="main" onClick={go}>
+              Again
+            </button>
+            <button onClick={choose}>Change ride</button>
+          </div>
         </div>
       )}
       {tally && (
@@ -1758,106 +1417,19 @@ export default function Drive({
                 : ""}
           </p>
           <div className="resultKeys">
-            <button className="main" onClick={() => again((n) => n + 1)}>
+            <button className="main" onClick={go}>
               Work another shift
             </button>
-            <button
-              onClick={() => {
-                sum(null)
-                run(false)
-              }}
-            >
-              Just drive
-            </button>
+            <button onClick={roam}>Just drive</button>
           </div>
         </div>
       )}
       {call && !end && (
-        <p className="callout" key={call}>
+        <p
+          className={"callout" + (call.length > 6 ? " medium" : "")}
+          key={call}
+        >
           {call}
-        </p>
-      )}
-      {menu && (
-        <div className="roamList">
-          <h2>Work</h2>
-          <ul>
-            <li>
-              <button
-                aria-pressed={curds}
-                onClick={() => {
-                  race(null)
-                  if (garage[ride].wet) pick("moped")
-                  run(true)
-                  again((n) => n + 1)
-                  list(false)
-                }}
-              >
-                Curd run
-              </button>
-            </li>
-          </ul>
-          <div className="roamLooks">
-            <button
-              onClick={() =>
-                dispatchEvent(new CustomEvent("explore", { detail: "wear" }))
-              }
-            >
-              Change the driver
-            </button>
-            <button onClick={shop}>Paint, parts and upgrades</button>
-          </div>
-          <h2>Take out</h2>
-          <ul>
-            {(Object.keys(garage) as Ride[]).map((id) => (
-              <li key={id}>
-                <button
-                  aria-pressed={ride === id && !course}
-                  onClick={() => {
-                    if (!unlocked(id)) return shop(id)
-                    race(null)
-                    if (garage[id].wet) run(false)
-                    pick(id)
-                    again((n) => n + 1)
-                    list(false)
-                  }}
-                >
-                  {garage[id].name}
-                  {!unlocked(id) && <small>{cost[id]} curds</small>}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <h2>Race</h2>
-          <ul>
-            {courses.map((c) => (
-              <li key={c.id}>
-                <button
-                  aria-pressed={course?.id === c.id}
-                  onClick={() => {
-                    race(c)
-                    run(false)
-                    pick(c.ride)
-                    again((n) => n + 1)
-                    list(false)
-                  }}
-                >
-                  {c.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {state === "ready" && !course && !curds && !menu && (
-        <p className="roamHint fades">
-          <span className="forKeys">
-            WASD to drive, Shift to boost, Space to drift, H to honk. The Garage
-            has races, and the Workshop has paint and parts.
-          </span>
-          <span className="forThumbs">
-            Left thumb steers, right thumb goes. Races, paint and parts are
-            under the menu.
-          </span>
         </p>
       )}
       {end && course && (
@@ -1873,7 +1445,7 @@ export default function Drive({
                 ? `Your best, by ${(end.was - end.time).toFixed(1)} seconds.`
                 : `${(end.time - end.was).toFixed(1)} seconds off your best.`}
           </p>
-          {board.length > 0 && (
+          {board.length > 0 && ride === course.ride && (
             <ol>
               {board.slice(0, 5).map((r, i) => (
                 <li key={i}>
@@ -1882,17 +1454,17 @@ export default function Drive({
               ))}
             </ol>
           )}
-          {!plain && !isStock(ride) ? (
+          {ride !== course.ride ? (
+            <p>
+              The shared board is for the{" "}
+              {garage[course.ride].name.toLowerCase()}. This one is your own
+              record.
+            </p>
+          ) : !plain && !isStock(ride) ? (
             <p>
               The shared board is for factory parts, and yours are better than
               that.{" "}
-              <button
-                className="plainKey"
-                onClick={() => {
-                  stock(true)
-                  again((n) => n + 1)
-                }}
-              >
+              <button className="plainKey" onClick={() => stock(true)}>
                 Race it stock
               </button>
             </p>
@@ -1919,20 +1491,13 @@ export default function Drive({
             <p className="oops">{sent}</p>
           )}
           <div className="resultKeys">
-            <button className="main" onClick={() => again((n) => n + 1)}>
+            <button className="main" onClick={go}>
               Race again
             </button>
             {plain && !isStock(ride) && (
-              <button
-                onClick={() => {
-                  stock(false)
-                  again((n) => n + 1)
-                }}
-              >
-                Use my parts
-              </button>
+              <button onClick={() => stock(false)}>Use my parts</button>
             )}
-            <button onClick={() => race(null)}>Just drive</button>
+            <button onClick={choose}>Change ride</button>
           </div>
         </div>
       )}

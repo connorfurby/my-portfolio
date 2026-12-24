@@ -26,7 +26,7 @@ const Roam = dynamic(() => import("./Roam"), { ssr: false }),
   Skydive = dynamic(() => import("./Skydive"), { ssr: false }),
   Fight = dynamic(() => import("./Fight"), { ssr: false }),
   Defend = dynamic(() => import("./Defend"), { ssr: false }),
-  Workshop = dynamic(() => import("./Workshop"), { ssr: false }),
+  Showroom = dynamic(() => import("./Showroom"), { ssr: false }),
   Armory = dynamic(() => import("./Armory"), { ssr: false }),
   Pack = dynamic(() => import("./Pack"), { ssr: false }),
   MapRoom = dynamic(() => import("./MapRoom"), { ssr: false }),
@@ -101,6 +101,14 @@ const halves = (v: string): [string, string | undefined] => {
   const i = v.indexOf(":")
   return i < 0 ? [v, undefined] : [v.slice(0, i), v.slice(i + 1)]
 }
+// Races and the like have a stage of their own. Anything else asked for as
+// "drive:" is a vehicle, and those are taken out in free roam.
+const staged =
+  /^(state|drive|regatta|mall|avenue|langdon|square|cross|karts|curds|stunt)(@|$)/
+const garaged = (what: string, which = ""): [string, string] =>
+  what === "drive" && !staged.test(which)
+    ? ["roam", which ? "ride-" + which : "ride"]
+    : [what, which]
 let stocked = false
 const token = (
   <svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden>
@@ -131,18 +139,22 @@ export default function Explore() {
   const pins = useRef<(HTMLButtonElement | null)[]>([])
   const now = useRef<Mode>(""),
     afoot = useRef(false)
-  const go = useCallback((next: Mode, which?: string) => {
+  const go = useCallback((asked: Mode, given?: string) => {
+    const [to, which] = garaged(asked, given),
+      next = to as Mode
     document
       .querySelectorAll<HTMLDialogElement>("dialog[open]")
       .forEach((d) => d.close())
     if (next === "game" && which) load(which as Cabinet)
-    detail(which ?? "")
+    detail(which)
     // Anything started on foot puts them back on the same spot afterwards.
     if (next && next !== "roam")
       afoot.current = afoot.current || now.current === "roam"
     else afoot.current = false
     now.current = next
     if (next === "tour") some(null)
+    // Out where they last were, with it under them.
+    if (next === "roam" && /^ride/.test(which)) town.put = town.last
     set(next)
     if (next && next !== "game") count("/" + next)
   }, [])
@@ -172,6 +184,22 @@ export default function Explore() {
       // The jukebox plays over whatever else is going on.
       if (what === "juke") return deck(true)
       if (rides.includes(what) && !riding()) return open()
+      // Already on foot out there: it is brought to them, not them to it.
+      const [to, id] = garaged(what, which)
+      if (to === "roam" && /^ride/.test(id) && now.current === "roam") {
+        document
+          .querySelectorAll<HTMLDialogElement>("dialog[open]")
+          .forEach((d) => d.close())
+        if (
+          !dispatchEvent(
+            new CustomEvent("roamride", {
+              detail: id.slice(5),
+              cancelable: true,
+            }),
+          )
+        )
+          return
+      }
       go(what as Mode, which)
     }
     const track: Track = (engine, leg, p, opening) => {
@@ -258,6 +286,8 @@ export default function Explore() {
       if (/^(menu|map|pack)$/.test(mode))
         return void dispatchEvent(new CustomEvent("explore", { detail: what }))
       if (mode === "juke") return deck(true)
+      if (mode === "drive")
+        return void dispatchEvent(new CustomEvent("explore", { detail: what }))
       go(mode as Mode, which)
     }
   return (
@@ -281,7 +311,7 @@ export default function Explore() {
       </div>
       <Tour on={mode === "tour"} end={leave} only={only} />
       {mode === "roam" && <Roam key={what} on start={what} leave={leave} />}
-      {mode === "drive" && <Drive start={what} leave={leave} walk={hop} />}
+      {mode === "drive" && <Drive key={what} start={what} leave={leave} />}
       {mode === "craft" && <Craft key={what} start={what} leave={leave} />}
       {mode === "dive" && <Skydive leave={leave} walk={hop} />}
       {mode === "fight" && <Fight leave={leave} />}
@@ -346,13 +376,20 @@ export default function Explore() {
       )}
       {chart && <MapRoom start={start} close={() => unfold(false)} />}
       {garage !== null && (
-        <Workshop
+        <Showroom
           first={garage}
           can={can}
           close={() => lift(null)}
           drive={(r) => {
             lift(null)
-            go("drive", r)
+            // After the dialog has let go of the page.
+            setTimeout(
+              () =>
+                dispatchEvent(
+                  new CustomEvent("explore", { detail: "drive:" + r }),
+                ),
+              60,
+            )
           }}
         />
       )}
