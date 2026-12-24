@@ -1,5 +1,4 @@
 "use client"
-import "../../app/hold.css"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { armOf, armPaint, carried, modelOf, rarity } from "./arms"
 import { read, won } from "./best"

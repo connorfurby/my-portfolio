@@ -1001,3 +1001,10 @@
     transition: none;
   }
 }
+
+/* The speed reads out where the visitor count sits on a phone. */
+@media (hover: none) and (orientation: portrait) {
+  .explore:has(.rideDash) .hereBar {
+    display: none;
+  }
+}

@@ -1,0 +1,643 @@
+/* Holding the line: everything on the glass that shop.css does not already
+   cover. The sights, the pocket, the cart between waves and the lobby. */
+
+/* ------------------------------------------------------------- Up at the top */
+.holdTop > small {
+  margin-top: -4px;
+  color: #cfc4e6;
+  font-size: 15px;
+}
+.holdShield {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+}
+.holdShield .shieldBar {
+  flex: 1;
+}
+.holdPost {
+  display: flex;
+  align-items: flex-end;
+  width: 9px;
+  height: 16px;
+  background: #14102cb0;
+  box-shadow: 0 0 0 3px #14102c;
+}
+.holdPost > i {
+  width: 100%;
+  background: #7fe3f4;
+}
+.holdPost[data-out] {
+  background: #ff5f78;
+}
+
+/* ---------------------------------------------------------------- The sights */
+.holdAim {
+  --gap: 10px;
+  --ink: #fff6e4;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.holdAim[data-on="true"] {
+  --ink: #ff8a9c;
+}
+.holdAim[data-soft="true"] {
+  --ink: #ffd04a;
+}
+.holdAim[data-out="true"] {
+  opacity: 0.4;
+}
+.holdAim > i {
+  position: absolute;
+  width: 4px;
+  height: 12px;
+  margin: -6px -2px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px #14102c;
+}
+.holdAim > i:nth-of-type(1) {
+  translate: 0 calc(-6px - var(--gap));
+}
+.holdAim > i:nth-of-type(2) {
+  translate: 0 calc(6px + var(--gap));
+}
+.holdAim > i:nth-of-type(3),
+.holdAim > i:nth-of-type(4) {
+  width: 12px;
+  height: 4px;
+  margin: -2px -6px;
+}
+.holdAim > i:nth-of-type(3) {
+  translate: calc(-6px - var(--gap)) 0;
+}
+.holdAim > i:nth-of-type(4) {
+  translate: calc(6px + var(--gap)) 0;
+}
+.holdAim > b {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  background: var(--ink);
+}
+.holdAim[data-ads="true"][data-kind="dot"] > i,
+.holdAim[data-ads="true"][data-kind="scope"] > i {
+  display: none;
+}
+.holdAim[data-ads="true"][data-kind="dot"] > b {
+  width: 8px;
+  height: 8px;
+  margin: -4px;
+  background: #ff5f78;
+  box-shadow: 0 0 0 2px #14102c;
+}
+.holdAim > span {
+  display: none;
+  position: absolute;
+}
+.holdAim[data-ads="true"][data-kind="ring"] > span {
+  display: block;
+  width: 60px;
+  height: 60px;
+  margin: -30px;
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #14102c,
+    inset 0 0 0 2px #14102c;
+}
+/* Down the scope: a round of glass with the hairs on it, and dark around it. */
+.holdAim[data-ads="true"][data-kind="scope"] > span {
+  --r: min(37vh, 41vw);
+  display: block;
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  margin: calc(var(--r) * -1);
+  border-radius: 50%;
+  background:
+    linear-gradient(#14102c, #14102c) center / 2px 100% no-repeat,
+    linear-gradient(#14102c, #14102c) center / 100% 2px no-repeat;
+  box-shadow:
+    0 0 0 9px #14102c,
+    0 0 0 200vmax #0b0919f2;
+}
+/* A cross as something is hit, gold for a soft spot. */
+.holdAim::after,
+.holdAim::before {
+  content: "";
+  position: absolute;
+  width: 34px;
+  height: 4px;
+  margin: -2px -17px;
+  background: linear-gradient(
+    90deg,
+    var(--hit) 0 11px,
+    #0000 11px 23px,
+    var(--hit) 23px
+  );
+  opacity: 0;
+}
+.holdAim {
+  --hit: #fff6e4;
+}
+.holdAim[data-weak="true"] {
+  --hit: #ffd04a;
+}
+.holdAim::before {
+  rotate: 45deg;
+}
+.holdAim::after {
+  rotate: -45deg;
+}
+.holdAim[data-hit="true"]::before,
+.holdAim[data-hit="true"]::after {
+  opacity: 1;
+}
+.pain {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  rotate: var(--from, 0rad);
+  pointer-events: none;
+}
+.pain i {
+  position: absolute;
+  left: -38px;
+  top: -128px;
+  width: 76px;
+  height: 14px;
+  background: #ff5f78;
+  clip-path: polygon(0 100%, 14% 40%, 38% 0, 62% 0, 86% 40%, 100% 100%);
+}
+
+/* ----------------------------------------------------- How they are, and kit */
+.holdSelf {
+  bottom: calc(128px + env(safe-area-inset-bottom));
+}
+.hpBar {
+  position: relative;
+}
+.hpBar > .holdArmor {
+  position: absolute;
+  inset: auto auto 0 0;
+  height: 5px;
+  background: #7fc4ff;
+  box-shadow: none;
+}
+.roam .holdHype {
+  position: relative;
+  overflow: hidden;
+  min-height: 34px;
+  padding: 1px 10px 5px;
+  font-size: 16px;
+}
+.roam .holdHype:not(:disabled) {
+  background: #c5203a;
+}
+.holdHype > i {
+  position: absolute;
+  inset: auto auto 0 0;
+  height: 5px;
+  background: #ffcf8a;
+}
+.holdHype > span {
+  position: relative;
+}
+.holdPocket {
+  position: absolute;
+  right: 18px;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 6px;
+}
+.roam .holdPocket button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  min-height: 52px;
+  padding: 3px 4px 7px;
+  overflow: hidden;
+  background: #191834cc;
+  font-size: 15px;
+}
+.roam .holdPocket button:disabled,
+.holdWheel button:disabled {
+  opacity: 0.45;
+}
+.holdPocket canvas {
+  width: 40px;
+  height: 36px;
+}
+:is(.holdPocket, .holdWheel) em {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  color: #ffe2a0;
+  font-style: normal;
+  text-shadow: 2px 2px #14102c;
+}
+.holdPocket kbd {
+  position: absolute;
+  left: 4px;
+  top: 0;
+  background: none;
+  font-size: 13px;
+}
+.holdBite {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 5px;
+  background: #7ee0a0;
+}
+.holdWheel {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  width: 0;
+  height: 0;
+}
+.roam .holdWheel button {
+  --x: calc(cos(var(--a)) * 124px);
+  --y: calc(sin(var(--a)) * 124px);
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 60px;
+  margin: -30px -32px;
+  padding: 2px 2px 6px;
+  translate: var(--x) var(--y);
+}
+.roam .holdWheel button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 4px #ffcf8a;
+}
+.roam .holdWheel .holdWheelShut {
+  width: 76px;
+  height: 48px;
+  margin: -24px -38px;
+  translate: none;
+}
+.holdBuild .holdScrap,
+.holdCart .holdScrap {
+  color: #ffe2a0;
+}
+.holdUse {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 70px);
+  margin: 0;
+  padding: 5px 14px 9px;
+  background: #191834e0;
+  translate: -50% 0;
+}
+
+/* ------------------------------------------------------ Between two waves */
+.holdCart {
+  position: absolute;
+  left: 50%;
+  top: calc(66px + env(safe-area-inset-top));
+  z-index: 4;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  width: min(920px, calc(100vw - 24px));
+  max-height: calc(
+    100dvh - 86px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
+  background: #1d1838f5;
+  box-shadow: 0 0 0 4px #14102c;
+  translate: -50% 0;
+}
+.holdCart header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px 12px 20px;
+  background: #14102c;
+}
+.holdCart h2 {
+  flex: 1;
+  margin: 0;
+  font: 400 clamp(20px, 5.4vw, 30px) / 1.1 var(--font-shore);
+}
+.holdCart h3 {
+  margin: 0 0 10px;
+  font-size: 19px;
+  font-weight: 400;
+}
+.holdCart h3 small {
+  color: #ffcf8a;
+}
+.holdScrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 400;
+}
+.holdScroll {
+  display: grid;
+  gap: 22px;
+  padding: 18px 20px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.holdScroll section {
+  min-width: 0;
+}
+.holdPerks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px;
+}
+.roam .holdPerks button {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  justify-items: start;
+  gap: 4px;
+  padding: 13px 15px 17px;
+  background: #33295c;
+  text-align: left;
+}
+.roam .holdPerks button:is(:hover, :focus-visible) {
+  background: #4b3d80;
+}
+.holdPerks small {
+  color: #9fe8f0;
+  font-size: 15px;
+}
+.holdPerks b {
+  font: 400 20px/1.15 var(--font-pixel);
+}
+.holdPerks button > span {
+  color: #d9cfee;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.holdPerks button > i {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+.holdPerks i > i {
+  width: 12px;
+  height: 8px;
+  background: #14102c;
+}
+.holdPerks i > i[data-on] {
+  background: #ffcf8a;
+}
+.holdPerks kbd {
+  position: absolute;
+  right: 10px;
+  top: 8px;
+}
+.holdMine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.holdMine span {
+  padding: 3px 10px 6px;
+  background: #33295c;
+  font-size: 15px;
+}
+.holdMap {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 6px;
+  overflow-x: auto;
+  list-style: none;
+}
+.holdMap li {
+  display: flex;
+  flex: 1 0 64px;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 5px 9px;
+  background: #251e44;
+}
+.holdMap li[data-now] {
+  flex-basis: 84px;
+  background: #3d3169;
+}
+.holdMap li[data-done] {
+  flex-basis: 48px;
+  color: #a99ccb;
+}
+.holdMap li > b {
+  font: 400 17px var(--font-pixel);
+}
+.holdDone {
+  font-size: 14px;
+}
+.roam .holdMap button {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 3px 5px 5px;
+  background: #191531;
+  opacity: 1;
+}
+.roam .holdMap button:disabled {
+  background: none;
+  box-shadow: none;
+  opacity: 0.65;
+}
+.roam .holdMap button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 4px #ffcf8a;
+}
+.holdNext {
+  margin: 10px 0 0;
+  color: #d9cfee;
+}
+.holdNext b {
+  color: #fff6e4;
+  font-weight: 400;
+}
+.holdShop {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 6px;
+}
+.roam .holdShop button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 9px;
+  min-height: 56px;
+  padding: 5px 11px 9px;
+  background: #33295c;
+  font-size: 16px;
+  line-height: 1.15;
+  text-align: left;
+}
+.holdShop button > span:first-child {
+  grid-column: 1 / 3;
+}
+.roam .holdShop button:disabled {
+  opacity: 0.5;
+}
+.holdShop em {
+  display: block;
+  color: #cbbfe4;
+  font-size: 14px;
+  font-style: normal;
+}
+.holdShop small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #ffe2a0;
+}
+
+/* ------------------------------------------------------- Before they land */
+.holdTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.roam .holdTabs button {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  padding: 10px 14px 14px;
+  background: #2c2350;
+  text-align: left;
+}
+.roam .holdTabs button[aria-pressed="true"] {
+  background: #5a4a94;
+  box-shadow: inset 0 0 0 4px #ffcf8a;
+}
+.holdTabs b {
+  font: 400 19px var(--font-pixel);
+}
+.holdTabs small {
+  color: #cfc4e6;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.holdSites button > span,
+.holdStars {
+  display: flex;
+  gap: 3px;
+}
+.finale .holdStars {
+  justify-content: center;
+  margin: 6px 0;
+  scale: 1.6;
+}
+.holdHow:has(button:nth-child(3):last-child) {
+  grid-template-columns: repeat(3, 1fr);
+}
+.roam .holdKit > button {
+  min-height: 48px;
+}
+.holdFoe {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 14px;
+}
+.holdFoe p {
+  margin: 0;
+}
+.holdFoe b {
+  display: block;
+  font: 400 20px var(--font-pixel);
+}
+.holdFoe small {
+  display: block;
+  color: #9fe8f0;
+}
+.holdFoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0;
+}
+.roam .holdFoes button {
+  min-height: 40px;
+  padding: 2px 11px 6px;
+  background: #2c2350;
+  font-size: 15px;
+}
+.roam .holdFoes button[aria-pressed="true"] {
+  background: #5a4a94;
+}
+
+/* ------------------------------------------------------------- With thumbs */
+@media (hover: none) {
+  :is(.holdPocket, .holdHype, .holdCart, .holdPerks) kbd {
+    display: none;
+  }
+}
+@media (hover: none) and (orientation: portrait) {
+  .holdSelf {
+    bottom: auto;
+  }
+  .roam .holdHype {
+    min-height: 40px;
+    font-size: 15px;
+  }
+  .holdPocket {
+    right: 12px;
+    bottom: auto;
+    top: calc(250px + env(safe-area-inset-top));
+    display: grid;
+  }
+  .holdTabs small {
+    font-size: 14px;
+  }
+  .holdKit {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .roam .holdKit > button {
+    grid-column: 1 / -1;
+  }
+  .holdHow {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .holdFoe {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .holdFoe p {
+    min-height: 5.4em;
+  }
+}
+@media (hover: none) and (orientation: landscape) {
+  .holdSelf {
+    left: 16px;
+    top: calc(64px + env(safe-area-inset-top));
+    bottom: auto;
+    width: 150px;
+  }
+  .holdPocket {
+    right: auto;
+    left: 50%;
+    bottom: calc(92px + env(safe-area-inset-bottom));
+    translate: -50% 0;
+  }
+  .roam .holdPocket button {
+    min-height: 44px;
+  }
+  .holdCart {
+    top: calc(10px + env(safe-area-inset-top));
+    max-height: calc(100dvh - 20px - env(safe-area-inset-bottom));
+  }
+}

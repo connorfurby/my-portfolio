@@ -61,6 +61,10 @@ const inside = new Uint8Array(W * H),
     [-900, -540, 200, 250],
     [-1330, 300, 150, 690],
     [-2010, 300, -1330, 690],
+    // Regent Street and its bars, and King Street off the Square.
+    [-2380, 300, -2010, 800],
+    [-2010, 690, -1330, 800],
+    [190, -210, 330, 200],
   ])
     for (let z = b; z <= d; z += 30)
       for (let x = a; x <= c; x += 30) stamp(x, z, Math.round(24 / CELL))

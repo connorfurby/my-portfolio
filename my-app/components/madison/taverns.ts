@@ -14,7 +14,7 @@ export const stoops: Record<string, { at: P2; out: number }> = {
   doubleu: { at: [-1004, 156.4], out: 0 },
   churchkey: { at: [-1051, 156.4], out: 0 },
   nitty: { at: [-945.8, 312], out: -PI / 2 },
-  brats: { at: [-958, 9.6], out: PI },
+  brats: { at: [-971.4, -7], out: PI },
   vintage: { at: [-926, 186.6], out: PI },
   chasers: { at: [-728.6, 85.4], out: 0.8 },
   jordans: { at: [-1959, 764], out: 0 },
