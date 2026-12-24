@@ -1,0 +1,240 @@
+/* Sports played out in the city. Everything starts with sp. */
+.spHud {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.spHud :is(button, .finale) {
+  pointer-events: auto;
+}
+/* The street name, the outfit button and the map all wait outside. */
+.roam:has(.spHud) :is(.roamPlace, .roamTop, .roamOff, .roamJump, .goal) {
+  display: none;
+}
+.explore:has(.spHud) .hereBar {
+  visibility: hidden;
+}
+.roam:has(.spHud) .roamPad {
+  z-index: 3;
+}
+.roam:has(.spHud[data-pads="sides"], .spHud[data-over="true"]) .roamPad {
+  display: none;
+}
+.spScore {
+  position: absolute;
+  left: calc(16px + env(safe-area-inset-left));
+  top: calc(14px + env(safe-area-inset-top));
+  display: grid;
+  gap: 2px;
+  min-width: 116px;
+  max-width: calc(100vw - 150px);
+  padding: 8px 16px 12px;
+  background: #191834e6;
+  box-shadow: inset 0 -4px #00000050;
+}
+.spScore b {
+  color: #ffcf8a;
+  font:
+    400 40px/1 var(--font-shore),
+    monospace;
+}
+.spScore span {
+  font-size: 18px;
+  line-height: 1.25;
+}
+.roam .spStop {
+  position: absolute;
+  right: calc(14px + env(safe-area-inset-right));
+  top: calc(14px + env(safe-area-inset-top));
+}
+.spCall {
+  position: absolute;
+  inset: 21% 0 auto;
+  margin: 0;
+  padding: 0 14px;
+  color: #fff4e0;
+  font:
+    400 clamp(28px, 5vw, 50px) / 1.1 var(--font-shore),
+    monospace;
+  text-align: center;
+  text-shadow: 4px 4px #14102c;
+  animation: spCallIn 0.3s steps(5) both;
+}
+.spCall[data-bad="true"] {
+  color: #ffb0a8;
+}
+@keyframes spCallIn {
+  from {
+    scale: 1.5;
+    opacity: 0;
+  }
+}
+.spBar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(112px + env(safe-area-inset-bottom));
+  width: min(320px, 60vw);
+  height: 26px;
+  translate: -50% 0;
+  visibility: hidden;
+  background: #17102d;
+  box-shadow:
+    0 0 0 4px #17102d,
+    0 0 0 7px #75669a;
+}
+.spBar[data-on="true"] {
+  visibility: visible;
+}
+.spBar em {
+  position: absolute;
+  inset: 0;
+  background: #3f8a5a;
+}
+.spBar i {
+  position: absolute;
+  inset: 7px 0;
+  background: #ffcf8a;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+.spBar[data-ripe="true"] i {
+  background: #d6ffb0;
+}
+.roam :is(.spMain, .spSecond, .spLeft) {
+  position: absolute;
+  bottom: calc(30px + env(safe-area-inset-bottom));
+  justify-content: center;
+  min-height: 56px;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.roam .spMain {
+  left: 50%;
+  min-width: 150px;
+  translate: -50% 0;
+  background: #ffcf8a;
+  color: #17102d;
+}
+.roam .spSecond {
+  left: calc(50% + 92px);
+}
+.spHud[data-pads="sides"] .spMain {
+  left: calc(50% + 160px);
+}
+.spHud[data-pads="sides"] .spLeft {
+  left: calc(50% - 160px);
+  min-width: 150px;
+  translate: -50% 0;
+  background: #ffcf8a;
+  color: #17102d;
+}
+.spHud[data-pads="sides"] .spSecond {
+  left: 50%;
+  translate: -50% 0;
+}
+.roam :is(.spMain, .spSecond, .spLeft)[data-on] {
+  background: #a1f5ec;
+  color: #17102d;
+  box-shadow: inset 0 3px #00000022;
+}
+.roam :is(.spMain, .spSecond)[data-idle="true"] {
+  opacity: 0.35;
+}
+.spSecond[data-idle="true"]:has(span:empty) {
+  visibility: hidden;
+}
+.spHud kbd {
+  padding: 1px 8px 3px;
+  background: #17102d;
+  color: #ffcf8a;
+  font: inherit;
+}
+.spHint b {
+  display: block;
+  margin-bottom: 3px;
+  color: #ffcf8a;
+  font-weight: 400;
+}
+/* Down the side, so it never covers what it is about. */
+.roam .spHint {
+  left: calc(16px + env(safe-area-inset-left));
+  bottom: auto;
+  top: calc(114px + env(safe-area-inset-top));
+  width: 300px;
+  max-width: 88vw;
+  translate: none;
+  text-align: left;
+}
+.spEnd > b {
+  color: #ffcf8a;
+}
+@media (hover: none) {
+  .spHud kbd {
+    display: none;
+  }
+  .roam .spMain,
+  .spHud[data-pads="sides"] :is(.spMain, .spLeft) {
+    left: auto;
+    right: calc(18px + env(safe-area-inset-right));
+    width: 118px;
+    min-width: 0;
+    height: 118px;
+    translate: none;
+    font-size: 21px;
+  }
+  .spHud[data-pads="sides"] .spLeft {
+    right: auto;
+    left: calc(18px + env(safe-area-inset-left));
+  }
+  .roam .spSecond {
+    left: auto;
+    right: calc(24px + env(safe-area-inset-right));
+    bottom: calc(162px + env(safe-area-inset-bottom));
+    width: 92px;
+    height: 66px;
+  }
+  .spHud[data-pads="sides"] .spSecond {
+    right: auto;
+    left: 50%;
+    bottom: calc(30px + env(safe-area-inset-bottom));
+  }
+  .spBar {
+    bottom: calc(246px + env(safe-area-inset-bottom));
+  }
+  .spHud[data-pads="sides"] .spBar {
+    bottom: calc(170px + env(safe-area-inset-bottom));
+  }
+  .roam .spHint {
+    width: calc(100vw - 32px);
+    max-width: 420px;
+    font-size: 16px;
+  }
+}
+/* Sideways, the bar goes between the thumbs. */
+@media (hover: none) and (orientation: landscape) and (max-height: 560px) {
+  .spBar,
+  .spHud[data-pads="sides"] .spBar {
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    width: 34vw;
+  }
+  .spHud[data-pads="sides"] .spBar {
+    bottom: calc(112px + env(safe-area-inset-bottom));
+  }
+  .roam .spHint {
+    top: 84px;
+    width: 250px;
+    padding: 7px 11px 10px;
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  .spScore b {
+    font-size: 30px;
+  }
+  .spEnd {
+    max-height: calc(100% - 20px);
+    overflow: auto;
+  }
+}
