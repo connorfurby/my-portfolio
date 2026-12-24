@@ -171,6 +171,9 @@
   .roamTop[data-open] .stageTools {
     display: grid;
   }
+  .roamTop .stageTools button span {
+    display: inline;
+  }
   .thumbKeys {
     position: absolute;
     z-index: 2;

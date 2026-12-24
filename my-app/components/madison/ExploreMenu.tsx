@@ -286,7 +286,7 @@ const shelves: Shelf[] = [
       {
         id: "build",
         name: "Build a town",
-        line: "Your own Madison on a raft on the lake.",
+        line: "Be the mayor of a raft on Lake Mendota, or just build.",
         go: "build",
       },
     ],

@@ -1539,15 +1539,6 @@ html[data-xray]
   background: #c5203a;
   color: #fff;
 }
-.builder .scroller {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-}
-.builder .scroller button {
-  flex: none;
-}
 .roam button:disabled {
   opacity: 0.45;
 }
