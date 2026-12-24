@@ -1038,7 +1038,8 @@ export function buildStreet(k: Kit) {
       }
     }
   }
-  shops.forEach(fronts)
+  // State Street Brats is built with the other bars, in taverns.ts.
+  shops.forEach((s) => s.name !== "STATE BRATS" && fronts(s))
 
   // ---------------------------------------------------------------- landmarks
   // Orpheum, 1927: pale limestone, a lit marquee, and 55 feet of sign.
@@ -1381,21 +1382,6 @@ export function buildStreet(k: Kit) {
     quad([-44, 15, -1], [-60, 15, 1], [-44, 15, 20], [-44, 15, 20], 0xc4bcd0)
     sign("MMOCA", -51, 11.6, -0.7, 0.34, 0xffffff, [-1, 0.12])
   }
-  // The Hub and the Statesider stand over the 500 block.
-  {
-    const x = -903
-    k.place(x, 0, 0, height(x, 10))
-    dress(0, -1, 24, 76, 14, 34, 0x6a647c, 0x2a2350)
-    dress(-4, 12, 32, 62, 28, 24, 0x4f5474, 0x2a2350)
-    dress(24, 12, 26, 14, 24, 26, 0x7d7488, 0x2a2350)
-    for (let i = 0; i < 7; i++)
-      box(-4, 15 + i * 3.7, 19.6, 60, 0.4, 1.4, 0x9a93b0)
-    k.place(-897, -50, 0, height(-897, -50))
-    dress(0, 0, 0, 20, 38, 34, 0x5a3f48, 0x2a2350)
-    box(7, 38, 6, 7, 6, 12, 0x5a3f48, 0x2a2350)
-    for (let i = 0; i < 4; i++)
-      box(-7.5 + i * 5, 6, 17.2, 0.7, 32, 0.4, 0x8a7a84)
-  }
   // Lisa Link Peace Park, with its pergola and stage.
   {
     k.reset()
@@ -1595,56 +1581,4 @@ export function buildStreet(k: Kit) {
         0.4,
       )
     }
-  // The Brats beer garden: a fence, long tables, bulbs, and a dairy cow.
-  {
-    const x = -951,
-      z = line(x) + FRONT + 7
-    k.place(x, z, 0, height(x, z) + 0.3)
-    box(0, 0, -6.6, 8.6, 1.3, 0.2, 0x6a3034)
-    for (let i = 0; i < 4; i++) {
-      box(
-        -2.6 + (i % 2) * 4.6,
-        0.7,
-        -3 + floor(i / 2) * 5,
-        3,
-        0.12,
-        1,
-        0xa9714e,
-      )
-      for (const q of [-0.9, 0.9])
-        box(
-          -2.6 + (i % 2) * 4.6,
-          0.4,
-          -3 + floor(i / 2) * 5 + q,
-          3,
-          0.1,
-          0.4,
-          0xa9714e,
-        )
-    }
-    for (let i = 0; i < 5; i++)
-      for (let j = 0; j < 7; j++)
-        box(
-          -3.6 + j * 1.2,
-          3.6 - sin((j / 6) * PI) * 0.6,
-          -6 + i * 3,
-          0.2,
-          0.2,
-          0.2,
-          0xffe5aa,
-          0,
-          LIGHT,
-          1,
-        )
-    box(3, 0.8, -5.4, 2, 0.9, 0.8, 0xffffff)
-    for (const [u, v] of [
-      [2.5, 0.2],
-      [3.2, 0.5],
-      [3.6, 0],
-    ])
-      box(u, 1 + v * 0.5, -5.82, 0.4, 0.4, 0.06, 0x18163c)
-    box(1.8, 1.3, -5.4, 0.6, 0.6, 0.5, 0xffffff)
-    for (const u of [2.3, 3.7])
-      for (const v of [-0.3, 0.3]) box(u, 0, -5.4 + v, 0.2, 0.8, 0.2, 0xffffff)
-  }
 }
