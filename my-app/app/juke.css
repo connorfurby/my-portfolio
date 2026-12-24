@@ -217,13 +217,6 @@
   scrollbar-color: #75669a #161229;
   padding-bottom: 6px;
 }
-.jukeHint {
-  display: block;
-  margin: 10px auto 0;
-  padding: 6px 12px;
-  color: #7addd6;
-  font-size: 16px;
-}
 .jukeNative[data-hidden="true"] {
   position: fixed;
   top: 0;
@@ -234,6 +227,17 @@
 .jukeNative .makeNote {
   margin: 8px var(--pad);
   color: #cbbfe4;
+}
+.jukeReload {
+  display: block;
+  margin: 0 auto;
+  padding: 8px 14px;
+  min-height: 44px;
+  color: #7addd6;
+  text-decoration: underline;
+  font:
+    400 15px var(--font-pixel),
+    monospace;
 }
 .jukeSlot {
   margin: 12px var(--pad) 0;
@@ -483,7 +487,9 @@
   bottom: calc(16px + env(safe-area-inset-bottom));
   z-index: 42;
   display: flex;
-  max-width: min(300px, 62vw);
+  max-width: min(390px, 82vw);
+  align-items: center;
+  padding-block: 4px;
   color: #fff4e0;
   background: #191834;
   box-shadow:
@@ -558,11 +564,6 @@ html[data-roam] .jukeMini .jukeFace {
   }
 }
 
-.jukeMini {
-  max-width: min(390px, 82vw);
-  align-items: center;
-  padding-block: 4px;
-}
 .jukeMini::after {
   content: "";
   position: absolute;
@@ -602,7 +603,7 @@ html[data-roam] .jukeMini::after {
     grid-column: 1/-1;
   }
   .jukeKeys {
-    gap: 6px;
+    gap: 5px;
   }
   .jukeTabs {
     margin-top: 8px;
@@ -641,6 +642,12 @@ html[data-roam] .jukeMini::after {
   }
 }
 @media (max-width: 370px) {
+  .jukeKeys button {
+    padding-inline: 6px;
+  }
+  .jukeKeys .main {
+    min-width: 84px;
+  }
   .jukeTabs button,
   .deckFoot {
     font-size: 12px;
@@ -652,13 +659,22 @@ html[data-roam] .jukeMini::after {
     font-size: 13px;
   }
 }
-@media (max-height: 620px) {
+@media (max-height: 710px) {
   .eggBook.jukeBox[open] {
     display: block;
     overflow: auto;
   }
   .jukeRack {
     overflow: visible;
+  }
+  .jukeBox header {
+    z-index: 2;
+  }
+  .jukeBox .jukeTabs {
+    position: sticky;
+    top: 60px;
+    z-index: 1;
+    background: #161229;
   }
 }
 @media (prefers-reduced-motion: reduce) {
