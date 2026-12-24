@@ -103,7 +103,7 @@ export const mods: Record<ModId, Mod> = {
     line: "Few of them, all armored. Mind their backs. A second perk",
     odds: 2.2,
     from: 6,
-    many: 1.02,
+    many: 0.82,
     hp: 1,
     speed: 0.96,
     pay: 1.2,
@@ -351,7 +351,7 @@ export const toughness = (wave: number) =>
   // Nobody holds for ever. From here on it curves away from any blaster.
   max(0, pow(1.075, max(0, wave - 20)) - 1)
 export const bite = (wave: number) => 1 + max(0, wave - 6) * 0.035
-export const budget = (wave: number) => 8 + wave * 4.4 + wave * wave * 0.22
+export const budget = (wave: number) => 8 + wave * 4.4 + wave * wave * 0.32
 const starters: Foe[] = ["blip", "skitter", "lobber", "fuse"]
 export function crew(
   wave: number,

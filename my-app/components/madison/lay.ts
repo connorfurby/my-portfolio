@@ -41,19 +41,35 @@ export function lay(
     homeY = Number.isNaN(lie[home]) ? engine.height(cx, cz) : lie[home],
     rings: number[][] = []
   // How far every spot is from the landmark, going round what is in the way, and
-  // through a wall if that is much the shorter way.
-  const chart = () => {
-    dist.fill(1e9)
-    way.fill(-1)
+  // through a wall if that is much the shorter way. A wall going up means doing
+  // it all again, so it is done a little at a time and swapped in when ready.
+  const next = new Float32Array(N * N)
+  let d = -1,
+    v = 0,
+    row = 0,
+    stale = false
+  const restart = () => {
+    stale = false
+    next.fill(1e9)
     for (const r of rings) if (r) r.length = 0
     ;(rings[0] ??= []).push(home)
-    dist[home] = 0
-    for (let d = 0; d < rings.length; d++) {
+    next[home] = 0
+    d = v = 0
+    row = 0
+  }
+  // Works through this many spots, and says whether there is any left to do.
+  const work = (many: number) => {
+    if (d < 0) {
+      if (!stale) return false
+      restart()
+    }
+    for (; d < rings.length; d++, v = 0) {
       const ring = rings[d]
       if (!ring) continue
-      for (let v = 0; v < ring.length; v++) {
+      for (; v < ring.length; v++) {
         const k = ring[v]
-        if (dist[k] < d) continue
+        if (next[k] < d) continue
+        if (many-- < 0) return true
         for (let q = 0; q < 8; q++) {
           const dx = DX[q],
             dz = DZ[q],
@@ -75,28 +91,42 @@ export function lay(
               Number.isNaN(lie[n + N]) ||
               Number.isNaN(lie[n - N]),
             e = d + (q > 3 ? 14 : 10) + (tight ? 12 : 0) + (fenced[n] ? 90 : 0)
-          if (e < dist[n]) {
-            dist[n] = e
+          if (e < next[n]) {
+            next[n] = e
             ;(rings[e] ??= []).push(n)
           }
         }
       }
     }
     // And the best next step from each, so nobody has to look around for it.
-    for (let j = 1; j < N - 1; j++)
+    if (!row) row = 1
+    for (; row < N - 1; row++) {
+      if (many < 0) return true
+      many -= N / 4
       for (let i = 1; i < N - 1; i++) {
-        const k = j * N + i
-        let best = dist[k]
+        const k = row * N + i
+        let best = next[k],
+          to = -1
         for (let q = 0; q < 8; q++) {
-          const d = dist[k + DZ[q] * N + DX[q]]
-          if (d < best) {
-            best = d
-            way[k] = q
+          const f = next[k + DZ[q] * N + DX[q]]
+          if (f < best) {
+            best = f
+            to = q
           }
         }
+        way[k] = to
+        dist[k] = next[k]
       }
+    }
+    d = -1
+    return stale
   }
-  chart()
+  const chart = () => {
+    stale = true
+  }
+  restart()
+  dist.fill(1e9)
+  while (work(1e9));
   // Where they can be set down: far off, but somewhere they can walk in from.
   const doors: [number, number, number][] = []
   for (const [lo, hi] of [
@@ -142,6 +172,7 @@ export function lay(
     doors,
     homeY,
     chart,
+    work,
     cellOf,
     floorAt,
     // The turn that leads toward the middle from here.

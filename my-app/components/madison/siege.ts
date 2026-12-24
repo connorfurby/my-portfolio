@@ -1,49 +1,75 @@
 import { armLevel, armPaint, modelOf, armOf, sharp, type Arm } from "./arms"
-import type { Bit, Engine, Figure, Free, Prop } from "./engine"
+import type { Bit, Engine, Free, Prop } from "./engine"
 import { ease, gait, stance, turned } from "./figures"
-import { foes, ship, type Foe, type Site } from "./invaders"
+import {
+  cutout,
+  dressArm,
+  fitted,
+  refit,
+  reticleOf,
+  sightLine,
+  snackOf,
+  snacks,
+  supplies,
+  perks as every,
+  tossOf,
+  tosses,
+  wearing,
+  type Reticle,
+  type SnackId,
+  type TossId,
+  type Worn,
+} from "./gear"
+import type { Herd } from "./herd"
+import { foes, ship, type Foe, type FoeSpec, type Site } from "./invaders"
+import { lay, R } from "./lay"
 import type { SoundName } from "./sound"
 import type { Tops } from "./tops"
 import type { Ground } from "./walk"
 import { dressed, type Look } from "./wardrobe"
+import {
+  bite,
+  crew,
+  crowd,
+  mods,
+  stars,
+  stories,
+  toughness,
+  WAVES,
+  ways,
+  type Node,
+  type When,
+} from "./waves"
 
 // Holding a landmark against whatever comes out of the sky. Everything here is
 // the game itself: Defend.tsx puts the numbers and the buttons around it.
-const {
-  sin,
-  cos,
-  max,
-  min,
-  hypot,
-  atan2,
-  PI,
-  abs,
-  random,
-  floor,
-  round,
-  sqrt,
-} = Math
+const { sin, cos, max, min, hypot, atan2, PI, abs, floor, round, sqrt, exp } =
+  Math
+const random = () => Math.random()
 type V3 = [number, number, number]
-export const R = 80
-const N = R * 2,
-  HOME = 3.4,
-  HP = 100
+export { R, WAVES }
+const HOME = 3.4,
+  HP = 100,
+  MOST = 46,
+  SIDE = 260,
+  BUBBLE = 4.6
 export const levels = {
   easy: { name: "Friendly", hp: 0.75, hurt: 0.6, many: 0.8, pay: 0.8 },
   fair: { name: "Fair", hp: 1, hurt: 1, many: 1, pay: 1 },
-  hard: { name: "Finals week", hp: 1.35, hurt: 1.45, many: 1.25, pay: 1.45 },
+  hard: { name: "Finals week", hp: 1.3, hurt: 1.4, many: 1.2, pay: 1.45 },
 }
 export type Level = keyof typeof levels
-export const WAVES = 10
 export const builds = {
-  turret: { name: "Turret", price: 120, most: 6, key: "Z" },
+  turret: { name: "Turret", price: 120, most: 5, key: "Z" },
   wall: { name: "Wall", price: 40, most: 10, key: "X" },
-  fix: { name: "Mend", price: 90, most: 99, key: "V" },
-  hot: { name: "Overclock", price: 110, most: 5, key: "B" },
+  field: { name: "Fog", price: 70, most: 3, key: "V" },
+  fix: { name: "Mend", price: 90, most: 99, key: "B" },
 } as const
 export type Built = keyof typeof builds
-type Enemy = {
+export type Enemy = {
   kind: Foe
+  s: FoeSpec
+  id: number
   x: number
   y: number
   z: number
@@ -54,6 +80,9 @@ type Enemy = {
   beat: number
   hurt: number
   cold: number
+  // Stuck in foam, or off its feet.
+  held: number
+  lift: number
   // Seconds until it lands, then until it can strike again.
   fall: number
   wait: number
@@ -62,17 +91,31 @@ type Enemy = {
   arm: number
   spin: number
   // Where it was a while ago, and how long ago that was.
-  was: [number, number, number]
+  wx: number
+  wz: number
+  wt: number
   // Whether it has a clear throw at the landmark, and when it last looked.
   clear: boolean
   asked: number
   // How many it has thrown. After a few it loses patience and walks in.
   tosses: number
-  body: Figure
-  id: number
+  // What it is in the middle of, how long that has left, and where it is aimed.
+  mode: number
+  t: number
+  ax: number
+  az: number
+  // How far a boss has been pushed, or how much of a bubble is left.
+  rage: number
+  bubble: number
+  // A captain is bigger, tougher and worth more.
+  cap: boolean
+  size: number
+  quick: number
+  gone: boolean
 }
+type ShotKind = "arc" | "rocket" | "home" | "disc" | "orb" | "foe" | TossId
 type Shot = {
-  kind: "arc" | "rocket" | "home" | "disc" | "orb" | "foe" | "ball"
+  kind: ShotKind
   x: number
   y: number
   z: number
@@ -84,26 +127,23 @@ type Shot = {
   hurt: number
   ink: number
   seen: number[]
-  to?: Enemy
+  // How hard it falls, and whether it is made of snow.
+  drop: number
+  icy: boolean
+  to: Enemy | null
+  stuck: boolean
 }
-type Speck = [
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-]
 type Trace = {
-  a: V3
-  b: V3
+  ax: number
+  ay: number
+  az: number
+  bx: number
+  by: number
+  bz: number
   ink: number
   life: number
   wide: number
-  bent?: boolean
+  bent: boolean
 }
 type Tower = {
   x: number
@@ -112,6 +152,7 @@ type Tower = {
   yaw: number
   wait: number
   hp: number
+  full: number
   base: Prop
   head: Prop
 }
@@ -121,11 +162,24 @@ type Fence = {
   z: number
   yaw: number
   hp: number
+  full: number
   prop: Prop
   cells: number[]
 }
+// Something lying on the ground that does something to whoever is near it.
+type Patch = {
+  kind: "fog" | "ice" | "magnet" | "decoy"
+  x: number
+  y: number
+  z: number
+  r: number
+  life: number
+  hp: number
+  prop: Prop | null
+}
+type GiftKind = SnackId | "ammo" | "double" | "mend" | "jump"
 type Gift = {
-  kind: "double" | "mend" | "heal" | "jump"
+  kind: GiftKind
   x: number
   y: number
   z: number
@@ -138,15 +192,38 @@ const ink = 0x1a1433,
   gold = 0xffd04a,
   steel = 0x8f88a0,
   mint = 0x7addd6
-const beacon: Bit[] = [
+const beaconOf = (level: number): Bit[] => [
     [0, 0, 0, 3.2, 0.3, 3.2, 0xd8c8b8],
     [0, 0.3, 0, 2.4, 0.3, 2.4, cream],
     [0, 0.6, 0, 1.2, 0.9, 1.2, red],
     [0, 0.7, 0.61, 0.7, 0.5, 0.03, cream, 0.5],
     [0, 1.5, 0, 0.8, 0.2, 0.8, steel],
     [0, 1.7, 0, 0.44, 1.5, 0.44, 0x9fe8f0, 1],
+    // One gold collar for every time it has been improved.
+    ...Array.from({ length: level }, (_, i): Bit => [
+      0,
+      1.9 + i * 0.42,
+      0,
+      0.72,
+      0.14,
+      0.72,
+      gold,
+      0.6,
+    ]),
     [0, 3.2, 0, 0.8, 0.2, 0.8, steel],
     [0, 3.4, 0, 0.3, 0.6, 0.3, gold, 1],
+  ],
+  pylon: Bit[] = [
+    [0, 0, 0, 0.9, 0.24, 0.9, 0x5a5288],
+    [0, 0.24, 0, 0.44, 0.9, 0.44, cream],
+    [0, 1.14, 0, 0.6, 0.12, 0.6, 0x5a5288],
+    [0, 1.26, 0, 0.36, 0.5, 0.36, 0x9fe8f0, 1],
+  ],
+  stump: Bit[] = [
+    [0, 0, 0, 0.9, 0.24, 0.9, 0x3a3358],
+    [0, 0.24, 0, 0.44, 0.34, 0.44, 0x8a8078],
+    [0.3, 0.2, 0.3, 0.5, 0.2, 0.3, 0x6a6068, 0, 0.6],
+    [0, 0.58, 0, 0.16, 0.12, 0.16, 0xff5f78, 1],
   ],
   towerBase: Bit[] = [
     [0, 0, 0, 1.2, 0.16, 1.2, ink],
@@ -170,27 +247,63 @@ const beacon: Bit[] = [
     [0, 0.5, 0.33, 0.8, 0.24, 0.06, cream, 0.3],
     [0, 0.5, -0.33, 0.8, 0.24, 0.06, cream, 0.3],
   ],
-  gifts: Record<Gift["kind"], Bit[]> = {
-    double: [
-      [-0.2, 0, 0, 0.3, 1, 0.3, gold, 0.9],
-      [0.24, 0, 0, 0.3, 1, 0.3, red, 0.9],
-    ],
-    mend: [
-      [0, 0, 0, 0.9, 0.7, 0.4, 0x9fe8f0, 0.9],
-      [0, -0.24, 0, 0.5, 0.3, 0.4, 0x9fe8f0, 0.9],
-    ],
-    heal: [
-      [0, 0, 0, 0.3, 0.9, 0.3, 0x7ee0a0, 0.9],
-      [0, 0.3, 0, 0.9, 0.3, 0.3, 0x7ee0a0, 0.9],
-    ],
-    jump: [
-      [0, 0, 0, 1, 1, 0.3, red, 0.7],
-      [-0.3, 0.2, 0.17, 0.12, 0.6, 0.04, cream, 1],
-      [0.3, 0.2, 0.17, 0.12, 0.6, 0.04, cream, 1],
-      [0, 0.2, 0.17, 0.12, 0.4, 0.04, cream, 1],
-      [0, 0.12, 0.17, 0.6, 0.12, 0.04, cream, 1],
-    ],
-  }
+  fogger: Bit[] = [
+    [0, 0, 0, 1, 0.5, 1.2, 0x2f62a8],
+    [0, 0.5, 0, 0.7, 0.4, 0.8, cream],
+    [0, 0.6, 0.5, 0.5, 0.4, 0.4, steel],
+    [0, 0.68, 0.72, 0.34, 0.26, 0.04, 0x9fe8f0, 1],
+    [0, 0.9, -0.2, 0.1, 0.4, 0.1, ink],
+  ],
+  // Pulls up between waves with everything somebody could want.
+  cart: Bit[] = [
+    [0, 0.5, 0, 2.2, 1, 3.4, red],
+    [0, 1.5, 0, 2.3, 0.14, 3.5, cream],
+    ...[-1, 1].flatMap((x): Bit[] =>
+      [-1.5, 1.5].map((z): Bit => [x, 1.6, z, 0.1, 1.5, 0.1, steel]),
+    ),
+    ...[-1.4, -0.7, 0, 0.7, 1.4].map((z, i): Bit => [
+      0,
+      3.05,
+      z,
+      2.8,
+      0.2,
+      0.7,
+      i % 2 ? cream : red,
+    ]),
+    [1.12, 0.8, 0, 0.04, 0.44, 2.2, cream, 0.6],
+    [0.5, 1.64, -0.8, 0.6, 0.4, 0.6, gold, 0.4],
+    [0.5, 1.64, 0.1, 0.5, 0.3, 0.9, 0x9a4a2a],
+    [0.5, 1.64, 1, 0.5, 0.6, 0.4, 0x4a90e2, 0.3],
+    [0, 2.7, 0, 0.3, 0.24, 0.3, 0xfff0be, 1],
+    ...[-1.1, 1.1].flatMap((x): Bit[] => [
+      [x, 0, -1, 0.2, 0.9, 0.7, ink],
+      [x, 0.1, -1, 0.2, 0.7, 0.9, ink],
+      [x, 0, 1, 0.2, 0.9, 0.7, ink],
+      [x, 0.1, 1, 0.2, 0.7, 0.9, ink],
+    ]),
+  ]
+const gifts: Record<Exclude<GiftKind, SnackId>, Bit[]> = {
+  ammo: [
+    [0, 0, 0, 0.9, 0.6, 0.7, 0x4a8a6e, 0.4],
+    [0, 0.6, 0, 0.96, 0.12, 0.76, gold, 0.8],
+    [0, 0.2, 0.36, 0.4, 0.2, 0.02, cream, 1],
+  ],
+  double: [
+    [-0.2, 0, 0, 0.3, 1, 0.3, gold, 0.9],
+    [0.24, 0, 0, 0.3, 1, 0.3, red, 0.9],
+  ],
+  mend: [
+    [0, 0, 0, 0.9, 0.7, 0.4, 0x9fe8f0, 0.9],
+    [0, -0.24, 0, 0.5, 0.3, 0.4, 0x9fe8f0, 0.9],
+  ],
+  jump: [
+    [0, 0, 0, 1, 1, 0.3, red, 0.7],
+    [-0.3, 0.2, 0.17, 0.12, 0.6, 0.04, cream, 1],
+    [0.3, 0.2, 0.17, 0.12, 0.6, 0.04, cream, 1],
+    [0, 0.2, 0.17, 0.12, 0.4, 0.04, cream, 1],
+    [0, 0.12, 0.17, 0.6, 0.12, 0.04, cream, 1],
+  ],
+}
 export type Told = {
   phase: "pick" | "rest" | "wave" | "over"
   wave: number
@@ -198,22 +311,48 @@ export type Told = {
   rest: number
   shield: number
   most: number
+  sides: number[]
   hp: number
+  full: number
+  armor: number
   down: number
+  downs: number
   scrap: number
   ammo: number
   mag: number
+  // What is in the bag for it, or nothing if it never runs out.
+  spare: number | null
   loading: number
   arm: number
   kit: string[]
-  ball: number
+  reticle: Reticle
+  aiming: boolean
+  toss: TossId
+  tosses: Partial<Record<TossId, number>>
+  snacks: Record<SnackId, number>
+  eating: number
+  combo: number
+  hype: number
+  dash: boolean
   double: number
+  quick: number
   hot: number
   turrets: number
   walls: number
+  fields: number
   zaps: number
   first: boolean
-  boss: { name: string; hp: number } | null
+  // What pressing E would do right here.
+  use: "" | "Mend" | "Open the cart"
+  boss: { name: string; hp: number; rage: number } | null
+  // The wave being played, or the one that is next.
+  node: { name: string; line: string; boss: boolean }
+  perks: Record<string, number>
+  // What the cart is offering: perks still to choose, and the ways on.
+  deal: string[]
+  picks: number
+  routes: Node[]
+  route: number
 }
 export type Hands = {
   x: number
@@ -224,183 +363,212 @@ export type Hands = {
   fire: boolean
   aim: boolean
   run: boolean
+  use: boolean
   touch: boolean
   auto: boolean
 }
+export const still = (): Hands => ({
+  x: 0,
+  y: 0,
+  turn: 0,
+  tip: 0,
+  fire: false,
+  aim: false,
+  run: false,
+  use: false,
+  touch: false,
+  auto: false,
+})
+type Built3 = Pick<
+  Engine,
+  "height" | "make" | "figure" | "swarm" | "herd" | "empty" | "traffic" | "fell"
+>
+const kinds = Object.keys(foes) as Foe[],
+  slotOf = Object.fromEntries(kinds.map((k, i) => [k, i])) as Record<
+    Foe,
+    number
+  >
+const turn = (a: number) => ((((a + PI) % (2 * PI)) + 2 * PI) % (2 * PI)) - PI
+export const nodeName = (n: Node | undefined) =>
+  !n
+    ? { name: "", line: "", boss: false }
+    : {
+        name:
+          n.name ??
+          (n.boss
+            ? n.boss.map((b) => foes[b].name).join(" and ")
+            : mods[n.mod].name),
+        line: n.line ?? (n.boss ? foes[n.boss[0]].tell : mods[n.mod].line),
+        boss: !!n.boss,
+      }
 export function siege(w: {
-  engine: Engine
+  engine: Built3
   ground: Ground
   tops: Tops | null
   site: Site
   level: Level
-  endless: boolean
+  // Ten waves with an end to them, or as many as somebody can stand.
+  story: boolean
+  when: When
+  seed: number
   kit: string[]
+  // Which grenades are theirs, and everything they have on.
+  owned: TossId[]
+  worn: Worn
   look: Look
   first: boolean
   most: number
+  // Whether the picture is taller than it is wide.
+  upright?(): boolean
   sfx(s: SoundName): void
   shout(text: string, long?: number): void
   over(won: boolean): void
 }) {
-  const { engine, ground, tops } = w,
+  const { engine, tops } = w,
     [cx, cz] = w.site.at,
-    hard = levels[w.level]
-  // ----------------------------------------------------------------- the ground
-  const lie = new Float32Array(N * N).fill(NaN),
-    over = new Float32Array(N * N),
-    cellOf = (x: number, z: number) => {
-      const i = floor(x - cx + R),
-        j = floor(z - cz + R)
-      return i < 1 || j < 1 || i >= N - 1 || j >= N - 1 ? -1 : j * N + i
-    }
-  for (let j = 0; j < N; j++)
-    for (let i = 0; i < N; i++) {
-      const h = ground.low(cx - R + i + 0.5, cz - R + j + 0.5)
-      if (h === null) continue
-      lie[j * N + i] = h
-      // Under a porch or an arch there is air up to here.
-      over[j * N + i] =
-        ground.over(cx - R + i + 0.5, cz - R + j + 0.5, h + 1.6) ?? h + 1.8
-    }
-  const dist = new Float32Array(N * N),
-    fenced = new Uint8Array(N * N),
-    home = cellOf(cx, cz),
-    homeY = Number.isNaN(lie[home]) ? engine.height(cx, cz) : lie[home]
-  // How far every spot is from the landmark on foot, going round what's in the
-  // way, and through a wall if that is much the shorter way.
-  const chart = () => {
-    dist.fill(1e9)
-    const rings: number[][] = [[home]]
-    dist[home] = 0
-    for (let d = 0; d < rings.length; d++) {
-      const ring = rings[d]
-      if (!ring) continue
-      for (const k of ring) {
-        if (dist[k] < d) continue
-        for (let q = 0; q < 8; q++) {
-          const dx = [1, -1, 0, 0, 1, 1, -1, -1][q],
-            dz = [0, 0, 1, -1, 1, -1, 1, -1][q],
-            i = (k % N) + dx,
-            j = floor(k / N) + dz,
-            n = j * N + i
-          if (i < 1 || j < 1 || i >= N - 1 || j >= N - 1) continue
-          if (Number.isNaN(lie[n]) || abs(lie[n] - lie[k]) > 0.9) continue
-          // No cutting the corner of a building.
-          if (
-            q > 3 &&
-            (Number.isNaN(lie[k + dx]) || Number.isNaN(lie[k + dz * N]))
-          )
-            continue
-          // Keep a little way off the walls.
-          const tight =
-              Number.isNaN(lie[n + 1]) ||
-              Number.isNaN(lie[n - 1]) ||
-              Number.isNaN(lie[n + N]) ||
-              Number.isNaN(lie[n - N]),
-            e = d + (q > 3 ? 14 : 10) + (tight ? 12 : 0) + (fenced[n] ? 90 : 0)
-          if (e < dist[n]) {
-            dist[n] = e
-            ;(rings[e] ??= []).push(n)
-          }
-        }
-      }
-    }
-  }
-  chart()
-  // Where they can be set down: far off, but somewhere they can walk in from.
-  const doors: [number, number, number][] = []
-  for (let k = 0; k < N * N; k += 1) {
-    if (dist[k] > 1500 || dist[k] < 430) continue
-    const x = (k % N) - R + 0.5,
-      z = floor(k / N) - R + 0.5,
-      far = hypot(x, z)
-    if (far > 38 && far < 66 && (k * 7) % 5 === 0)
-      doors.push([cx + x, cz + z, atan2(x, z)])
-  }
-  const floorAt = (x: number, z: number, y: number) => {
-    const k = cellOf(x, z)
-    if (k < 0) return ground.low(x, z) ?? engine.height(x, z)
-    const u = x - cx + R - 0.5,
-      v = z - cz + R - 0.5,
-      i = floor(u),
-      j = floor(v),
-      a = u - i,
-      b = v - j,
-      q = j * N + i,
-      c = Number.isNaN(lie[k]) ? y : lie[k],
-      at = (n: number) => {
-        const h = lie[n]
-        return Number.isNaN(h) || abs(h - c) > 1 ? c : h
-      }
-    return (
-      (at(q) * (1 - a) + at(q + 1) * a) * (1 - b) +
-      (at(q + N) * (1 - a) + at(q + N + 1) * a) * b
-    )
-  }
-  const open = (x: number, z: number, y: number) => {
-    const k = cellOf(x, z)
-    return k >= 0 && !Number.isNaN(lie[k]) && abs(lie[k] - y) < 1.3
-  }
-  // Whether something flying has hit a building or the ground.
-  const solid = (x: number, y: number, z: number) => {
-    const g = max(0, engine.height(x, z)),
-      t = tops?.tall(x, z) ?? 0,
-      k = cellOf(x, z)
-    if (k >= 0 && !Number.isNaN(lie[k]))
-      return y < lie[k] - 0.3 || (t > 1.4 && y > over[k] && y < g + t)
-    return y < g || (t > 1.4 && y < g + t)
-  }
+    hard = levels[w.level],
+    dark = w.when === "night",
+    snowy = w.when === "snow",
+    land = lay(engine, w.ground, tops, w.site.at),
+    { homeY, floorAt, open, solid, cellOf, doors, fenced, lie } = land,
+    most = round(w.most * (1 + w.worn.beacon * 0.12)),
+    story = stories[w.site.id] ?? stories.capitol
   // ---------------------------------------------------------------- what's there
-  const dust = engine.swarm(1300),
-    heart = engine.make(beacon, "bright"),
+  const dust = engine.swarm(1700),
+    heart = engine.make(beaconOf(w.worn.beacon), "bright"),
     mother = engine.make(ship, "bright"),
-    me = engine.figure(dressed({ ...w.look, hand: "none", trail: "none" })),
+    wagon = engine.make(cart, "bright"),
+    me = engine.figure(
+      wearing(dressed({ ...w.look, hand: "none", trail: "none" }), w.worn),
+    ),
+    fits = fitted(),
+    paint = armPaint(),
+    perk: Record<string, number> = {},
+    has = (id: string) => perk[id] ?? 0,
     kit = w.kit.map((id) => {
-      const a = armOf(id)
+      const base = armOf(id),
+        a = refit(sharp(base, armLevel(id)), fits[id]),
+        bits = dressArm(id, modelOf(base, paint[id]), fits[id])
       return {
-        a: sharp(a, armLevel(id)),
+        a,
         ammo: 0,
+        // The first one never runs dry.
+        spare: base.price ? 0 : Infinity,
         hot: 0,
-        prop: engine.make(modelOf(a, armPaint()[id]), "bright"),
+        reticle: reticleOf(id, fits[id]),
+        line: sightLine(modelOf(base, paint[id]), fits[id]),
+        prop: engine.make(bits, "bright"),
       }
     })
+  type Gun = (typeof kit)[number]
+  const magOf = (g: Gun) => round(g.a.mag * (1 + has("deep") * 0.25)),
+    bagOf = (g: Gun) =>
+      g.spare === Infinity ? Infinity : round(magOf(g) * (g.a.mag < 8 ? 9 : 7)),
+    refill = (g: Gun, share: number) => {
+      g.spare = min(bagOf(g), g.spare + round(bagOf(g) * share))
+    }
   kit.forEach((k) => {
-    k.ammo = k.a.mag
+    k.ammo = magOf(k)
+    k.spare = bagOf(k)
     k.prop.show(false)
   })
   heart.at(cx, homeY, cz)
+  // Four posts hold the shield up, one on each side.
+  const posts = [0, 1, 2, 3].map((i) => {
+    const a = (i / 4) * PI * 2 + PI / 4,
+      x = cx + sin(a) * HOME * 1.25,
+      z = cz + cos(a) * HOME * 1.25,
+      up = engine.make(pylon, "bright"),
+      gone = engine.make(stump, "bright"),
+      y = open(x, z, homeY) ? floorAt(x, z, homeY) : homeY
+    up.at(x, y, z, a)
+    gone.at(x, y, z, a)
+    gone.show(false)
+    return { x, y, z, hp: SIDE, up, gone }
+  })
+  // The cart stops at the first clear spot off to one side.
+  let wx = cx + 7,
+    wz = cz,
+    wyaw = 0
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 12) * PI * 2 + 0.6,
+      r = i < 12 ? 7.5 : 10,
+      x = cx + sin(a) * r,
+      z = cz + cos(a) * r
+    if (
+      open(x, z, homeY) &&
+      open(x + 1.5, z, homeY) &&
+      open(x, z + 1.5, homeY)
+    ) {
+      wx = x
+      wz = z
+      wyaw = a + PI / 2
+      break
+    }
+  }
+  wagon.at(wx, floorAt(wx, wz, homeY), wz, wyaw)
+  wagon.show(false)
   engine.empty([cx - R, cx + R, cz - R, cz + R])
   engine.traffic(false)
   // Nothing growing right on top of the thing they're guarding.
   engine.fell((x, _y, z) => hypot(x - cx, z - cz) < 13)
-  const spare: Partial<Record<Foe, Figure[]>> = {},
+  const herds: (Herd | null)[] = kinds.map(() => null),
+    counts = new Int32Array(kinds.length),
+    spare: Enemy[] = [],
     list: Enemy[] = [],
     shots: Shot[] = [],
-    specks: Speck[] = [],
     traces: Trace[] = [],
     towers: Tower[] = [],
     walls: Fence[] = [],
+    patches: Patch[] = [],
     loot: Gift[] = []
+  // Specks: where, how fast, what color, how long and how big, end to end.
+  const SPECKS = 700,
+    sp = new Float32Array(SPECKS * 8),
+    si = new Uint32Array(SPECKS)
+  let specks = 0
   let phase: Told["phase"] = "pick",
     wave = 0,
     rest = 0,
     queue: Foe[] = [],
     due = 0,
-    shield = 1000,
-    scrap = 120,
+    shield = most,
+    scrap = 120 + w.worn.tools * 50,
     zaps = 0,
     ids = 0,
     clock = 0,
     double = 0,
-    ballWait = 0,
+    sugar = 0,
     alarmed = 0,
     front = random() * 6.28,
     lastHit = -9,
+    lastWeak = -9,
     lastOut = -9,
     painFrom = 0,
     painAt = -9,
     done = false,
-    paid = 0
+    combo = 0,
+    comboT = 0,
+    hype = 0,
+    hits = 0,
+    downs = 0,
+    // The cart.
+    deal: string[] = [],
+    picks = 0,
+    routes: Node[] = [],
+    route = 0,
+    node: Node = { mod: "plain" }
+  const toss: Partial<Record<TossId, number>> = {},
+    snack: Record<SnackId, number> = {
+      brat: 1,
+      curds: 1,
+      custard: 0,
+      shield: 0,
+    }
+  w.owned.forEach((id) => (toss[id] = 2))
+  let thrown: TossId = w.owned[0] ?? "freeze",
+    eating: SnackId | null = null,
+    eaten = 0
   // The person.
   const start = doors.length ? doors[floor(random() * doors.length)][2] : 0
   let x = cx + sin(start) * 7,
@@ -409,9 +577,13 @@ export function siege(w: {
     vy = 0,
     yaw = start,
     pitch = 0.02,
+    climb = 0,
     pace = 0,
+    ux_ = 0,
+    uz_ = 0,
     beat = 0,
     hp = HP,
+    armor = 0,
     down = 0,
     sore = 0,
     arm = 0,
@@ -419,153 +591,440 @@ export function siege(w: {
     spin = 0,
     loading = 0,
     recoil = 0,
+    bloom = 0,
     shake = 0,
     swap = 0,
+    punch = 0,
+    dashT = 0,
+    dashWait = 0,
+    dashX = 0,
+    dashZ = 0,
+    slide = false,
+    duck = 0,
+    icy = 0,
+    safe = 0,
     lens = 60,
     first = w.first,
     ads = 0,
+    prompt: Told["use"] = "",
     eye: V3 = [x, y + 3, z],
     muzzle: V3 = [x, y + 1.6, z]
+  const way: V3 = [0, 0, 1],
+    // The answer to the last question asked of look(), written over each time.
+    got = { at: 0, hit: null as Enemy | null, weak: false },
+    // The same for whatever is in the sights right now.
+    mark = { hit: null as Enemy | null, weak: false, at: 90 }
   if (!open(x, z, homeY)) {
     x = cx + 4
     z = cz
     y = floorAt(x, z, homeY)
   }
-  const gun = () => kit[arm]
+  const gun = () => kit[arm],
+    full = () => HP + has("tough") * 20,
+    room = (n: number) => n + w.worn.pack
+  const speck = (
+    px: number,
+    py: number,
+    pz: number,
+    vx: number,
+    vy_: number,
+    vz: number,
+    c: number,
+    life: number,
+    size: number,
+  ) => {
+    if (specks >= SPECKS) return
+    const k = specks * 8
+    sp[k] = px
+    sp[k + 1] = py
+    sp[k + 2] = pz
+    sp[k + 3] = vx
+    sp[k + 4] = vy_
+    sp[k + 5] = vz
+    sp[k + 6] = life
+    sp[k + 7] = size
+    si[specks++] = c
+  }
   const puff = (
     px: number,
     py: number,
     pz: number,
     n: number,
     c: number,
-    hard = 1,
-    glow = 0.5,
+    hard_ = 1,
     size = 0.2,
   ) => {
-    for (let i = 0; i < n && specks.length < 620; i++) {
+    for (let i = 0; i < n; i++) {
       const a = random() * PI * 2,
-        v = (1 + random() * 4.5) * hard
-      specks.push([
+        v = (1 + random() * 4.5) * hard_
+      speck(
         px,
         py,
         pz,
         cos(a) * v,
-        (0.5 + random() * 4.5) * hard,
+        (0.5 + random() * 4.5) * hard_,
         sin(a) * v,
         c,
         0.45 + random() * 0.6,
-        size * (0.6 + random() * 0.8) * (glow ? 1 : 1),
-      ])
+        size * (0.6 + random() * 0.8),
+      )
     }
   }
+  const line = (
+    ax: number,
+    ay: number,
+    az: number,
+    bx: number,
+    by: number,
+    bz: number,
+    c: number,
+    life: number,
+    wide: number,
+    bent = false,
+  ) => {
+    if (traces.length > 40) return
+    traces.push({ ax, ay, az, bx, by, bz, ink: c, life, wide, bent })
+  }
   // ----------------------------------------------------------------- them
-  const place = (kind: Foe) => {
+  const set = (
+    kind: Foe,
+    fx: number,
+    fz: number,
+    fall: number,
+    cap = false,
+  ) => {
     const s = foes[kind],
-      body = spare[kind]?.pop() ?? engine.figure(s.limbs),
-      // Mostly from one side, so a front forms, with a few from elsewhere.
-      from =
-        doors.length > 0
-          ? Array.from(
-              { length: 7 },
-              () => doors[floor(random() * doors.length)],
-            ).sort(
-              (a, b) =>
-                (random() < 0.24 ? -1 : 1) *
-                (abs(turn(a[2] - front)) - abs(turn(b[2] - front))),
-            )[0]
-          : ([cx + 40, cz, 0] as [number, number, number]),
-      boss = kind === "chief" || kind === "mother",
-      grow = 1 + (wave - 1) * 0.1 + max(0, wave - 10) * 0.09,
-      full = s.hp * hard.hp * (boss ? 0.65 + wave * 0.07 : grow),
-      gy = floorAt(from[0], from[1], ground.low(from[0], from[1]) ?? homeY)
-    body.show(true)
-    list.push({
-      kind,
-      x: from[0],
-      z: from[1],
-      y: gy + (s.high ?? 0),
-      yaw: atan2(cx - from[0], cz - from[1]),
-      hp: full,
-      full,
-      pace: 0,
-      beat: random() * 6,
-      hurt: 0,
-      cold: 0,
-      fall: s.high ? 0 : 1,
-      wait: 1 + random() * 2,
-      mad: kind === "skitter" ? random() < 0.55 : random() < 0.18,
-      arm: 0,
-      spin: random() < 0.5 ? -1 : 1,
-      was: [from[0], from[1], clock],
-      clear: false,
-      asked: -9,
-      tosses: 0,
-      body,
-      id: ++ids,
-    })
+      mod = mods[node.mod],
+      boss = !!s.boss,
+      grown = toughness(wave),
+      size = s.size * (cap ? 1.35 : 1),
+      hpNow =
+        s.hp *
+        hard.hp *
+        (boss
+          ? (0.5 + min(wave, 20) * 0.075) * max(1, grown / 2.4)
+          : grown * mod.hp) *
+        (cap ? 3 : 1),
+      gy = floorAt(fx, fz, w.ground.low(fx, fz) ?? homeY),
+      e: Enemy = spare.pop() ?? ({} as Enemy)
+    e.kind = kind
+    e.s = s
+    e.id = ++ids
+    e.x = fx
+    e.z = fz
+    e.y = gy + (s.high ?? 0)
+    e.yaw = atan2(cx - fx, cz - fz)
+    e.hp = e.full = hpNow
+    e.pace = 0
+    e.beat = random() * 6
+    e.hurt = e.cold = e.held = e.lift = 0
+    e.fall = s.high ? 0 : fall
+    e.wait = 1 + random() * 2
+    e.mad =
+      kind === "skitter"
+        ? random() < 0.55
+        : kind === "gnat" || kind === "ram"
+          ? random() < 0.75
+          : random() < 0.18
+    e.arm = 0
+    e.spin = random() < 0.5 ? -1 : 1
+    e.wx = fx
+    e.wz = fz
+    e.wt = clock
+    e.clear = false
+    e.asked = -9
+    e.tosses = 0
+    e.mode = 0
+    e.t = boss ? 4 : 2 + random() * 3
+    e.ax = fx
+    e.az = fz
+    e.rage = 0
+    e.bubble = kind === "warden" || cap ? 160 * grown : 0
+    e.cap = cap
+    e.size = size
+    e.quick =
+      mod.speed * (0.94 + random() * 0.12) * (1 + max(0, wave - 12) * 0.008)
+    e.gone = false
+    list.push(e)
     if (boss) {
       w.shout(s.name, 2200)
       w.sfx("alarm")
     }
+    return e
   }
-  const turn = (a: number) => ((((a + PI) % (2 * PI)) + 2 * PI) % (2 * PI)) - PI
-  const away = (e: Enemy) => {
-    e.body.show(false)
-    ;(spare[e.kind] ??= []).push(e.body)
-    list.splice(list.indexOf(e), 1)
+  const place = (kind: Foe) => {
+    // Mostly from one side, so a front forms, with a few from elsewhere.
+    let from: [number, number, number] | null = null,
+      least = 9
+    const away = random() < 0.24
+    for (let i = 0; i < 6 && doors.length; i++) {
+      const d = doors[floor(random() * doors.length)],
+        off = away ? random() : abs(turn(d[2] - front))
+      if (off < least) {
+        least = off
+        from = d
+      }
+    }
+    const cap =
+      !foes[kind].boss &&
+      !foes[kind].high &&
+      wave > 6 &&
+      random() < (node.mod === "elite" ? 0.07 : 0.018) &&
+      !list.some((e) => e.cap)
+    if (kind === "gnat" && list.length) {
+      // Next to the last of them, so they stay a cloud.
+      const last = list[list.length - 1]
+      if (last.kind === "gnat")
+        return set(
+          kind,
+          last.x + random() * 3 - 1.5,
+          last.z + random() * 3 - 1.5,
+          0,
+        )
+    }
+    return set(kind, from?.[0] ?? cx + 40, from?.[1] ?? cz, 1, cap)
   }
-  const mid = (e: Enemy) => e.y + foes[e.kind].tall * 0.52
+  const mid = (e: Enemy) => e.y + e.s.tall * 0.52,
+    // Digging, and out of reach.
+    under_ = (e: Enemy) => e.kind === "gopher" && e.mode === 0,
+    // Whether the soft spot can be got at just now.
+    bare = (e: Enemy) =>
+      e.kind === "ram" || e.kind === "plow"
+        ? e.mode === 3
+        : e.kind === "chief"
+          ? e.mode > 0 || e.arm > 0
+          : true
+  const drop = (
+    kind: GiftKind,
+    gx: number,
+    gz: number,
+    gy: number,
+    life = 18,
+  ) => {
+    if (loot.length > 5) return
+    loot.push({
+      kind,
+      x: gx,
+      y: gy,
+      z: gz,
+      life,
+      prop: engine.make(
+        kind in gifts
+          ? gifts[kind as keyof typeof gifts]
+          : snackOf(kind as SnackId).bits,
+        "bright",
+      ),
+    })
+  }
+  const lucky = (e: Enemy) => {
+    const hurt = hp < full() * 0.55,
+      r = random(),
+      low = kit.some((k) => k.spare < bagOf(k) * 0.35),
+      kind: GiftKind =
+        r < (low ? 0.34 : 0.16)
+          ? "ammo"
+          : r < 0.5
+            ? hurt
+              ? "brat"
+              : "curds"
+            : r < 0.62
+              ? "custard"
+              : r < 0.74
+                ? "shield"
+                : r < 0.87
+                  ? "mend"
+                  : r < 0.96
+                    ? "double"
+                    : "jump"
+    drop(kind, e.x, e.z, floorAt(e.x, e.z, homeY))
+  }
+  const cheer = () => {
+    combo++
+    comboT = 4 + has("streak") * 1.5
+    if (combo === 10) {
+      w.shout("Ten in a row", 1100)
+      kit.forEach((g) => (g.ammo = magOf(g)))
+      w.sfx("click")
+    } else if (combo === 20) {
+      w.shout("Twenty. Have a grenade", 1300)
+      for (const id of w.owned)
+        toss[id] = min(room(tossOf(id).most), (toss[id] ?? 0) + 1)
+      w.sfx("found")
+    } else if (combo === 35) {
+      w.shout("Thirty-five. Double damage", 1500)
+      double = 10
+      w.sfx("roar")
+    } else if (combo > 35 && combo % 25 === 0) {
+      w.shout(`${combo} in a row`, 1300)
+      scrap += 60
+      w.sfx("coin")
+    }
+  }
   const kill = (e: Enemy, mine: boolean) => {
-    const s = foes[e.kind],
-      big = e.kind === "chief" || e.kind === "mother"
+    if (e.gone) return
+    const s = e.s,
+      big = !!s.boss
+    e.gone = true
     puff(
       e.x,
       mid(e),
       e.z,
-      big ? 130 : 18 + s.size * 8,
+      big ? 130 : s.tall < 1 ? 7 : 16 + s.size * 8,
       s.ink,
       big ? 2.4 : 1.15,
-      0.5,
       big ? 0.6 : 0.26,
     )
-    puff(e.x, mid(e), e.z, big ? 40 : 6, 0xffffff, big ? 2 : 1)
-    away(e)
+    puff(e.x, mid(e), e.z, big ? 40 : 5, 0xffffff, big ? 2 : 1)
     zaps++
-    scrap += round(s.scrap * (0.9 + random() * 0.2))
-    paid += s.scrap
+    scrap += round(
+      s.scrap *
+        (e.cap ? 3 : 1) *
+        (0.9 + random() * 0.2) *
+        mods[node.mod].pay *
+        (1 + has("drive") * 0.2) *
+        (1 + min(0.5, combo * 0.015)),
+    )
+    hype = min(
+      100,
+      hype + (s.cost || 14) * (e.cap ? 3 : 1) * 1.15 * (1 + has("band") * 0.33),
+    )
     w.sfx("pop")
-    if (mine) lastOut = clock
+    if (mine) {
+      lastOut = clock
+      cheer()
+      if (has("comfort") && down <= 0) hp = min(full(), hp + has("comfort") * 2)
+    }
     if (big) {
       shake = 1
       w.sfx("roar")
       w.shout("Down it goes", 1800)
+      drop("jump", e.x, e.z, floorAt(e.x, e.z, homeY), 30)
+      drop("mend", e.x + 1.5, e.z, floorAt(e.x, e.z, homeY), 30)
+      return
     }
-    // A Fuse goes off wherever it is stopped.
-    if (e.kind === "fuse") blast(e.x, mid(e), e.z, 4, 55, false)
-    if (random() < (big ? 1 : 0.055) && loot.length < 3) {
-      const kinds: Gift["kind"][] = ["double", "mend", "heal", "jump"],
-        kind = big ? "jump" : kinds[floor(random() * (random() < 0.3 ? 4 : 3))],
-        gy = floorAt(e.x, e.z, e.y)
-      loot.push({
-        kind,
-        x: e.x,
-        y: gy,
-        z: e.z,
-        life: 16,
-        prop: engine.make(gifts[kind], "bright"),
-      })
-    }
+    // A Fuse goes off wherever it is stopped, and a Gumdrop comes apart.
+    if (e.kind === "fuse")
+      blast(e.x, mid(e), e.z, 4, 55 * (1 + wave * 0.05), false)
+    if (e.kind === "gumdrop" && phase === "wave")
+      for (let i = 0; i < 3 && list.length < MOST; i++) {
+        const a = random() * 6.28,
+          fx = e.x + sin(a) * 1.2,
+          fz = e.z + cos(a) * 1.2,
+          c = set(
+            "skitter",
+            open(fx, fz, e.y) ? fx : e.x,
+            open(fx, fz, e.y) ? fz : e.z,
+            0,
+          )
+        c.hp = c.full = c.full * 0.6
+      }
+    if (random() < (node.mod === "gifts" ? 0.2 : s.tall < 1 ? 0.015 : 0.065))
+      lucky(e)
+    if (e.cap) drop("shield", e.x, e.z, floorAt(e.x, e.z, homeY))
   }
-  const strike = (e: Enemy, n: number, mine = true, cold = 0) => {
-    if (e.fall > 0.6) return
-    e.hp -= n * (mine && double > 0 ? 2 : 1)
-    e.hurt = 0.12
-    if (cold) e.cold = max(e.cold, cold)
+  // From where, so armor and bubbles know which side it came in on.
+  const strike = (
+    e: Enemy,
+    n: number,
+    mine = true,
+    cold = 0,
+    fx = e.x,
+    fz = e.z,
+    weak = false,
+  ) => {
+    if (e.gone || e.fall > 0.6 || under_(e)) return
+    const s = e.s
+    let by = 1
     if (mine) {
-      if (clock - lastHit > 0.07) w.sfx("tock")
-      lastHit = clock
+      if (double > 0) by *= 2
+      by *= 1 + has("spice") * 0.12
+      if (has("last") && hp < 40) by *= 1.35
+      if (has("streak")) by *= 1 + min(0.2, combo * 0.01) * has("streak")
+      if (weak) {
+        by *= (s.weak?.by ?? 1) * (1 + has("sharp") * 0.3)
+        lastWeak = clock
+      }
     }
-    if (e.hp <= 0 && list.includes(e)) kill(e, mine)
+    const dx = fx - e.x,
+      dz = fz - e.z,
+      l = hypot(dx, dz)
+    // Armored in front, unless it is frozen stiff or on its back.
+    if (
+      s.plate &&
+      !weak &&
+      l > 0.5 &&
+      e.held <= 0 &&
+      e.lift <= 0 &&
+      e.mode !== 3
+    ) {
+      if ((dx * sin(e.yaw) + dz * cos(e.yaw)) / l > 0.25) {
+        by *= s.plate
+        if (random() < 0.3) w.sfx("click")
+      }
+    }
+    if (e.mode === 9) by *= 0.15
+    // Somebody else's bubble. Being inside it with them gets around it.
+    if (e.bubble > 0 && !weak) {
+      e.bubble -= n * by
+      by *= 0.3
+      if (e.bubble <= 0) {
+        w.sfx("crash")
+        puff(e.x, mid(e), e.z, 26, 0x9fe8f0, 1.4)
+      }
+    } else if (l > 0.5)
+      for (let i = 0; i < list.length; i++) {
+        const o = list[i]
+        if (
+          o.kind !== "warden" ||
+          o === e ||
+          o.bubble <= 0 ||
+          hypot(o.x - e.x, o.z - e.z) > BUBBLE ||
+          hypot(o.x - fx, o.z - fz) < BUBBLE
+        )
+          continue
+        o.bubble -= n * by * 0.5
+        by *= 0.35
+        break
+      }
+    e.hp -= n * by
+    e.hurt = 0.12
+    if (cold && e.kind !== "frost")
+      e.cold = max(e.cold, cold * (snowy ? 1.3 : 1))
+    if (mine) {
+      if (clock - lastHit > 0.07) w.sfx(weak ? "coin" : "tock")
+      lastHit = clock
+      if (has("static") && ++hits % 8 === 0) {
+        let left = has("static") + 1
+        for (let i = 0; i < list.length && left; i++) {
+          const o = list[i]
+          if (
+            o === e ||
+            o.gone ||
+            o.fall > 0.5 ||
+            hypot(o.x - e.x, o.z - e.z) > 9
+          )
+            continue
+          left--
+          line(e.x, mid(e), e.z, o.x, mid(o), o.z, 0xc49aff, 0.14, 0.14, true)
+          o.hp -= n * 0.8
+          o.hurt = 0.12
+          if (o.hp <= 0) kill(o, true)
+        }
+      }
+    }
+    if (e.hp <= 0) kill(e, mine)
+    else if (s.boss && e.rage < 2 && e.hp < e.full * (e.rage ? 0.33 : 0.66)) {
+      // Pushed far enough to change its mind about how to do this.
+      e.rage++
+      e.mode = 9
+      e.t = 1.5
+      shake = max(shake, 0.7)
+      w.sfx("horn")
+      w.shout(e.rage === 1 ? "Now it’s annoyed" : "Now it’s furious", 1500)
+      puff(e.x, mid(e), e.z, 60, s.ink, 2, 0.5)
+      for (let i = 0; i < 3 + e.rage && list.length < MOST - 4; i++)
+        place(i % 2 ? "skitter" : "blip")
+    }
   }
   function blast(
     px: number,
@@ -576,19 +1035,27 @@ export function siege(w: {
     mine: boolean,
     c = 0xffa04a,
   ) {
-    puff(px, py, pz, 14 + wide * 5, c, 0.7 + wide * 0.22, 0.8, 0.34)
-    puff(px, py, pz, 8, 0xfff4e0, 0.6 + wide * 0.16, 1, 0.3)
+    puff(px, py, pz, 12 + wide * 5, c, 0.7 + wide * 0.22, 0.34)
+    puff(px, py, pz, 8, 0xfff4e0, 0.6 + wide * 0.16, 0.3)
     w.sfx("boom")
     shake = max(shake, min(0.7, (wide * 2.4) / max(4, hypot(px - x, pz - z))))
-    for (const e of [...list]) {
-      const d = hypot(e.x - px, mid(e) - py, e.z - pz) - foes[e.kind].wide
+    for (let i = list.length - 1; i >= 0; i--) {
+      const e = list[i],
+        d = hypot(e.x - px, mid(e) - py, e.z - pz) - e.s.wide
       if (d < wide) strike(e, n * (1 - 0.55 * max(0, d / wide)), mine)
     }
   }
-  const ouch = (n: number, fx: number, fz: number) => {
-    if (down > 0 || phase === "over") return
-    hp -= n * hard.hurt
-    sore = 4.5
+  const ouch = (n: number, fx: number, fz: number, cold = 0) => {
+    if (down > 0 || phase !== "wave" || safe > 0) return
+    let left = n * hard.hurt * bite(wave)
+    if (armor > 0) {
+      const took = min(armor, left)
+      armor -= took
+      left -= took
+    }
+    hp -= left
+    sore = 5
+    if (cold) icy = max(icy, cold)
     shake = max(shake, min(0.6, n / 40))
     painFrom = atan2(fx - x, fz - z)
     painAt = clock
@@ -596,68 +1063,152 @@ export function siege(w: {
     if (hp <= 0) {
       hp = 0
       down = 5
+      downs++
       loading = 0
+      eating = null
+      combo = 0
       w.shout("Down", 1200)
       puff(x, y + 1.4, z, 26, 0xffffff, 1.1)
     }
   }
-  const chip = (n: number) => {
-    if (phase === "over") return
-    shield = max(0, shield - n * hard.hurt)
+  // Which post is nearest to whoever is pushing.
+  const sideOf = (fx: number, fz: number) => {
+    let best = 0,
+      d = 1e9
+    for (let i = 0; i < 4; i++) {
+      const l = hypot(posts[i].x - fx, posts[i].z - fz)
+      if (l < d) {
+        d = l
+        best = i
+      }
+    }
+    return posts[best]
+  }
+  const chip = (n: number, fx: number, fz: number) => {
+    if (phase !== "wave") return
+    const p = sideOf(fx, fz),
+      hurt = n * hard.hurt * bite(wave)
+    if (p.hp > 0) {
+      p.hp -= hurt
+      if (p.hp <= 0) {
+        p.hp = 0
+        p.up.show(false)
+        p.gone.show(true)
+        puff(p.x, p.y + 1, p.z, 40, 0x9fe8f0, 1.6, 0.3)
+        w.sfx("crash")
+        w.shout("A shield post is down", 1500)
+      }
+      shield = max(0, shield - hurt * 0.6)
+    } else shield = max(0, shield - hurt * 1.5)
     if (clock - alarmed > 7) {
       alarmed = clock
       w.sfx("alarm")
-      if (shield < 300) w.shout("The shield is going", 1600)
+      if (shield < most * 0.3) w.shout("The shield is going", 1600)
     }
     if (shield <= 0) end(false)
+  }
+  const mend = (i: number, by: number) => {
+    const p = posts[i],
+      was = p.hp
+    p.hp = min(SIDE, p.hp + by)
+    if (was <= 0 && p.hp > 0) {
+      p.up.show(true)
+      p.gone.show(false)
+    }
   }
   function end(won: boolean) {
     if (done) return
     done = true
     phase = "over"
     if (!won) {
-      puff(cx, homeY + 2, cz, 160, 0x9fe8f0, 2.6, 1, 0.5)
+      puff(cx, homeY + 2, cz, 160, 0x9fe8f0, 2.6, 0.5)
       heart.show(false)
       w.sfx("horn")
     } else {
       w.sfx("roar")
-      for (const e of [...list]) kill(e, false)
+      for (let i = list.length - 1; i >= 0; i--) kill(list[i], false)
     }
     w.over(won)
   }
   // ---------------------------------------------------------------- the waves
+  const nodeAt = (n: number): Node[] =>
+    w.story ? (story.nodes[n - 1] ? [story.nodes[n - 1]] : []) : ways(w.seed, n)
+  const shuffle = () => {
+    const pool = every.filter((p) => has(p.id) < p.most)
+    deal = []
+    while (deal.length < 3 && pool.length)
+      deal.push(pool.splice(floor(random() * pool.length), 1)[0].id)
+  }
   const muster = () => {
+    node = routes[route] ?? routes[0] ?? { mod: "plain" }
     wave++
     phase = "wave"
     front = random() * 6.28
-    const many = round((7 + wave * 3.6) * hard.many),
-      pool = (Object.keys(foes) as Foe[]).filter((k) => foes[k].from <= wave)
-    queue = Array.from({ length: min(70, many) }, () => {
-      let r = random() * pool.reduce((s, k) => s + foes[k].odds, 0)
-      return pool.find((k) => (r -= foes[k].odds) < 0) ?? "blip"
-    })
-    if (wave % 5 === 0)
-      queue.splice(floor(queue.length * 0.4), 0, wave % 10 ? "chief" : "mother")
+    queue = crew(wave, node, w.when, hard.many, random)
     due = 0.6
-    w.shout(wave === WAVES && !w.endless ? "Last wave" : `Wave ${wave}`, 1500)
+    wagon.show(false)
+    armor = max(armor, min(100, w.worn.vest * 20 + has("patch") * 25))
+    if (wave > 1) {
+      kit.forEach((g) => refill(g, 0.4))
+      for (const id of w.owned)
+        toss[id] = min(
+          room(tossOf(id).most) + has("spare"),
+          (toss[id] ?? 0) + 1 + has("spare"),
+        )
+    }
+    // Perks nobody chose are chosen for them, so none go to waste.
+    while (picks > 0 && deal.length) take(deal[0])
+    const n = nodeName(node)
+    w.shout(
+      w.story && wave === WAVES
+        ? "Last wave"
+        : w.story
+          ? n.name
+          : `Wave ${wave}`,
+      1500,
+    )
     w.sfx("whistle")
   }
   const calm = () => {
     phase = "rest"
-    rest = wave ? 15 : 7
+    rest = wave ? 14 : 6
+    routes = nodeAt(wave + 1)
+    route = 0
     if (!wave) return
+    const mod = mods[node.mod]
     scrap += 40 + wave * 8
-    hp = HP
+    hp = full()
+    picks = 1 + Number(mod.gift === "perk")
+    if (mod.gift === "toss")
+      for (const id of w.owned)
+        toss[id] = min(room(tossOf(id).most), (toss[id] ?? 0) + 1)
+    if (mod.gift === "snack") {
+      snack.brat = min(room(3), snack.brat + 1)
+      snack.shield = min(room(2), snack.shield + 1)
+    }
+    shuffle()
+    wagon.show(true)
     w.shout(`Wave ${wave} held`, 1700)
     w.sfx("found")
   }
-  const sees = (e: Enemy) => {
-    if (clock - e.asked < 0.6) return e.clear
+  const take = (id: string) => {
+    if (picks < 1 || !deal.includes(id)) return false
+    perk[id] = has(id) + 1
+    picks--
+    if (id === "tough") hp = min(full(), hp + 20)
+    if (id === "deep") kit.forEach((g) => (g.ammo = magOf(g)))
+    w.sfx("found")
+    if (picks > 0) shuffle()
+    else deal = []
+    return true
+  }
+  const sees = (e: Enemy, tx: number, ty: number, tz: number, every_ = 0.6) => {
+    if (clock - e.asked < every_) return e.clear
     e.asked = clock
-    const sy = e.y + foes[e.kind].tall * 0.8,
-      dx = cx - e.x,
-      dy = homeY + 2 - sy,
-      dz = cz - e.z,
+    const sy = e.y + e.s.tall * 0.8,
+      dx = tx - e.x,
+      dy = ty - sy,
+      dz = tz - e.z,
       n = Math.ceil(hypot(dx, dz) / 1.2)
     e.clear = true
     for (let i = 1; i < n && e.clear; i++) {
@@ -667,230 +1218,323 @@ export function siege(w: {
     return e.clear
   }
   // ----------------------------------------------------------------- shooting
-  const face = (): V3 => [
-    sin(yaw) * cos(pitch),
-    -sin(pitch),
-    cos(yaw) * cos(pitch),
-  ]
+  const face = () => {
+    way[0] = sin(yaw) * cos(pitch)
+    way[1] = -sin(pitch)
+    way[2] = cos(yaw) * cos(pitch)
+    return way
+  }
   // What a line from here meets first: an invader, or the city.
   const look = (
-    from: V3,
-    [fx, fy, fz]: V3,
+    ex: number,
+    ey: number,
+    ez: number,
+    fx: number,
+    fy: number,
+    fz: number,
     far: number,
     wide: number,
-    skip: number[] = [],
+    skip: number[] | null = null,
+    city = true,
   ) => {
     let hit: Enemy | null = null,
+      weak = false,
       at = far
-    for (const e of list) {
-      if (e.fall > 0.6 || skip.includes(e.id)) continue
-      const s = foes[e.kind],
-        // A tall one is a stack of spheres. Two are enough.
-        r = s.wide + wide
-      for (const h of s.tall > 2 ? [0.28, 0.72] : [0.5]) {
-        const dx = e.x - from[0],
-          dy = e.y + s.tall * h - from[1],
-          dz = e.z - from[2],
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i]
+      if (e.gone || e.fall > 0.6 || under_(e) || skip?.includes(e.id)) continue
+      const s = e.s,
+        r = s.wide * (e.cap ? 1.3 : 1) + wide,
+        rr = max(r, s.tall * 0.26)
+      // A tall one is a stack of spheres. Two are enough.
+      for (let k = 0; k < (s.tall > 2 ? 2 : 1); k++) {
+        const h = s.tall > 2 ? (k ? 0.72 : 0.28) : 0.5,
+          dx = e.x - ex,
+          dy = e.y + s.tall * h - ey,
+          dz = e.z - ez,
           along = dx * fx + dy * fy + dz * fz
         if (along < 0.4 || along - r > at) continue
-        const off = hypot(dx - fx * along, dy - fy * along, dz - fz * along),
-          rr = max(r, s.tall * 0.26)
-        if (off > rr) continue
-        const d = max(0.3, along - sqrt(max(0, rr * rr - off * off)))
+        const ox = dx - fx * along,
+          oy = dy - fy * along,
+          oz = dz - fz * along,
+          off = ox * ox + oy * oy + oz * oz
+        if (off > rr * rr) continue
+        const d = max(0.3, along - sqrt(rr * rr - off))
         if (d < at) {
           at = d
           hit = e
+          weak = false
         }
       }
+      if (!s.weak || !bare(e)) continue
+      const q = s.weak,
+        sx = e.x + sin(e.yaw) * q.ahead * e.size,
+        sy = e.y + q.y * e.size,
+        sz = e.z + cos(e.yaw) * q.ahead * e.size,
+        // It has to be on this side of them.
+        side = ((ex - e.x) * sin(e.yaw) + (ez - e.z) * cos(e.yaw)) * q.ahead
+      if (abs(q.ahead) > 0.3 && side < 0) continue
+      const dx = sx - ex,
+        dy = sy - ey,
+        dz = sz - ez,
+        along = dx * fx + dy * fy + dz * fz
+      if (along < 0.4 || along > at + s.wide * 2 + 1) continue
+      const ox = dx - fx * along,
+        oy = dy - fy * along,
+        oz = dz - fz * along,
+        r_ = q.r * e.size + wide * 0.4
+      if (ox * ox + oy * oy + oz * oz > r_ * r_) continue
+      if (hit && hit !== e) continue
+      hit = e
+      weak = true
+      at = min(at, along)
     }
     // Then whether the city got in the way.
-    for (let d = 1.5; d < at; d += 0.8)
-      if (solid(from[0] + fx * d, from[1] + fy * d, from[2] + fz * d))
-        return { at: d, hit: null }
-    return { at, hit }
+    if (city)
+      for (let d = 1.5; d < at; d += 0.8)
+        if (solid(ex + fx * d, ey + fy * d, ez + fz * d)) {
+          at = d
+          hit = null
+          weak = false
+          break
+        }
+    got.at = at
+    got.hit = hit
+    got.weak = weak
+    return got
   }
-  const spread = ([fx, fy, fz]: V3, by: number): V3 => {
-    if (!by) return [fx, fy, fz]
+  const aimed: V3 = [0, 0, 0]
+  const spread = (fx: number, fy: number, fz: number, by: number) => {
+    aimed[0] = fx
+    aimed[1] = fy
+    aimed[2] = fz
+    if (!by) return aimed
     const a = random() * 6.28,
       r = sqrt(random()) * by,
       // Two directions square to where it points.
       l = hypot(fx, fz) || 1,
-      ux = fz / l,
-      uz = -fx / l,
-      q = [fx + ux * cos(a) * r, fy + sin(a) * r, fz + uz * cos(a) * r],
-      n = hypot(q[0], q[1], q[2])
-    return [q[0] / n, q[1] / n, q[2] / n]
+      q0 = fx + (fz / l) * cos(a) * r,
+      q1 = fy + sin(a) * r,
+      q2 = fz - (fx / l) * cos(a) * r,
+      n = hypot(q0, q1, q2)
+    aimed[0] = q0 / n
+    aimed[1] = q1 / n
+    aimed[2] = q2 / n
+    return aimed
   }
-  let touch = false
+  let thumbs = false
+  const nearest = (
+    px: number,
+    pz: number,
+    far: number,
+    skip: number[] | null,
+  ) => {
+    let best: Enemy | null = null,
+      d = far
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i]
+      if (e.gone || e.fall > 0.3 || under_(e) || skip?.includes(e.id)) continue
+      const l = hypot(e.x - px, e.z - pz)
+      if (l < d) {
+        d = l
+        best = e
+      }
+    }
+    return best
+  }
   const fire = () => {
     const g = gun(),
       { a } = g,
       hurt = a.hurt * (1 + g.hot * 0.18),
-      wide = touch ? 0.5 : 0.12,
-      f = face(),
-      loose = a.loose * (1 - ads * 0.6) * (1 + min(1, pace / 9) * 0.5)
+      wide = thumbs ? 0.5 : 0.12,
+      [fx, fy, fz] = face(),
+      loose =
+        a.loose *
+        (1 - ads * 0.65) *
+        (1 + min(1, pace / 9) * 0.5 + bloom) *
+        (duck > 0.5 ? 0.8 : 1)
     g.ammo--
     recoil = min(1.4, recoil + a.kick)
-    pitch = max(-1.2, pitch - a.kick * 0.012)
+    // It climbs, and most of that comes back down.
+    const up = a.kick * 0.014 * (1 - ads * 0.3)
+    pitch = max(-1.2, pitch - up)
+    climb += up * 0.7
+    yaw += (random() - 0.5) * a.kick * 0.01
+    bloom = min(1.6, bloom + (a.many ? 0.3 : 0.9 / max(2, a.rate)))
     w.sfx(a.sound)
     puff(
       muzzle[0],
       muzzle[1],
       muzzle[2],
-      a.kick > 0.5 ? 7 : 2,
+      a.kick > 0.5 ? 6 : 2,
       a.ink,
       0.45,
-      1,
       0.13,
     )
     if (a.kind === "ray") {
+      const seen: number[] = []
       for (let i = 0; i < (a.many ?? 1); i++) {
-        const d = spread(f, loose),
-          seen: number[] = []
+        const [dx, dy, dz] = spread(fx, fy, fz, loose)
+        seen.length = 0
         let at = a.far
         for (let k = 0; k < (a.through ?? 1); k++) {
-          const got = look(eye, d, a.far + 4, wide, seen)
-          at = got.at
-          if (!got.hit) break
-          seen.push(got.hit.id)
-          const far = hypot(got.hit.x - x, got.hit.z - z)
+          const q = look(
+              eye[0],
+              eye[1],
+              eye[2],
+              dx,
+              dy,
+              dz,
+              a.far + 4,
+              wide,
+              seen,
+            ),
+            hit = q.hit
+          at = q.at
+          if (!hit) break
+          seen.push(hit.id)
+          const far = hypot(hit.x - x, hit.z - z)
           strike(
-            got.hit,
+            hit,
             hurt * (far > a.far * 0.6 ? 0.7 : 1),
             true,
             a.slow ? 0.9 : 0,
+            x,
+            z,
+            q.weak,
           )
         }
-        const to: V3 = [
-          eye[0] + d[0] * at,
-          eye[1] + d[1] * at,
-          eye[2] + d[2] * at,
-        ]
-        traces.push({
-          a: [...muzzle],
-          b: to,
-          ink: a.ink,
-          life: a.through ? 0.3 : 0.09,
-          wide: a.through ? 0.22 : 0.11,
-        })
-        if (at < a.far)
-          puff(to[0], to[1], to[2], a.many ? 2 : 3, a.ink, 0.4, 1, 0.12)
+        const tx = eye[0] + dx * at,
+          ty = eye[1] + dy * at,
+          tz = eye[2] + dz * at
+        line(
+          muzzle[0],
+          muzzle[1],
+          muzzle[2],
+          tx,
+          ty,
+          tz,
+          a.ink,
+          a.through ? 0.3 : 0.09,
+          a.through ? 0.22 : 0.11,
+        )
+        if (at < a.far) puff(tx, ty, tz, a.many ? 1 : 3, a.ink, 0.4, 0.12)
       }
       return
     }
     if (a.kind === "cone") {
       for (let i = 0; i < 4; i++) {
-        const d = spread(f, a.loose),
+        const [dx, dy, dz] = spread(fx, fy, fz, a.loose),
           v = 15 + random() * 6
-        specks.push([
+        speck(
           muzzle[0],
           muzzle[1],
           muzzle[2],
-          d[0] * v,
-          d[1] * v + 1.5,
-          d[2] * v,
-          [0xffd04a, 0xffa03a, 0xffe07a][i % 3],
+          dx * v,
+          dy * v + 1.5,
+          dz * v,
+          i % 3 ? (i % 2 ? 0xffa03a : 0xffe07a) : 0xffd04a,
           0.5 + random() * 0.2,
           (first ? 0.13 : 0.3) + random() * 0.14,
-        ])
+        )
       }
-      for (const e of [...list]) {
-        const dx = e.x - eye[0],
+      for (let i = list.length - 1; i >= 0; i--) {
+        const e = list[i],
+          dx = e.x - eye[0],
           dy = mid(e) - eye[1],
           dz = e.z - eye[2],
           l = hypot(dx, dy, dz) || 1
         if (
-          l < a.far + foes[e.kind].wide + (first ? 0 : 4) &&
-          (dx * f[0] + dy * f[1] + dz * f[2]) / l >
-            0.9 - foes[e.kind].wide * 0.04
+          l < a.far + e.s.wide + (first ? 0 : 4) &&
+          (dx * fx + dy * fy + dz * fz) / l > 0.9 - e.s.wide * 0.04
         )
-          strike(e, hurt)
+          strike(e, hurt, true, 0, x, z)
       }
       return
     }
     if (a.kind === "chain") {
-      const got = look(eye, spread(f, loose), a.far, wide + 0.5)
-      let from: V3 = [...muzzle],
-        e = got.hit
-      const seen: number[] = []
+      const [dx, dy, dz] = spread(fx, fy, fz, loose),
+        q = look(eye[0], eye[1], eye[2], dx, dy, dz, a.far, wide + 0.5),
+        weak = q.weak,
+        seen: number[] = []
+      let e = q.hit,
+        [px, py, pz] = muzzle
       if (!e)
-        traces.push({
-          a: from,
-          b: [
-            eye[0] + f[0] * got.at,
-            eye[1] + f[1] * got.at,
-            eye[2] + f[2] * got.at,
-          ],
-          ink: a.ink,
-          life: 0.12,
-          wide: 0.13,
-          bent: true,
-        })
+        line(
+          px,
+          py,
+          pz,
+          eye[0] + fx * q.at,
+          eye[1] + fy * q.at,
+          eye[2] + fz * q.at,
+          a.ink,
+          0.12,
+          0.13,
+          true,
+        )
       for (let k = 0; e && k < (a.through ?? 1); k++) {
-        const at: V3 = [e.x, mid(e), e.z]
-        traces.push({
-          a: from,
-          b: at,
-          ink: a.ink,
-          life: 0.14,
-          wide: 0.15,
-          bent: true,
-        })
+        line(px, py, pz, e.x, mid(e), e.z, a.ink, 0.14, 0.15, true)
         seen.push(e.id)
-        strike(e, hurt * (1 - k * 0.18))
-        from = at
-        e =
-          list
-            .filter((o) => !seen.includes(o.id) && o.fall < 0.5)
-            .map((o) => ({
-              o,
-              d: hypot(o.x - at[0], mid(o) - at[1], o.z - at[2]),
-            }))
-            .filter((o) => o.d < 9)
-            .sort((p, q) => p.d - q.d)[0]?.o ?? null
+        px = e.x
+        py = mid(e)
+        pz = e.z
+        strike(e, hurt * (1 - k * 0.18), true, 0, x, z, weak && !k)
+        e = nearest(px, pz, 9, seen)
       }
       return
     }
     // Everything else has to get there first.
-    const got = look(eye, f, 90, wide),
-      far = max(6, got.at),
-      tx = eye[0] + f[0] * far - muzzle[0],
-      ty = eye[1] + f[1] * far - muzzle[1],
-      tz = eye[2] + f[2] * far - muzzle[2],
+    const q = look(eye[0], eye[1], eye[2], fx, fy, fz, 90, wide),
+      to = q.hit,
+      far = max(6, q.at),
+      tx = eye[0] + fx * far - muzzle[0],
+      ty = eye[1] + fy * far - muzzle[1],
+      tz = eye[2] + fz * far - muzzle[2],
       l = hypot(tx, ty, tz) || 1,
-      d = spread([tx / l, ty / l, tz / l], loose),
+      [dx, dy, dz] = spread(tx / l, ty / l, tz / l, loose),
       v = a.speed ?? 40
     shots.push({
       kind: a.kind,
       x: muzzle[0],
       y: muzzle[1],
       z: muzzle[2],
-      vx: d[0] * v,
+      vx: dx * v,
       // Lobbed so that it comes down where the sights are.
-      vy: d[1] * v + (a.kind === "arc" ? (min(far, 60) / v) * 7 : 0),
-      vz: d[2] * v,
+      vy: dy * v + (a.kind === "arc" ? (min(far, 60) / v) * 7 : 0),
+      vz: dz * v,
       life: a.kind === "home" ? 4 : 2.6,
       arm: a,
       hurt,
       ink: a.ink,
       seen: [],
-      to: a.kind === "home" ? (got.hit ?? undefined) : undefined,
+      drop: a.kind === "arc" ? 14 : 0,
+      icy: false,
+      to: a.kind === "home" ? to : null,
+      stuck: false,
     })
   }
   const reload = () => {
     const g = gun()
-    if (loading > 0 || g.ammo >= g.a.mag || down > 0) return
+    if (loading > 0 || g.ammo >= magOf(g) || down > 0 || eating) return
+    if (g.spare <= 0) {
+      w.sfx("tock")
+      w.shout("Nothing left for that one", 900)
+      return
+    }
     loading = g.a.load
     w.sfx("click")
   }
+  const quick = () =>
+    (1 + has("hands") * 0.18 + w.worn.mitts * 0.08) * (sugar > 0 ? 1.2 : 1)
   const hold = (i: number) => {
     if (i === arm || !kit[i]) return
     gun().prop.show(false)
     arm = i
     loading = 0
     spin = 0
-    swap = 0.35
+    swap = 0.35 / (1 + w.worn.mitts * 0.1)
     since = 9
+    bloom = 0
     w.sfx("grab")
   }
   // ---------------------------------------------------------------- building
@@ -899,8 +1543,9 @@ export function siege(w: {
     if (scrap < b.price || phase === "over" || phase === "pick") return false
     if (k === "turret") return towers.length < b.most
     if (k === "wall") return walls.length < b.most
-    if (k === "fix") return shield < w.most
-    return gun().hot < b.most
+    if (k === "field")
+      return patches.filter((p) => p.kind === "fog").length < b.most
+    return shield < most || posts.some((p) => p.hp < SIDE)
   }
   const build = (k: Built) => {
     if (!near(k) || down > 0) {
@@ -909,13 +1554,14 @@ export function siege(w: {
     }
     const bx = x + sin(yaw) * 3.2,
       bz = z + cos(yaw) * 3.2
-    if (k === "turret" || k === "wall") {
+    if (k !== "fix") {
       const c = cellOf(bx, bz)
       if (
         c < 0 ||
         !open(bx, bz, y) ||
         fenced[c] ||
         hypot(bx - cx, bz - cz) < 3.4 ||
+        posts.some((t) => hypot(t.x - bx, t.z - bz) < 1.6) ||
         towers.some((t) => hypot(t.x - bx, t.z - bz) < 2)
       ) {
         w.shout("No room there", 900)
@@ -924,15 +1570,26 @@ export function siege(w: {
     }
     scrap -= builds[k].price
     w.sfx("coin")
+    const by = floorAt(bx, bz, y),
+      strong = 1 + has("fences") * 0.5
     if (k === "turret") {
-      const by = floorAt(bx, bz, y),
-        base = engine.make(towerBase, "bright"),
-        head = engine.make(towerHead, "bright")
+      const base = engine.make(towerBase, "bright"),
+        head = engine.make(towerHead, "bright"),
+        hp_ = 260 * (1 + has("major") * 0.2)
       base.at(bx, by, bz, yaw)
-      towers.push({ x: bx, y: by, z: bz, yaw, wait: 0.5, hp: 240, base, head })
+      towers.push({
+        x: bx,
+        y: by,
+        z: bz,
+        yaw,
+        wait: 0.5,
+        hp: hp_,
+        full: hp_,
+        base,
+        head,
+      })
     } else if (k === "wall") {
-      const by = floorAt(bx, bz, y),
-        prop = engine.make(fence, "bright"),
+      const prop = engine.make(fence, "bright"),
         cells: number[] = []
       prop.at(bx, by, bz, yaw)
       for (let u = -2; u <= 2; u += 0.5) {
@@ -940,94 +1597,1204 @@ export function siege(w: {
         if (c >= 0 && !cells.includes(c)) cells.push(c)
       }
       cells.forEach((c) => (fenced[c] = 1))
-      walls.push({ x: bx, y: by, z: bz, yaw, hp: 420, prop, cells })
-      chart()
-    } else if (k === "fix") {
-      shield = min(w.most, shield + 280)
-      puff(cx, homeY + 2, cz, 30, 0x9fe8f0, 1.4, 1)
+      walls.push({
+        x: bx,
+        y: by,
+        z: bz,
+        yaw,
+        hp: 420 * strong,
+        full: 420 * strong,
+        prop,
+        cells,
+      })
+      land.chart()
+    } else if (k === "field") {
+      const prop = engine.make(fogger, "bright")
+      prop.at(bx, by, bz, yaw)
+      patches.push({
+        kind: "fog",
+        x: bx,
+        y: by,
+        z: bz,
+        r: 6.5,
+        life: 45 * strong,
+        hp: 160,
+        prop,
+      })
     } else {
-      gun().hot++
-      w.shout("Overclocked", 1000)
+      shield = min(most, shield + most * 0.26)
+      posts.forEach((_, i) => mend(i, SIDE * 0.6))
+      puff(cx, homeY + 2, cz, 30, 0x9fe8f0, 1.4)
     }
     return true
   }
   const topple = (f: Fence) => {
-    puff(f.x, f.y + 0.8, f.z, 24, 0x8a5238, 1.2, 0)
+    puff(f.x, f.y + 0.8, f.z, 24, 0x8a5238, 1.2)
     f.cells.forEach((c) => (fenced[c] = 0))
     f.prop.drop()
     walls.splice(walls.indexOf(f), 1)
     walls.forEach((o) => o.cells.forEach((c) => (fenced[c] = 1)))
-    chart()
+    land.chart()
     w.sfx("crash")
   }
-  const toss = () => {
-    if (ballWait > 0 || down > 0 || phase === "over" || phase === "pick") return
-    ballWait = 9
-    const f = face()
+  const lob_ = (id: TossId) => {
+    if (
+      !(toss[id]! > 0) ||
+      down > 0 ||
+      eating ||
+      (phase !== "wave" && phase !== "rest")
+    ) {
+      w.sfx("tock")
+      return false
+    }
+    toss[id]!--
+    const t = tossOf(id),
+      f = face()
     shots.push({
-      kind: "ball",
+      kind: id,
       x: muzzle[0],
       y: muzzle[1] + 0.4,
       z: muzzle[2],
-      vx: f[0] * 21,
-      vy: f[1] * 21 + 5,
-      vz: f[2] * 21,
-      life: 3,
+      vx: f[0] * t.speed,
+      vy: f[1] * t.speed + 5,
+      vz: f[2] * t.speed,
+      life: id === "bounce" ? 6 : 3.4,
       arm: null,
-      hurt: 90,
-      ink: 0xffffff,
+      hurt: 1,
+      ink: t.ink,
       seen: [],
+      drop: 14,
+      icy: false,
+      to: null,
+      stuck: false,
     })
+    recoil = max(recoil, 0.6)
     w.sfx("toss")
+    if (!toss[id]) {
+      const next = w.owned.find((o) => (toss[o] ?? 0) > 0)
+      if (next) thrown = next
+    }
+    return true
   }
-  shield = w.most
-  // ------------------------------------------------------------------ a moment
-  function frame(dt: number, now: number, h: Hands): Free {
-    clock += dt
-    touch = h.touch
-    const playing = phase === "wave" || phase === "rest",
-      g = gun(),
-      stand = down <= 0 && phase !== "pick"
-    // ------------------------------------------------------------- the waves
-    if (phase === "rest") {
-      rest -= dt
-      if (rest <= 0) muster()
-    } else if (phase === "wave") {
-      due -= dt
-      const cap = h.touch ? 18 : 24
-      if (due <= 0 && queue.length && list.length < cap) {
-        const n = min(
-          queue.length,
-          1 + floor(random() * (1.6 + wave * 0.22)),
-          cap - list.length,
-        )
-        for (let i = 0; i < n; i++) place(queue.shift()!)
-        due = max(0.7, 2.5 - wave * 0.13)
+  const melee = () => {
+    if (punch > 0 || down > 0 || (phase !== "wave" && phase !== "rest")) return
+    punch = 0.6
+    loading = 0
+    recoil = 1.1
+    w.sfx("swish")
+    const fx = sin(yaw),
+      fz = cos(yaw)
+    let any = false
+    for (let i = list.length - 1; i >= 0; i--) {
+      const e = list[i],
+        dx = e.x - x,
+        dz = e.z - z,
+        l = hypot(dx, dz) || 1
+      if (l > 2.7 + e.s.wide || abs(e.y - y) > 3.2 || under_(e)) continue
+      if ((dx * fx + dz * fz) / l < 0.35) continue
+      any = true
+      strike(e, 55 * (1 + wave * 0.04), true, 0, x, z)
+      if (!e.s.boss) shove(e, dx / l, dz / l, 1.8)
+    }
+    if (any) {
+      w.sfx("thump")
+      shake = max(shake, 0.25)
+    }
+  }
+  const shove = (e: Enemy, dx: number, dz: number, by: number) => {
+    const u = e.x + dx * by,
+      v = e.z + dz * by
+    if (e.s.high || open(u, v, e.y)) {
+      e.x = u
+      e.z = v
+    }
+    e.held = max(e.held, 0.5)
+    if (e.mode === 1) e.mode = 0
+  }
+  const jumpAround = () => {
+    if (hype < 100 || down > 0 || phase !== "wave") {
+      w.sfx("tock")
+      return false
+    }
+    hype = 0
+    boogie()
+    return true
+  }
+  const boogie = () => {
+    w.shout("Jump Around!", 1800)
+    w.sfx("roar")
+    shake = 1
+    for (let i = list.length - 1; i >= 0; i--) {
+      const e = list[i]
+      if (e.gone) continue
+      e.lift = 2.6
+      e.arm = 0
+      if (e.mode && e.mode !== 9 && !e.s.boss)
+        e.mode = e.kind === "gopher" ? 1 : 0
+      strike(e, e.s.boss ? e.full * 0.07 : 90 * (1 + wave * 0.08), false)
+    }
+  }
+  const eat = (id?: SnackId) => {
+    if (eating || down > 0 || (phase !== "wave" && phase !== "rest"))
+      return false
+    // The most useful one, when nobody says which.
+    const pick =
+      id ??
+      (hp < full() * 0.72 && snack.brat
+        ? "brat"
+        : armor < 40 && snack.shield
+          ? "shield"
+          : snack.curds && (hp < full() || gun().spare < bagOf(gun()) * 0.4)
+            ? "curds"
+            : snack.custard
+              ? "custard"
+              : snack.brat && hp < full()
+                ? "brat"
+                : null)
+    if (!pick || !snack[pick]) {
+      w.sfx("tock")
+      return false
+    }
+    eating = pick
+    eaten = 0
+    loading = 0
+    w.sfx("grab")
+    return true
+  }
+  const swallow = (id: SnackId) => {
+    const by = 1 + has("second") * 0.5
+    if (id === "shield") armor = min(100, armor + 50 * by)
+    else
+      hp = min(
+        full(),
+        hp + (id === "brat" ? 60 : id === "curds" ? 25 : 20) * by,
+      )
+    if (id === "curds")
+      kit.forEach((g) => {
+        g.ammo = magOf(g)
+        refill(g, 0.35)
+      })
+    if (id === "custard") sugar = 10 * by
+    puff(x, y + 2, z, 12, snackOf(id).ink, 0.7)
+    w.sfx("found")
+  }
+  const dash = () => {
+    if (dashWait > 0 || down > 0 || (phase !== "wave" && phase !== "rest"))
+      return
+    const moving = hypot(ux_, uz_) > 0.1
+    dashX = moving ? ux_ : -sin(yaw)
+    dashZ = moving ? uz_ : -cos(yaw)
+    const l = hypot(dashX, dashZ) || 1
+    dashX /= l
+    dashZ /= l
+    slide = pace > 7.6
+    dashT = slide ? 0.62 : 0.24
+    safe = 0.3
+    dashWait = 2.3 * (1 - has("legs") * 0.15) * (1 - w.worn.boots * 0.1)
+    w.sfx("swish")
+    puff(x, y + 0.2, z, 7, snowy ? 0xffffff : 0xd8c8b8, 0.5, 0.18)
+  }
+  const spend = (cost: number) => {
+    if (scrap < cost) {
+      w.sfx("tock")
+      return false
+    }
+    scrap -= cost
+    w.sfx("coin")
+    return true
+  }
+  // Everything the cart will sell, by name. Says whether it was bought.
+  const priceOf = (id: string) =>
+    snacks.find((s) => s.id === id)?.cost ??
+    tosses.find((t) => t.id === id)?.cost ??
+    supplies.find((s) => s.id === id)?.cost ??
+    0
+  const sells = (id: string) => {
+    if (phase !== "rest" || !wave || scrap < priceOf(id)) return false
+    const s = snacks.find((q) => q.id === id)
+    if (s) return snack[s.id] < room(s.most)
+    if (toss[id as TossId] !== undefined)
+      return toss[id as TossId]! < room(tossOf(id as TossId).most)
+    if (id === "ammo") return kit.some((g) => g.spare < bagOf(g))
+    if (id === "armor") return armor < 100
+    if (id === "hot") return gun().hot < 6
+    if (id === "guns") return towers.length > 0 && tuned < 5
+    if (id === "again") return picks > 0
+    return false
+  }
+  let tuned = 0
+  const buy = (id: string) => {
+    if (!sells(id) || !spend(priceOf(id))) return false
+    if (id in snack) snack[id as SnackId]++
+    else if (id in toss) toss[id as TossId]!++
+    else if (id === "ammo")
+      kit.forEach((g) => {
+        g.spare = bagOf(g)
+        g.ammo = magOf(g)
+      })
+    else if (id === "armor") armor = min(100, armor + 50)
+    else if (id === "hot") gun().hot++
+    else if (id === "guns") tuned++
+    else if (id === "again") shuffle()
+    return true
+  }
+  // --------------------------------------------------------- what they get up to
+  // Rushes at something in a straight line. Rams and the Zamboni share it.
+  const charge = (e: Enemy, dt: number, near_: number, home_: number) => {
+    const s = e.s,
+      big = e.kind === "plow",
+      tx = e.mad && !down ? x : cx,
+      tz = e.mad && !down ? z : cz,
+      far = hypot(tx - e.x, tz - e.z)
+    e.t -= dt
+    if (e.mode === 0) {
+      if (
+        e.t <= 0 &&
+        far < (big ? 34 : 20) &&
+        far > 4 &&
+        sees(e, tx, (e.mad ? y : homeY) + 1.6, tz, 0.4)
+      ) {
+        e.mode = 1
+        e.t = big ? 1.15 - e.rage * 0.2 : 1
+        const l = far || 1,
+          reach = min(far + 5, big ? 34 : 22)
+        e.ax = e.x + ((tx - e.x) / l) * reach
+        e.az = e.z + ((tz - e.z) / l) * reach
+        w.sfx(big ? "horn" : "alarm")
       }
-      if (!queue.length && !list.length) {
-        if (wave >= WAVES && !w.endless) end(true)
-        else calm()
+      return false
+    }
+    e.pace = 0
+    if (e.mode === 1) {
+      e.yaw = turned(e.yaw, atan2(e.ax - e.x, e.az - e.z), ease(10, dt))
+      e.arm = 1
+      e.beat += dt * 16
+      if (random() < dt * 16) puff(e.x, e.y + 0.2, e.z, 2, 0xd8c8b8, 0.6)
+      if (e.t <= 0) {
+        e.mode = 2
+        e.t = hypot(e.ax - e.x, e.az - e.z) / (big ? 18 : 15.5)
+        e.tosses = 0
+      }
+    } else if (e.mode === 2) {
+      const v = (big ? 18 : 15.5) * (e.cold > 0 ? 0.6 : 1),
+        dx = sin(e.yaw),
+        dz = cos(e.yaw),
+        nx = e.x + dx * v * dt,
+        nz = e.z + dz * v * dt
+      e.beat += dt * 18
+      let stop = e.t <= 0
+      const wall = walls.find((f) => hypot(f.x - nx, f.z - nz) < s.wide + 1.4),
+        tower = towers.find((t) => hypot(t.x - nx, t.z - nz) < s.wide + 0.9)
+      if (wall) {
+        wall.hp -= big ? 400 : 260
+        if (wall.hp <= 0) topple(wall)
+        if (!big) stop = true
+      }
+      if (tower) {
+        tower.hp -= big ? 220 : 150
+        if (!big) stop = true
+      }
+      if (near_ < s.wide + 1 && !e.tosses && abs(y - e.y) < 2.5) {
+        if (safe <= 0) {
+          e.tosses = 1
+          ouch(s.hurt, e.x, e.z)
+          dashX = dx
+          dashZ = dz
+          dashT = 0.2
+          slide = false
+        }
+      }
+      if (home_ < HOME + s.wide * 0.6) {
+        chip(s.hurt * (big ? 2.2 : 1.5), e.x, e.z)
+        stop = true
+      }
+      if (!stop && open(nx, nz, e.y)) {
+        e.x = nx
+        e.z = nz
+        e.y += (floorAt(nx, nz, e.y) - e.y) * min(1, dt * 14)
+        if (big && clock - e.asked > 0.32 && patches.length < 16) {
+          e.asked = clock
+          patches.push({
+            kind: "ice",
+            x: e.x,
+            y: e.y,
+            z: e.z,
+            r: 2.4,
+            life: 9,
+            hp: 1,
+            prop: null,
+          })
+        }
+      } else {
+        // Whatever stopped it, it needs a moment, with its back wide open.
+        e.mode = 3
+        e.t = (big ? 3 : 2.3) - e.rage * 0.4
+        shake = max(shake, min(0.6, 5 / max(4, near_)))
+        w.sfx("thud")
+        puff(e.x + dx * s.wide, e.y + 1, e.z + dz * s.wide, 14, 0xd8c8b8, 1)
+        if (big && e.rage > 0)
+          for (let i = -2; i <= 2; i++) {
+            const a = atan2(x - e.x, z - e.z) + i * 0.24
+            lob(
+              e,
+              e.x + sin(a) * 18,
+              y + 1.2,
+              e.z + cos(a) * 18,
+              14,
+              14,
+              6,
+              true,
+            )
+          }
+      }
+    } else if (e.mode === 3) {
+      if (random() < dt * 8)
+        speck(e.x, mid(e) + s.tall * 0.4, e.z, 0, 1.6, 0, 0xffe07a, 0.6, 0.24)
+      if (e.t <= 0) {
+        e.mode = 0
+        e.t = big ? 2.6 - e.rage * 0.7 : 3.4
+        e.mad = random() < 0.7
       }
     }
-    // -------------------------------------------------------------- the person
+    return true
+  }
+  const leap = (e: Enemy, dt: number, near_: number, home_: number) => {
+    const s = e.s
+    e.t -= dt
+    if (e.mode === 0) {
+      if (e.t > 0) return false
+      const at = near_ < 34 && !down
+      let ax = at ? x : cx + (e.x - cx) * 0.12,
+        az = at ? z : cz + (e.z - cz) * 0.12
+      const l = hypot(ax - e.x, az - e.z)
+      if (l > 26) {
+        ax = e.x + ((ax - e.x) / l) * 26
+        az = e.z + ((az - e.z) / l) * 26
+      }
+      if (!open(ax, az, floorAt(ax, az, e.y))) {
+        e.t = 0.8
+        return false
+      }
+      e.ax = ax
+      e.az = az
+      e.mode = 1
+      e.t = 1.05 - e.rage * 0.12
+      w.sfx("alarm")
+      return true
+    }
+    e.pace = 0
+    if (e.mode === 1) {
+      e.arm = 1
+      e.yaw = turned(e.yaw, atan2(e.ax - e.x, e.az - e.z), ease(8, dt))
+      if (e.t <= 0) {
+        e.mode = 2
+        e.t = 0.85
+        e.wx = e.x
+        e.wz = e.z
+        w.sfx("swish")
+      }
+    } else if (e.mode === 2) {
+      const k = 1 - max(0, e.t) / 0.85
+      e.x = e.wx + (e.ax - e.wx) * k
+      e.z = e.wz + (e.az - e.wz) * k
+      e.y = floorAt(e.x, e.z, homeY)
+      if (e.t <= 0) {
+        e.mode = 0
+        e.t = 7.5 - e.rage * 1.6
+        e.wx = e.x
+        e.wz = e.z
+        e.wt = clock
+        shake = 1
+        w.sfx("boom")
+        for (let i = 0; i < 40; i++) {
+          const a = (i / 40) * 6.28
+          speck(
+            e.x,
+            e.y + 0.3,
+            e.z,
+            sin(a) * 11,
+            2.5,
+            cos(a) * 11,
+            0xd8c8b8,
+            0.6,
+            0.4,
+          )
+        }
+        if (hypot(x - e.x, z - e.z) < 6.4 && y < e.y + 1.5) ouch(32, e.x, e.z)
+        if (hypot(cx - e.x, cz - e.z) < 8) chip(s.hurt * 1.3, e.x, e.z)
+        for (let i = walls.length - 1; i >= 0; i--)
+          if (hypot(walls[i].x - e.x, walls[i].z - e.z) < 6) {
+            walls[i].hp -= 260
+            if (walls[i].hp <= 0) topple(walls[i])
+          }
+        for (const t of towers) if (hypot(t.x - e.x, t.z - e.z) < 6) t.hp -= 130
+      }
+    }
+    void home_
+    return true
+  }
+  const beam = (e: Enemy, dt: number) => {
+    e.t -= dt
+    if (e.mode === 0) {
+      if (e.t > 0) return
+      if (e.rage < 2 && (e.rage < 1 || random() < 0.5)) {
+        e.t = 8
+        for (let i = 0; i < 3 + e.rage && list.length < MOST - 4; i++) {
+          const fx = e.x + random() * 5 - 2.5,
+            fz = e.z + random() * 5 - 2.5
+          if (open(fx, fz, floorAt(fx, fz, homeY)))
+            set(random() < 0.6 ? "blip" : "skitter", fx, fz, 1)
+        }
+        return
+      }
+      e.mode = 1
+      e.t = 5.5
+      e.ax = e.x
+      e.az = e.z
+      w.sfx("hum")
+      return
+    }
+    // The beam walks after whoever is playing, a little slower than they run.
+    const tx = down ? cx : x,
+      tz = down ? cz : z,
+      l = hypot(tx - e.ax, tz - e.az) || 1,
+      v = min(l, 5.4 * dt)
+    e.ax += ((tx - e.ax) / l) * v
+    e.az += ((tz - e.az) / l) * v
+    if (!down && hypot(x - e.ax, z - e.az) < 2.7) {
+      if (clock - e.wt > 0.4) {
+        e.wt = clock
+        ouch(9, e.ax, e.az)
+      }
+    }
+    if (hypot(cx - e.ax, cz - e.az) < 5 && clock - e.wt > 0.5) {
+      e.wt = clock
+      chip(9, e.ax, e.az)
+    }
+    if (random() < dt * 40)
+      speck(
+        e.ax,
+        floorAt(e.ax, e.az, homeY) + 0.2,
+        e.az,
+        0,
+        5,
+        0,
+        0x7eff9a,
+        0.7,
+        0.3,
+      )
+    if (e.t <= 0) {
+      e.mode = 0
+      e.t = 6
+    }
+  }
+  const foe = (e: Enemy, dt: number) => {
+    const s = e.s,
+      boss = !!s.boss,
+      cold = e.cold > 0
+    let slow = cold ? (boss ? 0.75 : 0.42) : 1
+    e.cold -= dt
+    e.hurt -= dt
+    e.arm = max(0, e.arm - dt * 2.4)
+    if (e.held > 0) {
+      e.held -= dt * (boss ? 2.5 : 1)
+      slow = 0
+    }
+    if (e.lift > 0) {
+      e.lift -= dt * (boss ? 1.6 : 1)
+      slow = 0
+    }
+    for (let i = 0; i < patches.length; i++) {
+      const p = patches[i],
+        d = hypot(p.x - e.x, p.z - e.z)
+      if (d > p.r) continue
+      if (p.kind === "fog" && !s.high) slow *= boss ? 0.8 : 0.5
+      else if (p.kind === "magnet" && !boss && !under_(e)) {
+        const k = min(1, dt * 3.4),
+          u = e.x + (p.x - e.x) * k,
+          v = e.z + (p.z - e.z) * k
+        if (s.high || open(u, v, e.y)) {
+          e.x = u
+          e.z = v
+        }
+        if (s.high) e.y += (p.y + 0.8 - e.y) * k
+        slow = 0
+        e.held = max(e.held, 0.1)
+      }
+    }
+    e.wait -= dt * (slow || 0.0)
+    const near_ = hypot(x - e.x, z - e.z),
+      home_ = hypot(cx - e.x, cz - e.z)
+    if (e.fall > 0) {
+      e.fall -= dt * 1.25
+      if (e.fall <= 0) puff(e.x, e.y + 0.2, e.z, 8, s.ink, 0.7)
+      return
+    }
+    if (phase === "over") {
+      e.pace = 0
+      return
+    }
+    if (e.mode === 9) {
+      // Working itself up.
+      e.t -= dt
+      e.pace = 0
+      e.arm = 1
+      e.yaw = turned(e.yaw, atan2(x - e.x, z - e.z), ease(6, dt))
+      if (e.t <= 0) {
+        e.mode = 0
+        e.t = 1.2
+      }
+      return
+    }
+    if (slow === 0) {
+      e.pace = 0
+      if (e.mode === 1 && !boss) e.mode = 0
+      return
+    }
+    const v = s.speed * slow * e.quick * (boss ? 1 + e.rage * 0.16 : 1)
+    if (s.high) {
+      if (e.kind === "gnat" || e.kind === "moth") {
+        // At somebody's head, or at the brightest thing there is.
+        let tx = down ? cx : x,
+          tz = down ? cz : z,
+          ty = (down ? homeY : y) + 1.9,
+          tower: Tower | null = null
+        if (e.kind === "moth") {
+          let d = 40
+          for (const t of towers) {
+            const l = hypot(t.x - e.x, t.z - e.z)
+            if (l < d) {
+              d = l
+              tower = t
+            }
+          }
+          tx = tower ? tower.x : cx
+          tz = tower ? tower.z : cz
+          ty = (tower ? tower.y : homeY) + 2.6
+        }
+        const wob = clock * 2.3 + e.id * 1.7,
+          reach = e.kind === "moth" ? 1.2 : 0.9
+        tx += sin(wob) * reach
+        tz += cos(wob * 1.3) * reach
+        const dx = tx - e.x,
+          dz = tz - e.z,
+          l = hypot(dx, dz) || 1,
+          k = min(l, v * dt)
+        e.x += (dx / l) * k
+        e.z += (dz / l) * k
+        const lift =
+          l > 6
+            ? max(0, engine.height(e.x, e.z)) +
+              (tops?.tall(e.x, e.z) ?? 0) +
+              s.high
+            : -1e9
+        e.y += (max(ty + min(3, l * 0.2), lift) - e.y) * min(1, dt * 3)
+        e.yaw = turned(e.yaw, atan2(dx, dz), ease(9, dt))
+        e.pace = v
+        e.beat += dt * 26
+        if (l < 2 && e.wait <= 0 && phase === "wave") {
+          e.wait = e.kind === "moth" ? 0.8 : 1.2
+          if (tower) tower.hp -= s.hurt * 1.6
+          else if (e.kind === "moth" || down) chip(s.hurt, e.x, e.z)
+          else if (abs(e.y - y - 1.9) < 1.6) ouch(s.hurt, e.x, e.z)
+        }
+        return
+      }
+      // Round and round, closing in, and up over whatever is underneath.
+      const beaming = e.kind === "mother" && e.mode === 1,
+        ring = boss ? 26 - e.rage * 4 : 15,
+        a =
+          atan2(e.x - cx, e.z - cz) + e.spin * (home_ > ring + 6 ? 0.12 : 0.5),
+        r = max(ring, home_ - 8),
+        gx = beaming ? e.ax - e.x : cx + sin(a) * r - e.x,
+        gz = beaming ? e.az - e.z : cz + cos(a) * r - e.z,
+        l = hypot(gx, gz) || 1,
+        lift = max(0, engine.height(e.x, e.z)) + (tops?.tall(e.x, e.z) ?? 0),
+        want =
+          max(homeY + s.high - (boss ? e.rage * 2.5 : 0), lift + 4) +
+          sin(clock * 1.7 + e.id) * 0.7,
+        k = min(l, v * dt * (beaming ? 1.8 : 1))
+      e.x += (gx / l) * k
+      e.z += (gz / l) * k
+      e.y += (want - e.y) * min(1, dt * 1.6)
+      e.yaw += dt * 1.4 * e.spin
+      e.pace = v
+      if (boss) beam(e, dt)
+      if (e.wait <= 0 && home_ < s.far! && !beaming) {
+        const at =
+          !down && phase === "wave" && near_ < s.far! && random() < 0.55
+        e.wait = boss ? 0.62 - e.rage * 0.08 : 2.1 + random()
+        lob(
+          e,
+          at ? x : cx,
+          (at ? y - duck * 0.7 : homeY + 0.4) + 1.6,
+          at ? z : cz,
+          s.hurt,
+          24,
+          0,
+        )
+      }
+      return
+    }
+    // On foot. The ones that are cross come for whoever is shooting.
+    if (e.kind === "ram" || e.kind === "plow") {
+      if (charge(e, dt * slow, near_, home_)) return
+    } else if (e.kind === "chief") {
+      if (leap(e, dt * slow, near_, home_)) return
+    } else if (e.kind === "gopher" && e.mode === 0) {
+      if (random() < dt * 14)
+        speck(
+          e.x + random() - 0.5,
+          e.y + 0.1,
+          e.z + random() - 0.5,
+          random() * 2 - 1,
+          2 + random() * 2,
+          random() * 2 - 1,
+          snowy ? 0xe8eef8 : 0x8a5a38,
+          0.5,
+          0.3,
+        )
+      if (home_ < 11 + (e.id % 4) * 2 || (near_ < 4 && home_ < 30)) {
+        e.mode = 1
+        e.wait = 0.7
+        puff(e.x, e.y + 0.2, e.z, 18, 0x8a5a38, 1.1, 0.34)
+        w.sfx("thud")
+      }
+    } else if (e.kind === "spotter") {
+      const tx = down ? cx : x,
+        tz = down ? cz : z,
+        ty = down ? homeY + 1.6 : y + 1.7 - duck * 0.7
+      e.t -= dt * slow
+      if (e.mode === 1) {
+        // The line trails a little way behind whoever it is on.
+        const k = ease(5, dt)
+        e.ax += (tx - e.ax) * k
+        e.az += (tz - e.az) * k
+        e.pace = 0
+        e.arm = 0
+        e.yaw = turned(e.yaw, atan2(e.ax - e.x, e.az - e.z), ease(9, dt))
+        if (e.hurt > 0 && clock - lastWeak < 0.1) {
+          e.mode = 0
+          e.t = 2.4
+        } else if (e.t <= 0) {
+          e.mode = 0
+          e.t = 3.4 + random()
+          const sy = e.y + 2.8
+          line(e.x, sy, e.z, e.ax, ty, e.az, 0xff3a5a, 0.22, 0.24)
+          w.sfx("zap")
+          e.asked = -9
+          if (hypot(tx - e.ax, tz - e.az) < 1.1 && sees(e, tx, ty, tz)) {
+            if (down) chip(s.hurt, e.x, e.z)
+            else if (duck < 0.6) ouch(s.hurt, e.x, e.z)
+          }
+        }
+        return
+      }
+      if (e.t <= 0 && (near_ < s.far! || home_ < 28) && sees(e, tx, ty, tz)) {
+        e.mode = 1
+        e.t = 1.65
+        e.ax = tx + random() * 4 - 2
+        e.az = tz + random() * 4 - 2
+        w.sfx("hum")
+        return
+      }
+    } else if (e.kind === "medic") {
+      let who: Enemy | null = null,
+        least = 0.96
+      for (let i = 0; i < list.length; i++) {
+        const o = list[i]
+        if (o === e || o.gone || o.kind === "medic" || under_(o)) continue
+        if (hypot(o.x - e.x, o.z - e.z) > 11 || abs(o.y - e.y) > 6) continue
+        const f = o.hp / o.full
+        if (f < least) {
+          least = f
+          who = o
+        }
+      }
+      if (who) {
+        who.hp = min(who.full, who.hp + (who.s.boss ? 26 : 16 + wave * 2) * dt)
+        e.yaw = turned(e.yaw, atan2(who.x - e.x, who.z - e.z), ease(8, dt))
+        e.ax = who.x
+        e.az = who.z
+        e.asked = mid(who)
+        e.mode = 1
+        e.pace += (0 - e.pace) * ease(8, dt)
+        return
+      }
+      e.mode = 0
+    }
+    // Cardboard is as good as the real thing.
+    let lure: Patch | null = null
+    if (!boss)
+      for (const p of patches)
+        if (p.kind === "decoy" && hypot(p.x - e.x, p.z - e.z) < 24) lure = p
+    // And some only want to break things.
+    let prey: Tower | Fence | Patch | null = null
+    if (e.kind === "chewer" && !lure) {
+      let d = 34
+      for (const t of towers) {
+        const l = hypot(t.x - e.x, t.z - e.z)
+        if (l < d) {
+          d = l
+          prey = t
+        }
+      }
+      if (!prey)
+        for (const t of walls) {
+          const l = hypot(t.x - e.x, t.z - e.z)
+          if (l < d) {
+            d = l
+            prey = t
+          }
+        }
+    }
+    const digging = under_(e),
+      chase =
+        !lure &&
+        !prey &&
+        !digging &&
+        (e.mad || (boss && near_ < 9)) &&
+        !down &&
+        near_ < 22 &&
+        abs(y - e.y) < 3,
+      tx = lure ? lure.x : prey ? prey.x : x,
+      tz = lure ? lure.z : prey ? prey.z : z,
+      after = !!lure || !!prey || chase,
+      gap = hypot(tx - e.x, tz - e.z),
+      wide = s.wide * (e.cap ? 1.3 : 1),
+      reach = wide + (after ? 1.1 : HOME * 0.62),
+      there = after ? gap < reach + 0.4 : home_ < reach + 1
+    let a = e.yaw
+    if (after && gap < (lure ? 24 : 13)) a = atan2(tx - e.x, tz - e.z)
+    else a = land.toward(e.x, e.z)
+    // Pink ones never come straight at you.
+    if (e.kind === "skitter" && !there) a += sin(clock * 5 + e.id) * 0.55
+    let wall: Fence | null = null,
+      tower: Tower | null = null
+    if (!digging) {
+      for (const f of walls) {
+        const p = e.x + sin(a) * 0.9 - f.x,
+          q = e.z + cos(a) * 0.9 - f.z
+        if (
+          abs(p * cos(f.yaw) - q * sin(f.yaw)) < 2.3 + wide * 0.5 &&
+          abs(p * sin(f.yaw) + q * cos(f.yaw)) < 0.7 + wide * 0.6
+        )
+          wall = f
+      }
+      for (const t of towers)
+        if (hypot(t.x - e.x, t.z - e.z) < wide + 1) tower = t
+    }
+    const throws =
+        !!s.far &&
+        e.kind !== "spotter" &&
+        home_ < s.far * 0.8 &&
+        !after &&
+        e.tosses < 4 &&
+        sees(e, cx, homeY + 2, cz),
+      stop = there || !!wall || !!tower || throws
+    // Wedged somewhere: picked up and set down nearer.
+    if (stop || hypot(e.x - e.wx, e.z - e.wz) > 1.6) {
+      e.wx = e.x
+      e.wz = e.z
+      e.wt = clock
+    } else if (clock - e.wt > (cold ? 9 : 5) && doors.length) {
+      const d = doors[floor(random() * doors.length)]
+      e.x = e.wx = d[0]
+      e.z = e.wz = d[1]
+      e.y = floorAt(d[0], d[1], w.ground.low(d[0], d[1]) ?? homeY)
+      e.fall = 1
+      e.wt = clock
+      return
+    }
+    e.yaw = turned(
+      e.yaw,
+      throws || there
+        ? after
+          ? atan2(tx - e.x, tz - e.z)
+          : atan2(cx - e.x, cz - e.z)
+        : a,
+      ease(7, dt),
+    )
+    e.pace += ((stop ? 0 : v) - e.pace) * ease(8, dt)
+    if (e.pace > 0.05) {
+      // Shoulder room.
+      let px = 0,
+        pz = 0
+      for (let i = 0; i < list.length; i++) {
+        const o = list[i]
+        if (o === e || o.s.high || o.gone) continue
+        const dx = e.x - o.x,
+          dz = e.z - o.z,
+          both = wide + o.s.wide
+        if (dx > both || dx < -both || dz > both || dz < -both) continue
+        const d = hypot(dx, dz)
+        if (d < both && d > 0.01) {
+          px += (dx / d) * (both - d) * 3
+          pz += (dz / d) * (both - d) * 3
+        }
+      }
+      const nx = e.x + (sin(a) * e.pace + px) * dt,
+        nz = e.z + (cos(a) * e.pace + pz) * dt
+      if (digging) {
+        e.x += sin(a) * e.pace * dt
+        e.z += cos(a) * e.pace * dt
+      } else if (open(nx, nz, e.y)) {
+        e.x = nx
+        e.z = nz
+      } else if (open(nx, e.z, e.y)) e.x = nx
+      else if (open(e.x, nz, e.y)) e.z = nz
+      else {
+        e.x += sin(a) * e.pace * dt * 0.6
+        e.z += cos(a) * e.pace * dt * 0.6
+      }
+      e.y += (floorAt(e.x, e.z, e.y) - e.y) * min(1, dt * 12)
+      e.beat += (e.pace * dt * 1.9) / e.size
+    }
+    if (e.wait > 0 || phase !== "wave" || digging) return
+    if (e.kind === "fuse" && (there || wall || tower)) {
+      if (home_ < HOME + 3) chip(s.hurt, e.x, e.z)
+      if (near_ < 5) ouch(36, e.x, e.z)
+      if (wall) {
+        wall.hp -= 220
+        if (wall.hp <= 0) topple(wall)
+      }
+      if (tower) tower.hp -= 160
+      if (lure) lure.hp -= 160
+      kill(e, false)
+      zaps--
+      return
+    }
+    if (wall || tower || there) {
+      const hurt = s.hurt * (e.cap ? 1.5 : 1)
+      e.wait = boss ? 1.5 : 1
+      e.arm = 1
+      if (wall) {
+        wall.hp -= hurt * (e.kind === "chewer" ? 2.6 : 1.4)
+        puff(
+          wall.x + (e.x - wall.x) * 0.3,
+          wall.y + 0.8,
+          wall.z + (e.z - wall.z) * 0.3,
+          4,
+          0x8a5238,
+          0.6,
+        )
+        if (wall.hp <= 0) topple(wall)
+      } else if (tower) tower.hp -= hurt * (e.kind === "chewer" ? 1.8 : 1.3)
+      else if (lure) lure.hp -= hurt
+      else if (chase) ouch(hurt * 1.4, e.x, e.z)
+      else {
+        chip(hurt, e.x, e.z)
+        puff(
+          cx + (e.x - cx) * 0.4,
+          homeY + 1.4,
+          cz + (e.z - cz) * 0.4,
+          5,
+          0x9fe8f0,
+          0.7,
+        )
+      }
+      if (boss) {
+        shake = max(shake, 0.5)
+        if (near_ < 7) ouch(22, e.x, e.z)
+        w.sfx("thump")
+      }
+    } else if (throws) {
+      e.wait = 2.6 + random() * 1.2
+      e.tosses++
+      e.arm = 1
+      const at = !down && near_ < 24 && random() < 0.5
+      lob(
+        e,
+        at ? x : cx,
+        at ? y + 1.4 - duck * 0.7 : homeY + 1.6,
+        at ? z : cz,
+        s.hurt,
+        15,
+        7,
+        e.kind === "frost",
+      )
+    }
+  }
+  function lob(
+    e: Enemy,
+    tx: number,
+    ty: number,
+    tz: number,
+    hurt: number,
+    v: number,
+    g: number,
+    cold = false,
+  ) {
+    if (shots.length > 70) return
+    const s = e.s,
+      sy = e.y + (s.high ? 0 : s.tall * 0.8),
+      dx = tx - e.x,
+      dz = tz - e.z,
+      t = (hypot(dx, dz) || 1) / v
+    shots.push({
+      kind: "foe",
+      x: e.x,
+      y: sy,
+      z: e.z,
+      vx: dx / t + (random() - 0.5) * 1.6,
+      vy: (ty - sy) / t + (g * t) / 2,
+      vz: dz / t + (random() - 0.5) * 1.6,
+      life: t + 1.2,
+      arm: null,
+      hurt,
+      ink: cold ? 0xe4f4ff : s.high ? 0xff5f9a : 0xff9a4a,
+      seen: [],
+      drop: g,
+      icy: cold,
+      to: null,
+      stuck: false,
+    })
+  }
+  // ------------------------------------------------------------- in the air
+  const fly = (b: Shot, dt: number): boolean => {
+    b.life -= dt
+    const arm_ = 1 + has("arm") * 0.25,
+      grown = 1 + wave * 0.09
+    if (b.stuck) {
+      // Foam, on whatever it landed on.
+      if (b.to && !b.to.gone) {
+        b.x = b.to.x
+        b.y = mid(b.to)
+        b.z = b.to.z
+        b.to.held = max(b.to.held, 0.2)
+      }
+      if (random() < dt * 20) speck(b.x, b.y, b.z, 0, 1, 0, b.ink, 0.4, 0.3)
+      if (b.life > 0) return false
+      blast(b.x, b.y, b.z, 4.4 * arm_, 125 * arm_ * grown, true, b.ink)
+      for (const e of list)
+        if (hypot(e.x - b.x, e.z - b.z) < 4.6 * arm_) e.held = max(e.held, 2)
+      return true
+    }
+    const v = hypot(b.vx, b.vy, b.vz),
+      steps = max(1, Math.ceil((v * dt) / 0.7)),
+      mine = b.kind !== "foe",
+      thrown_ = !b.arm && mine
+    if (b.kind === "home") {
+      if (!b.to || b.to.gone) b.to = nearest(b.x, b.z, 90, null)
+      if (b.to) {
+        const dx = b.to.x - b.x,
+          dy = mid(b.to) - b.y,
+          dz = b.to.z - b.z,
+          l = hypot(dx, dy, dz) || 1,
+          k = ease(6, dt)
+        b.vx += ((dx / l) * v - b.vx) * k
+        b.vy += ((dy / l) * v - b.vy) * k
+        b.vz += ((dz / l) * v - b.vz) * k
+      }
+    }
+    for (let k = 0; k < steps; k++) {
+      const q = dt / steps
+      b.vy -= b.drop * q
+      b.x += b.vx * q
+      b.y += b.vy * q
+      b.z += b.vz * q
+      const under = floorAt(b.x, b.z, homeY),
+        hitsLand = b.y < under || solid(b.x, b.y, b.z)
+      if (!mine) {
+        let gone = false
+        if (!down && hypot(b.x - x, b.y - y - 1.4 + duck * 0.8, b.z - z) < 1) {
+          if (safe > 0) return false
+          ouch(b.hurt, b.x - b.vx, b.z - b.vz, b.icy ? 2.4 : 0)
+          gone = true
+        } else if (hypot(b.x - cx, b.z - cz) < 1.9 && b.y < homeY + 4) {
+          chip(b.hurt, b.x - b.vx, b.z - b.vz)
+          gone = true
+        } else if (hitsLand) gone = true
+        else
+          for (const f of walls)
+            if (hypot(f.x - b.x, f.z - b.z) < 1.9 && b.y < f.y + 1.4)
+              gone = true
+        for (const p of patches)
+          if (
+            p.kind === "decoy" &&
+            hypot(p.x - b.x, p.z - b.z) < 1 &&
+            b.y < p.y + 3
+          ) {
+            p.hp -= b.hurt
+            gone = true
+          }
+        if (gone) {
+          puff(b.x, b.y, b.z, 6, b.ink, 0.6)
+          return true
+        }
+        continue
+      }
+      let hit: Enemy | null = null
+      for (let i = 0; i < list.length && !hit; i++) {
+        const e = list[i]
+        if (
+          !e.gone &&
+          e.fall <= 0.6 &&
+          !under_(e) &&
+          hypot(e.x - b.x, e.z - b.z) < e.s.wide + 0.45 &&
+          b.y > e.y - 0.3 &&
+          b.y < e.y + e.s.tall + 0.3 &&
+          !b.seen.includes(e.id)
+        )
+          hit = e
+      }
+      if (b.kind === "disc") {
+        if (hit) {
+          b.seen.push(hit.id)
+          strike(hit, b.hurt, true, 0, b.x - b.vx, b.z - b.vz)
+          if (b.seen.length >= (b.arm?.through ?? 1)) return true
+          // On to the next one, if there is a next one.
+          const on = nearest(b.x, b.z, 14, b.seen)
+          if (on) {
+            const dx = on.x - b.x,
+              dy = mid(on) - b.y,
+              dz = on.z - b.z,
+              l = hypot(dx, dy, dz) || 1
+            b.vx = (dx / l) * v
+            b.vy = (dy / l) * v
+            b.vz = (dz / l) * v
+          }
+        } else if (hitsLand) {
+          puff(b.x, b.y, b.z, 8, b.ink, 0.6)
+          return true
+        }
+        continue
+      }
+      if (!thrown_) {
+        if (hit || hitsLand) {
+          blast(b.x, b.y, b.z, b.arm?.blast ?? 2, b.hurt, true, b.ink)
+          return true
+        }
+        continue
+      }
+      if (!hit && !hitsLand && b.life > 0) continue
+      const gy = max(b.y, under)
+      if (b.kind === "freeze") {
+        const r = 7.5 * arm_
+        blast(b.x, gy, b.z, r, 60 * arm_ * grown, true, 0xffffff)
+        for (const e of list)
+          if (hypot(e.x - b.x, e.z - b.z) < r + 1 && e.kind !== "frost")
+            e.cold = 4.2 * (snowy ? 1.3 : 1)
+        return true
+      }
+      if (b.kind === "foam") {
+        b.stuck = true
+        b.to = hit
+        b.y = gy
+        b.life = 1.1
+        w.sfx("splat")
+        return false
+      }
+      if (b.kind === "bounce") {
+        if (hit || hitsLand) {
+          blast(b.x, gy + 0.3, b.z, 2.7 * arm_, 62 * arm_ * grown, true, b.ink)
+          if (b.seen.length >= 60 || ++b.hurt > 6 || b.life <= 0) return true
+          // Off again, toward somebody if there is anybody.
+          const on = nearest(b.x, b.z, 13, hit ? [hit.id] : null),
+            a = on ? atan2(on.x - b.x, on.z - b.z) : random() * 6.28,
+            far = on ? hypot(on.x - b.x, on.z - b.z) : 6
+          b.y = max(b.y, under + 0.4)
+          b.vy = 8
+          b.vx = sin(a) * (far / 1.1)
+          b.vz = cos(a) * (far / 1.1)
+          return false
+        }
+        return b.life <= 0
+      }
+      // A magnet or a cardboard cutout, set up where it lands.
+      const px = open(b.x, b.z, under) ? b.x : x,
+        pz = open(b.x, b.z, under) ? b.z : z,
+        py = floorAt(px, pz, homeY),
+        decoy = b.kind === "decoy",
+        prop = engine.make(decoy ? cutout : tossOf("magnet").bits, "bright")
+      prop.at(
+        px,
+        py + (decoy ? 0 : 1.2),
+        pz,
+        atan2(x - px, z - pz),
+        0,
+        0,
+        decoy ? 1.2 : 2,
+      )
+      patches.push({
+        kind: decoy ? "decoy" : "magnet",
+        x: px,
+        y: py,
+        z: pz,
+        r: decoy ? 24 : 10.5 * arm_,
+        life: decoy ? 9 * arm_ : 2.6,
+        hp: 260 * grown,
+        prop,
+      })
+      w.sfx(decoy ? "found" : "hum")
+      return true
+    }
+    return b.life <= 0
+  }
+  // ------------------------------------------------------------------ a moment
+  const free = (u: number, v: number) => {
+    if (
+      !open(u, v, y) ||
+      w.ground.low(u, v) === null ||
+      hypot(u - cx, v - cz) < 2.1 ||
+      hypot(u - cx, v - cz) > R - 6
+    )
+      return false
+    for (const f of walls) {
+      const p = u - f.x,
+        q = v - f.z
+      if (
+        abs(p * cos(f.yaw) - q * sin(f.yaw)) < 2.3 &&
+        abs(p * sin(f.yaw) + q * cos(f.yaw)) < 0.75 &&
+        y < f.y + 1.2
+      )
+        return false
+    }
+    return true
+  }
+  const step = (dx: number, dz: number) => {
+    if (free(x + dx, z + dz)) {
+      x += dx
+      z += dz
+    } else if (free(x + dx, z)) x += dx
+    else if (free(x, z + dz)) z += dz
+    else if (!open(x, z, y)) {
+      // Somewhere they shouldn't be: back toward the middle.
+      x += (cx - x) * 0.04
+      z += (cz - z) * 0.04
+      y = floorAt(x, z, y)
+    }
+  }
+  let sideways = 0
+  function person(dt: number, h: Hands) {
+    const g = gun(),
+      playing = phase === "wave" || phase === "rest",
+      stand = down <= 0 && phase !== "pick"
     yaw -= h.turn
     // A little help holding on to something, for a thumb.
-    if (h.touch && playing) {
-      const got = look(eye, face(), 60, 1.6).hit
-      if (got) {
-        const dx = got.x - eye[0],
-          dz = got.z - eye[2],
-          dy = mid(got) - eye[1],
-          k = min(1, dt * (h.fire || h.auto ? 3.4 : 1.6))
+    if (h.touch && playing && down <= 0) {
+      const [fx, fy, fz] = face(),
+        q = look(eye[0], eye[1], eye[2], fx, fy, fz, 60, 1.5, null, false).hit
+      if (q) {
+        const dx = q.x - eye[0],
+          dz = q.z - eye[2],
+          dy = mid(q) - eye[1],
+          k = min(1, dt * (h.fire || h.auto ? 3.6 : 1.6) * (h.aim ? 0.7 : 1))
         yaw += turn(atan2(dx, dz) - yaw) * k
         pitch += (-atan2(dy, hypot(dx, dz)) - pitch) * k
       }
+    }
+    // Most of a kick settles again by itself.
+    if (climb > 0) {
+      const back_ = min(climb, dt * (since > 0.12 ? 0.5 : 0.12))
+      climb -= back_
+      pitch += back_
     }
     pitch = max(-1.1, min(0.9, pitch + h.tip))
     if (down > 0) {
       down -= dt
       if (down <= 0 && playing) {
-        hp = HP
+        hp = full()
         x = cx + sin(yaw) * 5
         z = cz + cos(yaw) * 5
         if (!open(x, z, homeY)) {
@@ -1035,44 +2802,56 @@ export function siege(w: {
           z = cz
         }
         y = floorAt(x, z, homeY)
-        kit.forEach((k) => (k.ammo = k.a.mag))
+        safe = 2
+        kit.forEach((k) => (k.ammo = magOf(k)))
       }
     }
     const push = stand && phase !== "over" ? min(1, hypot(h.x, h.y)) : 0,
       firing =
         stand &&
         playing &&
-        (h.fire || (h.auto && !!look(eye, face(), min(g.a.far, 60), 0.35).hit)),
+        !eating &&
+        (h.fire || (h.auto && !!mark.hit && mark.at < min(g.a.far, 60))),
       run = h.run && h.y > 0 && !firing && !h.aim,
-      go = push * (run ? 9.4 : h.aim ? 4 : 6.6)
-    ads += ((h.aim && stand ? 1 : 0) - ads) * ease(12, dt)
-    pace += (go - pace) * ease(12, dt)
-    if (pace > 0.05 && push > 0.02) {
+      legs =
+        (1 + has("legs") * 0.08 + w.worn.boots * 0.04) *
+        (sugar > 0 ? 1.18 : 1) *
+        (icy > 0 ? 0.62 : 1) *
+        (eating ? 0.75 : 1),
+      go = push * (run ? 9.4 : h.aim ? 4 : 6.6) * legs
+    let slick = false
+    for (const p of patches)
+      if (p.kind === "ice" && hypot(p.x - x, p.z - z) < p.r) slick = true
+    ads += ((h.aim && stand && !eating ? 1 : 0) - ads) * ease(13, dt)
+    pace += (go - pace) * ease(slick ? 2 : 12, dt)
+    if (push > 0.02) {
       const a = yaw - atan2(h.x, h.y),
-        dx = sin(a) * pace * dt,
-        dz = cos(a) * pace * dt,
-        free = (u: number, v: number) =>
-          open(u, v, y) &&
-          hypot(u - cx, v - cz) > 2.1 &&
-          hypot(u - cx, v - cz) < R - 6 &&
-          !walls.some((f) => {
-            const p = u - f.x,
-              q = v - f.z,
-              along = p * cos(f.yaw) - q * sin(f.yaw),
-              out = p * sin(f.yaw) + q * cos(f.yaw)
-            return abs(along) < 2.3 && abs(out) < 0.75 && y < f.y + 1.2
-          })
-      if (free(x + dx, z + dz)) {
-        x += dx
-        z += dz
-      } else if (free(x + dx, z)) x += dx
-      else if (free(x, z + dz)) z += dz
-      else if (!open(x, z, y)) {
-        // Somewhere they shouldn't be: back toward the middle.
-        x += (cx - x) * min(1, dt * 2)
-        z += (cz - z) * min(1, dt * 2)
-      }
-    }
+        k = slick ? ease(1.6, dt) : 1
+      ux_ += (sin(a) - ux_) * k
+      uz_ += (cos(a) - uz_) * k
+    } else if (!slick && pace < 0.3) ux_ = uz_ = 0
+    if (dashT > 0) {
+      dashT -= dt
+      const v = (slide ? 13 * min(1, dashT * 3 + 0.4) : 19) * dt
+      step(dashX * v, dashZ * v)
+      if (slide && random() < dt * 30)
+        speck(x, y + 0.1, z, 0, 1, 0, snowy ? 0xffffff : 0xd8c8b8, 0.4, 0.2)
+      if (has("slip"))
+        for (let i = list.length - 1; i >= 0; i--) {
+          const e = list[i],
+            l = hypot(e.x - x, e.z - z)
+          if (e.gone || e.s.boss || l > 1.6 + e.s.wide || e.lift > 0) continue
+          e.lift = 1.2
+          strike(e, 40 * has("slip") * (1 + wave * 0.05), true, 0, x, z)
+        }
+    } else if (pace > 0.05 && (push > 0.02 || slick))
+      step(ux_ * pace * dt, uz_ * pace * dt)
+    sideways = push > 0.02 ? h.x : 0
+    // Down behind a wall when there's one in the way and nothing to shoot.
+    let cover = dashT > 0 && slide ? 1 : 0
+    if (!firing && ads < 0.3 && pace < 7)
+      for (const f of walls) if (hypot(f.x - x, f.z - z) < 2.6) cover = 1
+    duck += (cover - duck) * ease(10, dt)
     const under = floorAt(x, z, y)
     vy -= 19 * dt
     y += vy * dt
@@ -1080,507 +2859,514 @@ export function siege(w: {
       y = under
       vy = 0
     }
-    const air = y > under + 0.12,
-      step = floor(beat / PI)
+    const step_ = floor(beat / PI),
+      air = y > under + 0.12
     beat += pace * dt * 1.7
-    if (pace > 2 && !air && floor(beat / PI) !== step) w.sfx("step")
+    if (pace > 2 && !air && dashT <= 0 && floor(beat / PI) !== step_)
+      w.sfx("step")
     sore -= dt
-    if (sore <= 0 && stand) hp = min(HP, hp + 16 * dt)
+    // Half of it comes back by itself. The rest takes a brat.
+    if (sore <= 0 && stand && hp < full() * 0.5)
+      hp = min(full() * 0.5, hp + 14 * dt)
+    safe = max(0, safe - dt)
+    icy = max(0, icy - dt)
+    sugar = max(0, sugar - dt)
     double = max(0, double - dt)
-    ballWait = max(0, ballWait - dt)
+    dashWait = max(0, dashWait - dt)
+    punch = max(0, punch - dt)
     swap = max(0, swap - dt)
+    bloom *= exp(-dt * 5)
     since += dt
+    if (comboT > 0 && (comboT -= dt) <= 0) combo = 0
+    if (eating) {
+      eaten += dt
+      if (eaten >= snackOf(eating).secs) {
+        snack[eating]--
+        swallow(eating)
+        eating = null
+      }
+    }
     if (loading > 0) {
-      loading -= dt
+      loading -= dt * quick()
       if (loading <= 0) {
-        g.ammo = g.a.mag
+        const want = min(magOf(g) - g.ammo, g.spare)
+        g.ammo += want
+        g.spare -= want
         w.sfx("click")
       }
-    } else if (stand && !g.ammo) reload()
+    } else if (stand && !g.ammo && phase !== "over") {
+      if (g.spare > 0) reload()
+      // Empty for good, so on to something that isn't.
+      else {
+        const next = kit.findIndex((k) => k.ammo > 0 || k.spare > 0)
+        if (next >= 0) hold(next)
+      }
+    }
     if (firing && g.a.wind) spin = min(1, spin + dt / g.a.wind)
     else spin = max(0, spin - dt * 1.6)
     if (
       firing &&
       loading <= 0 &&
       swap <= 0 &&
+      punch <= 0.2 &&
       g.ammo > 0 &&
-      since >= 1 / g.a.rate &&
+      since >=
+        1 / (g.a.rate * (1 + has("rapid") * 0.09) * (sugar > 0 ? 1.25 : 1)) &&
       (!g.a.wind || spin >= 1)
     ) {
       since = 0
       fire()
     }
-    recoil *= Math.exp(-dt * 11)
-    shake *= Math.exp(-dt * 5)
-    // ------------------------------------------------------------------- them
-    for (const e of [...list]) {
-      const s = foes[e.kind],
-        slow = e.cold > 0 ? 0.42 : 1,
-        boss = e.kind === "chief" || e.kind === "mother",
-        slower = boss && e.cold > 0 ? 0.75 : slow,
-        toX = x - e.x,
-        toZ = z - e.z,
-        near = hypot(toX, toZ),
-        home_ = hypot(cx - e.x, cz - e.z)
-      e.cold -= dt
-      e.hurt -= dt
-      e.wait -= dt * slower
-      e.arm = max(0, e.arm - dt * 2.4)
-      if (e.fall > 0) {
-        e.fall -= dt * 1.25
-        if (e.fall <= 0) puff(e.x, e.y + 0.2, e.z, 8, s.ink, 0.7)
-      } else if (phase === "over") {
-        e.pace = 0
-      } else if (s.high) {
-        // Round and round, closing in, and up over whatever is underneath.
-        const ring = boss ? 26 : 15,
-          a =
-            atan2(e.x - cx, e.z - cz) +
-            e.spin * (home_ > ring + 6 ? 0.12 : 0.5),
-          r = max(ring, home_ - 8),
-          gx = cx + sin(a) * r - e.x,
-          gz = cz + cos(a) * r - e.z,
-          l = hypot(gx, gz) || 1,
-          v = s.speed * slower,
-          lift = max(0, engine.height(e.x, e.z)) + (tops?.tall(e.x, e.z) ?? 0),
-          want = max(homeY + s.high, lift + 4) + sin(clock * 1.7 + e.id) * 0.7
-        e.x += (gx / l) * v * dt
-        e.z += (gz / l) * v * dt
-        e.y += (want - e.y) * min(1, dt * 1.6)
-        e.yaw += dt * 1.4 * e.spin
-        e.pace = v
-        if (e.wait <= 0 && home_ < s.far!) {
-          const at =
-            !down && phase === "wave" && near < s.far! && random() < 0.55
-          e.wait = boss ? 0.55 : 2.1 + random()
-          lob(e, at ? [x, y + 1.6, z] : [cx, homeY + 2, cz], s.hurt, 24, 0)
-        }
-      } else {
-        // On foot. The ones that are cross come for whoever is shooting.
-        const chase =
-            (e.mad || (boss && near < 9)) &&
-            !down &&
-            near < 22 &&
-            abs(y - e.y) < 3,
-          reach = s.wide + (chase ? 1.1 : HOME * 0.62),
-          there = chase ? near < reach + 0.4 : home_ < reach + 1
-        let a = e.yaw
-        const c = cellOf(e.x, e.z)
-        if (chase && near < 12) a = atan2(toX, toZ)
-        else if (c >= 0) {
-          // Downhill on the map of how far off everything is.
-          let best = dist[c],
-            bx = 0,
-            bz = 0
-          for (let q = 0; q < 8; q++) {
-            const u = [1, -1, 0, 0, 1, 1, -1, -1][q],
-              v = [0, 0, 1, -1, 1, -1, 1, -1][q],
-              d = dist[c + v * N + u]
-            if (d < best) {
-              best = d
-              bx = u
-              bz = v
-            }
-          }
-          a = bx || bz ? atan2(bx, bz) : atan2(cx - e.x, cz - e.z)
-        }
-        const wall = walls.find((f) => {
-            const p = e.x + sin(a) * 0.9 - f.x,
-              q = e.z + cos(a) * 0.9 - f.z
-            return (
-              abs(p * cos(f.yaw) - q * sin(f.yaw)) < 2.3 + s.wide * 0.5 &&
-              abs(p * sin(f.yaw) + q * cos(f.yaw)) < 0.7 + s.wide * 0.6
+    recoil *= exp(-dt * 11)
+    shake *= exp(-dt * 5)
+    // ------------------------------------------------ whatever is within reach
+    prompt = ""
+    if (stand && playing) {
+      let worst = -1,
+        broken: Tower | Fence | null = null
+      for (let i = 0; i < 4; i++)
+        if (posts[i].hp < SIDE && hypot(posts[i].x - x, posts[i].z - z) < 3)
+          worst = i
+      for (const t of towers)
+        if (t.hp < t.full && hypot(t.x - x, t.z - z) < 2.8) broken = t
+      for (const t of walls)
+        if (t.hp < t.full && hypot(t.x - x, t.z - z) < 2.9) broken = t
+      if ((worst >= 0 || broken) && scrap > 0) {
+        prompt = "Mend"
+        if (h.use) {
+          const cost = (dt * 7) / (1 + has("crew"))
+          scrap = max(0, scrap - cost)
+          if (worst >= 0) mend(worst, dt * 95)
+          else if (broken) broken.hp = min(broken.full, broken.hp + dt * 110)
+          if (random() < dt * 14) {
+            const p = worst >= 0 ? posts[worst] : broken!
+            speck(
+              p.x,
+              p.y + 1,
+              p.z,
+              random() * 3 - 1.5,
+              3,
+              random() * 3 - 1.5,
+              gold,
+              0.4,
+              0.16,
             )
-          }),
-          tower = towers.find((t) => hypot(t.x - e.x, t.z - e.z) < s.wide + 1),
-          throws =
-            !!s.far && home_ < s.far * 0.8 && !chase && e.tosses < 4 && sees(e)
-        const stop = there || !!wall || !!tower || throws
-        // Wedged somewhere: picked up and set down nearer.
-        if (stop || hypot(e.x - e.was[0], e.z - e.was[1]) > 1.6)
-          e.was = [e.x, e.z, clock]
-        else if (clock - e.was[2] > 5 && doors.length) {
-          const d = doors[floor(random() * doors.length)]
-          e.x = d[0]
-          e.z = d[1]
-          e.y = ground.low(d[0], d[1]) ?? homeY
-          e.fall = 1
-          e.was = [e.x, e.z, clock]
-        }
-        e.yaw = turned(
-          e.yaw,
-          throws || there
-            ? chase
-              ? atan2(toX, toZ)
-              : atan2(cx - e.x, cz - e.z)
-            : a,
-          ease(7, dt),
-        )
-        e.pace += ((stop ? 0 : s.speed * slower) - e.pace) * ease(8, dt)
-        if (e.pace > 0.05) {
-          // Shoulder room.
-          let px = 0,
-            pz = 0
-          for (const o of list) {
-            if (o === e || foes[o.kind].high) continue
-            const u = e.x - o.x,
-              v = e.z - o.z,
-              d = hypot(u, v),
-              room = s.wide + foes[o.kind].wide
-            if (d < room && d > 0.01) {
-              px += (u / d) * (room - d) * 3
-              pz += (v / d) * (room - d) * 3
-            }
-          }
-          const nx = e.x + (sin(a) * e.pace + px) * dt,
-            nz = e.z + (cos(a) * e.pace + pz) * dt,
-            ok = (u: number, v: number) => {
-              const k = cellOf(u, v)
-              return k >= 0 && !Number.isNaN(lie[k]) && abs(lie[k] - e.y) < 1.4
-            }
-          if (ok(nx, nz)) {
-            e.x = nx
-            e.z = nz
-          } else if (ok(nx, e.z)) e.x = nx
-          else if (ok(e.x, nz)) e.z = nz
-          else {
-            e.x += sin(a) * e.pace * dt * 0.6
-            e.z += cos(a) * e.pace * dt * 0.6
-          }
-          e.y += (floorAt(e.x, e.z, e.y) - e.y) * min(1, dt * 12)
-          e.beat += e.pace * dt * (1.9 / s.size)
-        }
-        if (e.wait <= 0 && phase === "wave") {
-          if (e.kind === "fuse" && (there || wall || tower)) {
-            if (home_ < HOME + 3) chip(s.hurt)
-            if (near < 5) ouch(38, e.x, e.z)
-            if (wall) {
-              wall.hp -= 220
-              if (wall.hp <= 0) topple(wall)
-            }
-            if (tower) tower.hp -= 160
-            kill(e, false)
-            zaps--
-            continue
-          }
-          if (wall || tower || there) {
-            e.wait = boss ? 1.5 : 1
-            e.arm = 1
-            if (wall) {
-              wall.hp -= s.hurt * 1.4
-              puff(
-                wall.x + (e.x - wall.x) * 0.3,
-                wall.y + 0.8,
-                wall.z + (e.z - wall.z) * 0.3,
-                4,
-                0x8a5238,
-                0.6,
-              )
-              if (wall.hp <= 0) topple(wall)
-            } else if (tower) tower.hp -= s.hurt * 1.3
-            else if (chase) ouch(s.hurt * 1.5, e.x, e.z)
-            else {
-              chip(s.hurt)
-              puff(
-                cx + (e.x - cx) * 0.4,
-                homeY + 1.4,
-                cz + (e.z - cz) * 0.4,
-                5,
-                0x9fe8f0,
-                0.7,
-                1,
-              )
-            }
-            if (boss) {
-              shake = max(shake, 0.5)
-              if (near < 7) ouch(24, e.x, e.z)
-              w.sfx("thump")
-            }
-          } else if (throws) {
-            e.wait = 2.6 + random() * 1.2
-            e.tosses++
-            e.arm = 1
-            const at = !down && near < 24 && random() < 0.5
-            lob(e, at ? [x, y + 1.4, z] : [cx, homeY + 1.6, cz], s.hurt, 15, 7)
           }
         }
-      }
-      const f = gait(e.beat, e.pace / 5),
-        st = stance(
-          {
-            beat: e.beat,
-            pace: e.pace / 4.5,
-            arm: e.arm || undefined,
-            hold: e.arm ? undefined : 0.55,
-          },
-          clock,
-        ),
-        drop = max(0, e.fall)
-      e.body.pose({
-        x: e.x,
-        y: e.y + (s.high ? 0 : f.bob * s.size) + drop * drop * 26,
-        z: e.z,
-        yaw: e.yaw,
-        pitch: s.high ? sin(clock * 2 + e.id) * 0.06 : f.lean,
-        roll: s.high ? cos(clock * 1.6 + e.id) * 0.08 : 0,
-        size: s.size,
-        floor: s.high ? undefined : e.y,
-        frost: e.hurt > 0 ? 0.75 : e.cold > 0 ? 0.5 : 0,
-        swing: s.high ? undefined : st.swing,
-        side: s.high ? undefined : st.side,
-      })
+      } else if (phase === "rest" && wave && hypot(wx - x, wz - z) < 4)
+        prompt = "Open the cart"
     }
-    // --------------------------------------------------------------- turrets
-    for (const t of [...towers]) {
+    return air
+  }
+  function guns(dt: number) {
+    for (let i = towers.length - 1; i >= 0; i--) {
+      const t = towers[i]
       t.wait -= dt
       if (t.hp <= 0) {
         puff(t.x, t.y + 1, t.z, 26, red, 1.2)
         t.base.drop()
         t.head.drop()
-        towers.splice(towers.indexOf(t), 1)
+        towers.splice(i, 1)
         w.sfx("crash")
         continue
       }
-      let aim: Enemy | null = null,
-        d = 30
-      for (const e of list) {
-        const l = hypot(e.x - t.x, e.z - t.z)
-        if (l < d && e.fall < 0.3) {
-          d = l
-          aim = e
-        }
-      }
-      if (aim) {
-        t.yaw = turned(t.yaw, atan2(aim.x - t.x, aim.z - t.z), ease(9, dt))
+      const e = nearest(t.x, t.z, 30, null)
+      if (e) {
+        t.yaw = turned(t.yaw, atan2(e.x - t.x, e.z - t.z), ease(9, dt))
         if (t.wait <= 0 && phase === "wave") {
-          const from: V3 = [
-              t.x + sin(t.yaw) * 1,
-              t.y + 1.45,
-              t.z + cos(t.yaw) * 1,
-            ],
-            to: V3 = [aim.x, mid(aim), aim.z],
-            l = hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]),
-            got = look(
-              from,
-              [
-                (to[0] - from[0]) / l,
-                (to[1] - from[1]) / l,
-                (to[2] - from[2]) / l,
-              ],
+          const fx = t.x + sin(t.yaw),
+            fy = t.y + 1.45,
+            fz = t.z + cos(t.yaw),
+            tx = e.x,
+            ty = mid(e),
+            tz = e.z,
+            l = hypot(tx - fx, ty - fy, tz - fz) || 1,
+            q = look(
+              fx,
+              fy,
+              fz,
+              (tx - fx) / l,
+              (ty - fy) / l,
+              (tz - fz) / l,
               l + 2,
               0.4,
             )
           t.wait = 0.3
-          if (got.hit) {
-            traces.push({ a: from, b: to, ink: mint, life: 0.08, wide: 0.1 })
-            strike(got.hit, 9 + wave * 0.9, false)
+          if (q.hit) {
+            line(fx, fy, fz, tx, ty, tz, mint, 0.08, 0.1)
+            strike(
+              q.hit,
+              (8 + wave * 0.8) * (1 + has("major") * 0.3) * (1 + tuned * 0.25),
+              false,
+              0,
+              t.x,
+              t.z,
+            )
           }
         }
       }
       t.head.at(t.x, t.y + 1.16, t.z, t.yaw)
     }
-    // ----------------------------------------------------------------- flying
-    for (let i = shots.length - 1; i >= 0; i--) {
-      const b = shots[i],
-        v = hypot(b.vx, b.vy, b.vz),
-        steps = max(1, Math.ceil((v * dt) / 0.7))
-      let gone = false
-      b.life -= dt
-      if (b.kind === "home") {
-        if (!b.to || b.to.hp <= 0)
-          b.to = list
-            .filter((e) => e.fall < 0.3)
-            .sort(
-              (p, q) =>
-                hypot(p.x - b.x, p.z - b.z) - hypot(q.x - b.x, q.z - b.z),
-            )[0]
-        if (b.to) {
-          const dx = b.to.x - b.x,
-            dy = mid(b.to) - b.y,
-            dz = b.to.z - b.z,
-            l = hypot(dx, dy, dz) || 1,
-            k = ease(6, dt)
-          b.vx += ((dx / l) * v - b.vx) * k
-          b.vy += ((dy / l) * v - b.vy) * k
-          b.vz += ((dz / l) * v - b.vz) * k
-        }
-      }
-      for (let k = 0; k < steps && !gone; k++) {
-        const q = dt / steps
-        if (b.kind === "arc" || b.kind === "ball") b.vy -= 14 * q
-        if (b.kind === "foe") b.vy -= b.seen[0] * q
-        b.x += b.vx * q
-        b.y += b.vy * q
-        b.z += b.vz * q
-        const land = b.y < floorAt(b.x, b.z, homeY) || solid(b.x, b.y, b.z)
-        if (b.kind === "foe") {
-          if (!down && hypot(b.x - x, b.y - y - 1.4, b.z - z) < 1.1) {
-            ouch(b.hurt, b.x - b.vx, b.z - b.vz)
-            gone = true
-          } else if (hypot(b.x - cx, b.z - cz) < 1.9 && b.y < homeY + 4) {
-            chip(b.hurt)
-            gone = true
-          } else if (
-            land ||
-            walls.some(
-              (f) => hypot(f.x - b.x, f.z - b.z) < 1.9 && b.y < f.y + 1.4,
-            )
+    for (let i = patches.length - 1; i >= 0; i--) {
+      const p = patches[i]
+      p.life -= dt
+      if (p.kind === "fog" && phase === "rest") p.life += dt
+      if (p.kind === "decoy") {
+        for (const e of list)
+          if (
+            e.kind === "ram" &&
+            e.mode === 2 &&
+            hypot(e.x - p.x, e.z - p.z) < 2
           )
-            gone = true
-          if (gone) puff(b.x, b.y, b.z, 7, b.ink, 0.6, 1)
-          continue
-        }
-        const hit = list.find(
-          (e) =>
-            e.fall < 0.6 &&
-            !b.seen.includes(e.id) &&
-            hypot(e.x - b.x, e.z - b.z) < foes[e.kind].wide + 0.45 &&
-            b.y > e.y - 0.3 &&
-            b.y < e.y + foes[e.kind].tall + 0.3,
-        )
-        if (b.kind === "disc") {
-          if (hit) {
-            b.seen.push(hit.id)
-            strike(hit, b.hurt)
-            // On to the next one, if there is a next one.
-            const on = list
-              .filter(
-                (e) =>
-                  !b.seen.includes(e.id) && hypot(e.x - b.x, e.z - b.z) < 14,
-              )
-              .sort(
-                (p, r) =>
-                  hypot(p.x - b.x, p.z - b.z) - hypot(r.x - b.x, r.z - b.z),
-              )[0]
-            if (b.seen.length >= (b.arm?.through ?? 1)) gone = true
-            else if (on) {
-              const dx = on.x - b.x,
-                dy = mid(on) - b.y,
-                dz = on.z - b.z,
-                l = hypot(dx, dy, dz) || 1
-              b.vx = (dx / l) * v
-              b.vy = (dy / l) * v
-              b.vz = (dz / l) * v
-            }
-          } else if (land) gone = true
-          if (gone) puff(b.x, b.y, b.z, 8, b.ink, 0.6)
-        } else if (hit || land || (b.kind === "ball" && b.life <= 0)) {
-          gone = true
-          if (b.kind === "ball") {
-            blast(b.x, b.y, b.z, 7, b.hurt * (1 + wave * 0.06), true, 0xffffff)
-            for (const e of list)
-              if (hypot(e.x - b.x, e.z - b.z) < 8) e.cold = 3.5
-          } else blast(b.x, b.y, b.z, b.arm?.blast ?? 2, b.hurt, true, b.ink)
-        }
+            p.hp = 0
       }
-      if (gone || b.life < 0) shots.splice(i, 1)
+      if (p.life > 0 && p.hp > 0) continue
+      if (p.kind === "magnet") {
+        const n = 1 + wave * 0.09
+        blast(
+          p.x,
+          p.y + 1.2,
+          p.z,
+          4.6,
+          75 * n * (1 + has("arm") * 0.25),
+          true,
+          0xff5f78,
+        )
+      } else if (p.kind === "decoy") {
+        for (let k = 0; k < 40; k++)
+          speck(
+            p.x,
+            p.y + 1.5,
+            p.z,
+            random() * 8 - 4,
+            random() * 7,
+            random() * 8 - 4,
+            k % 3 ? (k % 2 ? red : cream) : gold,
+            1,
+            0.2,
+          )
+        w.sfx("confetti")
+      }
+      p.prop?.drop()
+      patches.splice(i, 1)
     }
-    // ------------------------------------------------------------ lying around
-    for (const q of [...loot]) {
+  }
+  function pickUp(dt: number) {
+    for (let i = loot.length - 1; i >= 0; i--) {
+      const q = loot[i]
       q.life -= dt
       q.prop.at(q.x, q.y + 0.8 + sin(clock * 3) * 0.12, q.z, clock * 2)
       q.prop.show(q.life > 4 || floor(clock * 8) % 2 === 0)
-      const got = !down && hypot(q.x - x, q.z - z) < 1.9
-      if (!got && q.life > 0) continue
+      const mine = down <= 0 && hypot(q.x - x, q.z - z) < 2
+      if (!mine && q.life > 0) continue
       q.prop.drop()
-      loot.splice(loot.indexOf(q), 1)
-      if (!got) continue
+      loot.splice(i, 1)
+      if (!mine) continue
       w.sfx("found")
       if (q.kind === "double") {
         double = 12
         w.shout("Double damage", 1300)
       } else if (q.kind === "mend") {
-        shield = min(w.most, shield + 220)
+        shield = min(most, shield + most * 0.16)
+        posts.forEach((_, k) => mend(k, SIDE * 0.35))
         w.shout("Shield up", 1300)
-      } else if (q.kind === "heal") {
-        hp = HP
-        kit.forEach((k) => (k.ammo = k.a.mag))
-        w.shout("Good as new", 1300)
-      } else {
-        w.shout("Jump Around!", 1800)
-        w.sfx("roar")
-        shake = 1
-        for (const e of [...list])
-          strike(
-            e,
-            e.kind === "chief" || e.kind === "mother" ? e.full * 0.2 : 400,
-            false,
-          )
+      } else if (q.kind === "ammo") {
+        kit.forEach((k) => refill(k, 0.5))
+        w.shout("Refill", 1000)
+      } else if (q.kind === "jump") boogie()
+      else {
+        const s = snackOf(q.kind)
+        // Straight down if it's needed, into a pocket if not.
+        if (
+          (q.kind === "brat" && hp < full() * 0.6) ||
+          (q.kind === "shield" && armor < 20) ||
+          snack[q.kind] >= room(s.most)
+        )
+          swallow(q.kind)
+        else snack[q.kind]++
+        w.shout(s.name, 1000)
       }
     }
-    // ---------------------------------------------------------------- the dust
-    let n = 0
-    for (let i = specks.length - 1; i >= 0; i--) {
-      const p = specks[i]
-      p[7] -= dt
-      if (p[7] < 0) {
-        specks[i] = specks[specks.length - 1]
-        specks.pop()
+  }
+  // ------------------------------------------------------------- drawing it all
+  let n = 0
+  const dot = (
+    px: number,
+    py: number,
+    pz: number,
+    size: number,
+    c: number,
+    glow = 1,
+  ) => {
+    if (n < 1690) dust.set(n++, px, py, pz, size, c, glow)
+  }
+  const ring = (
+    px: number,
+    py: number,
+    pz: number,
+    r: number,
+    many: number,
+    c: number,
+    size: number,
+    spin_ = 0.6,
+  ) => {
+    for (let k = 0; k < many; k++) {
+      const a = (k / many) * PI * 2 + clock * spin_
+      dot(px + sin(a) * r, py, pz + cos(a) * r, size, c)
+    }
+  }
+  function show(e: Enemy) {
+    const s = e.s,
+      slot = slotOf[e.kind],
+      h = (herds[slot] ??= engine.herd(s.limbs, s.boss ? 4 : MOST)),
+      i = counts[slot]++,
+      f = gait(e.beat, e.pace / 5),
+      fall = max(0, e.fall),
+      hop = e.lift > 0 ? abs(sin(clock * 9 + e.id)) * (s.boss ? 0.8 : 1.6) : 0
+    let up = fall * fall * 26 + hop,
+      tip = s.high ? sin(clock * 2 + e.id) * 0.06 : f.lean,
+      roll = s.high
+        ? cos(clock * 1.6 + e.id) * 0.08
+        : e.lift > 0
+          ? sin(clock * 7 + e.id) * 0.3
+          : 0,
+      size = e.size
+    if (under_(e)) up = -3.2
+    if (e.kind === "chief" && e.mode === 2) {
+      const k = 1 - max(0, e.t) / 0.85
+      up += sin(k * PI) * 13
+      tip = 0.3
+    }
+    if (e.kind === "ram" || e.kind === "plow") {
+      if (e.mode === 1) tip = 0.16 + sin(clock * 40) * 0.03
+      if (e.mode === 3) roll += sin(clock * 5) * 0.08
+    }
+    if (e.kind === "gumdrop") size *= 1 + sin(clock * 6 + e.id) * 0.06
+    if (e.mode === 9) roll += sin(clock * 30) * 0.08
+    if (e.kind === "fuse" && hypot(e.x - cx, e.z - cz) < 14)
+      size *= 1 + max(0, sin(clock * 16)) * 0.12
+    h.put(
+      i,
+      e.x,
+      e.y + (s.high ? 0 : f.bob * s.size) + up,
+      e.z,
+      e.yaw,
+      tip,
+      roll,
+      size,
+      e.hurt > 0 ? 0.75 : e.cold > 0 ? 0.5 : 0,
+      under_(e) ? -90 : s.high ? floorAt(e.x, e.z, homeY) : e.y,
+    )
+    if (e.kind === "gnat" || e.kind === "moth") {
+      const flap = sin(e.beat + e.id) * 0.9
+      h.limbs(i, 0, 0, 0, 0, 0, 0, -flap, flap)
+    } else if (e.kind === "ram") {
+      const q = sin(e.beat) * min(1, e.pace / 3 + (e.mode === 2 ? 1 : 0))
+      h.limbs(i, q, -q, -q, q, e.mode === 1 || e.mode === 2 ? 0.5 : 0, 0, 0, 0)
+    } else if (s.high || e.kind === "gumdrop" || e.kind === "plow")
+      h.limbs(i, 0, 0, 0, 0, 0, 0, 0, 0)
+    else {
+      const st = stance(
+          {
+            beat: e.beat,
+            pace: e.pace / 4.5,
+            arm: e.arm || undefined,
+            hold: e.arm || e.lift > 0 ? undefined : 0.55,
+            wave: e.lift > 0 ? 1 : 0,
+          },
+          clock,
+        ),
+        q = st.swing!,
+        o = st.side!
+      if (e.kind === "spotter") h.limbs(i, 0, 0, q[4], q[5], 0, 0, 0, 0)
+      else h.limbs(i, q[2], q[3], q[4], q[5], q[1], q[0], o[2], o[3])
+    }
+    // ------------------------------------------ a light over each, and warnings
+    if (e.fall > 0) {
+      // Beams under whoever is on the way down.
+      for (let k = 0; k < 7; k++)
+        dot(e.x, e.y + k * 2.6 * (1 - e.fall * 0.3), e.z, 0.34, 0x7eff9a)
+      return
+    }
+    if (under_(e)) return
+    const far = hypot(e.x - x, e.z - z)
+    dot(
+      e.x,
+      e.y +
+        up +
+        s.tall * (e.cap ? 1.35 : 1) +
+        0.7 +
+        sin(clock * 5 + e.id) * 0.1,
+      e.z,
+      (s.tall < 1 ? 0.16 : 0.26) + min(0.5, far * 0.008),
+      e.cold > 0
+        ? 0x8fe8ff
+        : e.cap
+          ? gold
+          : e.kind === "medic"
+            ? 0x7eff9a
+            : 0xff4a62,
+    )
+    if (e.arm > 0.55 && !s.boss && far < 30)
+      dot(e.x, e.y + s.tall + 1.3, e.z, 0.42, 0xffe07a)
+    if (e.bubble > 0) {
+      const r = e.kind === "warden" ? BUBBLE : 1.8
+      ring(
+        e.x,
+        e.y + 0.25,
+        e.z,
+        r,
+        e.kind === "warden" ? 26 : 12,
+        0x7ab8ff,
+        0.18,
+        -0.9,
+      )
+      if (e.kind === "warden")
+        for (let k = 0; k < 10; k++) {
+          const a = (k / 10) * PI * 2 + clock * 0.7
+          dot(
+            e.x + sin(a) * r * 0.7,
+            e.y + r * 0.72,
+            e.z + cos(a) * r * 0.7,
+            0.16,
+            0x9fe8f0,
+          )
+        }
+    }
+    if (e.kind === "medic" && e.mode === 1)
+      for (let k = 1; k < 9; k++) {
+        const q = (k / 9 + clock * 2) % 1
+        dot(
+          e.x + (e.ax - e.x) * q,
+          mid(e) + (e.asked - mid(e)) * q + sin(q * PI) * 0.7,
+          e.z + (e.az - e.z) * q,
+          0.16,
+          0x7eff9a,
+        )
+      }
+    if (e.kind === "spotter" && e.mode === 1) {
+      // It gets brighter the closer it is to letting go.
+      const k = 1 - e.t / 1.65,
+        sy = e.y + 2.8,
+        ty = y + 1.4,
+        m = 26
+      for (let j = 1; j < m; j++)
+        dot(
+          e.x + ((e.ax - e.x) * j) / m,
+          sy + ((ty - sy) * j) / m,
+          e.z + ((e.az - e.z) * j) / m,
+          0.05 + k * 0.1,
+          k > 0.75 && floor(clock * 14) % 2 ? 0xffffff : 0xff3a5a,
+        )
+    }
+    if ((e.kind === "ram" || e.kind === "plow") && e.mode === 1)
+      for (let k = 1; k < 15; k++) {
+        const q = k / 15,
+          gx = e.x + (e.ax - e.x) * q,
+          gz = e.z + (e.az - e.z) * q
+        dot(
+          gx,
+          floorAt(gx, gz, e.y) + 0.25,
+          gz,
+          e.kind === "plow" ? 0.6 : 0.4,
+          floor(clock * 10 + k) % 3 ? 0xff5f78 : 0xffe07a,
+        )
+      }
+    if (e.kind === "chief" && e.mode > 0 && e.mode < 9) {
+      const gy = floorAt(e.ax, e.az, homeY) + 0.3
+      ring(e.ax, gy, e.az, 6.4, 30, 0xff5f78, 0.36, 1.4)
+      ring(
+        e.ax,
+        gy,
+        e.az,
+        e.mode === 1 ? 6.4 * (1 - e.t) : 5,
+        14,
+        0xffe07a,
+        0.26,
+        -2,
+      )
+    }
+    if (e.kind === "mother" && e.mode === 1) {
+      const gy = floorAt(e.ax, e.az, homeY)
+      ring(e.ax, gy + 0.3, e.az, 2.7, 22, 0x7eff9a, 0.34, 2)
+      for (let k = 1; k < 14; k++)
+        dot(
+          e.x + (e.ax - e.x) * (k / 14),
+          e.y + (gy - e.y) * (k / 14),
+          e.z + (e.az - e.z) * (k / 14),
+          0.7,
+          k % 2 ? 0x7eff9a : 0xb8ffc8,
+        )
+    }
+  }
+  function paintRest(dt: number) {
+    for (let i = specks - 1; i >= 0; i--) {
+      const k = i * 8
+      sp[k + 6] -= dt
+      if (sp[k + 6] < 0) {
+        const last = --specks * 8
+        for (let j = 0; j < 8; j++) sp[k + j] = sp[last + j]
+        si[i] = si[specks]
         continue
       }
-      p[4] -= 12 * dt
-      p[0] += p[3] * dt
-      p[1] = max(homeY - 30, p[1] + p[4] * dt)
-      p[2] += p[5] * dt
-      dust.set(n++, p[0], p[1], p[2], p[8] * min(1, p[7] * 3), p[6], 0.6)
+      sp[k + 4] -= 12 * dt
+      sp[k] += sp[k + 3] * dt
+      sp[k + 1] = max(homeY - 30, sp[k + 1] + sp[k + 4] * dt)
+      sp[k + 2] += sp[k + 5] * dt
+      dot(
+        sp[k],
+        sp[k + 1],
+        sp[k + 2],
+        sp[k + 7] * min(1, sp[k + 6] * 3),
+        si[i],
+        0.6,
+      )
     }
     for (let i = traces.length - 1; i >= 0; i--) {
       const t = traces[i]
       t.life -= dt
       if (t.life <= 0) {
-        traces.splice(i, 1)
+        traces[i] = traces[traces.length - 1]
+        traces.pop()
         continue
       }
-      const dx = t.b[0] - t.a[0],
-        dy = t.b[1] - t.a[1],
-        dz = t.b[2] - t.a[2],
+      const dx = t.bx - t.ax,
+        dy = t.by - t.ay,
+        dz = t.bz - t.az,
         l = hypot(dx, dy, dz),
-        m = min(
-          t.wide > 0.2 ? 60 : 16,
-          Math.ceil(l / (t.wide > 0.2 ? 0.7 : 1.4)),
-        )
-      for (let k = 0; k < m && n < 1200; k++) {
+        thick = t.wide > 0.2,
+        m = min(thick ? 60 : 16, Math.ceil(l / (thick ? 0.7 : 1.4)))
+      for (let k = 0; k < m; k++) {
         const f = (k + 0.5) / m,
           j = t.bent ? (random() - 0.5) * 0.9 * sin(f * PI) : 0
-        dust.set(
-          n++,
-          t.a[0] + dx * f + j,
-          t.a[1] + dy * f + j * 0.7,
-          t.a[2] + dz * f - j,
+        dot(
+          t.ax + dx * f + j,
+          t.ay + dy * f + j * 0.7,
+          t.az + dz * f - j,
           t.wide,
           t.ink,
-          1,
         )
       }
     }
     for (const b of shots) {
-      const big =
-          b.kind === "foe"
-            ? 0.4
-            : b.kind === "orb"
-              ? 0.42
-              : b.kind === "ball"
-                ? 0.55
-                : 0.36,
+      const big = b.kind === "foe" ? 0.4 : b.arm ? 0.38 : b.stuck ? 0.8 : 0.55,
         v = hypot(b.vx, b.vy, b.vz) || 1
-      if (n > 1240) break
-      dust.set(n++, b.x, b.y, b.z, big, b.ink, 1)
+      dot(b.x, b.y, b.z, big, b.ink)
+      if (b.stuck) continue
       for (let k = 1; k < 4; k++)
-        dust.set(
-          n++,
+        dot(
           b.x - (b.vx / v) * k * 0.5,
           b.y - (b.vy / v) * k * 0.5,
           b.z - (b.vz / v) * k * 0.5,
           big * (0.8 - k * 0.18),
-          b.kind === "rocket" || b.kind === "arc" ? 0xffd04a : b.ink,
+          b.kind === "rocket" || b.kind === "arc" ? gold : b.ink,
           0.9,
         )
       if (b.kind === "home") {
         const flap = sin(clock * 22) * 0.4,
           l = hypot(b.vx, b.vz) || 1
-        for (const s of [-1, 1])
-          dust.set(
-            n++,
+        for (let s = -1; s < 2; s += 2)
+          dot(
             b.x + (b.vz / l) * s * 0.5,
             b.y + flap * 0.6,
             b.z - (b.vx / l) * s * 0.5,
@@ -1588,8 +3374,7 @@ export function siege(w: {
             0x8a7a6a,
             0.3,
           )
-        dust.set(
-          n++,
+        dot(
           b.x + (b.vx / v) * 0.5,
           b.y + 0.14,
           b.z + (b.vz / v) * 0.5,
@@ -1599,51 +3384,149 @@ export function siege(w: {
         )
       }
     }
-    // A light over each of them, so nobody has to hunt for the last one.
-    for (const e of list)
-      if (e.fall <= 0 && n < 1210) {
-        const s = foes[e.kind]
-        dust.set(
-          n++,
-          e.x,
-          e.y + s.tall + 0.7 + sin(clock * 5 + e.id) * 0.1,
-          e.z,
-          0.26 + min(0.5, hypot(e.x - x, e.z - z) * 0.008),
-          e.cold > 0 ? 0x8fe8ff : 0xff4a62,
-          1,
+    for (const p of patches) {
+      if (p.kind === "ice") {
+        for (let k = 0; k < 9; k++) {
+          const a = k * 2.4 + p.x
+          dot(
+            p.x + sin(a) * p.r * (0.3 + (k % 3) * 0.3),
+            p.y + 0.02,
+            p.z + cos(a) * p.r * (0.3 + (k % 3) * 0.3),
+            0.5 * min(1, p.life),
+            k % 2 ? 0xbfeeff : 0xffffff,
+            0.5,
+          )
+        }
+      } else if (p.kind === "fog") {
+        ring(p.x, p.y + 0.3, p.z, p.r, 24, 0x9fe8f0, 0.2, 0.3)
+        for (let k = 0; k < 16; k++) {
+          const a = k * 2.4 + clock * 0.2,
+            r = p.r * ((k * 0.37 + clock * 0.05) % 1) ** 0.6
+          dot(
+            p.x + sin(a) * r,
+            p.y + 0.5 + sin(clock + k) * 0.3,
+            p.z + cos(a) * r,
+            0.7 + 0.3 * sin(clock * 0.7 + k * 2),
+            0xdfeaf4,
+            0.5,
+          )
+        }
+      } else if (p.kind === "magnet") {
+        ring(
+          p.x,
+          p.y + 0.6,
+          p.z,
+          p.r * ((p.life * 0.9) % 1),
+          26,
+          0xff8a9a,
+          0.24,
+          1.5,
         )
       }
-    // Beams under whoever is on the way down.
-    for (const e of list)
-      if (e.fall > 0 && n < 1220)
-        for (let k = 0; k < 9; k++)
-          dust.set(
-            n++,
-            e.x,
-            e.y + k * 2.2 * (1 - e.fall * 0.3),
-            e.z,
-            0.34,
-            0x7eff9a,
-            1,
-          )
-    // The shield, as a ring of light that thins out as it goes.
+    }
+    // The shield, as a ring of light that thins out as it goes, with each post
+    // showing how much of its side is left.
     if (phase !== "over" || shield > 0) {
-      const many = floor(34 * max(0.12, shield / w.most)),
-        c = shield < w.most * 0.3 ? 0xff5f78 : 0x9fe8f0
-      for (let k = 0; k < many && n < 1290; k++) {
-        const a = (k / many) * PI * 2 + clock * 0.6
-        dust.set(
-          n++,
+      const share = max(0.12, shield / most),
+        c = shield < most * 0.3 ? 0xff5f78 : 0x9fe8f0
+      for (let k = 0; k < 36 * share; k++) {
+        const a = (k / (36 * share)) * PI * 2 + clock * 0.6
+        dot(
           cx + sin(a) * HOME,
           homeY + 0.5 + sin(clock * 2 + k * 1.7) * 0.35,
           cz + cos(a) * HOME,
           0.24,
           c,
-          1,
+        )
+      }
+      for (const p of posts) {
+        if (p.hp <= 0) {
+          if (random() < dt * 5)
+            speck(p.x, p.y + 0.8, p.z, 0, 2, 0, 0x6a6068, 1, 0.4)
+          continue
+        }
+        for (let k = 0; k < 5 * (p.hp / SIDE); k++)
+          dot(p.x, p.y + 2 + k * 0.3, p.z, 0.16, 0x9fe8f0)
+      }
+      // Smoke off the landmark itself once it starts to feel it.
+      if (
+        shield < most * 0.6 &&
+        random() < dt * (shield < most * 0.3 ? 16 : 7)
+      ) {
+        const [sx, sz] = w.site.see,
+          up = max(0, engine.height(sx, sz)) + (tops?.tall(sx, sz) ?? 0)
+        speck(
+          sx + random() * 8 - 4,
+          up,
+          sz + random() * 8 - 4,
+          1 + random(),
+          13,
+          random() - 0.5,
+          random() < 0.5 ? 0x5a5468 : 0x7a7488,
+          1.8,
+          1.6,
         )
       }
     }
     dust.draw(n)
+  }
+  function frame(dt: number, now: number, h: Hands): Free {
+    clock += dt
+    thumbs = h.touch
+    void now
+    // ------------------------------------------------------------- the waves
+    if (phase === "rest") {
+      rest -= dt
+      if (has("crew")) shield = min(most, shield + dt * 9 * has("crew"))
+      if (rest <= 0) muster()
+    } else if (phase === "wave") {
+      due -= dt
+      const cap = crowd(wave, h.touch)
+      if (due <= 0 && queue.length && list.length < cap) {
+        const many = min(
+          queue.length,
+          1 + floor(random() * (1.6 + wave * 0.24)),
+          cap - list.length,
+        )
+        for (let i = 0; i < many && queue.length; i++) {
+          const kind = queue.shift()!
+          place(kind)
+          // Clouds come down whole.
+          while (kind === "gnat" && queue[0] === "gnat" && list.length < MOST)
+            place(queue.shift()!)
+        }
+        due = max(0.45, 2.4 - wave * 0.12)
+      }
+      if (!queue.length && !list.length) {
+        if (w.story && wave >= WAVES) end(true)
+        else calm()
+      }
+    }
+    // What is in the sights, worked out once and used by everything after.
+    const [lx, ly, lz] = face(),
+      q = look(eye[0], eye[1], eye[2], lx, ly, lz, 90, 0.35)
+    mark.hit = phase === "wave" ? q.hit : null
+    mark.weak = q.weak
+    mark.at = q.at
+    land.work(1500)
+    const air = person(dt, h)
+    for (let i = 0; i < list.length; i++) if (!list[i].gone) foe(list[i], dt)
+    guns(dt)
+    for (let i = shots.length - 1; i >= 0; i--)
+      if (fly(shots[i], dt)) shots.splice(i, 1)
+    pickUp(dt)
+    // Whoever is gone makes room for whoever is next.
+    for (let i = list.length - 1; i >= 0; i--)
+      if (list[i].gone) {
+        const e = list[i]
+        for (const b of shots) if (b.to === e) b.to = null
+        if (mark.hit === e) mark.hit = null
+        if (got.hit === e) got.hit = null
+        spare.push(e)
+        list[i] = list[list.length - 1]
+        list.pop()
+      }
+    paintAll(dt)
     mother.at(
       cx + sin(clock * 0.05) * 16,
       homeY + 92,
@@ -1651,11 +3534,22 @@ export function siege(w: {
       clock * 0.08,
     )
     mother.show(phase !== "over" || shield <= 0)
-    // --------------------------------------------------------------- the camera
+    return camera(dt, air)
+  }
+  function paintAll(dt: number) {
+    // Warnings go on the ground before the sparks, so none are ever left out.
+    counts.fill(0)
+    n = 0
+    for (let i = 0; i < list.length; i++) show(list[i])
+    for (let i = 0; i < herds.length; i++) herds[i]?.draw(counts[i])
+    paintRest(dt)
+  }
+  function camera(dt: number, air: boolean): Free {
+    const g = gun()
     if (phase === "pick" || phase === "over") {
       me.show(phase === "over")
-      if (phase === "over") bodyPose(dt, false, air)
-      gun().prop.show(false)
+      if (phase === "over") bodyPose(false, air)
+      g.prop.show(false)
       const a = clock * 0.09 + start,
         [sx, sz] = w.site.see,
         r = phase === "over" ? 24 : 46
@@ -1675,29 +3569,33 @@ export function siege(w: {
         look: [cx + (sx - cx) * k, homeY + 2, cz + (sz - cz) * k],
         fov: 50,
         room: false,
+        ...(dark ? { night: 0.86 } : {}),
       }
     }
     const [fx, fy, fz] = face(),
-      up = innerWidth < innerHeight,
+      up = w.upright?.() ?? false,
       jolt = shake * 0.22,
-      sway = first && !air ? sin(beat) * min(1, pace / 6) : 0
-    lens += ((ads > 0.5 ? g.a.fov : up ? 68 : 62) - lens) * ease(14, dt)
-    if (first && down <= 0) {
-      eye = [
-        x + (random() - 0.5) * jolt,
-        y + 2.35 + abs(sway) * 0.05 + (random() - 0.5) * jolt,
-        z + (random() - 0.5) * jolt,
-      ]
+      // Aiming always looks along the blaster, wherever the camera was.
+      close = first || ads > 0.4,
+      scoped = g.reticle === "scope",
+      sway = close && !air ? sin(beat) * min(1, pace / 6) * (1 - ads * 0.8) : 0,
+      head = 2.35 - duck * 0.85
+    lens += ((ads > 0.4 ? g.a.fov : up ? 68 : 62) - lens) * ease(16, dt)
+    if (close && down <= 0) {
+      eye[0] = x + (random() - 0.5) * jolt
+      eye[1] = y + head + abs(sway) * 0.05 + (random() - 0.5) * jolt
+      eye[2] = z + (random() - 0.5) * jolt
       me.show(false)
-      // Held out in front, dropping away to reload or swap.
-      const right = (up ? 0.2 : 0.36) * (1 - ads * 0.92),
+      // Held out in front, brought up to the eye to aim, dropped to reload.
+      const right = (up ? 0.2 : 0.36) * (1 - ads),
         low =
-          0.4 -
-          ads * 0.16 +
+          0.4 * (1 - ads) +
+          (g.line * 0.54 + 0.004) * ads +
           (loading > 0 ? sin((1 - loading / g.a.load) * PI) * 0.4 : 0) +
           swap * 1.4 +
+          (eating ? 0.5 : 0) +
           sway * 0.012,
-        ahead = 0.86 - recoil * 0.16,
+        ahead = 0.86 - ads * 0.1 - recoil * 0.16 + (punch > 0.35 ? 0.4 : 0),
         // Up, square to where it points.
         ux = sin(yaw) * sin(pitch),
         uy = cos(pitch),
@@ -1705,208 +3603,301 @@ export function siege(w: {
         gx = eye[0] + fx * ahead - cos(yaw) * right - ux * low,
         gy = eye[1] + fy * ahead - uy * low,
         gz = eye[2] + fz * ahead + sin(yaw) * right - uz * low
-      g.prop.show(ads < 0.9 || g.a.fov > 30)
+      // Through a long scope there is nothing to see but the glass.
+      g.prop.show(!scoped || ads < 0.82)
       g.prop.at(
         gx,
         gy,
         gz,
-        yaw,
-        pitch - recoil * 0.12 + (loading > 0 ? 0.5 : 0),
+        yaw - (punch > 0.35 ? 0.6 : 0),
+        pitch - recoil * 0.12 * (1 - ads * 0.7) + (loading > 0 ? 0.5 : 0),
         0,
         0.54,
       )
-      muzzle = [
-        gx + fx * 0.8 + ux * 0.05,
-        gy + fy * 0.8 + uy * 0.05,
-        gz + fz * 0.8 + uz * 0.05,
-      ]
+      muzzle[0] = gx + fx * 0.8 + ux * 0.05
+      muzzle[1] = gy + fy * 0.8 + uy * 0.05
+      muzzle[2] = gz + fz * 0.8 + uz * 0.05
     } else {
-      const back = down > 0 ? 7 : (up ? 6.8 : 5.2) - ads * (up ? 3.2 : 2.3),
-        out = down > 0 ? 0 : (up ? 1.15 : 1.35) - ads * 0.25,
+      const back = down > 0 ? 7 : (up ? 6.8 : 5.2) - ads * 1.6,
+        out = down > 0 ? 0 : up ? 1.15 : 1.35,
         px = x - cos(yaw) * out,
         pz = z + sin(yaw) * out,
-        py = y + 2.95
+        py = y + 2.95 - duck * 0.5
       let far = back
       for (let q = 0.4; q <= back; q += 0.3) {
         const u = px - fx * q,
           v = pz - fz * q,
           h = py - fy * q
-        if (
-          solid(u, h - 0.3, v) ||
-          walls.some((f) => {
-            const p = u - f.x,
-              q_ = v - f.z
-            return (
-              h < f.y + 1.9 &&
-              abs(p * cos(f.yaw) - q_ * sin(f.yaw)) < 2.3 &&
-              abs(p * sin(f.yaw) + q_ * cos(f.yaw)) < 0.7
-            )
-          }) ||
-          towers.some((t) => h < t.y + 2.3 && hypot(u - t.x, v - t.z) < 0.9)
-        ) {
+        let shut = solid(u, h - 0.3, v)
+        for (const f of walls) {
+          const p = u - f.x,
+            q_ = v - f.z
+          if (
+            h < f.y + 1.9 &&
+            abs(p * cos(f.yaw) - q_ * sin(f.yaw)) < 2.3 &&
+            abs(p * sin(f.yaw) + q_ * cos(f.yaw)) < 0.7
+          )
+            shut = true
+        }
+        for (const t of towers)
+          if (h < t.y + 2.3 && hypot(u - t.x, v - t.z) < 0.9) shut = true
+        if (shut) {
           far = max(0.5, q - 0.5)
           break
         }
       }
       const ex = px - fx * far,
         ez = pz - fz * far
-      eye = [
-        ex + (random() - 0.5) * jolt,
-        max(floorAt(ex, ez, y) + 0.5, py - fy * far) + (random() - 0.5) * jolt,
-        ez + (random() - 0.5) * jolt,
-      ]
+      eye[0] = ex + (random() - 0.5) * jolt
+      eye[1] =
+        max(floorAt(ex, ez, y) + 0.5, py - fy * far) + (random() - 0.5) * jolt
+      eye[2] = ez + (random() - 0.5) * jolt
       me.show(true)
-      bodyPose(dt, true, air)
+      bodyPose(true, air)
       const hx = x + sin(yaw) * (0.62 - recoil * 0.1) - cos(yaw) * 0.34,
         hz = z + cos(yaw) * (0.62 - recoil * 0.1) + sin(yaw) * 0.34,
-        hy = y + 1.52 - (loading > 0 ? 0.25 : 0)
-      g.prop.show(down <= 0)
+        hy = y + 1.52 - duck * 0.55 - (loading > 0 ? 0.25 : 0)
+      g.prop.show(down <= 0 && !eating)
       g.prop.at(
         hx,
         hy,
         hz,
-        yaw,
+        yaw - (punch > 0.35 ? 0.9 : 0),
         pitch - recoil * 0.1 + (loading > 0 ? 0.6 : 0),
         0,
         1,
       )
-      muzzle = [hx + fx * 1.2, hy + fy * 1.2 + 0.08, hz + fz * 1.2]
+      muzzle[0] = hx + fx * 1.2
+      muzzle[1] = hy + fy * 1.2 + 0.08
+      muzzle[2] = hz + fz * 1.2
     }
-    return {
+    out_.eye = eye
+    out_.look[0] = eye[0] + fx * 20
+    out_.look[1] = eye[1] + fy * 20
+    out_.look[2] = eye[2] + fz * 20
+    out_.fov = lens
+    out_.roll = shake * sin(clock * 40) * 0.015
+    if (dark) out_.night = 0.86
+    if (close) out_.on = undefined
+    else {
+      on_[0] = x
+      on_[1] = y + 1.6
+      on_[2] = z
+      out_.on = on_
+    }
+    return out_
+  }
+  const hinted = {
+    hit: false,
+    weak: false,
+    out: false,
+    who: false,
+    soft: false,
+    wide: 0,
+    ads: 0,
+  }
+  const on_: V3 = [0, 0, 0],
+    out_: Free = {
       eye,
-      look: [eye[0] + fx * 20, eye[1] + fy * 20, eye[2] + fz * 20],
-      fov: lens,
+      look: [0, 0, 0],
+      fov: 60,
       room: false,
       set: true,
-      roll: shake * sin(clock * 40) * 0.015,
-      on: first ? undefined : [x, y + 1.6, z],
+      roll: 0,
     }
-  }
-  function lob(e: Enemy, to: V3, hurt: number, v: number, g: number) {
-    const s = foes[e.kind],
-      sy = e.y + (s.high ? 0 : s.tall * 0.8),
-      dx = to[0] - e.x,
-      dz = to[2] - e.z,
-      flat = hypot(dx, dz) || 1,
-      t = flat / v,
-      dy = to[1] - sy
-    shots.push({
-      kind: "foe",
-      x: e.x,
-      y: sy,
-      z: e.z,
-      vx: dx / t + (random() - 0.5) * 1.6,
-      vy: dy / t + (g * t) / 2,
-      vz: dz / t + (random() - 0.5) * 1.6,
-      life: t + 1.2,
-      arm: null,
-      hurt,
-      ink: s.high ? 0xff5f9a : 0xff9a4a,
-      // How hard it falls.
-      seen: [g],
-    })
-  }
-  function bodyPose(dt: number, armed: boolean, air: boolean) {
+  function bodyPose(armed: boolean, air: boolean) {
     const p = pace / 5,
       { lean, bob } = gait(beat, p),
       flat = down > 0 ? min(1, (5 - down) * 3) : 0,
-      cheer = phase === "over" && shield > 0,
+      cheer_ = phase === "over" && shield > 0,
       st = stance(
-        { beat, pace: p, air: air ? 1 : 0, wave: cheer ? 1 : 0 },
+        {
+          beat,
+          pace: p,
+          air: air ? 1 : 0,
+          wave: cheer_ ? 1 : 0,
+          duck: duck > 0.1 ? duck : undefined,
+        },
         clock,
       ),
-      swing = [...(st.swing as number[])]
+      swing = st.swing!
     if (armed && !flat) {
       swing[2] = 1.42 - pitch - recoil * 0.25
-      swing[3] = (loading > 0 ? 0.9 : 1.3) - pitch
+      swing[3] = (loading > 0 || eating ? 0.9 : 1.3) - pitch
+      if (eating) swing[2] = 2.1 + sin(clock * 14) * 0.2
+      if (punch > 0.35) swing[2] = 2.4
     }
     me.pose({
       x,
-      y: y + bob + flat * 0.25 + (cheer ? abs(sin(clock * 6)) * 0.7 : 0),
+      y:
+        y +
+        bob -
+        duck * 0.42 +
+        flat * 0.25 +
+        (cheer_ ? abs(sin(clock * 6)) * 0.7 : 0),
       z,
       yaw,
-      pitch: flat * -PI * 0.48 + lean * (1 - flat),
+      pitch:
+        flat * -PI * 0.48 + (dashT > 0 && slide ? -0.6 : lean) * (1 - flat),
+      roll: -sideways * 0.06,
       floor: y,
-      frost: 0,
+      frost: icy > 0 ? 0.35 : 0,
       swing,
-      side: armed && !flat ? [0, 0, -0.1, -0.5, 0, 0] : (st.side as number[]),
+      side: armed && !flat ? [0, 0, -0.1, -0.5, 0, 0] : st.side,
     })
-    void dt
   }
   return {
     frame,
     build,
     can: near,
     reload,
-    toss,
+    melee,
+    dash,
+    eat,
+    jumpAround,
+    toss: (id?: TossId) => {
+      if (id && toss[id] !== undefined) thrown = id
+      return lob_(thrown)
+    },
+    // Which one G throws from now on.
+    pick(id: TossId) {
+      if (toss[id] === undefined) return
+      thrown = id
+      w.sfx("grab")
+    },
+    nextToss() {
+      const i = w.owned.indexOf(thrown)
+      thrown = w.owned[(i + 1) % w.owned.length] ?? thrown
+      w.sfx("grab")
+    },
     hold,
     next: (by = 1) => hold((arm + by + kit.length) % kit.length),
     jump() {
       if (down <= 0 && y <= floorAt(x, z, y) + 0.1) vy = 7
     },
     begin() {
-      phase = "rest"
-      rest = 6
+      calm()
     },
     // Straight on with it.
     skip() {
       if (phase === "rest") rest = 0
     },
+    // Holds the clock while somebody reads the cart.
+    settle(secs: number) {
+      if (phase === "rest") rest = max(rest, secs)
+    },
     view(one: boolean) {
       first = one
+    },
+    take,
+    buy,
+    sells,
+    priceOf,
+    ways: (by: number) => nodeAt(wave + by),
+    road(i: number) {
+      if (phase !== "rest" || !routes[i]) return
+      route = i
+      w.sfx("tap")
     },
     at: () => ({ x, y, z, yaw, pitch, eye }),
     list,
     towers,
     walls,
+    loot,
+    posts,
+    patches,
+    cart: () =>
+      phase === "rest" && wave ? ([wx, wz] as [number, number]) : null,
     // Which way the last blow came from, against which way they're facing.
     pain: () => (clock - painAt < 0.9 ? turn(yaw - painFrom) : null),
-    marks: () => ({
-      hit: clock - lastHit < 0.09,
-      out: clock - lastOut < 0.22,
-      who: phase === "wave" && !!look(eye, face(), 90, 0.1).hit,
-    }),
+    marks: () => {
+      hinted.hit = clock - lastHit < 0.09
+      hinted.weak = clock - lastWeak < 0.16
+      hinted.out = clock - lastOut < 0.22
+      hinted.who = !!mark.hit
+      hinted.soft = !!mark.hit && mark.weak
+      // How far the shots may stray, as a share of the picture.
+      hinted.wide =
+        gun().a.loose * (1 - ads * 0.65) * (1 + min(1, pace / 9) * 0.5 + bloom)
+      hinted.ads = ads
+      return hinted
+    },
     told: (): Told => {
-      const b = list.find((e) => e.kind === "chief" || e.kind === "mother")
+      const b = list.find((e) => e.s.boss && !e.gone),
+        g = gun()
       return {
         phase,
         wave,
         left: queue.length + list.length,
         rest: max(0, Math.ceil(rest)),
         shield: Math.ceil(shield),
-        most: w.most,
+        most,
+        sides: posts.map((p) => round((p.hp / SIDE) * 10) / 10),
         hp: Math.ceil(hp),
+        full: full(),
+        armor: Math.ceil(armor),
         down: max(0, Math.ceil(down)),
-        scrap,
-        ammo: gun().ammo,
-        mag: gun().a.mag,
-        loading: loading > 0 ? 1 - loading / gun().a.load : 0,
+        downs,
+        scrap: floor(scrap),
+        ammo: g.ammo,
+        mag: magOf(g),
+        spare: g.spare === Infinity ? null : g.spare,
+        loading: loading > 0 ? round((1 - loading / g.a.load) * 12) / 12 : 0,
         arm,
-        kit: kit.map((k) => k.a.id),
-        ball: ballWait > 0 ? 1 - ballWait / 9 : 1,
+        kit: w.kit,
+        reticle: g.reticle,
+        aiming: ads > 0.5,
+        toss: thrown,
+        tosses: { ...toss },
+        snacks: { ...snack },
+        eating: eating ? round((eaten / snackOf(eating).secs) * 8) / 8 : 0,
+        combo,
+        hype: round(hype),
+        dash: dashWait <= 0,
         double: Math.ceil(double),
-        hot: gun().hot,
+        quick: Math.ceil(sugar),
+        hot: g.hot,
         turrets: towers.length,
         walls: walls.length,
+        fields: patches.filter((p) => p.kind === "fog").length,
         zaps,
         first,
-        boss: b ? { name: foes[b.kind].name, hp: b.hp / b.full } : null,
+        use: prompt,
+        boss: b
+          ? {
+              name: b.s.name,
+              hp: round((b.hp / b.full) * 100) / 100,
+              rage: b.rage,
+            }
+          : null,
+        node: nodeName(phase === "rest" ? routes[route] : node),
+        perks: { ...perk },
+        deal: deal.slice(),
+        picks,
+        routes,
+        route,
       }
     },
-    paid: () => paid,
+    // How it went, for the stars.
+    grade: (won: boolean) => stars(won, shield / most, downs),
     drop() {
       dust.drop()
       heart.drop()
       mother.drop()
+      wagon.drop()
       me.drop()
       kit.forEach((k) => k.prop.drop())
-      list.forEach((e) => e.body.drop())
-      Object.values(spare).forEach((l) => l?.forEach((b) => b.drop()))
+      herds.forEach((h) => h?.drop())
+      posts.forEach((p) => {
+        p.up.drop()
+        p.gone.drop()
+      })
       towers.forEach((t) => {
         t.base.drop()
         t.head.drop()
       })
       walls.forEach((f) => f.prop.drop())
+      patches.forEach((p) => p.prop?.drop())
       loot.forEach((q) => q.prop.drop())
       engine.empty(null)
       engine.traffic(true)
