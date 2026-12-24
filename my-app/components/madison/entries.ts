@@ -26,6 +26,21 @@ type Front = {
   flags?: [number, number]
 }
 const fronts: Front[] = [
+  // The way in to everything found around the city.
+  {
+    at: [-1194, 84],
+    turn: -PI / 2,
+    name: "CITY COLLECTION",
+    wide: 12.6,
+    tall: 3.4,
+    doors: 2,
+    band: 0x3a2f6a,
+    ink: 0xffe0a0,
+    jamb: 0xe8dcc8,
+    px: 0.18,
+    icon: "star",
+    flags: [0xc5203a, 0x1c7a78],
+  },
   {
     at: [-1767, 446],
     turn: PI / 2,

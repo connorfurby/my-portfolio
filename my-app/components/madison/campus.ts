@@ -1556,19 +1556,10 @@ export function buildCampus(
     ground = height(fx0, fz)
   place(fx0, fz, 0, ground)
   box(0, 0.1, 0, 66, 0.4, 130, 0x2a6a4a, 0x2f7a52, PLAIN, 0.5)
-  for (let i = 0; i < 10; i += 2)
-    box(
-      0,
-      0.35,
-      -41.1 + i * 9.14,
-      48,
-      0.25,
-      9.14,
-      0x3a8a5a,
-      0x3a8a5a,
-      PLAIN,
-      0.6,
-    )
+  for (let i = 0; i < 10; i++) {
+    const green = i % 2 ? 0x2f7a52 : 0x3a8a5a
+    box(0, 0.35, -41.1 + i * 9.14, 48, 0.25, 9.14, green, green, PLAIN, 0.6)
+  }
   for (let i = 0; i <= 10; i++)
     box(0, 0.5, -45.7 + i * 9.14, 48, 0.2, 0.7, 0xfee9bd, 0xfee9bd, PLAIN, 0.95)
   // A wide white border runs all the way round.

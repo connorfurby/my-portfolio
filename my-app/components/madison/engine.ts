@@ -675,7 +675,7 @@ void main(){
   c=mix(c,uGrass/max(uGain,vec3(.01)),day*.8)*(.92+.14*step(.62,tuft)-.08*step(tuft,.1)); }
  // Flat roofs: grey membrane in long sheets, patched and stained, with gravel on
  // the older ones and a dark ring where the rain stands.
- bool deck_=vFx.x<.5&&vFx.y>239.5&&vFx.y<240.5&&n.y>.9;
+ bool deck_=vWorld.y<560.&&vFx.x<.5&&vFx.y>239.5&&vFx.y<240.5&&n.y>.9;
  if(deck_){ float px=dist*uPx, near_=1.-smoothstep(.1,.45,px), id=hash(vec2(floor(vWorld.y*3.+.3),7.)); vec2 q=id>.5?vWorld.xz:vWorld.zx; float g_=dot(c,vec3(.34,.5,.16));
   c=mix(c,(id>.72?vec3(1.06,1.13,1.2):id>.34?vec3(.76,.86,1.02):vec3(1.,.97,.93))*(g_*.7+.1),.4+.45*day); float bay=floor(q.x/3.1), run=q.y/19.+hash(vec2(bay,3.));
   c*=1.+near_*(.07*hash(vec2(bay,floor(run)))-.035); c*=1.-near_*.16*max(step(fract(q.x/3.1),max(.035,px/3.1)),step(fract(run),max(.008,px/19.)));
@@ -700,7 +700,13 @@ void main(){
      c*=1.+near_*.13*step(.62,fract((along+vWorld.y*.8)*.09))-near_*.2*max(step(pane.x,max(.045,px*.5)),step(pane.y,max(.035,px*.35))); vec3 r_=ray/dist; c=mix(c,haze(reflect(ray,n)),glance(r_,n)*.7); c+=uGlowC*glint_(r_,n,.16)*.6; }
     else if(vTint.r>vTint.b*.98&&ink_>.2&&ink_<.84&&top_-low<top_*.68){
      c*=1.+near_*(.12*hash(vec2(floor(u),row))-.06); c*=1.-near_*.1*max(step(fract(vWorld.y*1.9),.09),step(fract(u),.05)); c*=1.+near_*.2*relief(vec2(floor(u),row),vec2(fract(u),fract(vWorld.y*1.9)),vec2(.09,.17),n,vec3(-n.z,0.,n.x)); c*=1.-near_*.07*smoothstep(.55,.8,noise(vec2(along*.55,vWorld.y*.16)))*step(.35,hash(floor(vec2(along,vWorld.y)*3.))); } }
-   else { float g=hash(floor(vWorld.xz*6.)); c*=1.+near_*(.07*step(.9,g)-.06*step(g,.07)); } } }
+   else { vec2 fw=mod(vWorld.xz,256.); float g=hash(floor(fw*6.)), hi=max(vTint.r,max(vTint.g,vTint.b)), lo=min(vTint.r,min(vTint.g,vTint.b)), sat=(hi-lo)/max(hi,.01), fine_=near_*(1.-smoothstep(.02,.07,px));
+    // Floors by what they are made of: boards with grain, woven carpet, or stone
+    // with chips in it.
+    if(n.y>.9&&vTint.r>vTint.g*1.12&&vTint.g>vTint.b*1.08&&sat<.72){ vec2 b=vec2(fw.x/2.6,fw.y/.34); float row=floor(b.y); b.x+=hash(vec2(row,3.))*2.; vec2 id=vec2(floor(b.x),row), m=fract(b); float grain=noise(vec2(fw.x*1.6+hash(id)*40.,fw.y*17.)); c*=1.+near_*(.07*hash(id+5.)-.035); c*=1.+fine_*(.05*step(.62,grain)-.05*step(grain,.3)); c*=1.-near_*.26*max(step(m.y,max(.08,px*2.6)),step(m.x,max(.014,px*.4))); }
+    else if(n.y>.9&&sat>.45){ vec2 q=floor(fw*9.); c*=1.+fine_*(mod(q.x+q.y,2.)*.12-.06); }
+    else if(n.y>.9){ float chip=hash(floor(fw*9.)+7.); c*=1.+fine_*(.17*step(.91,chip)-.14*step(chip,.08)); if(vWorld.y<500.) c*=1.+near_*(.07*step(.9,g)-.06*step(g,.07)); }
+    else c*=1.+near_*(.07*step(.9,g)-.06*step(g,.07)); } } }
  c+=vTint.rgb*max(0.,exp(-dot(vWorld-uStadium,vWorld-uStadium)/52000.))*uNight*.8;
  c=mix(grade(c),c*mix(1.,.94,uNight),clamp(vTint.a*1.25,0.,1.));
  float f=pool(dist,vWorld.y);
@@ -855,14 +861,18 @@ void main(){
   vec2 f=floor(w*5.); float q=hash(mod(f,97.)*.731+floor(f/97.)*.37+11.); if(uSnow<.5&&q>.9935&&patch_>.42) grass=mix(grass,(patch_>.56?hex(250.,206.,70.):hex(240.,238.,226.))*min(vec3(1.),uGain*.55),close_); if(wood>.5&&q<.05) grass=mix(grass,mix(uEarth*uGain*.6,uLeafB*.7,step(.022,q)),close_*.85); }
  vec3 c=mix(pave,grass,lawn);
  if(lot>.5){ c=tar; float row=abs(fract(w.y/17.)-.5)*17.; if(px<.5&&row>3.2&&fract(w.x/2.8)<max(.05,px/2.8)) c=mix(c,line,.6); }
- if(foot<0.&&past>0.&&lot<.5) { c=slab*1.04; walk=1.; vec2 flag_=w/1.8, f_=fract(flag_); c*=1.-.1*near_*step(min(f_.x,f_.y),max(.025,px/1.8)); c*=1.+near_*(.07*hash(floor(flag_))-.035); c*=1.-near_*.07*smoothstep(.55,.75,noise(w*.37))*step(.4,speck); }
+ if(foot<0.&&past>0.&&lot<.5) { c=slab*1.04; walk=1.; vec2 flag_=w/1.8, f_=fract(flag_); c*=1.-.1*near_*step(min(f_.x,f_.y),max(.025,px/1.8)); c*=1.+near_*(.07*hash(floor(flag_))-.035); c*=1.-near_*.07*smoothstep(.55,.75,noise(w*.37))*step(.4,speck);
+  float up_close=1.-smoothstep(.02,.06,px), bit=hash(floor(w*8.)); c*=1.+up_close*(.09*step(f_.x,.09)*step(.03,f_.x)+.09*step(f_.y,.09)*step(.03,f_.y)-.08*step(.94,f_.x)-.08*step(.94,f_.y)); c*=1.+up_close*(.08*step(.9,bit)-.09*step(bit,.09));
+  // The path along the lake is crushed stone, pale and tracked down the middle.
+  float shore_=m.g*255.; if(shore_<24.&&w.x<-1478.&&w.x>-2700.&&w.y<-280.){ float grit=hash(floor(w/.17)), k=smoothstep(.0,-.05,foot); vec3 stone=mix(slab*1.16,uEarth*1.2,.3)*mix(.94,1.05,noise(w*.5)); float fine_=1.-smoothstep(.03,.1,px); stone*=1.+fine_*(.13*step(.86,grit)-.13*step(grit,.12)); stone*=1.-.07*smoothstep(.5,.7,noise(w*vec2(.9,.3))); c=mix(c,stone,.35+.65*k); } }
  // Where the lawn meets a path it is worn down to the soil.
  else if(foot<.32&&lawn>.5&&past>0.) c=mix(c,mix(uEarth,grass,.45)*.9,near_*step(.25,speck));
  // Verge, sidewalk, kerb, then the carriageway with its paint.
  if(past>0.&&past<4.8&&half_>2.7){ float v=step(past,2.)*step(0.,foot); c=mix(slab,grass,v*step(.18,g.r)); walk=1.-v; c*=1.-.12*walk*near_*step(joint.x*joint.y,.02); }
- if(past>0.&&past<max(.35,px*.7)) c=hex(185.,173.,198.)*uGain*.86;
+ if(past>0.&&past<max(.35,px*.7)){ c=hex(185.,173.,198.)*uGain*.86; float run=(abs(s.r-128.)>0.?w.x+w.y:w.x)/2.1; c*=1.+near_*(.12*hash(vec2(floor(run),5.))-.06)-near_*.2*step(fract(run),.05); c*=1.-near_*.22*step(past,.1); }
  if(road>.5){
   c=tar*(1.+near_*(.06*step(.9,speck)-.05*step(speck,.08)));
+  { float bit=hash(floor(w*7.)+3.), up_close=1.-smoothstep(.02,.06,px); c*=1.+up_close*(.16*step(.92,bit)-.12*step(bit,.1)); }
   if(near_>0.){ // Patches, tar run into the cracks, tire-dark wheel tracks and covers.
    vec2 q=w/vec2(7.3,9.1), pid=floor(q), pf=fract(q); float ph=hash(pid+4.); if(ph>.86&&pf.x>.2&&pf.x<.2+.5*ph&&pf.y>.25&&pf.y<.7) c*=mix(1.,ph>.93?.84:1.12,near_);
    float a_=noise(w*.16), b_=noise(w*.16+31.), crack=smoothstep(.02+px*.12,.0,abs(a_-b_))*step(.46,noise(w*.045+9.)); c*=1.-.17*crack*near_;
@@ -878,7 +888,9 @@ void main(){
  if(road<.5&&lot<.5) c*=1.+near_*(.05*step(.93,speck)-.05*step(speck,.06));
  float clear_=max(road,max(lot*.9,walk*.8));
  c=mix(c,uSnowC*(.86+.14*speck)*shaded,uSnow*(1.-clear_*.82)*step(.06,hash(floor(w/max(1.7,px*2.)))));
- c=mix(c,mix(hex(163.,103.,110.),slab*(.78+.36*speck),day.x),step(m.g*255.,5.)*.7);
+ // Riprap along the water: rocks of every size, dark in the gaps, wet at the edge.
+ { float edge=1.-step(4.6+1.6*noise(w*.3),m.g*255.); if(edge>0.){ vec2 q=w*.82, k0=floor(q), f0=fract(q); float a_=9., b_=9., id_=0.; for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 o=vec2(float(i),float(j)); float h=hash(k0+o); vec2 r_=o+vec2(h,hash(k0+o+17.))-f0; float d=dot(r_,r_); if(d<a_){ b_=a_; a_=d; id_=h; } else if(d<b_) b_=d; }
+  float gap=sqrt(b_)-sqrt(a_), detail=1.-smoothstep(.12,.4,px); vec3 rock=mix(hex(163.,103.,110.),slab*mix(.98,.72+.5*id_,detail),day.x); rock*=1.-detail*.42*step(gap,.13)+detail*.1*step(.5,gap); rock*=.72+.28*smoothstep(.4,2.4,m.g*255.); c=mix(c,rock,.92*edge); } }
  c+=c*max(0.,exp(-dot(vWorld-uStadium,vWorld-uStadium)/52000.))*uNight;
  c=grade(c)*(1.+uFlash*.6);
  // Streetlights: beside the kerb, always about a pixel wide.
@@ -3461,7 +3473,7 @@ void main(){
   if(up>z*1.03+3.) c=mix(c,mix(uRim,uRim*vec3(.55,.64,1.),uNight*.8),uTrim*mix(1.,.3,smoothstep(260.,1500.,z))*(1.-smoothstep(1500.,3400.,z))); }
  // Corners and feet of things are darker, where less of the sky gets in.
  if(s.a>-.5&&uCrease>0.){ if(z<190.){ float r=clamp(.75*uSize.y/z,1.5,uSize.y*.035), dark=0.; mat2 m=mat2(cos(d*3.14),sin(d*3.14),-sin(d*3.14),cos(d*3.14));
-   for(int i=0;i<4;i++){ float a=float(i)*.785; vec2 o=m*vec2(cos(a),sin(a))*r*(i<2?1.:.5)/uSize; float p=far(vUv+o), q=far(vUv-o), dip=z-.5*(p+q); dark+=smoothstep(.02,.3,dip)*(1.-smoothstep(.36+z*.004,.54+z*.01,dip))*step(abs(p-q),z*.5+4.); }
+   for(int i=0;i<4;i++){ float a=float(i)*.785; vec2 o=m*vec2(cos(a),sin(a))*r*(i<2?1.:.5)/uSize; float p=far(vUv+o), q=far(vUv-o), dip=z-.5*(p+q); dark+=smoothstep(.06,.32,dip)*(1.-smoothstep(.36+z*.004,.54+z*.01,dip))*step(abs(p-q),z*.5+4.); }
    c*=1.-uCrease*min(1.,dark*.36)*(1.-smoothstep(110.,190.,z)); } }
  // Rays, wherever the sky shows between things on the way to the sun.
  if(uRays.z>.005&&deep<.9999&&length((uRays.xy-vUv)*vec2(uRays.w,1.))<.95){ vec2 to=(uRays.xy-vUv); to*=min(1.,.42/max(.001,length(to))); float sum=0., w=1., all=0.; vec2 at=vUv+to*(d/12.);
