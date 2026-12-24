@@ -365,6 +365,11 @@ export default function Eggs() {
       if (!calm()) theater.play("everyone", 0, 0)
       announce({ title: "+30 lives", line: "Everybody came out to see that." })
     }
+    // Found by somebody out walking.
+    const met = (e: Event) => {
+      const egg = eggs.find((v) => v.id === (e as CustomEvent).detail)
+      if (egg) crack(egg, innerWidth / 2, innerHeight * 0.44)
+    }
     const open = () => {
       if (!book.current?.open) book.current?.showModal()
       book.current?.focus()
@@ -373,6 +378,7 @@ export default function Eggs() {
     addEventListener("logotap", tap)
     addEventListener("keydown", press)
     addEventListener("eggs", open)
+    addEventListener("egg", met)
     return () => {
       flight.tracks.delete(track)
       theater.stop()
@@ -380,6 +386,7 @@ export default function Eggs() {
       removeEventListener("logotap", tap)
       removeEventListener("keydown", press)
       removeEventListener("eggs", open)
+      removeEventListener("egg", met)
     }
   }, [announce, crack])
   const close = () => book.current?.close()
@@ -451,7 +458,7 @@ export default function Eggs() {
                 : found.length +
                   " of " +
                   eggs.length +
-                  " found. Tap the sparkles on both rides."}
+                  " found. Tap the sparkles on both rides. Some only turn up on foot."}
             </small>
           </h2>
           <button aria-label="Close" onClick={close}>

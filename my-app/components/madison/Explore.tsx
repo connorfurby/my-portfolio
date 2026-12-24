@@ -28,6 +28,8 @@ const Roam = dynamic(() => import("./Roam"), { ssr: false }),
   Defend = dynamic(() => import("./Defend"), { ssr: false }),
   Workshop = dynamic(() => import("./Workshop"), { ssr: false }),
   Armory = dynamic(() => import("./Armory"), { ssr: false }),
+  Store = dynamic(() => import("./Store"), { ssr: false }),
+  Collection = dynamic(() => import("./Collection"), { ssr: false }),
   Payday = dynamic(() => import("./Wallet"), { ssr: false }),
   Telescope = dynamic(() => import("./Telescope"), { ssr: false }),
   TimeMachine = dynamic(() => import("./TimeMachine"), { ssr: false }),
@@ -115,6 +117,8 @@ export default function Explore() {
     // The other two shops, and what the first was opened for.
     [garage, lift] = useState<string | null>(null),
     [arming, arm] = useState(false),
+    [buying, browse] = useState<string | null>(null),
+    [looking, look] = useState(false),
     [seen, want] = useState(false),
     [what, detail] = useState(""),
     [sky, setSky] = useState(false),
@@ -145,9 +149,11 @@ export default function Explore() {
     const start = (e: Event) => {
       const [what, which] = halves(String((e as CustomEvent).detail))
       if (what === "menu") return open()
-      if (/^(wear|shop|arms)$/.test(what)) {
+      if (/^(wear|shop|arms|store|museum)$/.test(what)) {
         allow(riding())
-        if (what === "wear") robe(true)
+        if (what === "store") browse(which ?? "")
+        else if (what === "museum") look(true)
+        else if (what === "wear") robe(true)
         else if (what === "arms") arm(true)
         else lift(which ?? "")
         return
@@ -210,6 +216,8 @@ export default function Explore() {
     start = (what: string) => {
       const [mode, which] = halves(what)
       if (mode === "wear") return robe(true)
+      if (mode === "store") return browse(which ?? "")
+      if (mode === "museum") return look(true)
       if (mode === "shop") return lift(which ?? "")
       if (mode === "arms") return arm(true)
       if (mode === "juke") return deck(true)
@@ -314,6 +322,19 @@ export default function Explore() {
           defend={() => {
             arm(false)
             if (now.current !== "defend") go("defend")
+          }}
+        />
+      )}
+      {buying !== null && (
+        <Store can={can} first={buying} close={() => browse(null)} />
+      )}
+      {looking && (
+        <Collection
+          can={can}
+          close={() => look(false)}
+          visit={() => {
+            look(false)
+            go("roam", "at-cabinet")
           }}
         />
       )}

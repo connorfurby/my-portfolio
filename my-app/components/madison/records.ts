@@ -73,7 +73,8 @@ export function tally() {
     stamps: stamped().length,
     flyers: flyers.filter((_, i) => seen.has("flyer-" + i)).length,
     doors: doors().filter((d) => seen.has(d.id)).length,
-    errands: list("madison-errands").length,
+    // Favors are kept in the same list, but they aren't errands.
+    errands: list("madison-errands").filter((v) => !/^favor-/.test(v)).length,
     laps,
     medals: laps.filter((l) => l.place && l.place < 4).length,
     golds: laps.filter((l) => l.place === 1).length,

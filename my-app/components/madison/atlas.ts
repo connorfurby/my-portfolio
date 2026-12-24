@@ -1,4 +1,5 @@
 import { doors } from "./interiors"
+import { regulars } from "./roster"
 import { errands, people } from "./story"
 import { boards } from "./spots"
 import { BOX, WALL } from "./yard"
@@ -576,6 +577,13 @@ export const pois = (): Poi[] =>
           (errands.find((e) => e.id === p.errand)?.name ?? "something small") +
           ".",
       })),
+    ...regulars.map((r): Poi => ({
+      id: "who-" + r.id,
+      name: r.name,
+      kind: "talk",
+      at: r.post,
+      line: r.line,
+    })),
     ...boards
       .filter((b) => titles[b.id])
       .map((b): Poi => ({
