@@ -6,8 +6,7 @@ import { finished } from "./purse"
 import { dressed, mine } from "./wardrobe"
 import { flight } from "./flight"
 import * as m from "./models"
-import { LIFT } from "./ground"
-import { fetchPlans, type Plan } from "./plans"
+import { knowTops, tallAt } from "./tops"
 import { useStage } from "./stage"
 import Stage from "./StageFrame"
 import { town } from "./town"
@@ -15,14 +14,78 @@ import { town } from "./town"
 // Out of the door at three thousand feet, down through a string of rings, and
 // onto Bascom Hill as gently as possible.
 const { sin, cos, max, min, hypot, atan2, PI, exp, abs, round, random } = Math
-const TARGET: [number, number] = [-1500, -74],
-  UP = 940,
+type Goal = {
+  id: string
+  name: string
+  at: [number, number]
+  line: string
+  // Afloat, so it brings its own raft.
+  raft?: boolean
+}
+const goals: Goal[] = [
+  { id: "bascom", name: "Bascom Hill", at: [-1500, -74], line: "The lawn." },
+  {
+    id: "randall",
+    name: "Camp Randall",
+    at: [-2322, 521],
+    line: "The W at midfield.",
+  },
+  {
+    id: "mall",
+    name: "Library Mall",
+    at: [-1212, -96],
+    line: "By the fountain.",
+  },
+  {
+    id: "capitol",
+    name: "The Capitol",
+    at: [-128, 34],
+    line: "The lawn. Mind the dome.",
+  },
+  {
+    id: "kohl",
+    name: "Kohl Center",
+    at: [-1030, 587],
+    line: "The roof. It’s bigger than it looks.",
+  },
+  {
+    id: "raft",
+    name: "The raft",
+    at: [-1500, -640],
+    line: "Lake Mendota. Miss and you’re swimming.",
+    raft: true,
+  },
+]
+const raft: Bit[] = [
+  [0, 0.1, 0, 15, 0.7, 15, 0x8a5a3c],
+  ...Array.from({ length: 7 }, (_, i): Bit => [
+    -6.4 + i * 2.13,
+    0.8,
+    0,
+    1.9,
+    0.16,
+    15,
+    0xc99a62,
+  ]),
+]
+// Tall and lit, to see from the plane.
+const beacon: Bit[] = Array.from({ length: 22 }, (_, i): Bit => [
+  0,
+  i * 6,
+  0,
+  1.5,
+  3.4,
+  1.5,
+  i % 2 ? 0xffd04a : 0xfff4e0,
+  1,
+])
+const UP = 940,
   FALL = 9,
   GLIDE = 5
 const ranks: [number, string][] = [
-  [2.5, "Dead center. Lincoln stood up."],
+  [2.5, "Dead center. Nobody will believe you."],
   [8, "On the bullseye. People are clapping."],
-  [20, "On the hill, and on your feet."],
+  [20, "Inside the rings, and on your feet."],
   [60, "Close enough to walk it."],
   [200, "Somebody’s roof garden, probably."],
   [1e9, "Technically still Madison."],
@@ -75,22 +138,18 @@ export default function Skydive({
     [round_, again] = useState(0),
     [cheer, shout] = useState(""),
     [gust, blow] = useState(0),
+    [goal, aim] = useState(goals[0]),
+    aimed = useRef(goal),
     go = useRef(() => {}),
     turn = useRef(0),
     pin = useRef<HTMLParagraphElement>(null),
     sock = useRef<HTMLElement>(null)
   turn.current = round_
+  aimed.current = goal
   const state = useStage(
     true,
     (kit) => {
-      let roofs: Plan[] = []
-      void fetchPlans()
-        .then((all) => {
-          roofs = all.filter(
-            ({ p }) => hypot(p[0][0] - TARGET[0], p[0][1] - TARGET[1]) < 420,
-          )
-        })
-        .catch(() => {})
+      void knowTops().catch(() => {})
       const { engine } = kit,
         plane = engine.make(m.plane, "bright"),
         body = engine.figure(dressed({ ...mine(), hand: "none" })),
@@ -102,24 +161,21 @@ export default function Skydive({
         ],
         air = engine.swarm(420),
         // The ground, or the roof of whatever stands there.
-        hill = (x: number, z: number) => {
-          let top = max(0.2, engine.height(x, z))
-          for (const { p, tall } of roofs) {
-            if (abs(p[0][0] - x) > 130 || abs(p[0][1] - z) > 130) continue
-            let is = false
-            for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-              const [a, b] = p[i],
-                [c, d] = p[j]
-              if (b > z !== d > z && x < ((c - a) * (z - b)) / (d - b) + a)
-                is = !is
-            }
-            if (is)
-              top = max(top, engine.height(p[0][0], p[0][1]) + tall * LIFT)
-          }
-          return top
-        },
-        base = hill(...TARGET)
-      marks.forEach((r) => r.at(TARGET[0], base + 1, TARGET[1]))
+        hill = (x: number, z: number) =>
+          max(0.2, engine.height(x, z)) + tallAt(x, z),
+        float = engine.make(raft),
+        pillar = engine.make(beacon, "bright")
+      let TARGET = aimed.current.at,
+        base = 0
+      const place = () => {
+        const g = aimed.current
+        TARGET = g.at
+        base = g.raft ? 0.9 : hill(...TARGET)
+        float.show(!!g.raft)
+        float.at(TARGET[0], 0, TARGET[1])
+        pillar.at(TARGET[0], base + 26, TARGET[1])
+        marks.forEach((r) => r.at(TARGET[0], base + 1, TARGET[1]))
+      }
       let on = -1,
         now: Stagey = "ride",
         x = 0,
@@ -151,6 +207,9 @@ export default function Skydive({
           (random() - 0.5) * 120,
           0.3 + random() * 0.5,
         ])
+      const slot = () =>
+        "madison-dive-score" +
+        (aimed.current.id === "bascom" ? "" : "-" + aimed.current.id)
       const to = (s: Stagey) => {
         now = s
         t = 0
@@ -237,6 +296,7 @@ export default function Skydive({
       }
       function reset() {
         on = turn.current
+        place()
         const a = random() * PI * 2,
           w = 1.5 + random() * 3
         wind.x = sin(a) * w
@@ -337,6 +397,8 @@ export default function Skydive({
         },
         frame(dt, clock) {
           if (on !== turn.current) reset()
+          // The map of the roofs can turn up after the plane has.
+          if (now === "ride") place()
           t += dt
           flash *= exp(-dt * 4)
           const s = kit.steer(),
@@ -412,7 +474,11 @@ export default function Skydive({
             // The other thing that opens a canopy is good sense.
             if (y - hill(x, z) < 175) go.current()
           } else {
-            const ground = hill(x, z)
+            const ground =
+              aimed.current.raft &&
+              max(abs(x - TARGET[0]), abs(z - TARGET[1])) < 7.5
+                ? 0.9
+                : hill(x, z)
             if (now === "glide") {
               open = min(1, open + dt * 1.2)
               yaw -= s.x * dt * 1.25
@@ -435,9 +501,8 @@ export default function Skydive({
                   total = points + bonus
                 let was = 0
                 try {
-                  was = Number(localStorage.getItem("madison-dive-score")) || 0
-                  if (total > was)
-                    localStorage.setItem("madison-dive-score", String(total))
+                  was = Number(localStorage.getItem(slot())) || 0
+                  if (total > was) localStorage.setItem(slot(), String(total))
                 } catch {}
                 finished("dive", total, "Skydive", total > was && was > 0)
                 tell({
@@ -453,7 +518,9 @@ export default function Skydive({
                 })
                 count("/skydive")
                 flight.sfx(far < 20 ? "roar" : "thud")
-                town.last = { x, z, yaw }
+                // Not left standing on a roof, or on the water.
+                if (tallAt(x, z) < 1 && engine.height(x, z) > 1)
+                  town.last = { x, z, yaw }
                 to("down")
               }
             }
@@ -565,21 +632,34 @@ export default function Skydive({
                 ? [r.x, r.y, r.z]
                 : [TARGET[0], base + 6, TARGET[1]],
               [u, v, far] = engine.spot(...at, true),
-              seen = far > 0 && now !== "down"
-            el.hidden = !seen
-            const cu = max(0.05, min(0.95, u)),
-              cv = max(0.12, min(0.86, v))
-            el.style.translate = `${(cu * 100).toFixed(1)}vw ${(cv * 100).toFixed(1)}lvh`
+              // Off the edge or behind: an arrow at the side it is on.
+              out = far <= 0 || u < 0.04 || u > 0.96 || v < 0.1 || v > 0.88,
+              side = far <= 0 ? -1 : 1,
+              du = (u - 0.5) * side,
+              dv = far <= 0 ? max(0.2, abs(v - 0.5)) : v - 0.5,
+              pull = out
+                ? min(0.34 / (abs(du) || 1e-6), 0.34 / (abs(dv) || 1e-6))
+                : 1
+            el.hidden = now === "down"
+            el.dataset.out = String(out)
+            el.style.setProperty(
+              "--way",
+              atan2(du * innerWidth, -dv * innerHeight).toFixed(2) + "rad",
+            )
+            el.style.translate = `${((0.5 + du * pull) * 100).toFixed(1)}vw ${((0.5 + dv * pull) * 100).toFixed(1)}lvh`
+            pillar.show(
+              now !== "down" && hypot(x - TARGET[0], z - TARGET[1]) > 45,
+            )
             const text = r
               ? `Ring ${next + 1} of ${rings.length}`
-              : `Bascom Hill ${round(hypot(x - TARGET[0], z - TARGET[1]))} m`
+              : `${aimed.current.name} ${round(hypot(x - TARGET[0], z - TARGET[1]))} m`
             if (el.textContent !== text) el.textContent = text
           }
         },
         stop() {
           clearTimeout(said)
           clear()
-          ;[plane, silk, ...marks].forEach((p) => p.drop())
+          ;[plane, silk, float, pillar, ...marks].forEach((p) => p.drop())
           body.drop()
           air.drop()
         },
@@ -602,7 +682,7 @@ export default function Skydive({
       }
       line={
         stage === "ride"
-          ? "Aim for the bullseye on Bascom Hill"
+          ? `Aim for the bullseye: ${goal.name}`
           : stage === "fall"
             ? "Steer through the rings"
             : stage === "glide"
@@ -631,6 +711,16 @@ export default function Skydive({
         <button className="roamOpen" onClick={() => go.current()}>
           <kbd>Space</kbd> {stage === "ride" ? "Jump" : "Open the canopy"}
         </button>
+      )}
+      {state === "ready" && stage === "ride" && (
+        <Picks
+          goal={goal}
+          pick={(g) => {
+            aim(g)
+            // The plane comes round again, lined up for it.
+            again((n) => n + 1)
+          }}
+        />
       )}
       {state === "ready" && stage === "fall" && (
         <p className="roamHint fades">
@@ -661,6 +751,7 @@ export default function Skydive({
               Best score <span>{end.best}</span>
             </li>
           </ol>
+          <Picks goal={goal} pick={aim} />
           <div className="resultKeys">
             <button className="main" onClick={() => again((n) => n + 1)}>
               Go again
@@ -670,5 +761,26 @@ export default function Skydive({
         </div>
       )}
     </Stage>
+  )
+}
+
+function Picks({ goal, pick }: { goal: Goal; pick: (g: Goal) => void }) {
+  return (
+    <div className="divePicks" role="group" aria-label="Where to land">
+      {goals.map((g) => (
+        <button
+          key={g.id}
+          aria-pressed={g === goal}
+          title={g.line}
+          onClick={(e) => {
+            pick(g)
+            // So Space jumps rather than picking it again.
+            e.currentTarget.blur()
+          }}
+        >
+          {g.name}
+        </button>
+      ))}
+    </div>
   )
 }

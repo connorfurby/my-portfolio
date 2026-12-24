@@ -110,7 +110,11 @@ function geese(w: Way): Outing {
   let left = 120,
     over = false,
     honk = 0
-  w.say("They won’t be led, only bothered. Get behind them and walk.")
+  w.say(
+    "Herd all eight into the gold ring. They run away from you, so walk around behind them.",
+  )
+  // Dots behind every goose still loose, for where to stand.
+  const signs = e.swarm(48)
   return {
     press() {},
     tick(dt, time) {
@@ -118,7 +122,8 @@ function geese(w: Way): Outing {
       honk -= dt
       const cx = flock.reduce((s, o) => s + o.x, 0) / flock.length,
         cz = flock.reduce((s, o) => s + o.z, 0) / flock.length
-      let home = 0
+      let home = 0,
+        marks = 0
       for (const o of flock) {
         const d = near([o.x, o.z], me),
           p = near(PEN, o)
@@ -185,6 +190,31 @@ function geese(w: Way): Outing {
         }
         o.beat += pace * dt * 3.4
         const y = g.low(o.x, o.z) ?? 0
+        if (!o.in) {
+          // Dots on the grass where to stand to send this one home.
+          const away = hypot(o.x - PEN[0], o.z - PEN[1]) || 1,
+            bx = (o.x - PEN[0]) / away,
+            bz = (o.z - PEN[1]) / away
+          for (let i = 1; i < 4; i++)
+            signs.set(
+              marks++,
+              o.x + bx * i * 1.5,
+              (g.low(o.x + bx * i * 1.5, o.z + bz * i * 1.5) ?? y) + 0.16,
+              o.z + bz * i * 1.5,
+              0.12 + i * 0.05,
+              i === 3 ? 0x7fe3f4 : 0xffd04a,
+              1,
+            )
+          signs.set(
+            marks++,
+            o.x,
+            y + 2.3 + sin(time * 4) * 0.12,
+            o.z,
+            0.3,
+            0xffd04a,
+            1,
+          )
+        }
         o.body.pose({
           x: o.x,
           y: y + abs(sin(o.beat)) * 0.05 * pace,
@@ -203,6 +233,7 @@ function geese(w: Way): Outing {
           ),
         })
       }
+      signs.draw(marks)
       if (!over && (home === flock.length || left <= 0)) {
         over = true
         const all = home === flock.length
@@ -214,13 +245,14 @@ function geese(w: Way): Outing {
         )
       }
       return {
-        goal: `${home} of 8 geese, ${clock(left)}`,
+        goal: `${home} of 8 in, ${clock(left)}`,
         to: PEN,
       }
     },
     drop() {
       pen.drop()
       sign.drop()
+      signs.drop()
       flock.forEach((o) => o.body.drop())
     },
   }

@@ -58,7 +58,32 @@ export function discs(
       p.at(h.pin[0], g.low(...h.pin) ?? 0, h.pin[1], 0.4)
       return p
     }),
-    dots = engine.swarm(30)
+    dots = engine.swarm(64)
+  // A tall light over the one being played, and nobody standing in the way.
+  const light = engine.make(
+    Array.from({ length: 9 }, (_, i): Bit => [
+      0,
+      5.6 + i * 2.2,
+      0,
+      0.5 + i * 0.05,
+      1.3,
+      0.5 + i * 0.05,
+      i % 2 ? 0xfff4e0 : 0xffd04a,
+      1,
+    ]),
+    "bright",
+  )
+  const fairway = () => {
+    const { tee, pin } = holes[hole]
+    light.at(pin[0], g.low(...pin) ?? 0, pin[1])
+    pins.forEach((p, i) => p.show(i === hole))
+    engine.empty([
+      min(tee[0], pin[0]) - 9,
+      max(tee[0], pin[0]) + 9,
+      min(tee[1], pin[1]) - 9,
+      max(tee[1], pin[1]) + 9,
+    ])
+  }
   let hole = 0,
     thrown = 0,
     total = 0,
@@ -90,6 +115,7 @@ export function discs(
     tell()
   }
   setUp()
+  fairway()
   const settle = () => {
     lie = [d.x, d.z]
     phase = "rest"
@@ -221,6 +247,7 @@ export function discs(
         }
         thrown = 0
         lie = holes[hole].tee
+        fairway()
         sound("swish")
         eye = null
         setUp()
@@ -264,6 +291,30 @@ export function discs(
               i / 10 < power ? 1 : 0.1,
             )
       }
+      // The way there, along the grass, and a ring round the basket.
+      if (hand || phase === "fly") {
+        const far = toPin(),
+          way = line()
+        for (let i = 1; i < 16; i++) {
+          const r = ((i + ((t * 0.8) % 1)) / 16) * far,
+            x = lie[0] + sin(way) * r,
+            z = lie[1] + cos(way) * r
+          dots.set(n++, x, (floor(x, z) ?? py) + 0.14, z, 0.13, 0x7fe3f4, 1)
+        }
+        for (let i = 0; i < 16; i++) {
+          const q = (i / 16) * PI * 2 + t * 0.6,
+            r = 2.4 + sin(t * 3) * 0.25
+          dots.set(
+            n++,
+            px + cos(q) * r,
+            py + 0.2,
+            pz + sin(q) * r,
+            0.2,
+            0xffd04a,
+            1,
+          )
+        }
+      }
       dots.draw(n)
       // Behind the shoulder, then after the disc, then round the basket.
       const at = hand ? { x: lie[0], y: y0, z: lie[1] } : d,
@@ -281,7 +332,12 @@ export function discs(
           ez,
         ],
         to: [number, number, number] = hand
-          ? [at.x + sin(way) * 12, y0 - 2.2, at.z + cos(way) * 12]
+          ? // Looking to the basket, wherever the hill puts it.
+            [
+              at.x + sin(way) * 12,
+              y0 - 0.6 + ((py + 1.5 - y0) * 12) / max(12, toPin()),
+              at.z + cos(way) * 12,
+            ]
           : [at.x + sin(way) * 5, at.y - 0.1, at.z + cos(way) * 5]
       if (phase === "in") {
         want[0] = px + cos(t * 0.7) * 5
@@ -308,6 +364,8 @@ export function discs(
       return { eye, look }
     },
     drop() {
+      engine.empty(null)
+      light.drop()
       flying.drop()
       pins.forEach((p) => p.drop())
       dots.drop()

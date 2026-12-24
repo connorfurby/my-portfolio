@@ -10,6 +10,8 @@ import {
   type Poi,
 } from "./atlas"
 import { X } from "./icons"
+import { signs } from "./nameplates"
+import { readNames, type Named } from "./streets"
 
 // The whole city on one sheet. Drag it, zoom it, pick a mark, and either follow
 // a line of lights there or be set down on the spot.
@@ -101,6 +103,15 @@ export default function CityMap({
         l.tx = Math.min(SHEET.x0 + SHEET.wide - w, Math.max(SHEET.x0 + w, l.tx))
         l.tz = Math.min(SHEET.z0 + SHEET.deep - h, Math.max(SHEET.z0 + h, l.tz))
       }
+    let streets: Named[] = []
+    void fetch("/map/streets.bin")
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+      .then((b) => {
+        // The widest first.
+        streets = readNames(b).sort((a, z) => z.half - a.half)
+        again()
+      })
+      .catch(() => {})
     const draw = () => {
       asked = 0
       if (!alive || !W) return
@@ -229,6 +240,8 @@ export default function CityMap({
         if (x > -100 && y > -20 && x < W + 10 && y < H + 20)
           label(p.name, x, y, false)
       })
+      // What the streets are called, along the streets, once there is room.
+      if (k > 0.8) signs(c, streets, k, X, Y, W, H, taken)
       if (t.goal) {
         const x = X(t.goal[0]),
           y = Y(t.goal[1])
