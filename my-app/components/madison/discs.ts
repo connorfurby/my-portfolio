@@ -1,4 +1,5 @@
-import type { Bit, Engine } from "./engine"
+import type { Bit, Engine, Limb } from "./engine"
+import { posed, stride } from "./play"
 import type { SoundName } from "./sound"
 import type { Ground } from "./walk"
 
@@ -51,7 +52,11 @@ export function discs(
   sound: (s: SoundName) => void,
   say: (text: string) => void,
   done: (over: number, at: P2, throws: number) => void,
+  // Whoever is throwing, dressed as they are.
+  body?: Limb[],
 ) {
+  const me = body && engine.figure(body),
+    p = posed()
   const flying = engine.make(disc),
     pins = holes.map((h) => {
       const p = engine.make(basket)
@@ -252,11 +257,37 @@ export function discs(
         eye = null
         setUp()
       }
+      // Side on to the line, wound up as far as the throw is hard, then right
+      // through it.
+      if (me) {
+        const on = phase === "line" || phase === "power" || phase === "fly",
+          wind = phase === "power" ? power : phase === "fly" ? 0 : 0.35,
+          gone = phase === "fly" ? min(1, t * 6) : 0
+        stride(p, 0, 0, t)
+        p.x = lie[0] + cos(a) * 0.75
+        p.z = lie[1] - sin(a) * 0.75
+        p.y = p.floor = floor(p.x, p.z) ?? floor(...lie) ?? 0
+        p.yaw = a + 0.35 + wind * 0.9 - gone * 1.1
+        p.pitch = 0.08 + wind * 0.12
+        p.swing[2] = 1.1 + gone * 0.6
+        p.side[2] = 0.75
+        p.swing[3] = -0.35 * wind
+        p.swing[0] = 0.25
+        p.swing[1] = -0.25
+        me.pose(p)
+        me.show(on)
+      }
       // The disc: in the hand, in the air, in the chains.
       const hand = phase === "line" || phase === "power",
         y0 = (floor(...lie) ?? 0) + 1.3
       if (hand)
-        flying.at(lie[0] + sin(a) * 0.9, y0, lie[1] + cos(a) * 0.9, t * 0.5)
+        // Out at the end of the arm that has hold of it.
+        flying.at(
+          me ? p.x + sin(p.yaw) * 0.5 - cos(p.yaw) * 0.72 : lie[0],
+          y0 - 0.12,
+          me ? p.z + cos(p.yaw) * 0.5 + sin(p.yaw) * 0.72 : lie[1],
+          p.yaw,
+        )
       else if (phase === "in") flying.at(px, py + 1.2, pz, d.spin, 0.2)
       else flying.at(d.x, d.y, d.z, d.spin, sin(d.spin) * 0.06)
       let n = 0
@@ -365,6 +396,7 @@ export function discs(
     },
     drop() {
       engine.empty(null)
+      me?.drop()
       light.drop()
       flying.drop()
       pins.forEach((p) => p.drop())

@@ -537,8 +537,16 @@ export function eightBall(w: Field): Sport {
       )
       // He walks round to whichever side the cue ball is on, or waits by the stairs.
       turn = ease(turn, me ? 0 : 1, 3, dt)
-      const hx = mix(W + 1.1, c.x - sin(a) * 1.7, turn),
-        hz = mix(-0.6, c.z - cos(a) * 1.7, turn),
+      // However far down the table that is, he stays on the floor for it.
+      let back = 1.7
+      while (
+        back < 7 &&
+        abs(c.x - sin(a) * back) < W + 0.75 &&
+        abs(c.z - cos(a) * back) < L + 0.75
+      )
+        back += 0.1
+      const hx = mix(W + 1.1, c.x - sin(a) * back, turn),
+        hz = mix(-0.6, c.z - cos(a) * back, turn),
         gone = hypot(p.x - X - hx, p.z - Z - hz)
       stride(p, time * 8, min(1, gone * 0.6), time)
       p.x = ease(p.x || X + hx, X + hx, 4, dt)
@@ -614,12 +622,13 @@ export function eightBall(w: Field): Sport {
       if (high)
         aim(
           f,
-          X - (tall ? 0.4 : 3.3),
-          Y + (tall ? 3.5 : 2.5),
-          Z - (tall ? 3.3 : 0.4),
+          // From the end on a phone, where the length of it fits.
+          X - (tall ? 0 : 3.3),
+          Y + (tall ? 1.9 : 2.5),
+          Z - (tall ? 5.2 : 0.4),
           X,
-          Y - (tall ? 0.6 : 0.2),
-          Z + (tall ? 0.2 : 0),
+          Y - 0.2,
+          Z + (tall ? 0.3 : 0),
           1 - exp(-dt * 3),
         )
       else

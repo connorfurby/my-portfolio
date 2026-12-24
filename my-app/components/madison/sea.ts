@@ -481,8 +481,8 @@ const wild: [string, string, string][] = [
 export function paddling(w: World): Craft {
   const { engine: e } = w,
     kit = props(e)
-  // West from the boathouse, a stone's throw off the shore the whole way.
-  const start: P2 = [-2300, -452]
+  // East from past the pier, a stone’s throw off the shore the whole way.
+  const start: P2 = [-2262, -488]
   let [x, z] = start
   const path: P2[] = [start]
   {
@@ -499,8 +499,7 @@ export function paddling(w: World): Craft {
         let near = 60
         for (let r = 6; r < 60; r += 6)
           for (let b = 0; b < 6.2; b += 0.52)
-            if (near > r && e.height(m + cos(b) * r, n + sin(b) * r) > -0.2)
-              near = r
+            if (near > r && !onLake(e, m + cos(b) * r, n + sin(b) * r)) near = r
         const c = abs(near - 26) + abs(a) * 9 + (m < u ? 14 : 0)
         if (c < cost) {
           cost = c

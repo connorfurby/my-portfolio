@@ -867,6 +867,7 @@ export default function Roam({
             `${over === 0 ? "Even par" : over < 0 ? `${-over} under par` : `${over} over par`} for three holes. ${over < 0 ? "The hill has never been treated like this." : over < 3 ? "A very respectable round." : "The wind was a factor."}${fresh ? " That’s your best yet." : ""}`,
           )
         },
+        dressed({ ...outfit, hand: "none" }),
       )
       game = round
       furniture.push(round)

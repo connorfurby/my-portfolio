@@ -1,6 +1,6 @@
 import type { Bit, Engine, Free, Prop } from "./engine"
 import type { SoundName } from "./sound"
-import type { Tops } from "./tops"
+import { tallAt, type Tops } from "./tops"
 import type { Look } from "./wardrobe"
 
 // What everything that floats or flies has in common. Each one is a small world
@@ -264,13 +264,20 @@ export const swell = (x: number, z: number, t: number, rough = 1) =>
     0.07 * sin(x * -0.13 + z * 0.31 + t * 2.1) +
     0.045 * sin(x * 0.61 + z * 0.4 + t * 3.2))
 export const onLake = (engine: Engine, x: number, z: number) =>
-  x > -3450 && x < 1560 && z > -1740 && z < 1000 && engine.height(x, z) < -0.35
+  x > -3450 &&
+  x < 1560 &&
+  z > -1740 &&
+  z < 1000 &&
+  engine.height(x, z) < -0.35 &&
+  // A pier is as solid as the shore is.
+  tallAt(x, z) < 0.6
 // The way round to the open side when there's a shore ahead: which way the lake
 // falls off, worked out from the ground on either side.
 export function shore(engine: Engine, x: number, z: number): P2 {
   const e = 4,
-    gx = engine.height(x + e, z) - engine.height(x - e, z),
-    gz = engine.height(x, z + e) - engine.height(x, z - e),
+    up = (a: number, b: number) => engine.height(a, b) + tallAt(a, b) * 4,
+    gx = up(x + e, z) - up(x - e, z),
+    gz = up(x, z + e) - up(x, z - e),
     l = hypot(gx, gz) || 1
   return [-gx / l, -gz / l]
 }

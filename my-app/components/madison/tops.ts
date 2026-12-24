@@ -12,6 +12,10 @@ export type Tops = {
   tall(x: number, z: number): number
 }
 let loading: Promise<Tops> | null = null
+// What the walking map can't say: whether there is building over a spot at some
+// height. Porches and overhangs are open underneath, and no place for a camera
+// that is following something out in the open.
+let known: Tops | null = null
 export const loadTops = () =>
   (loading ??= load().catch((e) => {
     loading = null
@@ -22,7 +26,7 @@ async function load(): Promise<Tops> {
   for (let j = 0; j < DEEP; j++)
     for (let k = j * WIDE + 1; k < (j + 1) * WIDE; k++)
       v[k] = (v[k] + v[k - 1]) & 255
-  return topsOf(v)
+  return (known = topsOf(v))
 }
 export const topsOf = (v: Uint8Array): Tops => ({
   tall(x, z) {
@@ -31,10 +35,6 @@ export const topsOf = (v: Uint8Array): Tops => ({
     return i < 0 || j < 0 || i >= WIDE || j >= DEEP ? 0 : v[j * WIDE + i] / 2
   },
 })
-// What the walking map can't say: whether there is building over a spot at some
-// height. Porches and overhangs are open underneath, and no place for a camera
-// that is following something out in the open.
-let known: Tops | null = null
 // Metres of building over a point, or nought until the map of them has loaded.
 export const tallAt = (x: number, z: number) => known?.tall(x, z) ?? 0
 export const knowTops = () => loadTops().then((t) => void (known = t))
