@@ -13,7 +13,7 @@ import Stage from "./StageFrame"
 import { doors } from "./interiors"
 import { courses, garage, type Course, type Ride } from "./rides"
 import { won } from "./best"
-import { earn } from "./purse"
+import { earn, pay } from "./purse"
 import {
   builds,
   dress,
@@ -158,6 +158,14 @@ export default function Drive({
     [tally, sum] = useState<{ n: number; cash: number; best: number } | null>(
       null,
     ),
+    // How badly the police want a word, and what came of it.
+    [stars, want_] = useState(0),
+    [ticket, write] = useState<{
+      said: string
+      fine: number
+      paid: number
+      stars: number
+    } | null>(null),
     // Whether to leave the good parts in the shop, for the shared board.
     [plain, stock] = useState(false),
     purse = useRef<HTMLElement>(null),
@@ -547,8 +555,16 @@ export default function Drive({
         token = null
         tell(null)
         engine.traffic(true)
+        engine.law.forgive()
+        want_((shown = 0))
         mess.drop()
       }
+      // Where they are up to with the police, and when it was last heard.
+      let shown = 0,
+        wail = 0
+      // Out for a drive, rather than racing or working.
+      const free = () =>
+        !parts.current.course && !parts.current.curds && !spec().wet
       let said_ = "",
         hush = 0
       const sign_ = (v: number) => (v < 0 ? -1 : 1)
@@ -580,6 +596,20 @@ export default function Drive({
         const build = builds()[r] ?? {}
         fumes = plume[build.flame ?? "fire"] ?? plume.fire
         return [
+          // Its own patch of shade.
+          ...(garage[r].wet
+            ? []
+            : ([
+                [
+                  0,
+                  0.02,
+                  0,
+                  garage[r].wide * 2 + 0.3,
+                  0.03,
+                  garage[r].long * 2 + 0.2,
+                  0x2a2140,
+                ],
+              ] as Bit[])),
           ...dress(r, bits, build),
           ...(at
             ? seated(mine(), at[0], at[1], at[2], { astride: !!at[3] })
@@ -941,6 +971,9 @@ export default function Drive({
                     (-o.z * j) / theirs,
                     max(-2.4, min(2.4, (twist * j) / theirs / 14)),
                   )
+                // Anybody would call that in, and the police don't have to.
+                if (closing > 5 && free())
+                  engine.law.offend(w.i < 0 ? 0.6 : 0.42)
                 if (closing > 3) {
                   flight.sfx("crash")
                   if (closing > 5) flight.sfx("horn")
@@ -966,6 +999,7 @@ export default function Drive({
             })
             v *= c.keep
             if (c.over) {
+              if (free()) engine.law.offend(0.36 * c.over)
               flight.sfx("thud")
               shake = max(shake, 0.4)
             }
@@ -975,6 +1009,41 @@ export default function Drive({
             } else if (hush && now > hush) {
               hush = 0
               nag("")
+            }
+          }
+          // Whoever is after them.
+          if (free() && dt > 0) {
+            const n = engine.law.chase(dt, {
+              x,
+              y,
+              z,
+              yaw,
+              v,
+              long: s.long,
+              wide: s.wide,
+            })
+            if (n.what === "star" || n.what === "away") {
+              nag(n.what === "star" ? "“" + n.said + "”" : n.said)
+              hush = now + 4
+            }
+            if (n.what === "away") flight.sfx("coin")
+            if (n.what === "ticket") {
+              v = slip = kick = 0
+              dazed = 2.2
+              flight.sfx("whistle")
+              write({
+                said: n.said,
+                fine: n.fine,
+                paid: pay(n.fine),
+                stars: n.stars,
+              })
+              count("/ticket")
+            }
+            const now_ = engine.law.law.stars
+            if (now_ !== shown) want_((shown = now_))
+            if (now_ && now - wail > (n.near < 60 ? 1.15 : 2.4)) {
+              wail = now
+              flight.sfx("siren")
             }
           }
           if (wreck > 0) {
@@ -1608,6 +1677,43 @@ export default function Drive({
           <i ref={boostBar} />
         </span>
       </div>
+      {stars > 0 && (
+        <p
+          className="wanted"
+          role="status"
+          aria-label={`Wanted, ${stars} of 3 stars`}
+        >
+          {[0, 1, 2].map((i) => (
+            <i key={i} data-on={i < stars || undefined} aria-hidden />
+          ))}
+          <span>{tip_ || "Lose them, or pull over"}</span>
+        </p>
+      )}
+      {!stars && !course && !ticket && tip_ && (
+        <p className="wanted">
+          <span>{tip_}</span>
+        </p>
+      )}
+      {ticket && (
+        <div className="ticket" role="status">
+          <small>City of Madison</small>
+          <h2>Ticket</h2>
+          <p>{ticket.said}</p>
+          <dl>
+            <dt>Fine</dt>
+            <dd>{ticket.fine} curds</dd>
+            <dt>Paid</dt>
+            <dd>
+              {ticket.paid < ticket.fine
+                ? `${ticket.paid}, which was all of them`
+                : ticket.paid}
+            </dd>
+          </dl>
+          <button className="main" onClick={() => write(null)}>
+            Fair enough
+          </button>
+        </div>
+      )}
       {state === "ready" && !menu && (
         <div className="miniMap still" aria-hidden>
           <canvas ref={chart} />

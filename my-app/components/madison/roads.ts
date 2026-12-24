@@ -3,6 +3,7 @@
 // moves a step at a time, keeps its distance and waits its turn.
 import { EAST_END, GREEN, middle, phaseAt, WEST_END } from "./avenue"
 import { langdon } from "./langdon"
+import type { Role } from "./liveries"
 import { stateLine } from "./mall"
 import { aside, sidestep, solid } from "./solid"
 import { curve, type Street } from "./streets"
@@ -558,6 +559,10 @@ export type Car = {
   siren: boolean
   // Kept where it is, however far away the visitor goes.
   keep: boolean
+  // Going along the edge so slowly that everybody passes it.
+  crawl: boolean
+  // What it does for a living, if it is anything in particular.
+  role?: Role
 }
 const lanesOf = (e: Edge) =>
   e.one ? (e.half > 6.5 ? 3 : 2) : e.half > 6.5 ? 2 : 1
@@ -814,6 +819,8 @@ export function traffic(
     c.off = laneAt(e, lane)
     c.v = v
     c.a = c.at = c.drift = c.stuck = c.wait = c.berth = c.rest = 0
+    c.siren = c.crawl = false
+    c.haste = 1
     c.arc = c.next = null
     c.halted = false
     where(c, cars.indexOf(c), true)
@@ -881,6 +888,7 @@ export function traffic(
         rest: 0,
         siren: false,
         keep: false,
+        crawl: false,
       }
     cars.push(c)
     settle(c, { x: -900, y: 0, z: 60, dx: 1, dz: 0 }, 0, 2600)
@@ -1042,7 +1050,11 @@ export function traffic(
         for (; j >= 0; j--) {
           const k = l[j]
           // Pulled over with room to get by: a little to the left, and past it.
-          if (k.rest > 0 && k.off - laneAt(c.e, k.lane) > 0.8 && !c.bus) {
+          if (
+            (k.rest > 0 || k.crawl) &&
+            k.off - laneAt(c.e, k.lane) > 0.8 &&
+            !c.bus
+          ) {
             const need = k.off - 2.75
             if (k.s - k.tail - c.s < 26) {
               side = min(side, need - laneAt(c.e, c.lane))

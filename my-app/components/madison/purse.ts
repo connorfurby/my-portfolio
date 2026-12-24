@@ -258,6 +258,14 @@ export function buy(id: string, price: number) {
   spent()
   return true
 }
+// A ticket. Nobody pays more than they have.
+export function pay(price: number) {
+  const p = purse(),
+    gone = min(p.curds, max(0, round(price)))
+  keep({ ...p, curds: p.curds - gone })
+  spent()
+  return gone
+}
 export const upped = (id: string) => purse().up[id] ?? 0
 export function improve(id: string, price: number) {
   const p = purse()

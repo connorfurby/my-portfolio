@@ -40,6 +40,8 @@ import { across, at237, langdon, LONG, spot } from "./langdon"
 import { corners, FEET, FRONT, patios } from "./street"
 import { aside, clear, sidestep, solid } from "./solid"
 import { spread } from "./manners"
+import { frames } from "./liveries"
+import type * as Force from "./patrol"
 import { perch } from "./underfoot"
 const { sin, cos, min, max, PI, floor, abs, hypot, round } = Math
 // How many people may still plan a way round things this frame.
@@ -228,6 +230,8 @@ function pacing(path: Path, floorAt: Height) {
 // ------------------------------------------------------------------ vehicles
 type Ride = {
   bus: boolean
+  // Half as long as it is, when that is out of the ordinary.
+  half?: number
   tint: number[]
   // University Avenue keeps its own time: which lane, and how far along it.
   lane?: number
@@ -243,7 +247,12 @@ const paints = [
   [0.4, 0.38, 0.48],
   [0.91, 0.48, 0.27],
 ]
-export function traffic(foot: Height, net: Network) {
+export function traffic(
+  foot: Height,
+  net: Network,
+  // Who has a job to do. Handed in, since they are drawn with everybody else.
+  { hire, patrol }: Pick<typeof Force, "hire" | "patrol">,
+) {
   const rides: Ride[] = []
   // University Avenue, westbound only. Platoons ride a green wave, so the gap
   // behind each one is when people cross. Buses use the red lane and dwell at
@@ -329,12 +338,27 @@ export function traffic(foot: Height, net: Network) {
       }
       return false
     })
+  hire(town.cars)
   town.cars.forEach((c, i) =>
     rides.push({
       bus: c.bus,
-      tint: c.bus ? [0.94, 0.9, 0.93] : paints[floor(noise(i * 3 + 9) * 7)],
+      half: c.role && frames[c.role].half,
+      tint: c.role
+        ? frames[c.role].tint
+        : c.bus
+          ? [0.94, 0.9, 0.93]
+          : paints[floor(noise(i * 3 + 9) * 7)],
     }),
   )
+  const beat = patrol(town, net, foot, own_)
+  function season(snow: boolean) {
+    beat.season(snow)
+    town.cars.forEach((c, i) => {
+      if (!c.role) return
+      rides[own_ + i].half = frames[c.role].half
+      rides[own_ + i].tint = frames[c.role].tint
+    })
+  }
   const seat = [0, 0, 0, 0],
     // How high each axle has got to: a kerb takes a moment to climb.
     axles = new Float32Array(rides.length * 2).fill(1e6),
@@ -356,7 +380,7 @@ export function traffic(foot: Height, net: Network) {
   const hits: (Hit | null)[] = rides.map(() => null),
     were = new Float32Array(rides.length * 2),
     speed = new Float32Array(rides.length * 2)
-  const boxed = (i: number) => (rides[i].bus ? 9.4 : 2.9)
+  const boxed = (i: number) => rides[i].half ?? (rides[i].bus ? 9.4 : 2.9)
   function knock(i: number, vx: number, vz: number, va: number) {
     const h = (hits[i] ??= { x: 0, z: 0, a: 0, vx: 0, vz: 0, va: 0, t: 0 })
     h.vx += vx
@@ -520,9 +544,10 @@ export function traffic(foot: Height, net: Network) {
       dx = turn[i * 2],
       dz = turn[i * 2 + 1],
       bus = rides[i].bus,
-      f = bus ? 6.2 : 1.7,
-      b = bus ? 6 : 1.7,
-      half = bus ? 9.4 : 2.9
+      base = i < own_ ? 3.4 : town.cars[i - own_].base,
+      f = bus ? 6.2 : base / 2,
+      b = bus ? 6 : base / 2,
+      half = boxed(i)
     perch(foot, x, z, dx, dz, f, b, near ? (bus ? 1.3 : 1) : 0, seat)
     const long = f + b,
       rise = Math.tan(seat[1]) * long
@@ -563,6 +588,7 @@ export function traffic(foot: Height, net: Network) {
     eye: Eye = { x: -900, y: 0, z: 60, dx: 1, dz: 0 },
   ) {
     const dt = min(0.1, max(0, t - last))
+    beat.step(dt, t, eye)
     town.step(t, dt, eye, who)
     for (let i = 0; i < town.cars.length; i++) {
       const k = own_ + i
@@ -628,7 +654,7 @@ export function traffic(foot: Height, net: Network) {
       )
     }
   }
-  return { rides, move, knock, speed, hits, town, own: own_ }
+  return { rides, move, knock, speed, hits, town, own: own_, beat, season }
 }
 
 // -------------------------------------------------------------------- actors
@@ -692,6 +718,8 @@ type Actor = {
   go: (t: number, o: number[]) => void
   // The sidewalk's own walker behind it, if there is one.
   who?: Passer
+  // Drawn up close as this figure instead of the usual one for its kind.
+  wear?: number
   // Stays in one spot: 1 can be nudged along to make room, 2 can't.
   stands?: 1 | 2
 }
@@ -722,6 +750,9 @@ export function cast(
   others = new Float32Array(0),
   // The lie of the land, for whatever was built from that instead.
   land = height,
+  // The Lakeshore Path as it is painted, and what people run in.
+  shore: P2[] = lakePath,
+  kit: number[] = [],
 ) {
   // `height` here is the ground as drawn, so feet go straight on it.
   const { life } = theme,
@@ -812,22 +843,43 @@ export function cast(
     // Where a road runs down the middle: how far out its kerb is. Walkers keep
     // to the sidewalk and bikes ride near the edge of the road.
     kerb = 0,
+    // Runners: how fast, from and to, and what in. Couples walk side by side,
+    // and `dogs` gives everybody one.
+    {
+      quick,
+      wear = [],
+      pairs = false,
+      dogs = false,
+    }: {
+      quick?: [number, number]
+      wear?: number[]
+      pairs?: boolean
+      dogs?: boolean
+    } = {},
   ) {
     const path = new Path(pts),
       L = path.length
-    let slope: ReturnType<typeof pacing> | undefined
+    let slope: ReturnType<typeof pacing> | undefined,
+      before = 0
     for (let i = 0; i < n; i++) {
-      const s = list.length + 1,
+      const twin = pairs && i % 2 === 1,
+        s = twin ? before : list.length + 1,
         r = noise(s),
         way = r > 0.5 ? 1 : -1,
-        bike = !pick && !theme.snow && i % 9 === 4,
+        bike = !pick && !quick && !pairs && !dogs && !theme.snow && i % 9 === 4,
         near = kerb || spread * 0.45,
         side =
           way *
-          (kerb && bike ? kerb * 0.6 : near + (spread - near) * noise(s + 40))
-      const pace = 1.1 + noise(s + 3) * 0.8,
+            (kerb && bike
+              ? kerb * 0.6
+              : near + (spread - near) * noise(s + 40)) +
+          (twin ? 1.3 : 0)
+      before = s
+      const pace = quick
+          ? quick[0] + (quick[1] - quick[0]) * noise(s + 3)
+          : (pairs ? 0.95 : 1.1) + noise(s + 3) * (pairs ? 0.3 : 0.8),
         from = noise(s + 8) * L * 2
-      const dog = !pick && i % 11 === 6
+      const dog = dogs || (!pick && !quick && !pairs && i % 11 === 6)
       const kind =
         pick ??
         (bike
@@ -837,7 +889,7 @@ export function cast(
             : life.fans && r > 0.2
               ? K.fan
               : [K.walk, K.walk + 4, K.walk + 8, K.phone, K.dress][
-                  floor(noise(s + 17) * 5)
+                  floor(noise(s + 17 + (twin ? 9 : 0)) * 5)
                 ])
       const v = bike ? 5 : pace,
         room = max(spread, abs(side)) + 7
@@ -870,7 +922,10 @@ export function cast(
         o[3] = ux * w * near - uz * q
         o[4] = uz * w * near + ux * q
       }
+      const had = list.length
       add(kind, 3.1, go, 2, bike ? 5 : 3.2)
+      if (wear.length && list.length > had && !life.folk && !theme.snow)
+        list[had].wear = wear[i % wear.length]
       if (dog)
         add(
           K.dog,
@@ -1431,7 +1486,15 @@ export function cast(
   })
   // Lakeshore: runners on the path, and people between the halls.
   const ground = height
-  crowd(lakePath, n(46), 2.2, undefined, ground)
+  // All the way from the creek to the Union: runners, bikes, dogs and couples.
+  const wide = 1.7
+  crowd(shore, n(58), wide, undefined, ground)
+  crowd(shore, n(46), 1.2, undefined, ground, 0, {
+    quick: [2.8, 3.9],
+    wear: kit,
+  })
+  crowd(shore, n(28), 1.4, undefined, ground, 0, { pairs: true })
+  crowd(shore, n(20), wide, undefined, ground, 0, { dogs: true })
   crowd(willow, n(26), 5.4, undefined, ground, 4.3)
   crowd(
     [[-2471.6, -200], ...homeward.map(([x, z]): P2 => [x, z])],

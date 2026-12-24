@@ -16,6 +16,7 @@ import fs from "node:fs"
 import { execFileSync } from "node:child_process"
 import { terrain } from "../../components/madison/campus"
 import { cast, person, traffic } from "../../components/madison/life"
+import { hire, patrol } from "../../components/madison/patrol"
 import { network, walkers } from "../../components/madison/roads"
 import { solid } from "../../components/madison/solid"
 import { readStreets } from "../../components/madison/streets"
@@ -55,7 +56,7 @@ const [, , dir, app, secs = "60", only = ""] = process.argv,
   }),
   net = network(readStreets(raw(app + "/public/map/streets.bin")))
 solid.put(new Uint8Array(raw(dir + "/solid.bin")))
-const cars = traffic(foot, net),
+const cars = traffic(foot, net, { hire, patrol }),
   strollers = walkers(net, foot, 420),
   summer = themes.find((t) => t.id === "summer") ?? themes[0],
   people = cast(summer, foot, [], strollers.folk, new Float32Array(0), height),
@@ -120,7 +121,7 @@ let t = 40
 const tell = (i: number) => {
   const c = cars.town.cars[i - cars.own]
   return c
-    ? `${c.bus ? "bus" : "car"} on ${c.e.id}${c.dir > 0 ? "+" : "-"}${c.lane} s ${round(c.s, 0)}/${round(c.e.long, 0)} v ${round(c.v, 1)}${c.arc ? ` turning to ${c.arc.to.id} ${round(c.at, 0)}/${round(c.arc.long, 0)}` : ""}${c.mine ? "" : " no turn"}`
+    ? `${c.role ?? (c.bus ? "bus" : "car")} on ${c.e.id}${c.dir > 0 ? "+" : "-"}${c.lane} s ${round(c.s, 0)}/${round(c.e.long, 0)} v ${round(c.v, 1)}${c.arc ? ` turning to ${c.arc.to.id} ${round(c.at, 0)}/${round(c.arc.long, 0)}` : ""}${c.mine ? "" : " no turn"}`
     : "avenue"
 }
 const DT = 1 / 30,
@@ -192,7 +193,9 @@ where.forEach(([name, x, z], at) => {
           // Every wheel, from how the car sits.
           const nose = Math.tan(tilt[i * 2]),
             side = Math.tan(tilt[i * 2 + 1])
-          for (const f of bus ? [6.2, -6] : [1.7, -1.7])
+          const axle =
+            i < cars.own ? 1.7 : cars.town.cars[i - cars.own].base / 2
+          for (const f of bus ? [6.2, -6] : [axle, -axle])
             for (const q of bus ? [1.3, -1.3] : [1, -1]) {
               const u = X + dx * f - dz * q,
                 v = Z + dz * f + dx * q,
@@ -224,7 +227,7 @@ where.forEach(([name, x, z], at) => {
             x: place[i * 3],
             z: place[i * 3 + 2],
             yaw: atan2(turn[i * 2], turn[i * 2 + 1]),
-            long: cars.rides[i].bus ? 9.1 : 2.7,
+            long: (cars.rides[i].half ?? (cars.rides[i].bus ? 9.3 : 2.9)) - 0.2,
             wide: cars.rides[i].bus ? 1.4 : 1.05,
           }),
           p = box(on[a]),

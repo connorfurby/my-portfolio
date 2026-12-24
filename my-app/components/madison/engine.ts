@@ -47,6 +47,8 @@ import {
   ZeroFactor,
 } from "three"
 import { network, point, walkers } from "./roads"
+import { happenings, shoreline } from "./happenings"
+import { hire, patrol, type Put } from "./patrol"
 import { perch, underfoot } from "./underfoot"
 import { drawLeaves, drawWood, habits, wood } from "./grow"
 import { pickCells, sortCells, STRIDE, WALLS } from "./cells"
@@ -64,6 +66,7 @@ import {
   traffic,
 } from "./life"
 import {
+  people as people_,
   bus as metro,
   type Form,
   formOf,
@@ -2461,16 +2464,33 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float aw
   // The streets, from the same file that paints them.
   const foot = underfoot(world),
     net = network(readStreets(files.streets)),
-    strollers = walkers(net, foot, 420)
+    strollers = walkers(net, foot, 420),
+    shore = shoreline(world.trail),
+    events = happenings(net, foot, shore),
+    runners = [people_.jogger, people_.joggerToo],
+    // Whoever is in the road for traffic to wait for, with the visitor.
+    ahead_: [number, number][] = [],
+    // And whoever those events have standing about, to be walked round.
+    bystanders = new Float32Array(600)
+  let crowded = 0
   void walls_.load(root)
-  let actors = cast(theme, foot, [], strollers.folk, stood, world.height),
+  let actors = cast(
+      theme,
+      foot,
+      [],
+      strollers.folk,
+      stood,
+      world.height,
+      shore,
+      runners,
+    ),
     fresh = true
   const company = sprites(GUESTS, true)
   company.kind.setUsage(DynamicDrawUsage)
   company.mesh.geometry.instanceCount = company.shade.geometry.instanceCount = 0
   let guests: Guest[] = [],
     buses: { x: number; z: number; dx: number; dz: number }[] = []
-  const streets = traffic(foot, net),
+  const streets = traffic(foot, net, { hire, patrol }),
     RIDES = streets.rides.length,
     ALL = RIDES + REAL
   // Two boxes make a car, or one long bus.
@@ -2896,7 +2916,32 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
   drops.frustumCulled = false
   sparks.add(drops)
 
-  const seat: number[] = []
+  const seat: number[] = [],
+    plain = [0.94, 0.9, 0.93],
+    flashes = swarm(240)
+  let sparks_ = 0,
+    eyeX = 0,
+    eyeZ = 0
+  const glow = (x: number, y: number, z: number, size: number, ink: number) => {
+      if (sparks_ < 240) flashes.set(sparks_++, x, y, z, size, ink, 1)
+    },
+    close_ = (x: number, z: number) =>
+      abs(x - eyeX) < 240 * reach && abs(z - eyeZ) < 240 * reach
+  const eye_ = { x: 0, y: 0, z: 0, dx: 1, dz: 0 },
+    tools: {
+      put: Put
+      glow: typeof glow
+      mind: (x: number, y: number, z: number) => void
+    } = {
+      put: () => false,
+      glow,
+      mind(x, y, z) {
+        if (crowded === 200) return
+        bystanders[crowded * 3] = x
+        bystanders[crowded * 3 + 1] = y
+        bystanders[crowded++ * 3 + 2] = z
+      },
+    }
   let afoot: [number, number][] | null = null,
     closed = false
   const rollOut = () => {
@@ -2939,13 +2984,21 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
     ly: number,
     lz: number,
   ) {
+    // Geese and marching bands have the right of way too.
+    let waiting = afoot
+    if (events.inRoad()) {
+      ahead_.length = 0
+      if (afoot) for (const p of afoot) ahead_.push(p)
+      for (let i = 0; i < events.inRoad(); i++) ahead_.push(events.road[i])
+      waiting = ahead_
+    }
     streets.move(
       t,
       ridePlace.array as Float32Array,
       rideTurn.array as Float32Array,
       rideTilt.array as Float32Array,
       carSpot.array as Float32Array,
-      afoot,
+      waiting,
       { x, y: max(0, y - max(0, world.height(x, z))), z, dx: fx, dz: fz },
     )
     ration()
@@ -3038,7 +3091,7 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
       nose = 0,
       side = 0,
       stride = 1,
-    ) => {
+    ): boolean => {
       const f = k < 0 ? -1 - k : formOf[k]
       if (f < 0) return false
       const form = forms[f],
@@ -3080,11 +3133,14 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
       e[j + 1] = side
       e[j + 2] = stride
       if (k < 0) {
-        b.tone.array.set(
-          streets.rides[seed]?.tint ?? [0.94, 0.9, 0.93],
-          (b.n - 1) * 3,
-        )
-        return true
+        const tone = b.tone.array as Float32Array,
+          tint = seed < 0 ? null : (streets.rides[seed]?.tint ?? plain)
+        tone[j] = tint ? tint[0] : 0
+        tone[j + 1] = tint ? tint[1] : 0
+        tone[j + 2] = tint ? tint[2] : 0
+        if (tint) return true
+        // Somebody in a costume has the shadow of anybody else.
+        k = K.walk
       }
       // Kept aside, for the shadow under it.
       under[m * 4] = X
@@ -3096,6 +3152,12 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
       m++
       return true
     }
+    eyeX = eye_.x = x
+    eyeZ = eye_.z = z
+    eye_.y = y
+    eye_.dx = fx
+    eye_.dz = fz
+    tools.put = put
     wood.see(x, y, z, reach, uniforms.uSnow.value > 0.5, out)
     // Cars and buses, which are plain boxes from far off.
     const at = ridePlace.array,
@@ -3112,7 +3174,11 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
         Y > -50 &&
         !out(X, Y, Z, big ? 9 : 3) &&
         put(
-          -1 - (big ? metro : makes[i % makes.length]),
+          -1 -
+            (i >= RIDES
+              ? metro
+              : streets.beat.form(i - streets.own) ||
+                (big ? metro : makes[i % makes.length])),
           X,
           Y,
           Z,
@@ -3129,6 +3195,14 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
         fleetAt.setY(i, -90)
     }
     fleetAt.needsUpdate = true
+    // Whoever gets out of them, and what is flashing on top.
+    sparks_ = 0
+    if (fleet.visible && !closed && !alone)
+      streets.beat.draw(t, at, to, lean, put, glow, close_)
+    crowded = 0
+    if (!alone && !uniforms.uYear.value.x)
+      events.draw(t, eye_, uniforms.uSnow.value > 0.5, reach, tools)
+    flashes.draw(sparks_)
     for (const a of posts) {
       const [X, Y, Z, size] = a.at
       if (out(X, Y, Z, size)) continue
@@ -3162,6 +3236,12 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
     lastZ = z
     minded.length = 0
     polite.begin()
+    for (let i = 0; i < crowded; i++) {
+      const X = bystanders[i * 3],
+        Z = bystanders[i * 3 + 2]
+      if (abs(X - x) < MIND && abs(Z - z) < MIND)
+        polite.add(-1, X, bystanders[i * 3 + 1], Z, 0, 0, false)
+    }
     for (const a of standing)
       if (abs(a.at[0] - x) < MIND && abs(a.at[2] - z) < MIND)
         polite.add(-1, a.at[0], a.at[1], a.at[2], 0, 0, false)
@@ -3174,7 +3254,7 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
           y: at[i * 3 + 1],
           z: at[i * 3 + 2],
           yaw: Math.atan2(to[i * 2], to[i * 2 + 1]),
-          long: big ? 9.3 : 2.8,
+          long: (i < RIDES ? streets.rides[i].half : 0) || (big ? 9.3 : 2.8),
           wide: big ? 1.5 : 1.25,
         })
       }
@@ -3309,7 +3389,7 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
       const quick = step_[o + 2]
       if (
         put(
-          floor(known[o + 4]),
+          a.wear ? -1 - a.wear : floor(known[o + 4]),
           known[o],
           known[o + 1],
           known[o + 2],
@@ -3321,7 +3401,7 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
             : a.frames > 1
               ? (((t - behind[i]) * a.rate + a.seed * 0.37) * PI * 2) / a.frames
               : 0,
-          a.seed,
+          a.wear ? -1 : a.seed,
           known[o + 4] % 1,
           // Into the hill going up, and a little back coming down.
           walks ? -step_[o + 4] * 0.3 - min(0.12, quick * 0.02) : 0,
@@ -3627,7 +3707,16 @@ void main(){
     // A pale edge on a dark city reads as wire, so the night looks get less.
     finishUniforms.uTrim.value = theme.stars > 1 ? 0.42 : 0.8
     actors.forEach((a, i) => down[i] && a.who && (a.who.held = false))
-    actors = cast(theme, foot, [], strollers.folk, stood, world.height)
+    actors = cast(
+      theme,
+      foot,
+      [],
+      strollers.folk,
+      stood,
+      world.height,
+      shore,
+      runners,
+    )
     aside_.fill(0)
     behind.fill(0)
     down.fill(0)
@@ -3638,6 +3727,7 @@ void main(){
     uniforms.uStyle.value = styles[theme.style ?? "plain"]
     uniforms.uAlone.value = theme.life.folk ? 1 : 0
     fleet.visible = lampsOn.visible = !theme.life.parked
+    streets.season(!!theme.snow)
     fanfare.visible = !theme.life.empty
     domes.visible = theme.id === "mars"
     fleetAbove.forEach((s) => (s.visible = theme.id === "ufo"))
@@ -4496,26 +4586,54 @@ void main(){
           v = at[i * 3 + 2] - z
         if (u > r || u < -r || v > r || v < -r) continue
         const big = i >= RIDES || streets.rides[i].bus,
-          own = i < RIDES
+          own = i < RIDES,
+          half = own ? streets.rides[i].half : undefined
         list.push({
           i,
           x: at[i * 3],
           y: at[i * 3 + 1],
           z: at[i * 3 + 2],
           yaw: Math.atan2(way[i * 2], way[i * 2 + 1]),
-          long: big ? 9.3 : 2.8,
+          long: half ?? (big ? 9.3 : 2.8),
           wide: big ? 1.5 : 1.25,
           vx: own ? streets.speed[i * 2] : 0,
           vz: own ? streets.speed[i * 2 + 1] : 0,
           bus: big,
         })
       }
+      // And whoever is after them.
+      streets.beat.law.cops.forEach((c, k) => {
+        if (abs(c.x - x) > r || abs(c.z - z) > r) return
+        list.push({
+          i: -1 - k,
+          x: c.x,
+          y: c.y,
+          z: c.z,
+          yaw: c.yaw,
+          long: c.long,
+          wide: c.wide,
+          vx: sin(c.yaw) * c.v,
+          vz: Math.cos(c.yaw) * c.v,
+          bus: false,
+        })
+      })
       return list
     },
     // Sends one of them skidding.
     knock(i: number, vx: number, vz: number, spin: number) {
+      const c = i < 0 ? streets.beat.law.cops[-1 - i] : null
+      if (c) {
+        // It gives a little, and is back on them in a moment.
+        c.v = max(0, c.v + sin(c.yaw) * vx + Math.cos(c.yaw) * vz)
+        c.slip += sin(c.yaw) * vz - Math.cos(c.yaw) * vx
+        return
+      }
       if (i < RIDES) streets.knock(i, vx, vz, spin)
     },
+    // The police, and what they think of the visitor.
+    law: streets.beat,
+    // Everything that goes on by itself, and where.
+    events: events.scenes,
     // Whether a spot is under something with wheels.
     struck(x: number, z: number, room = 0.4) {
       const at = ridePlace.array,
@@ -4527,7 +4645,10 @@ void main(){
         if (abs(u) > 12 || abs(v) > 12) continue
         const dx = way[i * 2],
           dz = way[i * 2 + 1],
-          long = i < RIDES ? (streets.rides[i].bus ? 9.4 : 2.8) : 9.4
+          long =
+            i < RIDES
+              ? (streets.rides[i].half ?? (streets.rides[i].bus ? 9.4 : 2.8))
+              : 9.4
         if (
           abs(u * dx + v * dz) < long + room &&
           abs(u * dz - v * dx) < 1.4 + room

@@ -469,6 +469,7 @@ export const sounds = {
   tock: b.tock,
   alarm: b.alarm,
   click: b.click,
+  siren: b.siren,
 } satisfies Record<string, Hit>
 export type SoundName = keyof typeof sounds
 
