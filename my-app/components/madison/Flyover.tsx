@@ -9,6 +9,11 @@ import { current } from "./themes"
 import { start } from "./files"
 import { reach, watch } from "./progress"
 
+// Menus that sit over the city. Music and the scene picker are left out, since
+// watching the city change is the point of those.
+const FULL = ".atlas",
+  MENUS =
+    "dialog[open].mapRoom,dialog[open].viewer,dialog[open].eggBook:not(.jukeBox,.soundBox,.radioBox)"
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n))
 const ease = (a: number, b: number, v: number) => {
   const t = clamp((v - a) / (b - a))
@@ -505,8 +510,27 @@ export default function Flyover() {
         edge = 0.12 / unit
       pull = (goal < a ? a + edge : b - edge) - goal
     }
+    // A menu over the city doesn't need sixty new pictures of it a second. Under
+    // the map, which hides it all, one now and then is plenty.
+    let looks = 0,
+      rest = 0,
+      drew = 0
+    const covered = () => {
+      if (looks++ % 8 === 0)
+        rest = document.querySelector(FULL)
+          ? 480
+          : document.querySelector(MENUS)
+            ? 110
+            : 0
+      return rest
+    }
     function tick(stamp: number) {
       frame = 0
+      if (engine && covered() && stamp - drew < rest) {
+        slow = count = 0
+        return request()
+      }
+      drew = stamp
       const dt = Math.min(0.06, (stamp - last) / 1000 || 0.016),
         move = running()
       if (flight.free && engine) {
@@ -532,6 +556,8 @@ export default function Flyover() {
         if (++count === 45) {
           judge(slow / count)
           slow = count = 0
+          // Nobody is reading a board out here, so there is no moment to wait for.
+          if (heavy) trim()
         }
         if (wiped && flight.free) engine.draw(shot())
         wiped = false

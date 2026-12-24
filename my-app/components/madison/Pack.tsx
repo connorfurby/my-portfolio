@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { X } from "./icons"
 import { gear, Mark } from "./kitbag"
 import Mirror from "./Mirror"
+import SceneRow from "./SceneRow"
 import { doneOf, todays } from "./purse"
 import { Balance, Curd, Level, usePurse } from "./Wallet"
 import { EVENT, mine } from "./wardrobe"
@@ -143,6 +144,7 @@ export default function Pack({
             <span>Pictures and clips</span>
           </button>
         </div>
+        <SceneRow />
         <Level p={p} />
         <section>
           <h3>

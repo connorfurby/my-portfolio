@@ -332,36 +332,37 @@ export default function Hero() {
                   whileTap={{ scale: 0.96 }}
                   href="#work"
                   className="primary"
+                  onClick={(e) => {
+                    // The city shows people round by itself. Without it, this
+                    // goes to the first section instead.
+                    if (!running || flat) return
+                    e.preventDefault()
+                    window.dispatchEvent(
+                      new CustomEvent("explore", { detail: "tour" }),
+                    )
+                  }}
                 >
                   Start walking{" "}
-                  <svg
-                    aria-hidden
-                    className="drop"
-                    viewBox="0 0 9 10"
-                    width="18"
-                    height="20"
-                    fill="currentColor"
-                    shapeRendering="crispEdges"
-                  >
-                    <path
-                      d="M0 0h2v2H0zm2 2h2v2H2zm2 2h1v2H4zm1-2h2v2H5zm2-2h2v2H7z"
-                      id="chevron"
-                    />
-                    <use href="#chevron" y="4" />
-                  </svg>
+                  {running && !flat ? (
+                    <Play size={18} />
+                  ) : (
+                    <svg
+                      aria-hidden
+                      className="drop"
+                      viewBox="0 0 9 10"
+                      width="18"
+                      height="20"
+                      fill="currentColor"
+                      shapeRendering="crispEdges"
+                    >
+                      <path
+                        d="M0 0h2v2H0zm2 2h2v2H2zm2 2h1v2H4zm1-2h2v2H5zm2-2h2v2H7z"
+                        id="chevron"
+                      />
+                      <use href="#chevron" y="4" />
+                    </svg>
+                  )}
                 </motion.a>
-                {running && !flat && (
-                  <button
-                    className="talk tourStart"
-                    onClick={() =>
-                      window.dispatchEvent(
-                        new CustomEvent("explore", { detail: "tour" }),
-                      )
-                    }
-                  >
-                    60-second tour <Play size={17} />
-                  </button>
-                )}
                 <a className="talk" href="#contact">
                   Get in touch <ArrowUpRight size={17} />
                 </a>

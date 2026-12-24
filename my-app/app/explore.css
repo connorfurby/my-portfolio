@@ -810,9 +810,6 @@ html[data-motion="on"] .cardWrap[data-ready="true"] canvas {
   }
 }
 /* The shortcut in the hero, and the compass in the bar. */
-.hero .tourStart {
-  cursor: pointer;
-}
 .hero .actions .talk {
   display: inline-flex;
   align-items: center;
@@ -827,10 +824,6 @@ html[data-motion="on"] .cardWrap[data-ready="true"] canvas {
   }
   .hero .actions a.talk {
     display: none;
-  }
-  .hero .actions .tourStart {
-    min-height: 48px;
-    padding-inline: 14px;
   }
 }
 .gameLine {
@@ -1399,8 +1392,8 @@ html[data-xray]
 .dial {
   position: relative;
   height: 58px;
-  background: repeating-linear-gradient(90deg, #75669a 0 2px, #0000 2px 2.44%)
-    0 0 / 100% 14px no-repeat;
+  background: repeating-linear-gradient(90deg, #75669a 0 2px, #0000 2px 2.44%) 0
+    0 / 100% 14px no-repeat;
 }
 .dial button {
   position: absolute;

@@ -3802,7 +3802,8 @@ void main(){
     tall = max(120, round(cssHeight / unit))
     gl.setSize(width, tall, false)
     scene.setSize(width, tall)
-    reflection.setSize(round(width * 0.8), round(tall * 0.6))
+    // Ripples break it up, so it can be a good deal coarser than the city.
+    reflection.setSize(round(width * 0.6), round(tall * 0.44))
     // The glow is soft, so it stays small however sharp the rest is.
     const soft = portrait ? 220 : 190
     glowA.setSize(round((soft * width) / tall), soft)
@@ -3975,9 +3976,14 @@ void main(){
       -Math.cos(az) * Math.cos(el),
     )
     const old = uniforms.uShadeL.value as Vector3,
-      moved = hypot(cx - sunAt.x, cz - sunAt.z) > sunAt.r * 0.16,
+      // Going fast, the shadows are drawn less often: each time is a small
+      // hitch, and there is margin round the edge.
+      gone = hypot(x - sunFrom.x, z - sunFrom.y),
+      quick = gone > 0.25 && gone < 25 ? 0.3 : 0.16,
+      moved = hypot(cx - sunAt.x, cz - sunAt.z) > sunAt.r * quick,
       grown = want > sunAt.r * 1.18 || want < sunAt.r * 0.72,
       turned = old.distanceTo(sunward) > 0.02
+    sunFrom.set(x, z)
     if (moved || grown || turned || sunAt.size !== side) {
       if (sunAt.size !== side) sunView.setSize(side, side)
       const texel = (want * 2) / side
@@ -4021,7 +4027,8 @@ void main(){
     // Blue in the day, violet at sundown.
     tint.set(0.42 + 0.02 * day, 0.4 + 0.1 * day, 0.62 + 0.1 * day)
   }
-  const last_ = new Vector3()
+  const last_ = new Vector3(),
+    sunFrom = new Vector2()
   function draw({ leg, p, time, view, night, px, py, match, free }: Shot) {
     blend(time)
     const at = free
@@ -4295,9 +4302,13 @@ void main(){
     lines.look(leg, p, width / tall)
     if (watery && !walled) {
       for (const m of walls) m.material = pierced
+      // Grain and seams would only shimmer in the water.
+      const fine = uniforms.uPx.value
+      uniforms.uPx.value = fine * 3
       gl.setRenderTarget(reflection)
       gl.clear()
       gl.render(solid, mirror)
+      uniforms.uPx.value = fine
       gl.render(backdrop, flatCam)
       for (const m of walls) m.material = whole
     }
