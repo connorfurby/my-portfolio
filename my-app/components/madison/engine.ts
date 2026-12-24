@@ -80,6 +80,7 @@ import { buildSaucer, domeLines } from "./visitors"
 import { solid as walls_ } from "./solid"
 import { type Cart, manners, spread } from "./manners"
 import { sightlines } from "./sight"
+import { herds } from "./herd"
 import { lampVertex, signals } from "./signals"
 import { start, used, type Head } from "./files"
 import { buildRegion, REACH } from "./region"
@@ -1987,6 +1988,16 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 n=vN, ray=vWorld-uEye; ${
       drop,
     }
   }
+  // Whole crowds and whole streets, each in one go. See herd.ts.
+  const { herd, stock } = herds({
+    uniforms,
+    common,
+    figureFragment,
+    litFigure,
+    add: (mesh, ...bin) => raiseUp(mesh, ...bin),
+    keep,
+    shadows,
+  })
   // A picture on a flat panel, redrawn whenever its canvas changes.
   // `out` is for one that stands outdoors, in whatever light there is.
   function panel(
@@ -2074,7 +2085,7 @@ void main(){ float r=dot(vQ,vQ); if(r>1.||uMirror>.5) discard;
     },
   )
   // Shadows for people who aren't sprites.
-  const FIGURES = 64,
+  const FIGURES = 110,
     pools = keep(new InstancedBufferGeometry())
   pools.setAttribute(
     "position",
@@ -4528,6 +4539,8 @@ void main(){
     make,
     figure,
     swarm,
+    herd,
+    stock,
     panel,
     // Sends everybody home from one rectangle of the map. Null brings them back.
     // Streets get closed for a race.
