@@ -30,6 +30,7 @@ import { buildDorm, lakeshoreStone, onDorm, rebuilt } from "./dorm"
 import { buildGarden } from "./garden"
 import { builder } from "./edifice"
 import { buildAcademy, onAcademy } from "./academy"
+import { buildCamp, onCamp } from "./camp"
 import { buildMosse } from "./mosse"
 import { BASCOM_X, buildHalls, buildOld, clad, hallIds } from "./halls"
 import { buildFields, fieldHalls, trueHeights } from "./fields"
@@ -887,7 +888,8 @@ export function buildCampus(
       modelled.includes(i) ||
       onKohl(p) ||
       onShore(p) ||
-      onAcademy(p)
+      onAcademy(p) ||
+      onCamp(p)
     )
       continue
     let mx = 0,
@@ -1631,9 +1633,11 @@ export function buildCampus(
     const c = cos(a),
       s = sin(a),
       p = 0.55
+    // The county's outline: steeper behind the west side, and the north end
+    // runs back almost twice as far as the south.
     return [
-      Math.sign(c) * abs(c) ** p * (35 + r * 1.62),
-      Math.sign(s) * abs(s) ** p * (67 + r * 1.4),
+      Math.sign(c) * abs(c) ** p * (35 + r * (c < 0 ? 1.32 : 1.62)),
+      Math.sign(s) * abs(s) ** p * (67 + r * (s < 0 ? 1.96 : 1.4)),
     ]
   }
   type Rim = (a: number) => number
@@ -1806,7 +1810,7 @@ export function buildCampus(
   const quarter = PI / 2,
     north = PI * 1.5
   // Lower bowl. It is shallower behind the north goal and open to the south.
-  const rim: Rim = (a) => 28 - 13 * (1 - smooth(0.42, 0.7, abs(a - north)))
+  const rim: Rim = (a) => 28 - 5 * (1 - smooth(0.42, 0.7, abs(a - north)))
   const rows = (r: number) => 1.6 + r * 0.6
   stand(quarter + 0.52, quarter + tau - 0.52, 0, rim, rows)
   shell(
@@ -1923,7 +1927,7 @@ export function buildCampus(
 
   // West: the upper deck, a crescent carried on ribs above the lower seats.
   const w0 = PI - 0.86,
-    w1 = PI + 0.98
+    w1 = PI + 0.86
   const brow: Rim = (a) => {
     const t = (a - (w0 + w1) / 2) / ((w1 - w0) / 2)
     return 23 + 19 * Math.sqrt(max(0, 1 - t * t)) ** 0.8
@@ -1966,10 +1970,10 @@ export function buildCampus(
     }
     const [p, q] = under(a),
       [u, v] = under(b)
-    quad(u, p, q, v, 0x442c5a, PLAIN, 0.22)
+    quad(u, p, q, v, 0x7a7280, PLAIN, 0.22)
     if (i % 3 === 1) {
       const [x, z] = lap(30, a)
-      box(x, -3, z, 2.4, 20, 2.4, 0x935d6b, 0x935d6b, PLAIN, 0.36)
+      box(x, -3, z, 2.4, 20, 2.4, 0xa39a98, 0xa39a98, PLAIN, 0.36)
     }
   }
   // Ramps circle down behind it.
@@ -1980,36 +1984,38 @@ export function buildCampus(
       flat(35),
       flat(k * 4),
       flat(k * 4 + 1.7),
-      0x935d6b,
+      0xa39a98,
       PLAIN,
       0.4,
     )
-    lid(PI - 0.6, PI + 0.85, flat(28), flat(35), k * 4 + 1.7, 0x603c5b, 0.24)
+    lid(PI - 0.6, PI + 0.85, flat(28), flat(35), k * 4 + 1.7, 0x6f6872, 0.24)
   }
   // Press box, south of midfield.
   const pressed = (): [number, number, number, number] => {
     const c = rand() < 0.62 ? 0xffc49d : 0x4f7fae
     return [c, c, LIGHT, c === 0x4f7fae ? 0.6 : 0.9]
   }
-  box(-103, 32, 22, 12, 18, 58, 0x7f5767, 0x2a2350, WINDOWS, 0.4)
+  box(-90.8, 32, 14, 12, 18, 58, 0xa8a2ac, 0x2a2350, WINDOWS, 0.4)
   for (let i = 0; i < 3; i++) {
     for (let j = 0; j < 18; j++)
-      box(-96.6, 38.6 + i * 3.9, -4 + j * 3.06, 0.5, 2.3, 2.6, ...pressed())
-    box(-96.4, 41.1 + i * 3.9, 22, 1.2, 0.9, 58, 0xc2a58e, 0xc2a58e, PLAIN, 0.6)
+      box(-84.4, 38.6 + i * 3.9, -12 + j * 3.06, 0.5, 2.3, 2.6, ...pressed())
+    box(-84.2, 41.1 + i * 3.9, 14, 1.2, 0.9, 58, 0xc2a58e, 0xc2a58e, PLAIN, 0.6)
   }
-  box(-104, 50, 20, 8, 3, 30, 0x603c5b, 0x2a2350)
-  for (const z of [6, 14, 30]) box(-104, 53, z, 1.4, 3, 1.4, 0x4a4468, 0x4a4468)
-  box(-104, 53, 22, 0.24, 9, 0.24, 0xd7cfe6, 0xd7cfe6)
+  box(-91.8, 50, 12, 8, 3, 30, 0x603c5b, 0x2a2350)
+  for (const z of [-2, 6, 22])
+    box(-91.8, 53, z, 1.4, 3, 1.4, 0x4a4468, 0x4a4468)
+  box(-91.8, 53, 14, 0.24, 9, 0.24, 0xd7cfe6, 0xd7cfe6)
 
   // North: a brick arcade with nine arches under the big board.
   const n0 = north - 0.5,
     n1 = north + 0.5
-  lid(n0, n1, flat(15), flat(27), 12, 0x412c4c, 0.3)
+  lid(n0, n1, flat(23), flat(27), 12, 0x412c4c, 0.3)
+  shell(n0, n1, flat(23.05), flat(12), flat(rows(23) + 1.1), cream, PLAIN, 0.4)
   shell(n0, n1, flat(27), flat(-3), flat(12), 0xb5654f, PLAIN, 0.55)
   shell(n0, n1, flat(27.6), flat(12), flat(13.6), cream, PLAIN, 0.42)
   shell(n0, n1, flat(27.2), flat(0.4), flat(1.2), cream, PLAIN, 0.6)
   for (const a of [n0, n1]) {
-    const [x, z] = lap(15, a),
+    const [x, z] = lap(23, a),
       [u, v] = lap(27, a)
     quad([x, -3, z], [u, -3, v], [u, 13, v], [x, 13, z], 0xb5654f, PLAIN, 0.4)
   }
@@ -2040,7 +2046,7 @@ export function buildCampus(
   }
   // One long curved board stands on the arcade. The street side carries the
   // name and the field side the big screen.
-  const back = (x: number) => -88 + (x / 33) ** 2 * 5
+  const back = (x: number) => -114 + (x / 33) ** 2 * 5
   const panel = (
     x0: number,
     x1: number,
@@ -2120,8 +2126,8 @@ export function buildCampus(
     })
   boarded("HOME OF THE", 26.4, 0.4, 0.5, 0x46203a, -1)
   boarded("WISCONSIN BADGERS", 20, 0.55, 0.85, 0x46203a, -1)
-  box(0, 31, -88, 9, 5.4, 2.4, 0x8d8798, 0x2a2350, PLAIN, 0.42)
-  bigW(0, 33.7, -89.4, 5, 3.6, crimson)
+  box(0, 31, -114, 9, 5.4, 2.4, 0x8d8798, 0x2a2350, PLAIN, 0.42)
+  bigW(0, 33.7, -115.4, 5, 3.6, crimson)
   panel(-25, 25, 16.6, 30, 1.5, 0x8c2f44, LIGHT, 0.85)
   panel(-32, -26, 16.6, 30, 1.5, 0x3f5a94, LIGHT, 0.8)
   panel(26, 32, 16.6, 30, 1.5, 0x3f5a94, LIGHT, 0.8)
@@ -2262,7 +2268,7 @@ export function buildCampus(
   box(0, 19.6, -4.2, 30.6, 11.2, 0.3, 0x2a0a14, 0x2a0a14, LIGHT, 0.5)
 
   // Wisconsin Field House: tawny brick under a great red gable.
-  place(fx0, 672, 0, ground)
+  place(fx0, 678, 0, ground)
   box(0, -2, 0, 58, 19, 68, sand, slate, PLAIN, 0.42)
   gable(0, 17, 0, 64, 15.4, 71, 0xb0483f, false, 0xa87a5c, 0.42, 0.62)
   box(0, 16.4, 0, 61, 1, 70, 0xcdb79f, 0xa84a48, PLAIN, 0.55)
@@ -2288,7 +2294,7 @@ export function buildCampus(
       [29.3, EAST],
       [-29.3, WEST],
     ] as [number, number[]][])
-      arch(x, 2, i * 9, 4.8, 11, way)
+      arch(x, 2, i * 9 - 6, 4.8, 11, way)
   }
   for (const q of [-8.8, 8.8]) arch(q, 18.4, -35.8, 2.6, 5.4, NORTH)
   // The lit medallion.
@@ -2310,112 +2316,6 @@ export function buildCampus(
   for (let i = -2; i <= 2; i++)
     box(0, 31.4, i * 14, 3, 2, 5, 0x603c5b, 0x412c4c)
 
-  // McClain Center: a low brick hall under a shallow standing-seam vault, with
-  // closed ends, set clear of the stadium wall.
-  place(fx0 + 96, fz - 112, 0, ground)
-  {
-    const w = 25,
-      d = 19,
-      eave = 8,
-      crown = 5,
-      seams = 12
-    box(0, -2, 0, w * 2, eave + 2, d * 2, 0x9a5a48, slate, PLAIN, 0.3)
-    box(
-      0,
-      eave - 0.9,
-      0,
-      w * 2 + 0.8,
-      0.9,
-      d * 2 + 0.8,
-      0x8f8794,
-      0x8f8794,
-      PLAIN,
-      0.34,
-    )
-    const over = (t: number): [number, number] => [
-      -cos(PI * t) * (d + 0.4),
-      eave + sin(PI * t) * crown,
-    ]
-    for (let i = 0; i < seams; i++) {
-      const [za, ya] = over(i / seams),
-        [zb, yb] = over((i + 1) / seams)
-      for (let j = 0; j < 10; j++) {
-        const xa = -w - 0.4 + ((w * 2 + 0.8) * j) / 10,
-          xb = -w - 0.4 + ((w * 2 + 0.8) * (j + 1)) / 10
-        quad(
-          [xb, ya, za],
-          [xa, ya, za],
-          [xa, yb, zb],
-          [xb, yb, zb],
-          j % 2 ? 0x857c8e : 0x7a7186,
-          PLAIN,
-          0.26,
-        )
-      }
-      for (const q of [-1, 1])
-        quad(
-          [q * w, eave, za],
-          [q * w, eave, zb],
-          [q * w, yb, zb],
-          [q * w, ya, za],
-          0x9a5a48,
-          PLAIN,
-          0.3,
-        )
-    }
-    // Tall windows between brick piers, and red doors to the plaza.
-    for (const q of [-1, 1]) {
-      for (let i = 0; i < 10; i++) {
-        const x = -22.5 + i * 5
-        const lit = rand() < 0.6
-        box(
-          x,
-          1.6,
-          q * (d + 0.06),
-          2.8,
-          4.6,
-          0.12,
-          lit ? 0xffcf96 : 0x4a5a86,
-          0,
-          lit ? LIGHT : PLAIN,
-          lit ? 0.8 : 0.3,
-        )
-        for (const y of [3, 4.5])
-          box(x, y, q * (d + 0.14), 2.9, 0.14, 0.1, 0x4a3a48)
-        box(x, 1.6, q * (d + 0.14), 0.14, 4.6, 0.1, 0x4a3a48)
-        box(
-          x + 2.5,
-          -1,
-          q * (d + 0.3),
-          0.9,
-          8.2,
-          0.6,
-          0x8a4c3e,
-          0xb9a99a,
-          PLAIN,
-          0.28,
-        )
-      }
-      for (let i = 0; i < 7; i++) {
-        const lit = rand() < 0.6
-        box(
-          q * (w + 0.06),
-          1.6,
-          -15 + i * 5,
-          0.12,
-          4.6,
-          2.8,
-          lit ? 0xffcf96 : 0x4a5a86,
-          0,
-          lit ? LIGHT : PLAIN,
-          lit ? 0.8 : 0.3,
-        )
-        box(q * (w + 0.14), 3.8, -15 + i * 5, 0.1, 0.14, 2.9, 0x4a3a48)
-      }
-    }
-    bold("MCCLAIN CENTER", 0, 7.4, -d - 0.6, 0.2, 0.2, 0xfff0dc)
-  }
-
   // Floodlights sit on the rooflines rather than on poles.
   const beams: V[] = []
   place(fx0, fz, 0, ground)
@@ -2424,9 +2324,9 @@ export function buildCampus(
     box(x, 35, z, 2.6, 5, 17, 0xfee9bd, 0xfee9bd, LIGHT, 1)
     beams.push([fx0 + x, ground + 38 * LIFT, fz + z])
   }
-  for (const z of [-24, 58]) {
-    box(-104, z < 0 ? 40 : 46, z, 2.6, 5, 15, 0xfee9bd, 0xfee9bd, LIGHT, 1)
-    beams.push([fx0 - 104, ground + 46 * LIFT, fz + z])
+  for (const z of [-26, 52]) {
+    box(-91.6, z < 0 ? 40 : 46, z, 2.6, 5, 15, 0xfee9bd, 0xfee9bd, LIGHT, 1)
+    beams.push([fx0 - 91.6, ground + 46 * LIFT, fz + z])
   }
 
   // Trees become painted sprites.
@@ -2453,7 +2353,7 @@ export function buildCampus(
     [-1588, -70, 26],
     [fx0, fz, 124],
     [fx0, 672, 48],
-    [fx0 + 96, fz - 112, 36],
+    [-2200, 422, 58],
     [-1849, -100, 32],
   ]
   for (let i = 0; i < treeCount; i++, at += 6) {
@@ -2542,6 +2442,7 @@ export function buildCampus(
   const works = builder(kit, face, cap)
   buildMosse(kit, works)
   buildAcademy(works)
+  buildCamp(kit, works, ground)
   // Drop whatever a neighbor hides, and brick up the windows it cuts through.
   // A list made for another version of the city is left alone.
   if (tidy && tidy[0] === corners) {

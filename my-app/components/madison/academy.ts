@@ -2138,26 +2138,6 @@ export const halls: Edifice[] = [
     doors: [{ at: [-1300, 434], n: 3, c: DARK, trim: PALE }],
     signs: [{ text: "OGG HALL", at: [-1310, 434], y: 5, px: 0.24, c: PALE }],
   },
-  {
-    name: "SMITH",
-    on: [-1500, 425],
-    parts: [
-      {
-        at: lot("smith"),
-        to: 21,
-        floors: 6,
-        c: 0x94584a,
-        of: "brick",
-        win: "wide",
-        bay: 3.3,
-        foot: { to: 4, c: LIME, of: "stone", win: "tall" },
-        crown: [0.8, 0.4, PALE],
-        bands: [[3.8, 0.4, 0.2, PALE]],
-        plant: 4,
-      },
-    ],
-    doors: [{ at: [-1482, 438], n: 2, c: DARK, trim: PALE }],
-  },
   // ------------------------------------------------------------ engineering
   {
     // Three arms west, courts inside, and a silver bar of labs over the doors.
@@ -2222,8 +2202,8 @@ export const halls: Edifice[] = [
     ],
   },
   {
-    // 1930: sandy brick with limestone over the avenue, and red tile.
-    name: "MECHANICAL ENGINEERING",
+    // Brick and limestone under a ring of red tile.
+    name: "MATERIALS SCIENCE",
     on: [-2205, 174],
     parts: [
       {
@@ -2243,11 +2223,220 @@ export const halls: Edifice[] = [
     doors: [{ at: [-2203, 174], n: 3, as: "stone", c: 0x5a3a2c, trim: PALE }],
     signs: [
       {
-        text: "MECHANICAL ENGINEERING",
+        text: "MATERIALS SCIENCE",
         at: [-2203, 174],
         y: 13,
         px: 0.19,
         c: 0x5a4838,
+      },
+    ],
+  },
+  {
+    // Its 1930 front on the avenue kept its red tile; big plain labs behind.
+    name: "MECHANICAL ENGINEERING",
+    on: [-2300, 172],
+    parts: [
+      {
+        at: [-2323.3, -2276, 172.3, 189],
+        to: 17,
+        floors: 4,
+        c: 0xa98868,
+        of: "brick",
+        win: "tall",
+        bay: 3.6,
+        foot: { to: 4.4, c: LIME, of: "stone", win: "tall" },
+        crown: [0.8, 0.9, PALE],
+        bands: [[4.2, 0.4, 0.25, PALE]],
+        roof: { up: 5, c: TILE, over: 1.1 },
+      },
+      {
+        at: [
+          [-2335.3, 174.7],
+          [-2323.3, 174.8],
+          [-2323.3, 189],
+          [-2276, 189],
+          [-2276, 175.5],
+          [-2264.9, 175.6],
+          [-2265.6, 254.8],
+          [-2336, 255.5],
+        ],
+        to: 15,
+        floors: 3,
+        c: 0xa98868,
+        of: "brick",
+        win: "big",
+        bay: 4.6,
+        crown: [1, 0.3, LIME],
+        plant: 4,
+      },
+      {
+        at: [-2319, -2278, 191, 259.4],
+        to: 21,
+        floors: 4,
+        c: 0xb0a496,
+        of: "panel",
+        win: "ribbon",
+        bay: 3.2,
+        crown: [1, 0.4, PALE],
+        plant: 9,
+      },
+    ],
+    doors: [
+      { at: [-2300, 172], n: 3, as: "stone", c: 0x5a3a2c, trim: PALE },
+      { at: [-2300, 260], n: 4, c: DARK, trim: PALE },
+    ],
+    signs: [
+      {
+        text: "MECHANICAL ENGINEERING",
+        at: [-2300, 172],
+        y: 15.2,
+        px: 0.2,
+        c: 0x5a4838,
+      },
+    ],
+  },
+  {
+    name: "ENGINEERING RESEARCH",
+    on: [-2222, 250],
+    parts: [
+      {
+        at: [-2242.6, -2202.4, 224, 248],
+        to: 50,
+        floors: 13,
+        c: 0xa89484,
+        of: "concrete",
+        win: "slot",
+        bay: 2.2,
+        foot: { to: 4.6, c: CONC, win: "full", bay: 4 },
+        crown: [2.4, 0.5, CONC],
+        plant: 5,
+      },
+      {
+        at: [-2265.4, -2242.6, 216, 242.6],
+        to: 5,
+        floors: 1,
+        c: CONC,
+        of: "concrete",
+        win: "blank",
+        crown: [0.6, 0.2, PALE],
+      },
+    ],
+    doors: [{ at: [-2222, 249], n: 3, c: DARK, trim: CONC }],
+  },
+  {
+    // Silver panels and glass, with a curved wall of glass on the avenue.
+    name: "ENGINEERING CENTERS",
+    on: [-2375, 267],
+    parts: [
+      {
+        at: [
+          [-2349, 170.5],
+          [-2375.8, 170.5],
+          [-2391, 174.6],
+          [-2404.1, 184],
+          [-2404.3, 267.4],
+          [-2351.7, 266.5],
+        ],
+        to: 21,
+        floors: 5,
+        c: 0xaeb2b8,
+        of: "panel",
+        win: "ribbon",
+        bay: 2.8,
+        but: { n: { c: GLASS, win: "full", bay: 2.4 } },
+        foot: { to: 4.4, c: 0x93594a, of: "brick", win: "full", bay: 4 },
+        crown: [1, 1.2, 0xc4c8cc],
+        deck: 0xb0b4ba,
+        plant: 10,
+      },
+    ],
+    doors: [
+      { at: [-2348, 225], n: 4, c: DARK, trim: PALE },
+      { at: [-2380, 268], n: 3, c: DARK, trim: PALE },
+    ],
+    signs: [
+      {
+        text: "ENGINEERING CENTERS",
+        at: [-2380, 268],
+        y: 5.6,
+        px: 0.24,
+        c: 0x4a4048,
+      },
+    ],
+  },
+  {
+    // Brown brick with an open court, and the geology museum's door on the
+    // Charter Street side.
+    name: "WEEKS",
+    on: [-1795, 428],
+    parts: [
+      {
+        at: lot("weeks"),
+        to: 19,
+        floors: 5,
+        c: 0x7e5c50,
+        of: "brick",
+        win: "ribbon",
+        bay: 3,
+        crown: [1.4, 0.3, CONC],
+        plant: 8,
+      },
+    ],
+    doors: [{ at: [-1795, 426], n: 4, c: DARK, trim: CONC }],
+    signs: [
+      { text: "WEEKS HALL", at: [-1795, 426], y: 17.6, px: 0.24, c: PALE },
+    ],
+  },
+  {
+    // The Nick, 2020: gyms stacked over a pool, long glass on Dayton Street
+    // between blocks of pale stone and dark metal.
+    name: "NICHOLAS RECREATION",
+    on: [-1150, 434],
+    parts: [
+      {
+        at: [
+          [-1212.2, 461.8],
+          [-1211.4, 433],
+          [-1083.4, 437],
+          [-1085.2, 498.4],
+          [-1179, 495],
+          [-1209.1, 491],
+        ],
+        to: 20,
+        floors: 4,
+        c: 0xb8ac9e,
+        of: "panel",
+        win: "wide",
+        bay: 5.6,
+        but: { n: { c: GLASS, win: "full", bay: 2.7 } },
+        foot: { to: 5, c: 0x5c5660, of: "panel", win: "full", bay: 3 },
+        crown: [1.4, 0.9, 0x5c5660],
+        plant: 10,
+      },
+      {
+        at: [-1200, -1172, 431, 440],
+        to: 21.6,
+        c: 0xb8ac9e,
+        of: "stone",
+        win: "blank",
+      },
+      {
+        at: [-1112, -1092, 433.4, 441],
+        to: 21.6,
+        c: 0x5c5660,
+        of: "panel",
+        win: "blank",
+      },
+    ],
+    doors: [{ at: [-1140, 432], n: 5, c: 0xb3202e, trim: 0xdcd6d2, tall: 3.2 }],
+    signs: [
+      { text: "THE NICK", at: [-1186, 430], y: 16, px: 0.6, c: 0xb3202e },
+      {
+        text: "NICHOLAS RECREATION CENTER",
+        at: [-1140, 433],
+        y: 6.2,
+        px: 0.26,
+        c: PALE,
       },
     ],
   },

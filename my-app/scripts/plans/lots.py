@@ -12,6 +12,7 @@ at={ # a point inside each one
  'luther':(-1595,200),
  'agengineering':(-2550,-140),
  'poultry':(-2510,-115),
+ 'weeks':(-1774,480),
  'farm1':(-2155,0),
  'farm2':(-2155,50),
  'farm3':(-2180,100),
@@ -30,7 +31,6 @@ at={ # a point inside each one
  'noland':(-1660,350),
  'edsci':(-1580,330),
  'animal':(-2430,-150),
- 'smith':(-1510,435),
  'mechanical':(-2200,190),
 }
 out=['// The county\'s outlines of the halls in academy.ts, in metres from the Capitol.',
