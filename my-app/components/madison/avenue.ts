@@ -547,136 +547,8 @@ export function buildAvenue(k: Kit) {
   // ------------------------------------------------------------- buildings
   const { dress } = clad(k)
   const { wall, lamp } = tools(k)
-  const slab = (pts: P2[], y: number, rgb: number) => {
-    for (let i = 1; i < pts.length - 1; i++)
-      quad(
-        [pts[0][0], y, pts[0][1]],
-        [pts[i][0], y, pts[i][1]],
-        [pts[i + 1][0], y, pts[i + 1][1]],
-        [pts[i + 1][0], y, pts[i + 1][1]],
-        rgb,
-      )
-  }
   const set = (x: number, z: number, turn = SLOPE) =>
     k.place(x, z, turn, ground(x) + 0.1)
-
-  // Brogden Psychology: blank lecture halls in tawny brick, and behind them six
-  // floors where white panels and windows run in stripes between brick piers.
-  {
-    set(-1791, 236)
-    const brick = 0xa06b50,
-      trim = 0xc4b2a4
-    box(0, 0, 0, 50, 7.4, 44, brick, 0x6b5f66)
-    box(0, 7.4, 0, 50.8, 0.7, 44.8, trim, 0x6b5f66)
-    // Brick piers and shadow joints, so the long walls are not one flat sheet.
-    for (let i = 0; i < 9; i++) {
-      box(-24 + i * 6, 0, -22.15, 0.7, 7.4, 0.5, 0x8b5a44)
-      box(25.15, 0, -21 + i * 5.2, 0.5, 7.4, 0.7, 0x8b5a44)
-    }
-    for (const y of [2.4, 4.9]) {
-      box(0, y, -22.1, 49.6, 0.16, 0.3, 0x7d4f3d)
-      box(25.1, y, 0, 0.3, 0.16, 43.6, 0x7d4f3d)
-    }
-    // Loading dock and roller doors toward the avenue.
-    box(-12, 0, -25.4, 22, 4.8, 7, 0xb08468, 0x6b5f66)
-    box(-12, 4.8, -25.4, 22.6, 0.5, 7.6, trim, 0x6b5f66)
-    for (const u of [-18.6, -12, -5.4]) {
-      box(u, 0, -29, 4.6, 3.6, 0.2, 0xa79b96)
-      for (let j = 1; j < 5; j++)
-        box(u, j * 0.72, -29.12, 4.4, 0.1, 0.1, 0x7f747c)
-    }
-    // The office block.
-    const c: P2[] = [
-      [-21, -7],
-      [21, -7],
-      [21, 17],
-      [-21, 17],
-    ]
-    c.forEach((a, i) => {
-      const bays = i % 2 ? 13 : 25
-      wall(c[(i + 1) % 4], a, 8, 27, bays, 12, (n, j) =>
-        n % 3 !== 1
-          ? [n % 3 ? brick : 0x96634a, PLAIN, 0.06]
-          : j % 2
-            ? [0xd8cabd, PLAIN, 0.1]
-            : lamp(0.3, 0x3b4c66, 0.2),
-      )
-    })
-    slab(c, 27, 0x5f5563)
-    box(0, 27, 5, 45, 1.3, 27, trim, 0x5f5563)
-    box(0, 26.5, 5, 44, 0.5, 26, 0x6f5647)
-    box(4, 28.3, 5, 22, 3.6, 12, 0x96634a, 0x5f5563)
-    for (const u of [-6, 2, 10]) box(u, 31.9, 5, 1.6, 1.4, 1.6, 0x8d8892)
-    // The porch on Charter Street, its sign, and stone planters.
-    box(29, 5.2, 12, 8, 0.7, 15, trim, 0x6b5f66)
-    for (const v of [6, 12, 18]) box(32.2, 0, v, 0.7, 5.2, 0.7, trim)
-    for (const v of [8.6, 11.4, 14.2])
-      box(25.3, 0.2, v, 0.3, 3.8, 2.2, 0xffdaab, 0xffdaab, LIGHT, 0.8)
-    box(29, 0, -7, 6, 0.9, 19, 0xb8a898, 0x3a5a52)
-    box(14, 0, -25, 17, 0.9, 4, 0xb8a898, 0x3a5a52)
-    box(32.4, 1.2, -4, 0.3, 1.9, 7, 0x2b2440)
-    box(32.6, 2.5, -4, 0.1, 0.35, 5.6, 0xf2ecff, 0xf2ecff, LIGHT, 0.7)
-    box(32.6, 1.8, -4, 0.1, 0.25, 4.2, 0xe0384a, 0xe0384a, LIGHT, 0.7)
-  }
-
-  // Wisconsin Institute for Discovery: a wedge of glass and pale panels.
-  {
-    set(-1903, middle(-1903) + 18.5)
-    const plan: P2[] = [
-      [-97, 0],
-      [0, 0],
-      [0, 74],
-      [-34, 66],
-      [-97, 30],
-    ]
-    plan.forEach((a, i) => {
-      const b = plan[(i + 1) % 5],
-        bays = max(6, round(hypot(b[0] - a[0], b[1] - a[1]) / 3))
-      wall(b, a, 4.6, 21, bays, 5, (n, j) =>
-        j === 4 || n % 7 === 0
-          ? [0x9a5644, PLAIN, 0.1]
-          : lamp(0.2, (n + j) % 3 ? 0x4c7f8e : 0x3a5f7c, 0.28),
-      )
-      wall(b, a, 0, 4.6, bays, 1, (n) =>
-        n % 4 === 3 ? [0x8a4c3e, PLAIN, 0.1] : lamp(0.75, 0x35527c),
-      )
-    })
-    slab(plan, 21, 0x5a5f80)
-    box(-40, 21, 26, 50, 4.4, 20, 0x8fa0b6, 0x5a5f80)
-  }
-
-  // Chemistry: the nine-storey teaching tower at Mills Street.
-  {
-    set(-1666, middle(-1666) + 41)
-    const face = (n: number, j: number): Cell =>
-      n % 4 === 0
-        ? [0xb59a8c, PLAIN, 0.04]
-        : j % 2
-          ? lamp(0.2, 0x5b8fb4, 0.2)
-          : lamp(0.16, 0x44739c, 0.2)
-    const c: P2[] = [
-      [-35, -21],
-      [35, -21],
-      [35, 21],
-      [-35, 21],
-    ]
-    c.forEach((a, i) =>
-      wall(c[(i + 1) % 4], a, 5, 38, i % 2 ? 24 : 40, 9, face),
-    )
-    slab(c, 38, 0x4a4468)
-    box(0, 0, 1, 66, 5, 38, 0x4a3a56, 0x4a3a56)
-    wall([34, -21.2], [-34, -21.2], 0.3, 5, 17, 1, (n) =>
-      n % 4 === 0 ? [0xb59a8c, PLAIN, 0.04] : lamp(0.8, 0x35527c),
-    )
-    // Wisconsin red at the corner entrance.
-    box(29, 0, -18, 13, 9.6, 8, 0xb8283a, 0x8c2f44, PLAIN, 0.3)
-    box(29, 0.3, -22.2, 8, 6, 0.3, 0xffe5aa, 0xffe5aa, LIGHT, 0.95)
-    box(-6, 38, 4, 44, 5, 24, 0x8fa0b6, 0x4a4468)
-  }
-  // Older laboratory wings behind it.
-  set(-1683, 247)
-  dress(0, 0, 0, 100, 19, 46, 0xa3859a, 0x4a3a56)
-  dress(-36, 0, 2, 26, 30, 44, 0x9fb0c4, 0x4a4468)
 
   // The Crossing, the small Gothic church on the Charter Street corner.
   set(-1727, 192)
@@ -744,10 +616,7 @@ export function buildAvenue(k: Kit) {
       maroon = 0x6b4350,
       tile = 0x8a5648,
       glass = 0x2f3358
-    // Wings.
-    dress(2, 0, 60, 98, 17, 86, stone, 0x6b5a6e)
-    box(0, 17, 60, 100, 1.4, 88, stone)
-    hip(0, 18.4, 40, 96, 6, 40, tile)
+    // The wings behind are in academy.ts.
     // Centre block with its arcade.
     box(0, 5.4, 16, 70, 11, 14, stone, stone)
     wall([35, 8.8], [-35, 8.8], 5.6, 6.8, 1, 1, () => [maroon, PLAIN, 0.2])
@@ -815,35 +684,6 @@ export function buildAvenue(k: Kit) {
   k.letters("GRAINGER", 0, 9.4, -6.6, 0.42, 0x4a2333, 0, PLAIN)
   box(0, 11.6, -6.7, 2.6, 3.4, 0.4, 0xb8283a, 0xb8283a, PLAIN, 0.5)
 
-  // Vilas Hall: brown brick towers and long concrete overhangs.
-  {
-    set(-1287, middle(-1287) + 24)
-    const brick = 0x8a6a58,
-      concrete = 0xa3958e
-    box(0, 0, 30, 62, 5, 78, brick, 0x6b5f72)
-    quad([-31, 5, -9], [31, 5, -9], [31, 6.4, -6], [-31, 6.4, -6], concrete)
-    dress(0, 5, 42, 56, 9.5, 66, 0x3b3050, 0x3b3050)
-    wall([27, 8.9], [-27, 8.9], 6.4, 13.6, 18, 3, (n) =>
-      n % 6 === 0 ? [concrete, PLAIN, 0.1] : lamp(0.45, 0x3a4468),
-    )
-    box(0, 14.4, 40, 64, 1.6, 74, concrete)
-    box(0, 16, 40, 62, 4.6, 72, brick, 0x5a4a5e)
-    wall([30.6, 3.9], [-30.6, 3.9], 17, 19.6, 41, 1, (n) =>
-      n % 2 ? [concrete, PLAIN, 0.1] : lamp(0.4, 0x2f3358),
-    )
-    box(0, 20.6, 40, 63, 0.9, 73, concrete)
-    dress(-4, 21, 44, 40, 5, 40, brick, 0x5a4a5e)
-    for (const [u, v, w, h, d] of [
-      [6, 0, 9, 30, 11],
-      [-20, 2, 8, 24, 9],
-      [30, 30, 8, 26, 10],
-    ]) {
-      box(u, 0, v, w, h, d, 0x9a7763, 0x5a4a5e)
-      box(u, h, v, w + 0.8, 0.8, d + 0.8, concrete)
-    }
-    ring(1, 26, -4, 0.3, 2, 0.9, 0xd7cfe6, 0xd7cfe6, 12)
-  }
-
   // Hamel Music Center on the Lake Street corner.
   set(-1124, middle(-1124) - 44)
   box(-6, 0, 0, 40, 15, 44, 0xa3939a, 0x6b5a6e)
@@ -902,10 +742,7 @@ export function buildAvenue(k: Kit) {
   {
     set(-1730, middle(-1730) - 50)
     const buff = 0xb9ab98
-    dress(0, 0, 0, 92, 5, 40, 0xa89a88, 0xa89a88)
-    dress(0, 5, 0, 92, 13, 40, buff, 0x6b5a6e)
-    box(0, 15, 0, 94, 0.9, 42, 0xd2c6b4)
-    box(0, 18, 0, 92.6, 1, 40.6, 0xd2c6b4)
+    // Only the middle of the front. The rest is in academy.ts.
     box(0, 0, 21, 36, 19.4, 3, buff, 0x6b5a6e)
     box(0, 15, 21.4, 38, 1.4, 5, 0xd2c6b4)
     for (const u of [-14, -6.2, -4, 4, 6.2, 14]) {

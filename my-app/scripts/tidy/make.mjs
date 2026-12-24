@@ -223,7 +223,13 @@ for (const q of walls) {
   if (!cols || !rows || abs(high / rows - STOREY) > 0.01) continue
   // Sheets of glass, car parks, shop fronts and balconies have no windows to
   // brick up. See SKIN in components/madison/blocks.ts.
-  if ([3, 5, 9, 10, 11].includes(floor((min(...u) + 0.01) / (PANE * 256))))
+  // The campus halls' own come after those: slots, ribbons, whole panes and
+  // blank walls are left alone. See weave in components/madison/edifice.ts.
+  const skin = floor((min(...u) + 0.01) / (PANE * 256))
+  if (
+    [3, 5, 9, 10, 11].includes(skin) ||
+    (skin > 11 && [0, 1, 4, 6].includes((skin - 12) % 8))
+  )
     continue
   // Which way along the wall the pattern runs.
   const a = -P[q.v * 3] * q.nz + P[q.v * 3 + 2] * q.nx,

@@ -1,7 +1,7 @@
 // Between the Terrace and the Observatory: Park Street and its footbridge, the
 // walks up Bascom Hill, Observatory Drive, and the ground around the Carillon.
 import { tools, type Kit } from "./avenue"
-const { sin, cos, max, PI, floor, hypot } = Math
+const { sin, cos, PI, floor, hypot } = Math
 type P2 = [number, number]
 
 // Cuts the corners off a line but keeps its ends, so a road bends.
@@ -175,7 +175,8 @@ export function buildHill(k: Kit) {
       lay(x, x + 0.85, z - 1.4, z + 1.4, white, 0.6, PAVE, 0.7)
   for (let z = -226, n = 0; z < 122; z += 13, n++)
     for (const q of [-1, 1]) {
-      if (z > -96 && z < -44) continue
+      // Clear of the crossing, and of the footbridge to Humanities.
+      if ((z > -96 && z < -44) || (z > -13 && z < 8)) continue
       const x = parkAt(z) + q * 8,
         y = up(x, z) + 0.36
       if ((n + (q > 0 ? 1 : 0)) % 2)
@@ -192,56 +193,6 @@ export function buildHill(k: Kit) {
         box(x, y + 3.2, z + 0.6, 0.12, 1.7, 0.9, 0xb8283a, 0xb8283a, PLAIN, 0.5)
       }
     }
-  // The concrete footbridge from the hill to Humanities.
-  {
-    const a: P2 = [-1398, -24],
-      b: P2 = [-1309, 14],
-      y0 = up(...a) + 0.8,
-      y1 = up(...b) + 8.6,
-      l = hypot(b[0] - a[0], b[1] - a[1]),
-      nx = (-(b[1] - a[1]) / l) * 2,
-      nz = ((b[0] - a[0]) / l) * 2,
-      n = 18
-    const p = (
-      t: number,
-      q: number,
-      drop: number,
-    ): [number, number, number] => [
-      a[0] + (b[0] - a[0]) * t + nx * q,
-      y0 + (y1 - y0) * Math.sin((t * PI) / 2) - drop,
-      a[1] + (b[1] - a[1]) * t + nz * q,
-    ]
-    for (let i = 0; i < n; i++) {
-      const u = i / n,
-        v = (i + 1) / n,
-        thick = (t: number) => 0.8 + 2.4 * max(0, t - 0.6)
-      quad(
-        p(u, 1, 0),
-        p(v, 1, 0),
-        p(v, -1, 0),
-        p(u, -1, 0),
-        0x8a7f8c,
-        PAVE,
-        0.1,
-      )
-      quad(
-        p(u, -0.7, thick(u)),
-        p(v, -0.7, thick(v)),
-        p(v, 0.7, thick(v)),
-        p(u, 0.7, thick(u)),
-        0x5a5068,
-      )
-      for (const q of [-1, 1])
-        quad(
-          p(u, q, thick(u)),
-          p(v, q, thick(v)),
-          p(v, q, -1),
-          p(u, q, -1),
-          0x958a96,
-        )
-    }
-  }
-
   // ------------------------------------------------------------- Bascom Hill
   // Lamps and banners up both walks, benches, blankets and a slackline.
   climbs.forEach((path, n) => {
