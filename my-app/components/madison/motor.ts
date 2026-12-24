@@ -133,9 +133,15 @@ export function outfit(
       ]
     : bits
 }
+// Whether somebody sits on it rather than in it, so that the view from up front
+// is over the handlebars, with nobody's hat in the way.
+const onTop = (r: Ride) =>
+  !!garage[r].seat && (!!garage[r].seat[3] || garage[r].kind === "paddle")
 // Where the view from up front stands: over whatever is highest near the nose,
 // and clear of every box on it.
 const lookout = (r: Ride) => {
+  const s = garage[r].seat
+  if (s && onTop(r)) return { ahead: s[2] + 0.12, high: s[1] + 1.26 }
   const g = garage[r],
     bits = empty(r === "boat" && !icy() ? speedboat : g.bits)
   let ahead = g.long * (g.kind === "bike" ? 0.62 : 0.34),
@@ -200,6 +206,8 @@ export function motor(
     // Anything extra to ride up: nought where there is nothing.
     floors: ((x: number, z: number) => number)[] = []
   let prop: Prop | null = null,
+    // The same without a rider, for looking out from where they sit.
+    empty_: Prop | null = null,
     spinner: Prop | null = null,
     turned_ = 0,
     vx = 0,
@@ -334,6 +342,8 @@ export function motor(
         : [[0, 0.02, 0, s.wide * 2 + 0.3, 0.03, s.long * 2 + 0.2, 0x2a2140]]
     prop?.drop()
     prop = engine.make([...shade, ...outfit(ride)], "bright")
+    empty_?.drop()
+    empty_ = null
     if (s.spins) {
       spinner?.drop()
       spinner = engine.make(s.spins.bits.slice(), "bright")
@@ -1240,7 +1250,12 @@ export function motor(
       x += sin(me.yaw) * sin(q) * h
       z += cos(me.yaw) * sin(q) * h
     }
-    prop?.at(x, y, z, me.yaw + lying * flop * 0.5, pitch, side)
+    const within = view === "hood" && onTop(ride)
+    if (within && !empty_) empty_ = engine.make(outfit(ride, true), "bright")
+    prop?.show(!within)
+    empty_?.show(within)
+    const drawn = within ? empty_ : prop
+    drawn?.at(x, y, z, me.yaw + lying * flop * 0.5, pitch, side)
     if (spinner && s.spins) {
       const [sx, sy, sz] = s.spins.at,
         fast =
@@ -1387,7 +1402,8 @@ export function motor(
         look: view,
         peek,
         fov: 46 + min(1, abs(me.v) / s.top) * 9 + kick * 9,
-        roll: road ? -lean * (bike ? 0.12 : 0.16) : -lean * 0.12,
+        roll:
+          -lean * (view === "hood" && onTop(ride) ? 0.45 : bike ? 0.12 : 0.16),
         tall,
       })
       if (shake > 0.02) {
@@ -1414,6 +1430,7 @@ export function motor(
       if (!alive) return
       alive = false
       prop?.drop()
+      empty_?.drop()
       spinner?.drop()
       dust.drop()
       mess?.drop()

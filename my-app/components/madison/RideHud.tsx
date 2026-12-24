@@ -221,7 +221,7 @@ export default function RideHud({
           <i ref={pin} />
         </i>
       </div>
-      <div className="rideBar" role="group" aria-label={name}>
+      <div className="rideActs" role="group" aria-label={name}>
         <button onClick={act.off}>
           <kbd>F</kbd> Get off
         </button>
@@ -229,7 +229,8 @@ export default function RideHud({
           <kbd>B</kbd> Swap
         </button>
         <button onClick={act.view} aria-label={"View: " + lookNames[look]}>
-          <kbd>V</kbd> {lookNames[look]}
+          <kbd>V</kbd> <span className="forKeys">{lookNames[look]}</span>
+          <span className="forThumbs">View</span>
         </button>
         {kind !== "paddle" && (
           <button onClick={act.honk}>
@@ -237,7 +238,7 @@ export default function RideHud({
           </button>
         )}
       </div>
-      <div className="thumbKeys right rideKeys" ref={pad} aria-hidden>
+      <div className="thumbKeys right rideThumbs" ref={pad} aria-hidden>
         {thumbs[kind].map(({ k, name, big }) => (
           <span key={k} data-ride={k} data-big={big || undefined}>
             {name}
