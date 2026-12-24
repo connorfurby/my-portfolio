@@ -634,7 +634,7 @@ export function traffic(
       turn[i * 2 + 1] = seat[3]
     }
     shunt(dt, place, turn)
-    const reach = 260 + eye.y * 2
+    const reach = 340 + eye.y * 2
     for (let i = 0; i < rides.length; i++) {
       if (i < own_ && out_[i]) {
         place[i * 3 + 1] = -90

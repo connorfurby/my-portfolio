@@ -16,7 +16,7 @@ import { perch } from "./underfoot"
 // as if the rules were for other people. The police pull over whoever is in a
 // hurry, sirens get room, cabs and buses stop for people, and a visitor who
 // makes a nuisance of themselves is asked, in the end, to pay for it in curds.
-const { abs, atan2, cos, floor, hypot, max, min, PI, sin } = Math
+const { abs, atan2, cos, floor, hypot, max, min, PI, sin, sqrt } = Math
 type P2 = [number, number]
 type Eye = { x: number; y: number; z: number; dx: number; dz: number }
 type Height = (x: number, z: number) => number
@@ -567,7 +567,7 @@ export function patrol(
         continue
       }
       near = min(near, d)
-      if (d < 9) close++
+      if (d < 10.5) close++
       // Down the same road they took, and up beside them at the end of it. The
       // first goes for the left, the second for the right, the rest wait behind.
       const slot = k++
@@ -595,7 +595,7 @@ export function patrol(
       const gap = d - me.long - c.long - 1.2 - max(0, slot - 1) * 8,
         top = 20 + law.stars * 2.6,
         goal =
-          min(top, max(0, abs(me.v) + gap * 0.42)) *
+          min(top, max(0, abs(me.v) + (gap > 0 ? sqrt(11 * gap) : gap * 0.6))) *
           max(0.3, 1 - abs(bend) * 0.75)
       c.v += max(-13 * dt, min(8.5 * dt, goal - c.v))
       c.yaw += max(-2.5, min(2.5, bend * 4)) * dt * min(1, c.v / 4)

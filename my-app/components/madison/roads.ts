@@ -444,6 +444,22 @@ export function network(streets: Street[]) {
     n.axis = main?.way ?? 0
     n.offset = noise(i) * CYCLE
   })
+  // A street that comes in along the avenue rather than across it has nowhere
+  // to wait that isn't in the way.
+  for (const e of edges) {
+    if (e.shut) continue
+    const o = [0, 0, 0, 0]
+    for (const end of [0, 1] as const) {
+      if (!nodes[end ? e.b : e.a].avenue) continue
+      const s = e.short[end] + 2
+      point(e, end ? e.long - s : s, 0, o)
+      const far =
+        o[0] > onward[0][0]
+          ? abs(o[1] - middle(o[0]))
+          : nearest(o[0], o[1], onward).far
+      if (far < 9 + e.half * 0.5) e.shut = true
+    }
+  }
   return {
     nodes,
     edges,
@@ -497,6 +513,25 @@ export function remains(n: Node, way: number, t: number) {
   if (!n.lights) return 1e3
   const p = (((t + n.offset) % CYCLE) + CYCLE) % CYCLE
   return (skew(way, n.axis) < 0.7 ? CYCLE * 0.55 : CYCLE) - CLEAR - p
+}
+// The streets within reach of whoever is looking, worked out again only when they
+// have gone somewhere else.
+function handy(open: Edge[]) {
+  let x = 1e9,
+    z = 1e9,
+    r = 0,
+    near: Edge[] = []
+  return (u: number, w: number, reach: number) => {
+    if (hypot(u - x, w - z) < 40 && abs(reach - r) < reach * 0.15) return near
+    x = u
+    z = w
+    r = reach
+    near = open.filter((e) => {
+      const m = e.pts[floor(e.pts.length / 2)]
+      return hypot(m[0] - x, m[1] - z) < reach + e.long / 2
+    })
+    return near
+  }
 }
 // Cars stop this far short of the corner, clear of the crosswalk.
 const LINE = 3.6
@@ -588,12 +623,15 @@ export function traffic(
 ) {
   const open = edges.filter((e) => (!e.shut || e.tram) && e.long > 24),
     cars: Car[] = []
-  const weight = open.map(
-    (e) => e.long * (e.half > 6 ? 3 : e.half > 5 ? 1.8 : 0.8),
-  )
+  const popular = (e: Edge) => (e.half > 6 ? 3 : e.half > 5 ? 1.8 : 0.8)
   const o = [0, 0, 0, 0],
-    q = [0, 0, 0, 0]
-  let roll = 7
+    q = [0, 0, 0, 0],
+    around = handy(open),
+    // How many are on each street, so a quiet one isn't filled up.
+    load = new Uint16Array(edges.length)
+  let roll = 7,
+    // How much looking for places there is time for this frame.
+    patience = 1e9
   const rand = () => noise((roll = (roll + 1) % 1e6))
   const place = new Float32Array(many * 3),
     turn = new Float32Array(many * 2),
@@ -812,6 +850,7 @@ export function traffic(
       if (abs(k.s - s) < 16 + (k.bus ? 12 : 0) + (c.bus ? 12 : 0)) return false
     }
     drop(c)
+    load[e.id]++
     c.e = e
     c.dir = dir
     c.s = s
@@ -828,11 +867,15 @@ export function traffic(
   }
   // Somewhere on the streets, near enough to matter and not in plain sight.
   function settle(c: Car, eye: Look, near: number, reach: number) {
-    for (let tries = 0; tries < 40; tries++) {
-      const pick = floor(rand() * open.length),
-        e = open[pick]
+    const list = around(eye.x, eye.z, reach)
+    if (!list.length) return false
+    for (let tries = 0; tries < 24; tries++) {
+      if (patience-- <= 0) return false
+      const e = list[floor(rand() * list.length)]
+      if (load[e.id] >= max(1, (e.long * lanesOf(e) * (e.one ? 1 : 2)) / 34))
+        continue
       if (c.bus ? e.tight : e.tram) continue
-      if (rand() * 3 > weight[pick] / e.long && !e.tram) continue
+      if (rand() * 3 > popular(e) && !e.tram) continue
       const dir = (e.one || (rand() < 0.5 ? 1 : -1)) as 1 | -1,
         room = e.long - e.short[0] - e.short[1] - c.tail - c.nose - LINE
       if (room < 4 || nodes[dir > 0 ? e.b : e.a].arms.length < 2) continue
@@ -979,7 +1022,10 @@ export function traffic(
     // Who is behind whom.
     for (const l of rows) if (l) l.length = 0
     for (const l of coming) l.length = 0
+    load.fill(0)
+    patience = 40
     for (const c of cars) {
+      load[c.e.id]++
       if (c.arc) continue
       const k = c.e.id * 8 + (c.dir > 0 ? 4 : 0) + c.lane
       ;(rows[k] ??= []).push(c)
@@ -1077,7 +1123,14 @@ export function traffic(
           want = 0
         }
         // A better lane, now and then, if there is a gap in it.
-        if (lanesOf(c.e) > 1 && left > 45 && !c.next && c.v > 4 && !c.berth) {
+        if (
+          !c.bus &&
+          lanesOf(c.e) > 1 &&
+          left > 45 &&
+          !c.next &&
+          c.v > 4 &&
+          !c.berth
+        ) {
           if (rand() < dt * 0.12) {
             const lane = c.lane + (rand() < 0.5 ? 1 : -1),
               other = lane >= 0 && lane < lanesOf(c.e)
@@ -1265,8 +1318,10 @@ export function walkers(
   const open = edges.filter((e) => !e.busy && e.long > 30),
     folk: Walker[] = [],
     o = [0, 0, 0, 0]
+  const around = handy(open)
   let roll = 31,
-    sorted = false
+    sorted = false,
+    patience = 1e9
   const rand = () => noise((roll = (roll + 1) % 1e6) + 0.37)
   // The middle of the sidewalk, and how far to bend round what stands on it.
   const bends = new Map<number, { line: Float32Array | null; lost: number }>()
@@ -1328,8 +1383,11 @@ export function walkers(
     ux = 0,
     uz = 0,
   ) {
-    for (let tries = 0; tries < 80; tries++) {
-      const e = open[floor(rand() * open.length)]
+    const list = around(x, z, reach)
+    if (!list.length) return false
+    for (let tries = 0; tries < 40; tries++) {
+      if (patience-- <= 0) return false
+      const e = list[floor(rand() * list.length)]
       // Longer streets get more of them.
       if (full(e) || rand() * 160 > e.long) continue
       const s =
@@ -1474,6 +1532,7 @@ export function walkers(
       })
     }
     cross.fill(0)
+    patience = 60
     on.fill(0)
     for (const w of folk) on[w.e.id]++
     folk.forEach((w, i) => {

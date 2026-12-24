@@ -1065,7 +1065,7 @@
 /* Three stars, and what the police have to say about them. */
 .wanted {
   position: absolute;
-  inset: calc(84px + env(safe-area-inset-top)) 0 auto;
+  inset: calc(132px + env(safe-area-inset-top)) 0 auto;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
