@@ -717,6 +717,9 @@ void main(){
  if(vFx.x>.5&&vFx.x<1.5){
   // What the wall is made of. Hand-made walls are nought. See SKIN in blocks.ts.
   float sd=floor(vFx.y+.5), skin=floor((vUvW.x+.01)/793.6); vec2 at_=vec2(vUvW.x-skin*793.6,vUvW.y);
+  // Campus halls say what the wall is and how it opens apart from each other:
+  // four materials by eight windows. See weave in edifice.ts.
+  float hole=-1.; if(skin>11.5){ float m=floor((skin-12.)/8.+.01); hole=skin-12.-m*8.; skin=m<.5?1.:m<1.5?6.:m<2.5?7.:8.; }
   // Windows stay a couple of pixels wide at any distance: the grid doubles as it recedes.
   float px=dist*uPx, k=max(0.,ceil(log2(max(px*4.2,.01)/3.1))), s=exp2(k);
   vec2 pane=vec2(3.1,3.7)*s, id=floor(at_/pane), q=fract(at_/pane);
@@ -735,6 +738,15 @@ void main(){
    else if(skin<9.5){ open=vec4(.05,.95,.12,.74); low=1.; }
    else if(skin<10.5){ open=vec4(.08,.92,.36,.9); low=1.; share=.7; }
    else { open=vec4(.04,.96,.04,.96); low=1.; }
+   if(hole>-.5){ low=step(0.,at_.y);
+    if(hole<.5) open=vec4(.33,.67,.05,.95);
+    else if(hole<1.5) open=vec4(-1.,2.,.36,.8);
+    else if(hole<2.5) open=vec4(.27,.73,.16,.84);
+    else if(hole<3.5) open=vec4(.12,.88,.28,.78);
+    else if(hole<4.5) open=vec4(.05,.95,.05,.95);
+    else if(hole<5.5) open=vec4(.36,.64,.34,.7);
+    else if(hole<6.5) low=0.;
+    else open=vec4(.1,.9,.12,.88); }
   }
   if(fine>0.){
    if(skin<.5||skin<1.5||(skin>9.5&&skin<10.5)){
@@ -779,6 +791,7 @@ void main(){
   if(fine>0.&&fract(r*47.)<.16&&q.y<.4&&abs(q.x-.36)<.05) lamp*=.45;
   c=mix(c,mix(pale,lamp,glow*mix(.92,.55,f)),on);
   float bar=max(.5*px/3.1,.016);
+  if(hole>.5&&hole<1.5) c=mix(c,wall*.7,on*step(abs(fract(q.x*2.)-.5),bar*2.)); else
   if(skin<.5||skin<1.5||(skin>3.5&&skin<4.5)||(skin>5.5&&skin<8.5)) c=mix(c,wall*1.4,fine*on*max(step(abs(q.x-(open.x+open.y)*.5),bar),step(abs(q.y-(open.z+open.w)*.5),bar)));
   else if(skin<3.5||skin>10.5) c=mix(c,wall*1.3,fine*on*max(step(abs(fract(q.x*2.)-.5),bar*1.6),step(abs(q.y-.62),bar)*step(2.5,skin)));
   else if(skin<5.5){ c=mix(c,wall*.9,on*step(fract(at_.x/9.3),.07)); c=mix(c,wall*1.2,fine*step(.34,q.y)*step(q.y,.4)); }

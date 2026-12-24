@@ -28,6 +28,8 @@ import { buildKiosks } from "./flyers"
 import { buildShore, inYard, onShore } from "./shore"
 import { buildDorm, lakeshoreStone, onDorm, rebuilt } from "./dorm"
 import { buildGarden } from "./garden"
+import { builder } from "./edifice"
+import { buildMosse } from "./mosse"
 import { buildHalls, buildOld, clad, hallIds } from "./halls"
 import { buildFields, fieldHalls, trueHeights } from "./fields"
 import { buildWest, onWest } from "./west"
@@ -2530,6 +2532,8 @@ export function buildCampus(
   buildKiosks(kit)
   buildCorners(kit, kept)
   buildShore(kit)
+  const works = builder(kit, face, cap)
+  buildMosse(kit, works)
   // Drop whatever a neighbor hides, and brick up the windows it cuts through.
   // A list made for another version of the city is left alone.
   if (tidy && tidy[0] === corners) {
@@ -2581,7 +2585,9 @@ export function buildCampus(
           p(2) + (nor[v * 4 + 2] / 127) * 0.04,
         ]
       }
-      const skin = floor((u0 + 0.01) / SPAN) * SPAN
+      // The campus halls have a blank wall of each kind. See weave.
+      const kind = floor((u0 + 0.01) / SPAN),
+        skin = (kind > 11 ? kind - ((kind - 12) % 8) + 6 : kind) * SPAN
       const a = u0 + tidy[i + 1] * PANE + PANE * 0.16,
         b = a + PANE * 0.76,
         y0 = tidy[i + 2] * STOREY + STOREY * 0.2,

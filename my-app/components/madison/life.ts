@@ -1,5 +1,6 @@
 // Everyone and everything that moves through the city: traffic, buses, people,
 // boats, birds, and the things each theme brings out.
+import { deckOf, footbridge } from "./mosse"
 import type { Theme } from "./themes"
 import {
   avenuePath,
@@ -1267,6 +1268,8 @@ export function cast(
       undefined,
       height,
     )
+  // Over Park Street on the footbridge, and along the walkway it lands on.
+  crowd(footbridge, n(12), 1, undefined, deckOf(height, 1.3))
   // Frisbee on the hill.
   for (let i = 0; i < 4; i++)
     still(K.walk + (i % 3) * 4, 3, -1420 - i * 26, -56 - (i % 2) * 26)
