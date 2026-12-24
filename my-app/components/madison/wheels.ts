@@ -209,3 +209,83 @@ export function overlap(
     }
   return { x: nx, z: nz, deep }
 }
+
+// How the body sits on its springs. The wheels stay on the road, the body
+// follows a moment later, and it only leaves the ground where the ground really
+// falls away faster than it can.
+export type Sprung = {
+  y: number
+  vy: number
+  // Nose up and right side up, in radians, and how fast each is changing.
+  nose: number
+  side: number
+  vn: number
+  vs: number
+  // The road under it, climbed at a rate a tyre could manage.
+  road: number
+  // Seconds since a wheel touched anything.
+  air: number
+  // How hard it has just come down.
+  bump: number
+}
+export const sprung = (y = 0): Sprung => ({
+  y,
+  vy: 0,
+  nose: 0,
+  side: 0,
+  vn: 0,
+  vs: 0,
+  road: y,
+  air: 0,
+  bump: 0,
+})
+const STIFF = 170,
+  DAMP = 22,
+  FALL = 19,
+  // How far a wheel hangs down before it leaves the road.
+  TRAVEL = 0.14
+export function ride(
+  b: Sprung,
+  road: number,
+  nose: number,
+  side: number,
+  v: number,
+  dt: number,
+) {
+  b.bump = 0
+  if (dt <= 0) return
+  // Put down somewhere else.
+  if (abs(road - b.road) > 3) Object.assign(b, sprung(road), { nose, side })
+  const raw = (road - b.road) / dt,
+    most = abs(v) * 0.5 + 1.2,
+    climb = max(-most, min(most, raw)),
+    // A kerb is a thump. Only a hill throws anybody.
+    rise = abs(raw) > abs(v) * 0.32 + 0.6 ? climb * 0.2 : climb,
+    n = max(1, Math.ceil(dt * 120)),
+    h = dt / n
+  for (let i = 0; i < n; i++) {
+    b.road += climb * h
+    const gap = b.y - b.road
+    if (gap > TRAVEL) {
+      b.vy -= FALL * h
+      b.air += h
+      // Heavier at the front.
+      b.vn += (-0.6 - b.vn) * min(1, h * 1.2)
+      b.vs *= 1 - h
+    } else {
+      if (b.air > 0.12) b.bump = max(b.bump, rise - b.vy)
+      b.air = 0
+      b.vy += max(-FALL, -STIFF * gap - DAMP * (b.vy - rise)) * h
+      b.vn += (STIFF * (nose - b.nose) - DAMP * b.vn) * h
+      b.vs += (STIFF * (side - b.side) - DAMP * b.vs) * h
+    }
+    b.y += b.vy * h
+    b.nose += b.vn * h
+    b.side += b.vs * h
+    // Down on the stops.
+    if (b.y < b.road - 0.12) {
+      b.y = b.road - 0.12
+      b.vy = max(b.vy, rise)
+    }
+  }
+}

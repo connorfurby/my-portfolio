@@ -1,5 +1,16 @@
 import type { Bit } from "./engine"
 import { iceHull, sheet } from "./hull"
+import {
+  coneKit,
+  medicKit,
+  patrolKit,
+  school,
+  sweeper,
+  tow,
+  trash,
+  type Role,
+} from "./liveries"
+import * as m from "./models"
 import { K } from "./life"
 import { W } from "./wonders"
 
@@ -2922,9 +2933,275 @@ add(W.banner, 1, towplane)
 add(W.flyer, 2, bird(0x9a8478, ink, ink, 6, 0.7, 0.5))
 add(W.tube, 1, tube)
 add(W.musky, 2, fish(0x6a8a5a, 0x3f5a3a, 3, 2.6))
+// Extras for patrol.ts and happenings.ts, asked for by name.
+const only = (f: Form) => forms.push(f) - 1,
+  cap = (c: number, peak = ink): Bit[] => [
+    [0, 2.36, -0.02, 0.76, 0.24, 0.74, c],
+    [0, 2.36, 0.42, 0.6, 0.07, 0.26, peak],
+  ],
+  badge: Bit[] = [
+    [0.2, 1.42, 0.25, 0.14, 0.16, 0.03, gold, 0.3],
+    [0, 0.94, 0.02, 0.86, 0.12, 0.54, ink],
+    [-0.46, 0.8, 0.05, 0.14, 0.26, 0.22, ink],
+  ],
+  guitar: Bit[] = [
+    [0.06, 0.98, 0.34, 0.7, 0.5, 0.18, 0xc8803a],
+    [0.06, 1.12, 0.44, 0.2, 0.2, 0.02, ink],
+    [0.66, 1.3, 0.34, 0.7, 0.12, 0.1, 0x6e4636],
+    [1.04, 1.28, 0.34, 0.2, 0.18, 0.12, ink],
+  ],
+  box: Bit[] = [
+    [0, 1.02, 0.56, 0.72, 0.5, 0.52, plank],
+    [0, 1.52, 0.56, 0.14, 0.02, 0.53, 0xffe0a0],
+  ],
+  blue: Look = {
+    coat: 0x2f4a92,
+    coat2: 0x26407c,
+    legs: 0x222a52,
+    hat: cap(0x22305e),
+    extra: badge,
+  }
+export const people = {
+  officer: only(folk(blue)),
+  // Writing it down.
+  clerk: only(
+    folk(
+      {
+        ...blue,
+        extra: [...badge, [0, 1.3, 0.5, 0.44, 0.06, 0.34, cream]],
+      },
+      1,
+    ),
+  ),
+  hands: only(folk({}, 2)),
+  handsLong: only(folk({ long: true }, 2)),
+  courier: only(
+    folk({ coat: 0x6e4636, coat2: 0x5a3828, hat: cap(0x5a3828), extra: box }),
+  ),
+  singer: only(
+    folk(
+      { coat: 0x2f6a5a, legs: 0x2a2438, hat: cap(0x5a3a2a), extra: guitar },
+      1,
+    ),
+  ),
+  jogger: only(
+    folk(
+      {
+        coat: 0xff6f4a,
+        coat2: 0xffc53a,
+        legs: 0x2a2438,
+        shoe: cream,
+        hat: [
+          [0, 2.3, 0, 0.74, 0.12, 0.7, cream],
+          [0, 2.4, -0.04, 0.72, 0.16, 0.7, HAIR],
+        ],
+      },
+      0,
+      0.95,
+    ),
+  ),
+  joggerToo: only(
+    folk(
+      {
+        coat: 0x35aac8,
+        coat2: 0x35aac8,
+        legs: 0x343a6a,
+        shoe: 0xff6f91,
+        long: true,
+      },
+      0,
+      0.95,
+    ),
+  ),
+  // On one knee, with something in a small box.
+  kneel: only(
+    one(
+      2.72,
+      [
+        [-0.2, 0, 0.36, 0.32, 0.7, 0.32, 0x2a2438],
+        [-0.2, 0.5, 0.1, 0.32, 0.32, 0.7, 0x2a2438],
+        [0.2, 0, -0.3, 0.32, 0.3, 0.9, 0x2a2438],
+        [0.2, 0.16, 0.1, 0.32, 0.5, 0.32, 0x2a2438],
+        [0, 0.56, 0, 0.8, 0.94, 0.46, 0x3a4a8a],
+        [0.02, 0.62, 0.235, 0.24, 0.8, 0.02, cream],
+        [0, 1.52, 0.02, 0.68, 0.62, 0.62, FLESH],
+        [-0.16, 1.8, 0.335, 0.11, 0.15, 0.03, ink],
+        [0.16, 1.8, 0.335, 0.11, 0.15, 0.03, ink],
+        [0, 2.06, -0.02, 0.76, 0.24, 0.78, HAIR],
+        [0, 1.64, -0.28, 0.74, 0.54, 0.18, HAIR],
+        [-0.4, 1.06, 0.4, 0.22, 0.24, 0.8, 0x3a4a8a],
+        [0.4, 1.06, 0.4, 0.22, 0.24, 0.8, 0x3a4a8a],
+        [0, 1.06, 0.86, 0.3, 0.16, 0.24, red],
+        [0, 1.22, 0.78, 0.3, 0.2, 0.05, red],
+        [0, 1.22, 0.88, 0.1, 0.12, 0.1, 0xe8fbff, 1],
+      ],
+      { near: 90 },
+    ),
+  ),
+  // A table, a pitcher, a sign and a very fair price.
+  stand: only(
+    one(
+      2.4,
+      [
+        [0, 0, 0, 2.2, 1, 0.9, 0xffd97a],
+        ...[-0.8, -0.4, 0, 0.4, 0.8].map((x): Bit => [
+          x,
+          0,
+          0.46,
+          0.2,
+          1,
+          0.02,
+          cream,
+        ]),
+        [0, 1, 0, 2.4, 0.08, 1.1, wood],
+        [-0.5, 1.08, 0, 0.34, 0.5, 0.34, 0xffe45a, 0.35],
+        [-0.5, 1.58, 0, 0.36, 0.06, 0.36, white],
+        ...[0.1, 0.4, 0.7].map((x): Bit => [
+          x,
+          1.08,
+          0.1,
+          0.16,
+          0.24,
+          0.16,
+          cream,
+        ]),
+        [-1.1, 0, -0.4, 0.08, 2.8, 0.08, wood],
+        [1.1, 0, -0.4, 0.08, 2.8, 0.08, wood],
+        [0, 2.3, -0.36, 2.4, 0.56, 0.06, cream],
+        [-0.7, 2.42, -0.32, 0.3, 0.3, 0.03, 0xffe45a, 0.5],
+        ...[-0.3, -0.06, 0.18, 0.42, 0.66, 0.9].map((x): Bit => [
+          x,
+          2.46,
+          -0.32,
+          0.16,
+          0.22,
+          0.03,
+          red,
+        ]),
+      ],
+      { near: 90 },
+    ),
+  ),
+  ladder: only(
+    one(
+      5,
+      [
+        [-0.4, 0, 0, 0.09, 4.6, 0.09, steel],
+        [0.4, 0, 0, 0.09, 4.6, 0.09, steel],
+        ...Array.from({ length: 11 }, (_, i): Bit => [
+          0,
+          0.36 + i * 0.4,
+          0,
+          0.8,
+          0.06,
+          0.08,
+          pale,
+        ]),
+        [0.9, 0, 0.5, 0.5, 0.5, 0.5, 0x2f6fb0],
+        [0.9, 0.46, 0.5, 0.42, 0.06, 0.42, 0xe8fbff, 0.4],
+      ],
+      { near: 90 },
+    ),
+  ),
+  // Somebody up it, seen from behind.
+  washer: only(
+    folk(
+      {
+        coat: 0x4a86c8,
+        coat2: 0x4a86c8,
+        legs: 0x2f5a8a,
+        hat: cap(cream, cream),
+        extra: [
+          [-0.52, 2.5, 0.2, 0.06, 0.7, 0.06, steel],
+          [-0.52, 3.2, 0.24, 0.6, 0.1, 0.08, ink],
+        ],
+      },
+      2,
+    ),
+  ),
+  // Good for one squirrel.
+  oak: only(
+    one(
+      7,
+      [
+        [0, 0, 0, 0.6, 3.4, 0.6, 0x6e4636],
+        [0, 0, 0, 0.9, 0.4, 0.9, 0x5a3828],
+        ...ball(0, 2.7, 0, 2, (q) => (q > 0.5 ? 0x6ab04c : 0x3f8a3e), 1.05, 6),
+        ...ball(1, 2.5, 0.6, 1.1, 0x4f9a44, 1, 4),
+        ...ball(-1, 2.9, -0.5, 1.2, 0x5aa648, 1, 4),
+      ],
+      { near: 150, round: true },
+    ),
+  ),
+  sheet: only(one(1, [[0, 0, 0, 0.36, 0.02, 0.46, white, 0.2]], { near: 60 })),
+}
+const with_ = (f: Form, bits: Bit[], near = 180): Form => ({
+  ...f,
+  near,
+  parts: [{ bits: [...f.parts[0].bits, ...bits] }],
+})
+export const working: Record<Role, number> = {
+  police: only(with_(sedan, patrolKit)),
+  fire: only(one(1.4, m.fireEngine, { near: 220 })),
+  medic: only(with_(van, medicKit)),
+  tow: only(
+    one(
+      1.4,
+      [
+        ...tow,
+        // Whoever parked in front of the hydrant.
+        ...hatch.parts[0].bits.map((b): Bit => {
+          const k = [...b] as unknown as Bit
+          k[1] += 0.34
+          k[2] -= 5.6
+          return k
+        }),
+      ],
+      { near: 180 },
+    ),
+  ),
+  van: only({ ...van, near: 135 }),
+  cab: only(one(1.4, m.cab, { near: 135 })),
+  school: only(one(1.4, school, { near: 200 })),
+  trash: only(one(1.4, trash, { near: 180 })),
+  sweeper: only(one(1.4, sweeper, { near: 150 })),
+  cones: only(with_(van, coneKit)),
+  plow: only(one(1.4, m.plow, { near: 180 })),
+}
 // Traffic: five kinds of car, then the bus.
 export const traffic = [sedan, wagon, hatch, pickup, van, sedan, wagon].map(
   (f) => forms.push(f) - 1,
 )
 export const bus = forms.push(metro) - 1
+// The dark patch under each of them, which leans with the road like they do.
+for (const k of Array.from(
+  new Set([...traffic, bus, ...Object.values(working)]),
+)) {
+  const { bits } = forms[k].parts[0]
+  let wide = 0,
+    from = 0,
+    to = 0
+  for (const [x, y, z, w, , d] of bits) {
+    if (y > 1) continue
+    wide = max(wide, x + w / 2)
+    from = Math.min(from, z - d / 2)
+    to = max(to, z + d / 2)
+  }
+  forms[k].parts = [
+    {
+      bits: [
+        ...bits,
+        [
+          0,
+          0.01,
+          (from + to) / 2,
+          Math.min(wide, 1.5) * 2 + 0.2,
+          0.03,
+          to - from + 0.1,
+          0x2a2140,
+        ],
+      ],
+    },
+  ]
+}
 export { forms, formOf }

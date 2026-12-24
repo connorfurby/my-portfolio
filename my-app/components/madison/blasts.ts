@@ -113,3 +113,9 @@ export const alarm: Hit = (c, out, at) => {
 }
 export const click: Hit = (c, out, at) =>
   burst(c, out, at, "highpass", 3400, 2600, 0.025, 0.22)
+
+// Up and down again, the way they do it here. From a block away it is quieter.
+export const siren: Hit = (c, out, at) => {
+  slide(c, out, at, "triangle", 620, 1240, 0.5, 0.11)
+  slide(c, out, at + 0.5, "triangle", 1240, 620, 0.6, 0.11)
+}
