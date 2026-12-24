@@ -33,8 +33,8 @@ const RED = [0x7a3f3c, 0x6b3a3a, 0x823f3a, 0x643638, 0x70443c],
   BLUE = [0x3e5468, 0x44607a, 0x3a4c60],
   METAL = [0x5a5a6a, 0x8c8c98, 0x44425a, 0x6e6a78],
   WOOD = [
-    0xa8a2aa, 0x7f8c98, 0x8a9478, 0xa08a5c, 0x6a5a74, 0x9c6a5c, 0xb0a8a4,
-    0x5c7482, 0x8c5048, 0x74806c, 0xb8ae96, 0x586a5c,
+    0xa8a2aa, 0x7f8c98, 0x6f9a8e, 0xa08a5c, 0x6a5a74, 0x9c6a5c, 0xb0a8a4,
+    0x5c7482, 0x8c5048, 0x9aa8b8, 0xb8ae96, 0x4f7480,
   ],
   DARK = [0x4a2c34, 0x51382f, 0x54433b, 0x5c3a34]
 const walls = [RED, TAN, LIME, GREY, BLUE, METAL, WOOD, DARK],
@@ -234,6 +234,7 @@ export function blocks(
     end: number,
     hipped: boolean,
     over = 0.45,
+    laps = false,
   ) {
     const long = b.w >= b.d
     k.place(b.x, b.z, b.turn, 0)
@@ -249,6 +250,10 @@ export function blocks(
         rgb,
         long,
         end,
+        0,
+        0,
+        // Siding carries on up to the peak.
+        laps ? 244 / 239 : 0,
       )
     // The underside, so the eaves have some depth from the street.
     const w = b.w / 2 + over,
@@ -307,7 +312,16 @@ export function blocks(
       span = min(o.w, o.d),
       rise = min(shed ? 1.6 : 5.2, span * (0.34 + rand() * 0.2))
     if (fill > 0.84)
-      pitched(o, top, rise, roof, rgb, rand() < 0.3, shed ? 0.2 : 0.45)
+      pitched(
+        o,
+        top,
+        rise,
+        roof,
+        rgb,
+        rand() < 0.3,
+        shed ? 0.2 : 0.45,
+        skin === SKIN.boards,
+      )
     else {
       // Bays and wings: every wall leans in to one ridge if it can.
       let cx = 0,

@@ -2591,16 +2591,20 @@ export default function Roam({
             new URLSearchParams(location.search).get("spot") ?? "",
           ),
           from = asked && !used,
+          spot_ = (asked ?? []).slice(1).map(Number),
           put = town.put
         used = true
         town.put = null
         if (put && land(put.x, put.z, put.y))
           turn(me.x + sin(put.yaw), me.z + cos(put.yaw))
-        else if (from) {
-          const [x, z, y, a] = asked.slice(1).map(Number)
-          if (!land(x / 10, z / 10, y / 10 + 0.5)) land(x / 10, z / 10)
-          turn(me.x + sin(a / 100), me.z + cos(a / 100))
-        } else {
+        // A link to somewhere nobody can stand is no use, so it's ignored.
+        else if (
+          from &&
+          (land(spot_[0] / 10, spot_[1] / 10, spot_[2] / 10 + 0.5) ||
+            land(spot_[0] / 10, spot_[1] / 10))
+        )
+          turn(me.x + sin(spot_[3] / 100), me.z + cos(spot_[3] / 100))
+        else {
           // Steps off wherever the ride happens to be.
           const ride = boards.find((b) => b.leg === back.leg) && back.p > 0.02
           const start = ride ? aboard(back) : null

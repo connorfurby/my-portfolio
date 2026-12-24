@@ -112,6 +112,7 @@ export type Kit = {
     end?: number,
     glow?: number,
     shine?: number,
+    seed?: number,
   ) => void
   hip: (
     x: number,

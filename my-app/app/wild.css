@@ -1148,3 +1148,10 @@
     animation: none;
   }
 }
+/* Between a phone and a laptop, where the street's name would run under the
+   buttons, it stands above them. */
+@media (min-width: 801px) and (max-width: 1180px) {
+  .legStage .streetSigns {
+    translate: 0 -62px;
+  }
+}

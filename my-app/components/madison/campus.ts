@@ -1,6 +1,7 @@
 // Madison from map data. Footprints, shorelines, streets and trees were traced
 // from OpenStreetMap (public/map) and landmarks are modelled on top in metres.
 // The Capitol is the origin. x runs east, z runs south.
+import { buildYards } from "./yards"
 import { ShapeUtils, Vector2 } from "three"
 import {
   buildAvenue,
@@ -409,6 +410,8 @@ export function buildCampus(
     end = rgb,
     glow = 0,
     shine = 0,
+    // What the ends are made of, for the shader.
+    seed = 0,
   ) {
     const l = x - w / 2,
       r = x + w / 2,
@@ -424,7 +427,7 @@ export function buildCampus(
         PLAIN,
         glow,
         [],
-        0,
+        seed,
       )
       face(
         [move([l, y, b]), move([l, y, f]), move([l, t, z])],
@@ -432,7 +435,7 @@ export function buildCampus(
         PLAIN,
         glow,
         [],
-        0,
+        seed,
       )
     } else {
       quad([r, y, f], [r, y, b], [x, t, b], [x, t, f], rgb, PLAIN, shine)
@@ -443,7 +446,7 @@ export function buildCampus(
         PLAIN,
         glow,
         [],
-        0,
+        seed,
       )
       face(
         [move([r, y, b]), move([l, y, b]), move([x, t, b])],
@@ -451,7 +454,7 @@ export function buildCampus(
         PLAIN,
         glow,
         [],
-        0,
+        seed,
       )
     }
   }
@@ -2598,6 +2601,8 @@ export function buildCampus(
       )
     }
   }
+  // After the tidying, which counts corners.
+  buildYards(kit)
   const position = pos.slice(0, corners * 3),
     kinds = fx.slice(0, corners * 4),
     ground3 = new Float32Array(gp),

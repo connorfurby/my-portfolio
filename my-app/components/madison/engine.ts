@@ -706,8 +706,12 @@ void main(){
  if(vFx.x<3.5&&dist<900.){ float to=dot(n,uShadeL); if(to>.03) c*=mix(vec3(1.),uShadeT,shadeAt(vWorld,.12+.5*(1.-to),1.)*(1.-vTint.a*.8)); }
  c*=1.+uFlash*max(.25,lit);
  if(uSnow>0.&&vFx.x<1.5) c=mix(c,uSnowC*(.8+.24*lit),uSnow*smoothstep(.32,.6,n.y)*(1.-vTint.a*.75)*(hash(floor(vWorld.xz*.8))<.06?.72:1.));
+ // Fences are boards and hedges are leaves. Neither is laid in courses.
+ bool loose=vFx.x<.5&&vFx.y>241.5&&vFx.y<246.;
+ if(loose){ float px=dist*uPx, near_=1.-smoothstep(.04,.12,px); if(vFx.y>243.5&&vFx.y<244.5){ float r=vWorld.y/.26; c*=1.-near_*.2*step(fract(r),max(.14,px*3.)); c*=1.+near_*(.06*hash(vec2(floor(r),5.))-.03); } else if(vFx.y<243.5&&abs(n.y)<.4){ float b=dot(vWorld.xz,vec2(-n.z,n.x))/.19; c*=1.+near_*(.16*hash(vec2(floor(b),3.))-.08); c*=1.-near_*.34*step(fract(b),max(.09,px*3.)); c*=1.-near_*.06*step(.6,noise(vec2(b*3.,vWorld.y*.8))); }
+  else if(vTint.g>vTint.r*1.2&&vTint.g>vTint.b*1.2) c*=1.+near_*(.44*hash(floor(vWorld.xz*4.6)+floor(vWorld.y*4.6)*7.3)-.24); }
  // Close up, plain walls get courses and pavement gets grit.
- if(vFx.x<.5||(vFx.x>2.5&&vFx.x<3.5)){ float px=dist*uPx, near_=(1.-smoothstep(.05,.13,px))*(1.-smoothstep(.35,.7,vTint.a));
+ if(!loose&&(vFx.x<.5||(vFx.x>2.5&&vFx.x<3.5))){ float px=dist*uPx, near_=(1.-smoothstep(.05,.13,px))*(1.-smoothstep(.35,.7,vTint.a));
   if(near_>0.){ if(abs(n.y)<.4){ float along=dot(vWorld.xz,vec2(-n.z,n.x)), row=floor(vWorld.y*1.9), u=along*.8+.5*mod(row,2.);
     float top_=max(vTint.r,max(vTint.g,vTint.b)), low=min(vTint.r,min(vTint.g,vTint.b));
     // Only masonry is laid in courses: signs and boards stay plain, and glass gets bars and a slant of sky.
