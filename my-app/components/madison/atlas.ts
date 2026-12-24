@@ -8,11 +8,12 @@ import type { Ground } from "./walk"
 
 // The map in free roam: the painted sheets, everything marked on it, and the way
 // from one place to another. scripts/atlas paints the sheets from the city.
-export const SHEET = { x0: -3280, z0: -760, wide: 3520, deep: 1600, px: 2 }
+export const SHEET = { x0: -3280, z0: -1080, wide: 3520, deep: 1920, px: 2 }
 const TILE = 320,
   EACH = TILE / SHEET.px
 type P2 = [number, number]
-export type Kind = "inside" | "work" | "do" | "talk" | "shop" | "bike" | "see"
+export type Kind =
+  "inside" | "work" | "do" | "talk" | "shop" | "bike" | "see" | "water"
 export type Poi = {
   id: string
   name: string
@@ -52,6 +53,13 @@ export const kinds: Record<
     ink: "#7addd6",
     dark: "#0c3f44",
     d: "M5 2l9 6-9 6z",
+  },
+  water: {
+    name: "On the water",
+    one: "Out on the lake",
+    ink: "#8fd0ff",
+    dark: "#12356a",
+    d: "M1 5h3v2h3V5h3v2h3V5h2v3h-2v2h-3V8H7v2H4V8H1zM1 10h3v2h3v-2h3v2h3v-2h2v2h-2v2h-3v-2H7v2H4v-2H1z",
   },
   talk: {
     name: "People",
@@ -233,7 +241,7 @@ const things: Poi[] = [
   {
     id: "craft-jetski",
     name: "Jet ski",
-    kind: "do",
+    kind: "water",
     at: [-1216, -240],
     line: "Sixteen gates, four ramps, one very loud engine.",
     go: "craft:jetski",
@@ -242,7 +250,7 @@ const things: Poi[] = [
   {
     id: "craft-wake",
     name: "Wakeboard",
-    kind: "do",
+    kind: "water",
     at: [-1188, -238],
     line: "A boat, a rope, and a hundred seconds to show off.",
     go: "craft:wake",
@@ -251,7 +259,7 @@ const things: Poi[] = [
   {
     id: "craft-sail",
     name: "Sailing",
-    kind: "do",
+    kind: "water",
     at: [-1284, -238],
     line: "Four boats, one lap, and whatever wind there is.",
     go: "craft:sail",
@@ -260,7 +268,7 @@ const things: Poi[] = [
   {
     id: "craft-windsurf",
     name: "Windsurf",
-    kind: "do",
+    kind: "water",
     at: [-1300, -240],
     line: "Hold on tight and lean out.",
     go: "craft:windsurf",
@@ -269,16 +277,79 @@ const things: Poi[] = [
   {
     id: "craft-ski",
     name: "Water ski",
-    kind: "do",
+    kind: "water",
     at: [-1172, -236],
     line: "Six buoys, and the boat never slows down.",
     go: "craft:ski",
     label: "Grab the rope",
   },
   {
+    id: "ramp-0",
+    name: "Boat ramp, the Terrace",
+    kind: "water",
+    at: [-1323, -300],
+    line: "Put anything that floats in here. B changes what it is.",
+    go: "roam:ride-jetski",
+    label: "Get on the water",
+  },
+  {
+    id: "ramp-1",
+    name: "Boat ramp, Porter Boathouse",
+    kind: "water",
+    at: [-2303, -440],
+    line: "Put anything that floats in here. B changes what it is.",
+    go: "roam:ride-jetski",
+    label: "Get on the water",
+  },
+  {
+    id: "ramp-2",
+    name: "Boat ramp, the end of Frances Street",
+    kind: "water",
+    at: [-960, -279],
+    line: "Put anything that floats in here. B changes what it is.",
+    go: "roam:ride-jetski",
+    label: "Get on the water",
+  },
+  {
+    id: "ramp-3",
+    name: "Boat ramp, Willow Drive",
+    kind: "water",
+    at: [-2700, -463],
+    line: "Put anything that floats in here. B changes what it is.",
+    go: "roam:ride-jetski",
+    label: "Get on the water",
+  },
+  {
+    id: "craft-surf",
+    name: "Wakesurf",
+    kind: "water",
+    at: [-1240, -262],
+    line: "One wave that never breaks, and no rope.",
+    go: "craft:surf",
+    label: "Get on the wave",
+  },
+  {
+    id: "craft-scuba",
+    name: "Scuba diving",
+    kind: "water",
+    at: [-1704, -330],
+    line: "Ten things on the bottom of the lake. Bring them up.",
+    go: "craft:scuba",
+    label: "Suit up",
+  },
+  {
+    id: "craft-angle",
+    name: "Fishing",
+    kind: "water",
+    at: [-1560, -326],
+    line: "Eight kinds of fish, and one of them is a muskie.",
+    go: "craft:angle",
+    label: "Cast a line",
+  },
+  {
     id: "craft-kayak",
     name: "Kayak",
-    kind: "do",
+    kind: "water",
     at: [-2400, -410],
     line: "Quietly, along the Lakeshore.",
     go: "craft:kayak",
@@ -287,7 +358,7 @@ const things: Poi[] = [
   {
     id: "craft-plane",
     name: "Floatplane",
-    kind: "do",
+    kind: "water",
     at: [-1256, -240],
     line: "Off the lake and over the dome.",
     go: "craft:plane",

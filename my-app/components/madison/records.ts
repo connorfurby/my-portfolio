@@ -348,7 +348,7 @@ export const trophies = (t: Sheet): Trophy[] => [
   },
   {
     name: "Captain of everything",
-    line: "Take out all nine: water, air and rail",
+    line: "Take out every craft there is: water, air and rail",
     now: t.crafts,
     goal: crafts.length,
     go: "craft:jetski",

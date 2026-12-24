@@ -16,6 +16,9 @@ import { useStage } from "./stage"
 import Stage from "./StageFrame"
 import { current, setTheme } from "./themes"
 import { loadTops, type Tops } from "./tops"
+import { angling } from "./angling"
+import { diving } from "./deep"
+import { wakesurfing } from "./surf"
 import { towing } from "./tow"
 import { mine } from "./wardrobe"
 import { sailing, surfing } from "./wind"
@@ -26,6 +29,9 @@ const make: Record<CraftId, (w: World) => Craft> = {
   jetski: skiing,
   wake: (w) => towing(w, false),
   ski: (w) => towing(w, true),
+  surf: wakesurfing,
+  scuba: diving,
+  angle: angling,
   kayak: paddling,
   windsurf: surfing,
   sail: sailing,
@@ -42,7 +48,8 @@ const HUES = "madison-craft-paint",
     }
   }
 const others: CraftId[][] = [
-  ["jetski", "wake", "ski"],
+  ["jetski", "wake", "ski", "surf"],
+  ["scuba", "angle"],
   ["kayak", "windsurf", "sail"],
   ["plane", "jet", "train"],
 ]
@@ -319,7 +326,11 @@ export default function CraftStage({
       }
     >
       {state === "ready" && (
-        <div className="miniMap still" aria-hidden hidden={!on}>
+        <div
+          className="miniMap still"
+          aria-hidden
+          hidden={!on || id === "scuba"}
+        >
           <canvas ref={chart} />
         </div>
       )}

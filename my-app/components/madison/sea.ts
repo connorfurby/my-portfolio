@@ -22,6 +22,7 @@ import {
   type P2,
   type World,
 } from "./vessel"
+import { LAPS } from "./waters"
 import { animals, inked, jetski, kayak, kicker, paddle } from "./hulls"
 
 // Things on the lake with nobody pulling them: a jet ski that only steers with
@@ -42,40 +43,6 @@ export const onRamp = (r: Ramp, x: number, z: number) => {
 }
 
 // ------------------------------------------------------------------- jet ski
-const LAPS: Record<string, P2[]> = {
-  run: [
-    [-1300, -440],
-    [-1150, -520],
-    [-1010, -470],
-    [-890, -560],
-    [-960, -690],
-    [-830, -770],
-    [-920, -900],
-    [-1090, -850],
-    [-1230, -930],
-    [-1400, -850],
-    [-1350, -710],
-    [-1510, -640],
-    [-1480, -520],
-    [-1330, -480],
-  ],
-  far: [
-    [-1300, -440],
-    [-1480, -520],
-    [-1700, -500],
-    [-1930, -590],
-    [-2160, -520],
-    [-2400, -600],
-    [-2560, -720],
-    [-2380, -860],
-    [-2120, -800],
-    [-1900, -900],
-    [-1660, -800],
-    [-1430, -860],
-    [-1200, -720],
-    [-1180, -540],
-  ],
-}
 export function skiing(w: World): Craft {
   const { engine: e } = w,
     kit = props(e),
@@ -135,6 +102,8 @@ export function skiing(w: World): Craft {
     air = 0,
     spun = 0,
     rolled = 0,
+    // Feet off the back and both hands on, in the air.
+    flat = 0,
     swim = 0,
     // Holding the throttle over a ramp isn't asking for a front flip.
     loose = false,
@@ -201,7 +170,7 @@ export function skiing(w: World): Craft {
         ) {
           air = 0.001
           vy = min(9.5, 3.2 + speed * 0.24)
-          spun = rolled = 0
+          spun = rolled = flat = 0
           loose = false
           w.sfx("swish")
         }
@@ -228,6 +197,7 @@ export function skiing(w: World): Craft {
         spun += flip
         roll += turn
         rolled += turn
+        if (k.down("shift") && air > 0.15) flat += dt
         if (y <= max(sea, lift) && vy < 0) {
           const offP = abs(wrap(pitch)),
             offR = abs(wrap(roll)),
@@ -261,9 +231,12 @@ export function skiing(w: World): Craft {
             roll = wrap(roll)
             const neat = offP < 0.35 && offR < 0.35,
               pay =
-                (flips * 250 + rolls * 200 + (long > 0.7 ? 40 : 0)) *
+                (flips * 250 +
+                  rolls * 200 +
+                  (flat > 0.25 ? 120 + min(1, flat) * 120 : 0) +
+                  (long > 0.7 ? 40 : 0)) *
                 (neat ? 1.25 : 1)
-            if (flips || rolls) {
+            if (flips || rolls || flat > 0.25) {
               tricks++
               streak++
               const got =
@@ -271,7 +244,8 @@ export function skiing(w: World): Craft {
               score += got
               tank = min(1, tank + 0.4)
               w.shout(
-                (flips > 1 ? "Double " : "") +
+                (flat > 0.25 ? "Superman " : "") +
+                  (flips > 1 ? "Double " : "") +
                   (flips ? (spun > 0 ? "front flip" : "backflip") : "") +
                   (flips && rolls ? " + " : "") +
                   (rolls ? (rolls > 1 ? "double " : "") + "barrel roll" : "") +

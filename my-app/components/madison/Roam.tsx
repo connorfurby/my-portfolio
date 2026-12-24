@@ -445,7 +445,14 @@ export default function Roam({
         return false
       quit()
       const done = yard_().mount(ride, anywhere, trial)
-      if (done) toast(lessons[garage[ride].kind][touch() ? 1 : 0])
+      if (done)
+        toast(
+          ride === "swim"
+            ? touch()
+              ? "Swim with the pad. Swim back to the bank to get out."
+              : "W to swim, Shift for a sprint, Space to duck under. Swim to the bank to get out."
+            : lessons[garage[ride].kind][touch() ? 1 : 0],
+        )
       return done
     }
     // By name, with "try-" in front for one that isn't theirs yet.
@@ -995,7 +1002,8 @@ export default function Roam({
       }
     }
     // Looking through the page for an open dialog is slow enough to notice.
-    let shut = false
+    let shut = false,
+      wading = 0
     const busy = () => shut || asked.current,
       touch = () => matchMedia("(hover: none)").matches
     const track: Track = (e, leg, dt) => {
@@ -1245,6 +1253,27 @@ export default function Roam({
       ) {
         high = me.y
         flight.sfx("swish")
+      }
+      // At the edge of the lake and still walking: in they go.
+      if (
+        !room &&
+        !riding &&
+        !spill &&
+        push > 0.4 &&
+        current.theme.ice < 0.35
+      ) {
+        const u = me.x + me.dx * 2.4,
+          w = me.z + me.dz * 2.4
+        wading =
+          hypot(me.x - fromX, me.z - fromZ) < me.pace * dt * 0.5 &&
+          e.height(u, w) < -0.3 &&
+          ground.low(u, w) === null
+            ? wading + dt
+            : 0
+        if (wading > 0.25) {
+          wading = 0
+          bring("swim")
+        }
       }
       const floor = riding ? me.y : (ground.floor(me.x, me.z, me.y) ?? me.y)
       if (!riding) {

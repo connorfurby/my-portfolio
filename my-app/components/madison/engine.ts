@@ -591,6 +591,13 @@ float relief(vec2 b,vec2 m,vec2 e,vec3 n,vec3 a){ vec2 sun=vec2(dot(uShadeL,a),u
 float glance(vec3 ray,vec3 n){ float k=1.-clamp(abs(dot(ray,n)),0.,1.); return k*k*k*k*k; }
 // The sun's own reflection, in two flat steps. Low r is polished, high r is rough.
 float glint_(vec3 ray,vec3 n,float r){ float k=max(0.,dot(reflect(ray,n),uShadeL)); return (step(cos(r),k)*.45+step(cos(r*.5),k)*.55)*uShadeC.z*(1.-uNight)*(1.-uOver*.9); }
+// Under the lake, which is a long way east of the rooms. The surface is at 640.
+// Red goes first, then everything else, and the light off the waves runs along
+// whatever faces up.
+vec3 abyss(float y){ return mix(vec3(.015,.075,.16),vec3(.09,.42,.56),clamp((y-606.)/34.,0.,1.)); }
+vec3 under(vec3 c,vec3 w,vec3 n,float g){ float d=length(w-uEye), down=clamp((640.-w.y)/34.,0.,1.);
+ float ray=caustic(w.xz*.55+w.y*.2)*max(0.,n.y)*(1.-down*.75); c=c*mix(vec3(.82,1.,1.04),vec3(.34,.62,.8),down)+vec3(.2,.36,.34)*ray;
+ return mix(mix(c,abyss(w.y),1.-exp(-d*.026)),c,g*exp(-d*.012)); }
 // Mist pools near the ground.
 float pool(float d,float y){ return 1.-exp(-pow(d/3300.,1.5)*uMist*(1.+(uMist-1.)*1.6*exp(-max(y,0.)/22.))); }
 `
@@ -976,6 +983,7 @@ const skyFragment = /* glsl */ `
 ${common}
 varying vec2 vUv; uniform vec3 uRight,uUp,uFront; uniform vec2 uLens,uShift; uniform float uAurora; uniform vec4 uBolt,uMoon;
 void main(){ vec2 q=vUv*2.-1.+uShift; vec3 d=normalize(uFront+uRight*q.x*uLens.x+uUp*q.y*uLens.y);
+ if(uEye.x>16000.){ float up=d.y; vec3 c=abyss(uEye.y+up*42.); if(up>.02){ vec2 w=uEye.xz+d.xz*(640.-uEye.y)/up; float far=(640.-uEye.y)/up; c+=(vec3(.28,.5,.5)*caustic(w*.3)+vec3(.12,.2,.2)*step(.62,noise(w*.22+uTime*.4)))*exp(-far*.022); } gl_FragColor=vec4(c,.8); return; }
  vec2 p=onPrint(d); vec3 c=air(vec2(p.x,min(p.y,378.)));
  vec4 t=texture2D(uSky,vec2(fract((p.x+1024.)/2048.),1.-clamp(p.y,1.,398.)/400.));
  float r=length(vec2(p.x,p.y-(378.-uSun.y))), R=mix(87.,40.,smoothstep(.55,.75,uNight))*uDisc, y=p.y-(378.-uSun.y);
@@ -1769,7 +1777,7 @@ void main(){ vPaint=paint; vU=uv; vWorld=(modelMatrix*vec4(position,1.)).xyz; vN
   const litFigure = `float lit=.5+.5*dot(n,normalize(vec3(sin(uSun.x+1.1),.9,-cos(uSun.x+1.1))));
  vec3 c=vPaint.rgb*(lit>.72?1.16:lit>.42?1.:.82); c=mix(c*mix(vec3(1.),uGain,.22)*mix(1.,.9,uNight),vPaint.rgb,vPaint.a); c*=mix(vec3(1.),uShadeT,shadeOnce(vWorld+vec3(0.,.3,0.),.8)*.8);
  // The rooms stand by themselves a long way east, and light their own.
- bool indoors=vWorld.x>6000.; if(indoors) c=mix(vPaint.rgb*(n.y>.5?1.02:n.y<-.5?.62:.84+.12*n.x),vPaint.rgb,vPaint.a);`,
+ bool indoors=vWorld.x>6000.; if(indoors) c=mix(vPaint.rgb*(n.y>.5?1.02:n.y<-.5?.62:.84+.12*n.x),vPaint.rgb,vPaint.a); if(vWorld.x>16000.) c=under(c,vWorld,n,vPaint.a);`,
     figureVertex = /* glsl */ `attribute vec4 paint; attribute float aLimb; varying vec3 vWorld,vN; varying vec4 vPaint; varying float vUp; uniform vec3 uHang[6]; uniform vec2 uBend[6];
 void main(){ int k=int(aLimb+.5); vec3 h=uHang[k], q=position-h, m=normal; vec2 b=uBend[k];
  float c=cos(b.x), s=sin(b.x), e=cos(b.y), f=sin(b.y);

@@ -99,6 +99,8 @@ export function stable(engine: Engine, map: Ground, yard: Yard) {
     look = savedLook(),
     thawed: (() => void) | null = null,
     alive = true,
+    // How long they have been swimming, so that stepping in isn't stepping out.
+    ashoreIn = 0,
     // Seconds of a test drive to go.
     left = Infinity
   const height = bed(engine)
@@ -213,7 +215,8 @@ export function stable(engine: Engine, map: Ground, yard: Yard) {
     )
     on.put(x, z, a)
     left = trial ? 60 : Infinity
-    if (!trial) write(LAST, ride)
+    if (!trial && ride !== "swim") write(LAST, ride)
+    ashoreIn = 0
     sit(on.me.x, on.me.z, on.me.y, on.me.yaw)
     yard.on(ride, look)
     yard.sound(g.wet ? "splash" : "grab")
@@ -251,7 +254,7 @@ export function stable(engine: Engine, map: Ground, yard: Yard) {
       }
     }
     at ??= openSpot(map, x, z, undefined, 90)
-    leaveIt(keep)
+    leaveIt(keep && on.ride !== "swim")
     refreeze()
     if (at) sit(at[0], at[2], at[1], yaw)
     if (told) yard.toast(told)
@@ -323,6 +326,16 @@ export function stable(engine: Engine, map: Ground, yard: Yard) {
       me.dz = cos(m.yaw)
       me.pace = abs(m.v)
       yard.gauge(on.dial)
+      // Swimming up to the bank is getting out.
+      if (on.ride === "swim" && !still) {
+        ashoreIn += dt
+        if (
+          ashoreIn > 1.5 &&
+          p.gas > 0.2 &&
+          ashore(height, map, m.x + sin(m.yaw) * 1.3, m.z + cos(m.yaw) * 1.3, 2)
+        )
+          off(false)
+      }
       if (!still && (left -= dt) <= 0) {
         const r = on.ride
         left = Infinity

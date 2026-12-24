@@ -7,7 +7,7 @@ export const fleet: Record<CraftId, Spec> = {
     id: "jetski",
     name: "Jet ski",
     line: "Buoys, ramps, and a lot of spray",
-    keys: "W to go, A and D to steer, Shift to boost. It only turns with the throttle on. In the air, W and S flip and A and D roll.",
+    keys: "W to go, A and D to steer, Shift to boost. It only turns with the throttle on. In the air, W and S flip, A and D roll, and Shift lets the legs fly.",
     thumbs:
       "Left thumb steers, Go goes. It only turns with the throttle on. In the air, the pad flips and rolls it.",
     pad: "xy",
@@ -29,7 +29,7 @@ export const fleet: Record<CraftId, Spec> = {
     id: "wake",
     name: "Wakeboard",
     line: "Dig in, load up, and go off the wake",
-    keys: "A and D to edge. Press Space right at the top of the wake. In the air, A and D spin, W and S flip, Shift grabs.",
+    keys: "A and D to edge. Press Space right at the top of the wake. In the air, A and D spin, W and S flip, Shift grabs, a different one each way you’re leaning.",
     thumbs:
       "The pad edges you side to side. Tap Pop right at the top of the wake. In the air, the pad spins and flips, and Grab grabs.",
     pad: "xy",
@@ -38,6 +38,10 @@ export const fleet: Record<CraftId, Spec> = {
       { k: "shift", name: "Grab" },
     ],
     unit: "points",
+    modes: [
+      ["", "The set", "A hundred seconds, nine kickers and rails"],
+      ["free", "Just ride", "No clock. The boat has all day"],
+    ],
     zoom: 0.4,
     wet: true,
   },
@@ -51,7 +55,70 @@ export const fleet: Record<CraftId, Spec> = {
     pad: "x",
     right: [],
     unit: "buoys",
+    modes: [
+      ["", "Slalom course", "Three misses and you’re done"],
+      ["free", "Open water", "No buoys, no clock, a good long rope"],
+    ],
     zoom: 0.4,
+    wet: true,
+  },
+  surf: {
+    id: "surf",
+    name: "Wakesurf",
+    line: "One wave that never breaks, and no rope",
+    keys: "Steer onto the wave and press Space to let go of the rope. A and D carve, W leans forward, S leans back. Tap Space to pump along the face, or right at the lip to take off. Shift spins the board, and grabs in the air.",
+    thumbs:
+      "Steer onto the wave and tap Pump to let go of the rope. The pad carves, up leans forward. Pump along the face, or right at the lip to take off. Spin turns the board, and grabs in the air.",
+    pad: "xy",
+    right: [
+      { k: " ", name: "Pump", big: true },
+      { k: "shift", name: "Spin" },
+    ],
+    unit: "points",
+    modes: [
+      ["", "The set", "A hundred seconds on one wave"],
+      ["free", "Just ride", "As long as you can stay on it"],
+    ],
+    zoom: 0.4,
+    wet: true,
+  },
+  scuba: {
+    id: "scuba",
+    name: "Scuba diving",
+    line: "What went down in Lake Mendota, and stayed",
+    keys: "W to swim, A and D to turn, Space up, C down, Shift kicks harder and uses more air. Swim up to things to pick them up, and hold still by the big ones to dig. Get it all back to the boat.",
+    thumbs:
+      "The pad swims and turns. Up and Down do what they say. Swim up to things to pick them up, and hold still by the big ones to dig. Get it all back to the boat.",
+    pad: "xy",
+    right: [
+      { k: "c", name: "Down", big: true },
+      { k: " ", name: "Up", big: true },
+      { k: "shift", name: "Kick" },
+    ],
+    unit: "points",
+    modes: [
+      ["", "Treasure dive", "Five minutes, one tank, ten things down there"],
+      ["free", "Just look around", "All the air you want"],
+    ],
+    zoom: 0.8,
+    wet: true,
+  },
+  angle: {
+    id: "angle",
+    name: "Fishing",
+    line: "Eight kinds of fish, and one of them is a muskie",
+    keys: "A and D turn. Hold Space to wind up, let go to cast. Hold it to twitch the lure in. When the float goes right under, press Space. Then hold to reel, ease off when it runs, and lean against it with A and D.",
+    thumbs:
+      "The pad turns you. Hold Cast to wind up, let go to cast. When the float goes right under, tap it. Then hold to reel, ease off when it runs, and lean against it with the pad.",
+    pad: "x",
+    right: [{ k: " ", name: "Cast", big: true }],
+    unit: "points",
+    modes: [
+      ["pier", "Off the pier", "Three minutes. Panfish, mostly"],
+      ["boat", "Out in the deep", "Three minutes, where the big ones are"],
+      ["bay-free", "University Bay", "No clock. Bring a sandwich"],
+    ],
+    zoom: 0.9,
     wet: true,
   },
   kayak: {

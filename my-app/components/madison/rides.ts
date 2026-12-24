@@ -1384,10 +1384,29 @@ const all = {
     climb: 5,
     spins: { bits: f.fan, at: [0, 1.2, -1.18], axis: "z" },
   },
+  // Not in the garage: this is what happens when somebody walks into the lake.
+  swim: {
+    name: "Swimming",
+    line: "No boat at all",
+    bits: [],
+    top: 2.6,
+    go: 3.4,
+    turn: 2.3,
+    long: 0.6,
+    wide: 0.35,
+    back: 6.4,
+    up: 2.5,
+    wet: true,
+    grip: 4,
+    kind: "paddle",
+    mass: 0.1,
+    coat: 0,
+    roof: [0, 0, 0, 0],
+  },
 } satisfies Record<string, Spec>
 export type Ride = keyof typeof all
 export const garage: Record<Ride, Spec> = all
-export const rides = Object.keys(all) as Ride[]
+export const rides = (Object.keys(all) as Ride[]).filter((r) => r !== "swim")
 
 export type Course = {
   id: string

@@ -141,7 +141,7 @@ export const todays = () => {
 export const doneOf = (p: Purse, j: Job) =>
   min(j.goal, j.id === "modes" ? p.modes.length : (p.did[j.id] ?? 0))
 // ------------------------------------------------------------------ earning
-const lake = /^craft-(jetski|wake|ski|kayak|windsurf|sail)|^(row|fish|sail)$/,
+const lake = /^craft-(jetski|wake|ski|surf|scuba|angle|kayak|windsurf|sail)|^(row|fish|sail)$/,
   air = /^craft-(plane|jet)|^dive$/,
   cabinets = /^(kick|sail|wall|hoops|serve|scoop|dig|fish|row)$/
 // Something finished. `mode` is what it was, and `did` is what else happened.
@@ -238,6 +238,10 @@ const pars: Record<string, number> = {
   "out-discs": 40,
   "craft-ski": 18,
   "craft-wake": 2400,
+  "craft-surf": 2200,
+  "craft-scuba": 2200,
+  "craft-angle-pier": 500,
+  "craft-angle-boat": 900,
   "craft-plane-rings": 5000,
   "craft-train-loop": 5000,
   "craft-train-short": 2500,

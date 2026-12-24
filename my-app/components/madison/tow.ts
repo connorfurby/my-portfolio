@@ -58,6 +58,8 @@ const words = {
 } as Record<number, string>
 export function towing(w: World, slalom: boolean): Craft {
   const { engine: e } = w,
+    // No clock, no end, no buoys: just the boat going round.
+    free = w.mode === "free",
     kit = props(e),
     line = curve(round_, 2, true),
     all = line.length,
@@ -100,8 +102,8 @@ export function towing(w: World, slalom: boolean): Craft {
   }
   // Ramps and rails either side of the boat's line, for the wakeboard.
   const toys: { s: number; u: number; rail: boolean; used: number }[] = []
-  if (slalom) lay()
-  else
+  if (slalom && !free) lay()
+  else if (!slalom)
     for (let i = 0; i < 9; i++) {
       const s = 90 + i * 118,
         u = [8.2, -8, 7.4, -8.6][i % 4],
@@ -128,12 +130,16 @@ export function towing(w: World, slalom: boolean): Craft {
     lean = 0,
     // How hard and how long the edge has been dug in.
     load = 0,
+    // What there was of that when they left the water.
+    load_ = 0,
     pop = 9,
     grab = 0,
+    held = "",
+    laid = 0,
     grind = 0,
     fall = 0,
     base = 0,
-    t = slalom ? 0 : 100,
+    t = slalom || free ? 0 : 100,
     score = 0,
     chain = 0,
     best = 0,
@@ -183,7 +189,7 @@ export function towing(w: World, slalom: boolean): Craft {
             (over_ > 0 ? "front roll" : "tantrum")
           : "",
         deg ? (words[deg] ?? deg + "") : "",
-        grab > 0.35 ? "grab" : "",
+        laid > 0.4 ? "raley" : grab > 0.35 ? held : "",
       ]
         .filter(Boolean)
         .join(" "),
@@ -197,7 +203,10 @@ export function towing(w: World, slalom: boolean): Craft {
     // The same trick again is worth less every time.
     const seen = (done[name] = (done[name] ?? 0) + 1),
       pay =
-        (abs(over_) * 320 + (deg / 180) * 110 + min(1.2, grab) * 130) *
+        (abs(over_) * 320 +
+          (deg / 180) * 110 +
+          min(1.2, grab) * 130 +
+          (laid > 0.4 ? 260 : 0)) *
         (tidy ? 1.3 : 0.85) *
         (seen > 2 ? 0.35 : seen > 1 ? 0.7 : 1)
     chain++
@@ -219,7 +228,7 @@ export function towing(w: World, slalom: boolean): Craft {
     end: () => over,
     frame(dt, now, k): Free {
       begun += dt
-      if (!over) t += slalom ? dt : -dt
+      if (!over) t += slalom || free ? dt : -dt
       speed = ease(speed, over ? 6 : fall ? 4 : cruise, fall ? 1.6 : 0.9, dt)
       s += speed * dt
       const [bx, bz, byaw] = spot(s),
@@ -285,7 +294,8 @@ export function towing(w: World, slalom: boolean): Craft {
         if (air) {
           base = spin
           spinV = flipV = 0
-          grab = 0
+          grab = laid = 0
+          load_ = load
           load = 0
         }
       }
@@ -328,7 +338,7 @@ export function towing(w: World, slalom: boolean): Craft {
             air = 0.001
             vy = 6.4 + (pop < 0.4 ? 1.3 : 0)
             base = spin
-            grab = spinV = flipV = 0
+            grab = laid = load_ = spinV = flipV = 0
             w.sfx("swish")
           }
         }
@@ -344,7 +354,23 @@ export function towing(w: World, slalom: boolean): Craft {
         const tuck = k.down("shift") ? 1.15 : 1
         spin += spinV * dt * tuck
         flip += flipV * dt * tuck
-        if (k.down("shift")) grab += dt
+        if (k.down("shift")) {
+          // Which grab it is depends on which way they reached for it. Pulled
+          // back hard off a big pop, the board goes up behind instead.
+          if (!grab)
+            held =
+              k.y < -0.5
+                ? "tail grab"
+                : k.y > 0.5
+                  ? "nose grab"
+                  : k.x < -0.4
+                    ? "melon"
+                    : k.x > 0.4
+                      ? "stalefish"
+                      : "indy"
+          grab += dt
+          if (load_ > 0.55 && abs(flip) < 0.7 && !edge) laid += dt
+        }
         if (y <= floorY && vy < 0) {
           y = floorY
           land()
@@ -381,7 +407,7 @@ export function towing(w: World, slalom: boolean): Craft {
         }
       }
       // Round the buoys.
-      if (slalom && !over) {
+      if (slalom && !free && !over) {
         const l = lanes[next % lanes.length],
           lap = floor(next / lanes.length) * all * 2,
           due = l.s + lap
@@ -440,7 +466,7 @@ export function towing(w: World, slalom: boolean): Craft {
           next++
         }
       }
-      if (!slalom && t <= 0 && !over && air <= 0) {
+      if (!slalom && !free && t <= 0 && !over && air <= 0) {
         finish(
           landed > 12
             ? "The boat crew has put its sunglasses down to clap."
@@ -485,7 +511,7 @@ export function towing(w: World, slalom: boolean): Craft {
         y: y + 0.16,
         z: z,
         yaw: face + spin - stood,
-        pitch: slalom ? flip - 0.1 : 0,
+        pitch: slalom ? flip - 0.1 : laid > 0.15 && air > 0 ? 0.9 : 0,
         roll: slalom ? tilt : -flip * 0.96,
         floor: 0,
         ...pose,
@@ -588,24 +614,27 @@ export function towing(w: World, slalom: boolean): Craft {
       }
     },
     shown: () => ({
-      big: slalom ? String(score) : clock(t),
-      rows: slalom
-        ? [`Pass ${pass}, ${round(cruise * 2.237)} mph`, `${rope} m rope`]
-        : [
-            `${score.toLocaleString("en-US")} points`,
-            chain > 1 ? `${chain} in a row` : "",
-          ],
+      big: slalom && !free ? String(score) : clock(t),
+      rows:
+        slalom && !free
+          ? [`Pass ${pass}, ${round(cruise * 2.237)} mph`, `${rope} m rope`]
+          : [
+              slalom ? "" : `${score.toLocaleString("en-US")} points`,
+              chain > 1 ? `${chain} in a row` : "",
+            ],
       bar: load,
       good: slalom ? undefined : [0.7, 1],
       goal: slalom
-        ? (() => {
-            const l = lanes[next % lanes.length]
-            return l.gate
-              ? "Straight through the gate"
-              : l.u > 0
-                ? "Outside the buoy, right"
-                : "Outside the buoy, left"
-          })()
+        ? free
+          ? undefined
+          : (() => {
+              const l = lanes[next % lanes.length]
+              return l.gate
+                ? "Straight through the gate"
+                : l.u > 0
+                  ? "Outside the buoy, right"
+                  : "Outside the buoy, left"
+            })()
         : (() => {
             const lap = all * 2,
               near = toys

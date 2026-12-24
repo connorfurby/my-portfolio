@@ -249,6 +249,7 @@ export function motor(
     throttle = 0,
     nose = 0,
     turning = 0,
+    diving = false,
     // The flyboard's own somersault.
     spin = 0
   // Whoever is after them.
@@ -350,6 +351,10 @@ export function motor(
     }
   }
   build()
+  // Nothing under them but water: the swimmer is drawn with joints.
+  const swimmer =
+    ride === "swim" ? engine.figure(dressed({ ...mine(), hand: "none" })) : null
+  let dunk = 0
   function put(u: number, w: number, a: number) {
     const reset = (x: number, z: number, y: number) => {
       me.x = x
@@ -563,7 +568,8 @@ export function motor(
       grip =
         s.grip *
         (rough ? (s.slick ? 0.55 : s.knobby || s.soft ? 1.05 : 0.8) : 1)
-    const boosting = !held && tank > 0 && v > 2 && p.boost && kind !== "paddle"
+    const boosting =
+      !held && tank > 0 && v > 2 && p.boost && (kind !== "paddle" || !!swimmer)
     if (boosting) {
       tank = max(0, tank - dt / 2.6 / s.tank)
       kick = min(1, kick + dt * 4)
@@ -904,7 +910,7 @@ export function motor(
       me.air += dt
       rise -= 13.5 * dt
       me.y += rise * dt
-      flip -= turning * 5.6 * dt
+      flip -= swimmer ? 0 : turning * 5.6 * dt
       if (me.y <= floor_ && rise < 0) {
         const long = me.air,
           off = wrap(flip),
@@ -1254,6 +1260,49 @@ export function motor(
     if (within && !empty_) empty_ = engine.make(outfit(ride, true), "bright")
     prop?.show(!within)
     empty_?.show(within)
+    if (swimmer) {
+      // A crawl: one arm and then the other, rolling onto each. Held down, a
+      // duck under with both arms swept back.
+      const go = min(1, abs(me.v) / 1.6),
+        a = clock * (1.4 + abs(me.v) * 1.5)
+      dunk += ((diving ? 1 : 0) - dunk) * ease(3, dt)
+      const tread = 1 - go,
+        lean_ = (PI / 2 - 0.1) * max(go, dunk)
+      swimmer.pose({
+        x: me.x,
+        y:
+          me.y -
+          0.34 * go * cos(lean_) -
+          tread * (1 - dunk) * 1.12 -
+          dunk * 1.5 -
+          0.22,
+        z: me.z,
+        yaw: me.yaw,
+        pitch: lean_,
+        roll: sin(a) * 0.32 * go,
+        floor: -90,
+        size: 1,
+        swing: [
+          0,
+          -0.5 * go,
+          dunk > 0.5 ? -0.3 : go ? PI - a : 0.9 + sin(clock * 3) * 0.4,
+          dunk > 0.5 ? -0.3 : go ? -a : 0.9 - sin(clock * 3) * 0.4,
+          sin(clock * 11) * 0.3,
+          -sin(clock * 11) * 0.3,
+        ],
+        side: [0, 0, -0.3 * tread, 0.3 * tread, 0, 0],
+      })
+      if (go > 0.4 && dunk < 0.4 && random() < dt * 16)
+        spark(
+          me.x + sin(me.yaw) * 0.6 + (random() - 0.5),
+          0.15,
+          me.z + cos(me.yaw) * 0.6 + (random() - 0.5),
+          FOAM,
+          0.9,
+          1.6,
+          0.1,
+        )
+    }
     const drawn = within ? empty_ : prop
     drawn?.at(x, y, z, me.yaw + lying * flop * 0.5, pitch, side)
     if (spinner && s.spins) {
@@ -1364,6 +1413,7 @@ export function motor(
       held = still || wreck > 0 || dazed > 0 ? 1 : 0
       me.hit = 0
       // A trick is only asked for on purpose.
+      diving = p.odd || p.low
       turning = p.odd ? (abs(p.y) > 0.3 ? p.y : -1) : 0
       if (kind === "jets") jets(dt, now, p)
       else if (flies) aloft(dt, p)
@@ -1430,6 +1480,7 @@ export function motor(
       if (!alive) return
       alive = false
       prop?.drop()
+      swimmer?.drop()
       empty_?.drop()
       spinner?.drop()
       dust.drop()
