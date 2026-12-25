@@ -1,3 +1,4 @@
+import { gunplay } from "./gunplay"
 import {
   BETTER,
   betterAt,
@@ -628,7 +629,7 @@ export function siege(w: {
     most = round(w.most * (1 + w.worn.beacon * 0.12)),
     story = stories[w.site.id] ?? stories.capitol
   // ---------------------------------------------------------------- what's there
-  const dust = engine.swarm(1700),
+  const dust = engine.swarm(2300),
     heart = engine.make(beaconOf(w.worn.beacon), "bright"),
     mother = engine.make(ship, "bright"),
     wagon = engine.make(cart, "bright"),
@@ -884,6 +885,7 @@ export function siege(w: {
     cool = 0,
     pulled = false,
     // How far the blaster trails behind the view.
+    sprinting = false,
     lagX = 0,
     lagY = 0,
     tilt = 0,
@@ -903,6 +905,12 @@ export function siege(w: {
     z = cz
     y = floorAt(x, z, homeY)
   }
+  const gp = gunplay({
+    make: (b, h) => engine.make(b, h),
+    look: w.look,
+    sfx: (s) => w.sfx(s),
+    floor: (px, pz) => floorAt(px, pz, y),
+  })
   const gun = () => kit[arm],
     full = () => HP + has("tough") * 20 + tr.health * 10,
     room = (n: number) => n + w.worn.pack
@@ -1481,9 +1489,9 @@ export function siege(w: {
     mine: boolean,
     c = 0xffa04a,
   ) {
-    puff(px, py, pz, 12 + wide * 5, c, 0.7 + wide * 0.22, 0.34)
+    gp.boom(px, py, pz, wide, c)
+    puff(px, py, pz, 6 + wide * 2, c, 0.7 + wide * 0.22, 0.3)
     engine.flash?.(px, py + 1, pz, c, 10 + wide * 1.8, 0.34)
-    puff(px, py, pz, 8, 0xfff4e0, 0.6 + wide * 0.16, 0.3)
     w.sfx("boom")
     shake = max(shake, min(0.7, (wide * 2.4) / max(4, hypot(px - x, pz - z))))
     for (let i = list.length - 1; i >= 0; i--) {
@@ -1905,36 +1913,17 @@ export function siege(w: {
     if (g.crisp > 0) g.crisp--
     const kick = a.kick * (1 - tr.steady * 0.1)
     recoil = min(1.4, recoil + kick)
-    // It climbs, and most of that comes back down.
-    const up = kick * 0.014 * (1 - ads * 0.3)
-    pitch = max(-1.2, pitch - up)
-    climb += up * 0.7
-    yaw += (random() - 0.5) * kick * 0.01
-    // Something out of the side for every one that leaves the front.
-    if (a.kind === "ray" || a.kind === "rocket")
-      speck(
-        muzzle[0] - fx * 0.7,
-        muzzle[1],
-        muzzle[2] - fz * 0.7,
-        -cos(yaw) * (2 + random() * 1.4) + fx * 0.4,
-        2.4 + random() * 1.4,
-        sin(yaw) * (2 + random() * 1.4) + fz * 0.4,
-        gold,
-        0.5,
-        first || ads > 0.4 ? 0.045 : 0.09,
-      )
+    gp.fire(a, {
+      muzzle,
+      dir: [fx, fy, fz],
+      yaw,
+      ads,
+      first: first || ads > 0.4,
+      steady: tr.steady,
+    })
     bloom = min(1.6, bloom + (a.many ? 0.3 : 0.9 / max(2, a.rate)))
     w.sfx(a.sound)
-    engine.flash?.(...muzzle, a.ink, 7 + a.kick * 5, 0.09)
-    puff(
-      muzzle[0],
-      muzzle[1],
-      muzzle[2],
-      a.kick > 0.5 ? 6 : 2,
-      a.ink,
-      0.45,
-      0.13,
-    )
+    engine.flash?.(...muzzle, a.ink, 8 + a.kick * 7, 0.08)
     if (a.kind === "ray") {
       const seen: number[] = []
       for (let i = 0; i < (a.many ?? 1); i++) {
@@ -1978,18 +1967,12 @@ export function siege(w: {
         const tx = eye[0] + dx * at,
           ty = eye[1] + dy * at,
           tz = eye[2] + dz * at
-        line(
-          muzzle[0],
-          muzzle[1],
-          muzzle[2],
-          tx,
-          ty,
-          tz,
-          a.ink,
-          a.through ? 0.3 : 0.09,
-          a.through ? 0.22 : 0.11,
+        gp.trace(
+          muzzle,
+          [tx, ty, tz],
+          a,
+          seen.length ? "body" : at < a.far + 3.99 ? "wall" : "air",
         )
-        if (at < a.far) puff(tx, ty, tz, a.many ? 1 : 3, a.ink, 0.4, 0.12)
         // Off whatever that was, and on to whoever is nearest.
         let [px, py, pz] = [tx, ty, tz]
         for (let k = 0; at < a.far && k < (a.bounce ?? 0); k++) {
@@ -3965,8 +3948,14 @@ export function siege(w: {
       playing = phase === "wave" || phase === "rest",
       stand = down <= 0 && phase !== "pick"
     // The blaster comes round a moment after they do.
-    lagX += (max(-0.09, min(0.09, h.turn * 1.5)) - lagX) * ease(14, dt)
-    lagY += (max(-0.07, min(0.07, h.tip * 1.5)) - lagY) * ease(14, dt)
+    lagX = (h.turn / max(0.004, dt)) * 0.016
+    lagY = (h.tip / max(0.004, dt)) * 0.016
+    {
+      const [p, q] = gp.owe(dt)
+      pitch = max(-1.2, pitch - p)
+      climb += p * 0.7
+      yaw += q
+    }
     // A thumb is slowed down on its way past something worth hitting.
     const drag = h.touch && mark.hit && down <= 0 ? (h.aim ? 0.5 : 0.62) : 1
     yaw -= h.turn * drag
@@ -4017,7 +4006,7 @@ export function siege(w: {
         playing &&
         !eating &&
         (h.fire || (h.auto && !!mark.hit && mark.at < min(g.a.far, 60))),
-      run = h.run && h.y > 0 && !firing && !h.aim,
+      run = h.run && h.y > 0 && !firing && !h.aim && !eating,
       legs =
         (1 + has("legs") * 0.08 + w.worn.boots * 0.04) *
         (sugar > 0 ? 1.18 : 1) *
@@ -4033,6 +4022,7 @@ export function siege(w: {
     let slick = false
     for (const p of patches)
       if (p.kind === "ice" && hypot(p.x - x, p.z - z) < p.r) slick = true
+    sprinting = run && push > 0.5
     ads +=
       ((h.aim && stand && !eating ? 1 : 0) - ads) *
       ease(13 * (1 + tr.draw * 0.25), dt)
@@ -4623,7 +4613,7 @@ export function siege(w: {
     c: number,
     glow = 1,
   ) => {
-    if (n < 1690) dust.set(n++, px, py, pz, size, c, glow)
+    if (n < 2290) dust.set(n++, px, py, pz, size, c, glow)
   }
   const ring = (
     px: number,
@@ -5007,6 +4997,12 @@ export function siege(w: {
         )
       }
     }
+    gp.draw(
+      dt,
+      dot,
+      eye,
+      down <= 0 && !eating && phase !== "over" ? muzzle : undefined,
+    )
     dust.draw(n)
   }
   // ------------------------------------------------ with nothing to defend
@@ -5194,6 +5190,7 @@ export function siege(w: {
     paintRest(dt)
   }
   function camera(dt: number, air: boolean): Free {
+    gp.grip(false)
     const g = gun()
     if (phase === "pick") {
       // Standing for a picture, blaster up, with the landmark behind.
@@ -5261,7 +5258,19 @@ export function siege(w: {
       close = first || ads > 0.4,
       scoped = g.reticle === "scope",
       sway = close && !air ? sin(beat) * min(1, pace / 6) * (1 - ads * 0.8) : 0,
-      loose_1 = 1 - ads * 0.75,
+      v = gp.hold(dt, {
+        turn: lagX,
+        tip: lagY,
+        pace,
+        beat,
+        vy,
+        air,
+        run: sprinting,
+        ads,
+        load: loading > 0 ? 1 - loading / g.a.load : -1,
+        swap,
+        tilt,
+      }),
       head = 2.35 - duck * 0.85
     lens +=
       ((ads > 0.4
@@ -5275,19 +5284,13 @@ export function siege(w: {
       eye[2] = z + (random() - 0.5) * jolt
       me.show(false)
       // Held out in front, brought up to the eye to aim, dropped to reload.
-      const right =
-          (up ? 0.2 : 0.36) * (1 - ads) +
-          (cos(beat / 2) * min(1, pace / 6) * (air ? 0 : 0.014) - lagX) *
-            loose_1,
+      const right = (up ? 0.2 : 0.36) * (1 - ads) + v.right,
         low =
           0.4 * (1 - ads) +
-          (lagY * 0.8 - min(0.1, max(-0.1, vy * 0.012))) * loose_1 +
+          v.low +
           (g.line * 0.54 + 0.004) * ads +
-          (loading > 0 ? sin((1 - loading / g.a.load) * PI) * 0.4 : 0) +
-          swap * 1.4 +
-          (eating ? 0.5 : 0) +
-          sway * 0.012,
-        ahead = 0.86 - ads * 0.1 - recoil * 0.16 + (punch > 0.35 ? 0.4 : 0),
+          (eating ? 0.5 : 0),
+        ahead = 0.86 - ads * 0.1 + v.ahead + (punch > 0.35 ? 0.4 : 0),
         // Up, square to where it points.
         ux = sin(yaw) * sin(pitch),
         uy = cos(pitch),
@@ -5301,14 +5304,19 @@ export function siege(w: {
         gx,
         gy,
         gz,
-        yaw - (punch > 0.35 ? 0.6 : 0) + lagX * 1.1 * loose_1,
-        pitch -
-          recoil * 0.12 * (1 - ads * 0.7) +
-          (loading > 0 ? sin((1 - loading / g.a.load) * PI) * 0.6 : 0) -
-          lagY * loose_1,
-        (tilt * 0.5 +
-          (loading > 0 ? 0.3 * sin((1 - loading / g.a.load) * PI) : 0)) *
-          loose_1,
+        yaw - (punch > 0.35 ? 0.6 : 0) + v.yaw,
+        pitch + v.pitch,
+        v.roll,
+        0.54,
+      )
+      gp.grip(
+        (!scoped || ads < 0.82) && punch <= 0.35,
+        gx,
+        gy,
+        gz,
+        yaw + v.yaw,
+        pitch + v.pitch,
+        v.roll,
         0.54,
       )
       muzzle[0] = gx + fx * 0.8 + ux * 0.05
@@ -5351,8 +5359,8 @@ export function siege(w: {
       eye[2] = ez + (random() - 0.5) * jolt
       me.show(true)
       bodyPose(true, air)
-      const hx = x + sin(yaw) * (0.62 - recoil * 0.1) - cos(yaw) * 0.34,
-        hz = z + cos(yaw) * (0.62 - recoil * 0.1) + sin(yaw) * 0.34,
+      const hx = x + sin(yaw) * (0.62 - v.push * 0.5) - cos(yaw) * 0.34,
+        hz = z + cos(yaw) * (0.62 - v.push * 0.5) + sin(yaw) * 0.34,
         hy = y + 1.52 - duck * 0.55 - (loading > 0 ? 0.25 : 0)
       g.prop.show(down <= 0 && !eating)
       g.prop.at(
@@ -5360,7 +5368,7 @@ export function siege(w: {
         hy,
         hz,
         yaw - (punch > 0.35 ? 0.9 : 0),
-        pitch - recoil * 0.1 + (loading > 0 ? 0.6 : 0),
+        pitch - v.lift + (loading > 0 ? 0.6 : 0),
         0,
         1,
       )
@@ -5372,7 +5380,7 @@ export function siege(w: {
     out_.look[0] = eye[0] + fx * 20
     out_.look[1] = eye[1] + fy * 20
     out_.look[2] = eye[2] + fz * 20
-    out_.fov = lens
+    out_.fov = lens + v.zoom
     tilt = tilt + (sideways * 0.16 - tilt) * ease(9, dt)
     out_.roll =
       shake * sin(clock * 40) * 0.015 +
@@ -5643,6 +5651,7 @@ export function siege(w: {
             : max(0, wave - 1),
     drop() {
       dust.drop()
+      gp.drop()
       heart.drop()
       mother.drop()
       wagon.drop()

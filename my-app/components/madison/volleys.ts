@@ -357,3 +357,129 @@ export const won: Hit = (c, out, at) => {
     )
   }
 }
+
+// ------------------------------------------------------------ the second rack
+export const typist = shot((c, d, at) => {
+  crack(c, d.loud, at, 3400, 0.2, 0.016)
+  slide(c, d.dry, at, "square", 1700, 900, 0.018, 0.07)
+  low(c, d.dry, at, 190, 0.26, 0.06)
+  burst(c, d.dry, at + 0.03, "bandpass", 2600, 2000, 0.02, 0.09)
+})
+export const sixer = shot((c, d, at) => {
+  crack(c, d.loud, at, 2000, 0.7, 0.03)
+  burst(c, d.loud, at, "lowpass", 3400, 260, 0.26, 0.75)
+  low(c, d.loud, at, 170, 0.8, 0.22)
+  slide(c, d.dry, at + 0.12, "square", 2300, 1900, 0.02, 0.03)
+})
+export const doubles = shot((c, d, at) => {
+  crack(c, d.loud, at, 2800, 0.3, 0.02)
+  burst(c, d.loud, at, "bandpass", 1500, 500, 0.08, 0.34)
+  low(c, d.dry, at, 210, 0.36, 0.08)
+})
+export const clicker = shot((c, d, at) => {
+  for (let i = 0; i < 3; i++) {
+    const t = at + i * 0.045
+    crack(c, d.loud, t, 3000, 0.3, 0.02)
+    burst(c, d.loud, t, "bandpass", 1800, 600, 0.07, 0.36)
+    low(c, d.dry, t, 200, 0.3, 0.07)
+  }
+})
+export const auger = shot((c, d, at) => {
+  crack(c, d.loud, at, 1500, 0.9, 0.04)
+  burst(c, d.loud, at, "lowpass", 2600, 160, 0.34, 1)
+  low(c, d.loud, at, 120, 1, 0.3)
+  slide(c, d.dry, at + 0.05, "sawtooth", 180, 60, 0.2, 0.12)
+})
+export const hose = shot((c, d, at) => {
+  burst(c, d.dry, at, "bandpass", 1900, 1300, 0.14, 0.3)
+  burst(c, d.dry, at, "lowpass", 500, 380, 0.12, 0.24)
+})
+export const duck = shot((c, d, at) => {
+  low(c, d.loud, at, 190, 0.5, 0.14)
+  burst(c, d.loud, at, "bandpass", 700, 260, 0.1, 0.36)
+  slide(c, d.dry, at + 0.03, "square", 900, 1500, 0.07, 0.07)
+  slide(c, d.dry, at + 0.1, "square", 1500, 1000, 0.09, 0.06)
+})
+export const muskie = shot((c, d, at) => {
+  crack(c, d.loud, at, 1800, 1, 0.045)
+  burst(c, d.loud, at, "lowpass", 5000, 180, 0.42, 0.95)
+  low(c, d.loud, at, 150, 1, 0.34)
+  burst(c, d.wet, at + 0.1, "lowpass", 900, 120, 0.6, 0.3)
+})
+export const harp = shot((c, d, at) => {
+  ;[392, 494, 587, 740, 880, 1175, 1480].forEach((hz, i) =>
+    slide(c, d.dry, at + i * 0.012, "triangle", hz, hz * 0.99, 0.32, 0.09),
+  )
+  crack(c, d.loud, at, 2600, 0.26, 0.02)
+  low(c, d.dry, at, 160, 0.4, 0.1)
+})
+export const thumper = shot((c, d, at) => {
+  low(c, d.loud, at, 230, 0.6, 0.12)
+  burst(c, d.loud, at, "bandpass", 1000, 320, 0.08, 0.44)
+  crack(c, d.dry, at + 0.05, 4200, 0.12, 0.012)
+})
+export const tuner = shot((c, d, at) => {
+  slide(c, d.dry, at, "sine", 880, 878, 0.42, 0.2)
+  slide(c, d.dry, at, "sine", 1766, 1758, 0.26, 0.09)
+  crack(c, d.loud, at, 3600, 0.3, 0.03)
+  slide(c, d.loud, at, "sawtooth", 1500, 180, 0.09, 0.1)
+})
+export const bees = shot((c, d, at) => {
+  for (let i = 0; i < 4; i++)
+    slide(
+      c,
+      d.dry,
+      at + i * 0.03,
+      "sawtooth",
+      230 + i * 23,
+      290 + i * 30,
+      0.24,
+      0.05,
+    )
+  low(c, d.loud, at, 180, 0.4, 0.1)
+  burst(c, d.dry, at, "bandpass", 600, 900, 0.1, 0.2)
+})
+export const sprinkler = shot((c, d, at) => {
+  crack(c, d.loud, at, 2400, 0.2, 0.014)
+  burst(c, d.loud, at, "bandpass", 1300, 500, 0.045, 0.26)
+  low(c, d.dry, at, 170, 0.28, 0.05)
+})
+export const slush = shot((c, d, at) => {
+  low(c, d.loud, at, 240, 0.5, 0.15)
+  burst(c, d.dry, at, "bandpass", 900, 2400, 0.16, 0.3)
+  slide(c, d.dry, at + 0.02, "sine", 500, 1300, 0.12, 0.1)
+})
+export const comet = shot((c, d, at) => {
+  slide(c, d.loud, at, "sawtooth", 90, 520, 0.3, 0.2)
+  low(c, d.loud, at, 130, 1, 0.4)
+  burst(c, d.loud, at, "lowpass", 700, 4200, 0.36, 0.5)
+  crack(c, d.loud, at + 0.02, 1400, 0.6, 0.05)
+})
+export const beacon = shot((c, d, at) => {
+  crack(c, d.loud, at, 1600, 1, 0.05)
+  low(c, d.loud, at, 110, 1, 0.44)
+  for (const [k, v] of [
+    [1, 0.2],
+    [1.5, 0.13],
+    [2, 0.12],
+    [3, 0.06],
+  ])
+    slide(c, d.dry, at, "triangle", 523 * k, 521 * k, 0.9, v)
+  burst(c, d.loud, at, "highpass", 6000, 1200, 0.3, 0.3)
+})
+// ------------------------------------------------------------- small things
+// One going past, brass on the sidewalk, and a pump.
+export const whiz: Hit = (c, out, at) => {
+  burst(c, out, at, "bandpass", 5200, 1100, 0.13, 0.42)
+  slide(c, out, at, "sine", 2400, 700, 0.1, 0.05)
+}
+export const shell: Hit = (c, out, at) => {
+  const hz = 3600 + random() * 1600
+  slide(c, out, at, "triangle", hz, hz * 0.97, 0.07, 0.05)
+  slide(c, out, at + 0.07, "triangle", hz * 1.1, hz * 1.07, 0.05, 0.028)
+}
+export const rack: Hit = (c, out, at) => {
+  burst(c, out, at, "bandpass", 1500, 900, 0.05, 0.4)
+  burst(c, out, at + 0.1, "bandpass", 2300, 1500, 0.045, 0.46)
+  slide(c, out, at + 0.1, "square", 260, 170, 0.04, 0.07)
+}

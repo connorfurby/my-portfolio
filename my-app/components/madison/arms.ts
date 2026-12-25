@@ -1,5 +1,6 @@
 import type { Bit } from "./engine"
 import type { SoundName } from "./sound"
+import { arsenal } from "./arsenal"
 import { owns, purse, upped } from "./purse"
 
 const { max, min, round } = Math
@@ -87,7 +88,7 @@ const grip: Bit[] = [
   [0, -0.34, -0.04, 0.12, 0.36, 0.16, ink],
   [0, -0.12, 0.14, 0.05, 0.05, 0.22, ink],
 ]
-export const arms: Arm[] = [
+const all: Arm[] = [
   {
     id: "zapper",
     name: "Pocket zapper",
@@ -819,7 +820,10 @@ export const arms: Arm[] = [
       [0, -0.46, 0.3, 0.14, 0.42, 0.22, 0xff4a62, 0.7],
     ],
   },
+  ...arsenal,
 ]
+// By how far along somebody has to be, and then by what they cost.
+export const arms = all.sort((a, b) => a.level - b.level || a.price - b.price)
 export const armOf = (id: string) => arms.find((a) => a.id === id) ?? arms[0]
 export const armed = (id: string) => !armOf(id).price || owns("arm:" + id)
 export const BEST = 5

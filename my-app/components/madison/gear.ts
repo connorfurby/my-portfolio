@@ -594,6 +594,14 @@ const native: Record<string, Reticle> = {
   confetti: "ring",
   curds: "ring",
   big: "dot",
+  muskie: "scope",
+  beacon: "scope",
+  auger: "ring",
+  harp: "ring",
+  sprinkler: "ring",
+  hose: "ring",
+  clicker: "dot",
+  comet: "dot",
 }
 export const partsOf = (on: Fitted | undefined) =>
   fittings.filter((f) => on?.[f.slot] === f.id)

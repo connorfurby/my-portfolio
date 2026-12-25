@@ -12,6 +12,7 @@ import {
   type Reticle,
 } from "./gear"
 import { gliders, myGlider } from "./gliders"
+import { gunplay, type Landed } from "./gunplay"
 import {
   aHeal,
   bitsOf,
@@ -193,6 +194,8 @@ type Shot = {
   seen: number[]
   // Something thrown, which does its own thing when it lands.
   lob?: "foam" | "freeze" | "spring" | "fort"
+  // What fired it, for anything it does besides.
+  arm?: Arm
   prop?: Prop
 }
 type Wall = { x: number; y: number; z: number; yaw: number; prop: Prop }
@@ -884,6 +887,7 @@ export function royale(w: {
     busy: { t: number; full: number; slot: number } | null = null,
     first = w.first,
     sideways = 0,
+    sprinting = false,
     lagX = 0,
     lagY = 0,
     tilt = 0,
@@ -924,6 +928,14 @@ export function royale(w: {
     muzzle: V3 = [0, 0, 0],
     eyes = () => watch ?? me,
     held = () => kit.slots[kit.slot],
+    armedNow = () =>
+      phase === "ground" && !car && held()?.kind === "arm" ? true : false,
+    gp = gunplay({
+      make: (b, h) => engine.make(b, h),
+      look: w.look,
+      sfx: (s) => w.sfx(s),
+      floor: (x, z, y) => under(x, z, y) ?? max(0, engine.height(x, z)),
+    }),
     looks = new Map<string, { prop: Prop; reticle: Reticle; line: number }>()
   const lookOf = (i: Item) => {
     const k = i.kind + i.id
@@ -1213,8 +1225,10 @@ export function royale(w: {
     by: Who,
     ink = 0xffa04a,
   ) => {
-    puff(x, y, z, 28, ink, 1.2)
+    if (hypot(x - eye[0], z - eye[2]) < 240) gp.boom(x, y, z, wide, ink)
     engine.flash?.(x, y + 1, z, ink, 18, 0.38)
+    if (wide > 2.5)
+      shake = max(shake, min(0.9, 9 / (4 + hypot(x - me.x, z - me.z))))
     heard(x, z, "boom", 110)
     for (const f of folk) {
       if (f.at === "out" || f.at === "bus") continue
@@ -1286,7 +1300,8 @@ export function royale(w: {
       for (let i = 0; i < lot; i++) {
         const [dx, dy, dz] = stray(fx, fy, fz, loose_),
           skip: number[] = []
-        let at = reach_
+        let at = reach_,
+          on: Landed = "air"
         for (let k = 0; k < (a.through ?? 1); k++) {
           const q = trace(
               from,
@@ -1300,6 +1315,7 @@ export function royale(w: {
             ),
             { who, weak } = q
           at = q.at
+          on = who ? "body" : q.car || at < reach_ - 0.01 ? "wall" : "air"
           if (q.car) {
             q.car.hp -= n
             if (by.me) {
@@ -1316,6 +1332,11 @@ export function royale(w: {
             by,
             weak,
           )
+          if (a.shove) {
+            who.kx += dx * a.shove * 2.4
+            who.kz += dz * a.shove * 2.4
+          }
+          if (a.slow) who.slow = max(who.slow, 1.2)
           if (a.kind === "chain") {
             const next = folk.find(
               (f) =>
@@ -1328,21 +1349,14 @@ export function royale(w: {
             break
           }
         }
-        traces.push({
-          a: [...o],
-          b: [from[0] + dx * at, from[1] + dy * at, from[2] + dz * at],
-          ink: a.ink,
-          life: 0.09,
-        })
-        if (at < a.far)
-          puff(
-            from[0] + dx * at,
-            from[1] + dy * at,
-            from[2] + dz * at,
-            2,
-            a.ink,
-            0.4,
-          )
+        const end: V3 = [
+          from[0] + dx * at,
+          from[1] + dy * at,
+          from[2] + dz * at,
+        ]
+        gp.trace(o, end, a, on, by.me)
+        if (!by.me && !car && phase === "ground" && gp.near(o, end, eye))
+          shake = max(shake, 0.12)
       }
       return
     }
@@ -1379,6 +1393,7 @@ export function royale(w: {
         to: a.kind === "home" ? to : null,
         ink: a.ink,
         seen: [],
+        arm: a,
       })
     }
   }
@@ -1392,14 +1407,16 @@ export function royale(w: {
         (1 + min(1, me.pace / 9) * 0.5 + bloom + (off > 0.1 ? 0.8 : 0))
     i.n--
     recoil = min(1.4, recoil + a.kick)
-    const up = a.kick * 0.014 * (1 - ads * 0.3)
-    me.pitch = max(-1.2, me.pitch - up)
-    climb += up * 0.7
-    me.yaw += (random() - 0.5) * a.kick * 0.01
+    gp.fire(a, {
+      muzzle,
+      dir: [fx, fy, fz],
+      yaw: me.yaw,
+      ads,
+      first: first || ads > 0.4,
+    })
     bloom = min(1.6, bloom + (a.many ? 0.3 : 0.9 / max(2, a.rate)))
     w.sfx(a.sound)
-    puff(...muzzle, a.kick > 0.5 ? 5 : 2, a.ink, 0.4)
-    engine.flash?.(...muzzle, a.ink, 7 + a.kick * 5, 0.09)
+    engine.flash?.(...muzzle, a.ink, 8 + a.kick * 7, 0.08)
     booms.push({ x: me.x, y: me.y, z: me.z, life: 0.5 })
     send(
       me,
@@ -1441,7 +1458,39 @@ export function royale(w: {
       walls.push({ x: b.x, y, z: b.z, yaw, prop })
       if (walls.length > 14) walls.shift()!.prop.drop()
       heard(b.x, b.z, "thump", 60)
-    } else boom(b.x, b.y, b.z, b.blast, b.hurt, b.by, b.ink)
+    } else {
+      boom(b.x, b.y, b.z, b.blast, b.hurt, b.by, b.ink)
+      const a = b.arm
+      if (a?.slow || a?.chill)
+        for (const f of folk)
+          if (
+            f !== b.by &&
+            f.at === "ground" &&
+            hypot(f.x - b.x, f.y - b.y, f.z - b.z) < b.blast + 1
+          )
+            f.slow = max(f.slow, 3)
+      // And whatever it comes apart into.
+      if (a?.scatter)
+        for (let i = 0; i < a.scatter; i++) {
+          const q = (i / a.scatter) * PI * 2 + random()
+          shots.push({
+            x: b.x,
+            y: b.y + 0.6,
+            z: b.z,
+            vx: cos(q) * 5,
+            vy: 7 + random() * 3,
+            vz: sin(q) * 5,
+            life: 2.4,
+            drop: 17,
+            hurt: b.hurt * 0.35,
+            blast: 2.2,
+            by: b.by,
+            to: null,
+            ink: b.ink,
+            seen: [],
+          })
+        }
+    }
     b.prop?.drop()
     return true
   }
@@ -1666,8 +1715,8 @@ export function royale(w: {
           if (had.rare || had.id !== "zapper")
             lay({ ...had }, c.x + sin(a) * 1.4, c.z + cos(a) * 1.4, c.y)
         } else if (i.kind === "heal") {
-          by.hp = min(100, by.hp + heals[i.id].hp * i.n)
-          by.warm = min(100, by.warm + heals[i.id].warm * i.n)
+          by.hp = min(100, by.hp + heals[i.id].hp)
+          by.warm = min(100, by.warm + heals[i.id].warm * (0.4 + w.hard * 0.8))
         } else if (random() < 0.4) {
           const q = a + (k++ - 0.5) * 0.7
           lay(i, c.x + sin(q) * 1.7, c.z + cos(q) * 1.7, c.y)
@@ -2138,8 +2187,14 @@ export function royale(w: {
   function mine(dt: number, h: Hands) {
     const i = held(),
       a = i?.kind === "arm" ? armOf(i.id) : null
-    lagX += (max(-0.09, min(0.09, h.turn * 1.5)) - lagX) * ease(14, dt)
-    lagY += (max(-0.07, min(0.07, h.tip * 1.5)) - lagY) * ease(14, dt)
+    lagX = (h.turn / max(0.004, dt)) * 0.016
+    lagY = (h.tip / max(0.004, dt)) * 0.016
+    {
+      const [p, y] = gp.owe(dt)
+      me.pitch = max(-1.2, me.pitch - p)
+      climb += p * 0.7
+      me.yaw += y
+    }
     const drag = h.touch && mark ? (h.aim ? 0.5 : 0.62) : 1
     me.yaw -= h.turn * drag
     if (h.touch && a) {
@@ -2171,6 +2226,7 @@ export function royale(w: {
         (wet ? 0.6 : 1) *
         (me.slow > 0 ? 0.5 : 1)
     me.slow = max(0, me.slow - dt)
+    sprinting = run && push > 0.5
     ads += ((h.aim && !!a ? 1 : 0) - ads) * ease(13, dt)
     sideways = push > 0.02 ? h.x : 0
     const aloft_ = off > 0.1,
@@ -2604,7 +2660,7 @@ export function royale(w: {
           a.hurt *
             worth(f.arm.id, f.arm.rare) *
             (a.kind === "cone" ? 1 : many / min(3, many)) *
-            (foe.me ? 0.2 + h * 0.4 : 0.5),
+            (foe.me ? 0.12 + h * 0.44 : 0.5),
         )
       send(f, o, fx, fy, fz, a, n, 0, a.loose + 0.012 * (1.2 - h))
       heard(f.x, f.z, a.sound, 48)
@@ -3022,8 +3078,15 @@ export function royale(w: {
   const flake = [0xffffff, 0xd8ecff, 0xb8c8ff, 0xe8d8ff]
   const draw = (dt: number) => {
     let n = 0
-    const dot = (x: number, y: number, z: number, s: number, c: number) => {
-      if (n < 2790) dust.set(n++, x, y, z, s, c, 1)
+    const dot = (
+      x: number,
+      y: number,
+      z: number,
+      s: number,
+      c: number,
+      glow = 1,
+    ) => {
+      if (n < 2790) dust.set(n++, x, y, z, s, c, glow)
     }
     for (let i = specks.length - 1; i >= 0; i--) {
       const s = specks[i]
@@ -3061,7 +3124,14 @@ export function royale(w: {
         )
       }
     }
-    for (const b of shots) if (!b.lob) dot(b.x, b.y, b.z, 0.32, b.ink)
+    for (const b of shots) {
+      if (!b.lob) {
+        dot(b.x, b.y, b.z, 0.32, b.ink)
+        dot(b.x, b.y, b.z, 0.2, 0xffffff)
+      }
+      if (hypot(b.x - eye[0], b.z - eye[2]) < 120)
+        gp.tail(b.x, b.y, b.z, b.ink, !!b.lob || b.drop > 0)
+    }
     // How good a thing is, as a little pillar of light over it.
     for (const l of lying)
       if (l.prop && l.item.kind !== "feed")
@@ -3226,6 +3296,7 @@ export function royale(w: {
           )
         }
     }
+    gp.draw(dt, dot, eye, armedNow() ? muzzle : undefined)
     dust.draw(n)
   }
   // --------------------------------------------------------------- the camera
@@ -3270,6 +3341,7 @@ export function royale(w: {
     out_.roll = 0
   }
   const camera = (dt: number): Free => {
+    gp.grip(false)
     const [fx, fy, fz] = face(me),
       up = w.upright?.() ?? false
     if (phase === "lobby") {
@@ -3356,7 +3428,19 @@ export function royale(w: {
       close = first || ads > 0.4,
       jolt = shake * 0.2,
       { x, y, z, yaw, pitch, duck } = me,
-      dip = a && loading > 0 ? sin((1 - loading / a.load) * PI) : 0
+      v = gp.hold(dt, {
+        turn: lagX,
+        tip: lagY,
+        pace: me.pace,
+        beat: me.beat,
+        vy: me.vy,
+        air: off > 0.05,
+        run: sprinting && !busy,
+        ads,
+        load: a && loading > 0 ? 1 - loading / a.load : -1,
+        swap,
+        tilt: tilt + (skid > 0 ? 0.5 : 0),
+      })
     lens +=
       ((ads > 0.4 && a
         ? a.fov
@@ -3375,19 +3459,13 @@ export function royale(w: {
       out_.on = undefined
       out_.roll = tilt * 0.1 * (1 - ads * 0.7)
       if (g) {
-        const free_ = 1 - ads * 0.75,
-          walk_ = off ? 0 : min(1, me.pace / 6),
-          right =
-            (up ? 0.2 : 0.36) * (1 - ads) +
-            (cos(me.beat / 2) * walk_ * 0.014 - lagX) * free_,
+        const right = (up ? 0.2 : 0.36) * (1 - ads) + v.right,
           low =
             0.4 * (1 - ads) +
-            (lagY * 0.8 + sin(me.beat) * walk_ * 0.012) * free_ +
+            v.low +
             (g.line * 0.54 + 0.004) * ads +
-            dip * 0.4 +
-            swap * 1.4 +
             (busy ? sin(clock * 9) * 0.03 - 0.1 : 0),
-          ahead = 0.86 - ads * 0.1 - recoil * 0.16,
+          ahead = 0.86 - ads * 0.1 + v.ahead,
           ux = sin(yaw) * sin(pitch),
           uy = cos(pitch),
           uz = cos(yaw) * sin(pitch),
@@ -3399,10 +3477,20 @@ export function royale(w: {
           gx,
           gy,
           gz,
-          yaw + lagX * 1.1 * free_,
-          pitch - recoil * 0.12 * (1 - ads * 0.7) + dip * 0.6 - lagY * free_,
-          (tilt + (skid > 0 ? 0.3 : 0)) * 0.5 * free_,
+          yaw + v.yaw,
+          pitch + v.pitch,
+          v.roll,
           a ? 0.54 : 0.34,
+        )
+        gp.grip(
+          !!a && (g.reticle !== "scope" || ads < 0.82),
+          gx,
+          gy,
+          gz,
+          yaw + v.yaw,
+          pitch + v.pitch,
+          v.roll,
+          0.54,
         )
         muzzle[0] = gx + fx * 0.8 + ux * 0.05
         muzzle[1] = gy + fy * 0.8 + uy * 0.05
@@ -3426,15 +3514,15 @@ export function royale(w: {
       on_[2] = z
       out_.roll = shake * sin(clock * 40) * 0.015
       if (g) {
-        const hx = x + sin(yaw) * (0.62 - recoil * 0.1) - cos(yaw) * 0.34,
-          hz = z + cos(yaw) * (0.62 - recoil * 0.1) + sin(yaw) * 0.34,
+        const hx = x + sin(yaw) * (0.62 - v.push * 0.5) - cos(yaw) * 0.34,
+          hz = z + cos(yaw) * (0.62 - v.push * 0.5) + sin(yaw) * 0.34,
           hy = y + 1.52 - duck * 0.55 - (loading > 0 ? 0.25 : 0)
         g.prop.at(
           hx,
           hy,
           hz,
           yaw,
-          pitch - recoil * 0.1 + (loading > 0 ? 0.6 : 0),
+          pitch - v.lift + (loading > 0 ? 0.6 : 0),
           0,
           a ? 1 : 0.6,
         )
@@ -3443,7 +3531,7 @@ export function royale(w: {
         muzzle[2] = hz + fz * 1.2
       }
     }
-    out_.fov = lens
+    out_.fov = lens + v.zoom
     return out_
   }
   // ------------------------------------------------------------- frame by frame
@@ -3967,6 +4055,7 @@ export function royale(w: {
     },
     close() {
       dust.drop()
+      gp.drop()
       looks.forEach((v) => v.prop.drop())
       folk.forEach(undress)
       lying.forEach((l) => l.prop?.drop())

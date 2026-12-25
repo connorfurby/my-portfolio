@@ -1,3 +1,4 @@
+import { gunplay, type Landed } from "./gunplay"
 import { framed, posed, type Posed } from "./lineup"
 import {
   armLevel,
@@ -259,7 +260,7 @@ export function tag(w: {
     shut = new Uint8Array(N * N),
     range = w.play === "range",
     solo = w.play === "free",
-    dust = engine.swarm(1100),
+    dust = engine.swarm(1700),
     fits = fitted(),
     paint = armPaint()
   engine.empty([cx - R, cx + R, cz - R, cz + R])
@@ -713,12 +714,19 @@ export function tag(w: {
     vault: { t: number; from: V3; to: V3 } | null = null,
     cool = 0,
     pulled = false,
+    sprinting = false,
     lagX = 0,
     lagY = 0,
     tilt = 0,
     dealt = 0,
     dealtAt = -9,
     saved = !tr.second
+  const gp = gunplay({
+    make: (b, h) => engine.make(b, h),
+    look: w.look,
+    sfx: (s) => w.sfx(s),
+    floor: (x, z) => floorAt(x, z, me.y),
+  })
   const gun = () => kit[arm],
     eye: V3 = [cx, homeY + 3, cz],
     muzzle: V3 = [cx, homeY + 1.6, cz]
@@ -1018,7 +1026,7 @@ export function tag(w: {
     cos(f.yaw) * cos(f.pitch),
   ]
   const boom = (x: number, y: number, z: number, wide: number, n: number) => {
-    puff(x, y, z, 26, 0xffa04a, 1.2)
+    gp.boom(x, y, z, wide, gun().a.ink)
     engine.flash?.(x, y + 1, z, 0xffa04a, 17, 0.35)
     w.sfx("boom")
     for (const f of folk) {
@@ -1049,20 +1057,24 @@ export function tag(w: {
     if (g.crisp > 0) g.crisp--
     const kick = a.kick * (1 - tr.steady * 0.1)
     recoil = min(1.4, recoil + kick)
-    const up = kick * 0.014 * (1 - ads * 0.3)
-    me.pitch = max(-1.2, me.pitch - up)
-    climb += up * 0.7
-    me.yaw += (random() - 0.5) * kick * 0.01
+    gp.fire(a, {
+      muzzle,
+      dir: [fx, fy, fz],
+      yaw: me.yaw,
+      ads,
+      first: first || ads > 0.4,
+      steady: tr.steady,
+    })
     bloom = min(1.6, bloom + (a.many ? 0.3 : 0.9 / max(2, a.rate)))
     w.sfx(a.sound)
-    puff(...muzzle, a.kick > 0.5 ? 5 : 2, a.ink, 0.4)
-    engine.flash?.(...muzzle, a.ink, 7 + a.kick * 5, 0.09)
+    engine.flash?.(...muzzle, a.ink, 8 + a.kick * 7, 0.08)
     if (a.kind === "ray" || a.kind === "chain" || a.kind === "cone") {
       const lot = a.kind === "cone" ? 3 : (a.many ?? 1)
       for (let i = 0; i < lot; i++) {
         const [dx, dy, dz] = stray(fx, fy, fz, loose),
           skip: number[] = []
-        let at = a.far
+        let at = a.far,
+          on: Landed = "air"
         for (let k = 0; k < (a.through ?? 1); k++) {
           const q = trace(
             eye,
@@ -1076,6 +1088,7 @@ export function tag(w: {
           )
           at = q.at
           const { who, plate: p, weak } = q
+          on = who || p ? "body" : at < a.far + 4.99 ? "wall" : "air"
           if (p) {
             smash(p, weak)
             break
@@ -1101,21 +1114,12 @@ export function tag(w: {
             break
           }
         }
-        traces.push({
-          a: [...muzzle],
-          b: [eye[0] + dx * at, eye[1] + dy * at, eye[2] + dz * at],
-          ink: a.ink,
-          life: 0.09,
-        })
-        if (at < a.far)
-          puff(
-            eye[0] + dx * at,
-            eye[1] + dy * at,
-            eye[2] + dz * at,
-            2,
-            a.ink,
-            0.4,
-          )
+        gp.trace(
+          muzzle,
+          [eye[0] + dx * at, eye[1] + dy * at, eye[2] + dz * at],
+          a,
+          on,
+        )
       }
       return
     }
@@ -1497,23 +1501,18 @@ export function tag(w: {
       for (let i = 0; i < min(3, a.many ?? 1); i++) {
         const [dx, dy, dz] = stray(fx, fy, fz, a.loose + 0.012 * (1.2 - h)),
           q = trace(o, dx, dy, dz, a.far, f)
-        traces.push({
-          a: o,
-          b: [o[0] + dx * q.at, o[1] + dy * q.at, o[2] + dz * q.at],
-          ink: solo ? a.ink : teams[f.team % 2].ink,
-          life: 0.1,
-        })
-        const { who, weak } = q
+        const { who, weak } = q,
+          end: V3 = [o[0] + dx * q.at, o[1] + dy * q.at, o[2] + dz * q.at]
+        gp.trace(
+          o,
+          end,
+          solo ? a : { ...a, ink: teams[f.team % 2].ink },
+          who ? "body" : q.at < a.far - 0.01 ? "wall" : "air",
+          false,
+        )
+        if (f.team !== me.team && me.down <= 0 && gp.near(o, end, eye))
+          shake = max(shake, 0.12)
         if (who) hurt(who, n * ((a.many ?? 1) > 3 ? a.many! / 3 : 1), f, weak)
-        else if (random() < 0.2)
-          puff(
-            o[0] + dx * q.at,
-            o[1] + dy * q.at,
-            o[2] + dz * q.at,
-            2,
-            a.ink,
-            0.4,
-          )
       }
       if (hypot(f.x - me.x, f.z - me.z) < 34 && random() < 0.5) w.sfx(a.sound)
     }
@@ -1538,8 +1537,14 @@ export function tag(w: {
     const g = gun(),
       live = phase === "play" || phase === "count",
       stand = me.down <= 0 && live
-    lagX += (max(-0.09, min(0.09, h.turn * 1.5)) - lagX) * ease(14, dt)
-    lagY += (max(-0.07, min(0.07, h.tip * 1.5)) - lagY) * ease(14, dt)
+    lagX = (h.turn / max(0.004, dt)) * 0.016
+    lagY = (h.tip / max(0.004, dt)) * 0.016
+    {
+      const [p, q] = gp.owe(dt)
+      me.pitch = max(-1.2, me.pitch - p)
+      climb += p * 0.7
+      me.yaw += q
+    }
     const drag = h.touch && mark && stand ? (h.aim ? 0.5 : 0.62) : 1
     me.yaw -= h.turn * drag
     if (h.touch && stand) {
@@ -1573,6 +1578,7 @@ export function tag(w: {
         (1 + tr.sprint * 0.04) *
         (1 - (g.a.heavy ?? 0)) *
         (flags.some((q) => q.by === me) ? 0.93 : 1)
+    sprinting = run && push > 0.5
     ads +=
       ((h.aim && stand ? 1 : 0) - ads) * ease(13 * (1 + tr.draw * 0.25), dt)
     me.pace += (go - me.pace) * ease(12, dt)
@@ -1824,8 +1830,15 @@ export function tag(w: {
   }
   const draw = (dt: number) => {
     let n = 0
-    const dot = (x: number, y: number, z: number, s: number, c: number) => {
-      if (n < 1090) dust.set(n++, x, y, z, s, c, 1)
+    const dot = (
+      x: number,
+      y: number,
+      z: number,
+      s: number,
+      c: number,
+      glow = 1,
+    ) => {
+      if (n < 1690) dust.set(n++, x, y, z, s, c, glow)
     }
     for (let i = specks.length - 1; i >= 0; i--) {
       const s = specks[i]
@@ -1862,7 +1875,11 @@ export function tag(w: {
         )
       }
     }
-    for (const b of shots) dot(b.x, b.y, b.z, 0.32, gun().a.ink)
+    for (const b of shots) {
+      dot(b.x, b.y, b.z, 0.32, gun().a.ink)
+      dot(b.x, b.y, b.z, 0.2, 0xffffff)
+      gp.tail(b.x, b.y, b.z, gun().a.ink, b.drop > 0)
+    }
     // A chevron over everybody on the same side.
     if (!solo && !range)
       for (const f of folk)
@@ -1881,6 +1898,7 @@ export function tag(w: {
         )
       }
     })
+    gp.draw(dt, dot, eye, me.down <= 0 && phase === "play" ? muzzle : undefined)
     dust.draw(n)
   }
   const out_: Free = {
@@ -1892,7 +1910,8 @@ export function tag(w: {
       roll: 0,
     },
     on_: V3 = [0, 0, 0]
-  const camera = (): Free => {
+  const camera = (dt: number): Free => {
+    gp.grip(false)
     const g = gun()
     if (phase === "pick") {
       const { x, y, z, yaw } = me
@@ -1940,25 +1959,26 @@ export function tag(w: {
         lens) *
       (ads > 0.4 ? 0.24 : 0.15)
     tilt += (sideways * 0.16 - tilt) * 0.14
+    const v = gp.hold(dt, {
+      turn: lagX,
+      tip: lagY,
+      pace: me.pace,
+      beat: me.beat,
+      vy: me.vy,
+      air: aloft,
+      run: sprinting,
+      ads,
+      load: loading > 0 ? 1 - loading / g.a.load : -1,
+      swap,
+      tilt,
+    })
     if (close) {
       eye[0] = x + (random() - 0.5) * jolt
       eye[1] = y + 2.35 - duck * 0.85 + (random() - 0.5) * jolt
       eye[2] = z + (random() - 0.5) * jolt
-      const free_ = 1 - ads * 0.75,
-        walk_ = aloft ? 0 : min(1, me.pace / 6),
-        right =
-          (up ? 0.2 : 0.36) * (1 - ads) +
-          (cos(me.beat / 2) * walk_ * 0.014 - lagX) * free_,
-        low =
-          0.4 * (1 - ads) +
-          (lagY * 0.8 +
-            sin(me.beat) * walk_ * 0.012 -
-            min(0.1, max(-0.1, me.vy * 0.012))) *
-            free_ +
-          (g.line * 0.54 + 0.004) * ads +
-          (loading > 0 ? sin((1 - loading / g.a.load) * PI) * 0.4 : 0) +
-          swap * 1.4,
-        ahead = 0.86 - ads * 0.1 - recoil * 0.16,
+      const right = (up ? 0.2 : 0.36) * (1 - ads) + v.right,
+        low = 0.4 * (1 - ads) + v.low + (g.line * 0.54 + 0.004) * ads,
+        ahead = 0.86 - ads * 0.1 + v.ahead,
         ux = sin(yaw) * sin(pitch),
         uy = cos(pitch),
         uz = cos(yaw) * sin(pitch),
@@ -1966,16 +1986,15 @@ export function tag(w: {
         gy = eye[1] + fy * ahead - uy * low,
         gz = eye[2] + fz * ahead + sin(yaw) * right - uz * low
       g.prop.show(g.reticle !== "scope" || ads < 0.82)
-      g.prop.at(
+      g.prop.at(gx, gy, gz, yaw + v.yaw, pitch + v.pitch, v.roll, 0.54)
+      gp.grip(
+        g.reticle !== "scope" || ads < 0.82,
         gx,
         gy,
         gz,
-        yaw + lagX * 1.1 * free_,
-        pitch -
-          recoil * 0.12 * (1 - ads * 0.7) +
-          (loading > 0 ? sin((1 - loading / g.a.load) * PI) * 0.6 : 0) -
-          lagY * free_,
-        tilt * 0.5 * free_,
+        yaw + v.yaw,
+        pitch + v.pitch,
+        v.roll,
         0.54,
       )
       muzzle[0] = gx + fx * 0.8 + ux * 0.05
@@ -1998,19 +2017,11 @@ export function tag(w: {
       eye[0] = ex + (random() - 0.5) * jolt
       eye[1] = max(floorAt(ex, ez, y) + 0.5, py - fy * far)
       eye[2] = ez + (random() - 0.5) * jolt
-      const hx = x + sin(yaw) * (0.62 - recoil * 0.1) - cos(yaw) * 0.34,
-        hz = z + cos(yaw) * (0.62 - recoil * 0.1) + sin(yaw) * 0.34,
+      const hx = x + sin(yaw) * (0.62 - v.push * 0.5) - cos(yaw) * 0.34,
+        hz = z + cos(yaw) * (0.62 - v.push * 0.5) + sin(yaw) * 0.34,
         hy = y + 1.52 - duck * 0.55 - (loading > 0 ? 0.25 : 0)
       g.prop.show(me.down <= 0)
-      g.prop.at(
-        hx,
-        hy,
-        hz,
-        yaw,
-        pitch - recoil * 0.1 + (loading > 0 ? 0.6 : 0),
-        0,
-        1,
-      )
+      g.prop.at(hx, hy, hz, yaw, pitch - v.lift + (loading > 0 ? 0.6 : 0), 0, 1)
       muzzle[0] = hx + fx * 1.2
       muzzle[1] = hy + fy * 1.2 + 0.08
       muzzle[2] = hz + fz * 1.2
@@ -2018,7 +2029,7 @@ export function tag(w: {
     out_.look[0] = eye[0] + fx * 20
     out_.look[1] = eye[1] + fy * 20
     out_.look[2] = eye[2] + fz * 20
-    out_.fov = lens
+    out_.fov = lens + v.zoom
     out_.roll =
       shake * sin(clock * 40) * 0.015 +
       (close ? tilt * 0.1 * (1 - ads * 0.7) : 0)
@@ -2118,7 +2129,7 @@ export function tag(w: {
       if (phase === "pick") muster()
       for (const f of folk) pose(f, dt)
       draw(dt)
-      return camera()
+      return camera(dt)
     },
     begin() {
       phase = "count"
@@ -2243,6 +2254,7 @@ export function tag(w: {
       ) as Record<string, Tab>,
     drop() {
       dust.drop()
+      gp.drop()
       kit.forEach((k) => k.prop.drop())
       folk.forEach((f) => {
         f.body.drop()
