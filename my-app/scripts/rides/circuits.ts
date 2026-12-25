@@ -339,7 +339,7 @@ const made = races.map(([id, name, line, ride, laps, at]) => {
   // These two have grass down the middle, so keep to the right of it.
   const split = new Set(
     streets
-      .filter((s) => /E Washington|John Nolen|Campus Dr/.test(s.name))
+      .filter((s) => /E Washington|John Nolen/.test(s.name))
       .flatMap((s) => s.line.map(key)),
   )
   const plain = path

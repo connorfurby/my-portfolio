@@ -15,6 +15,9 @@ import {
 } from "./vessel"
 import { fish, model } from "./angling"
 import { dressed } from "./wardrobe"
+import { gear, sighted } from "./tackle"
+import { animal, lifeOf, live, place, study, type Animal } from "./lakelife"
+import { shove, sightline, siteOf, solids } from "./wrecks"
 
 // Under Lake Mendota. The bottom is a place of its own, built out east past the
 // rooms, with the surface at 640: a sandy shelf by the boat, then weed, then
@@ -159,6 +162,127 @@ export const finds: Find[] = [
     said: "There was a statue out on the ice once. Long story.",
   },
   {
+    id: "skates",
+    name: "A pair of figure skates",
+    at: [-58, -84],
+    worth: 110,
+    bits: [-1, 1].flatMap((q): Bit[] => [
+      [q * 0.24, 0.16, 0, 0.2, 0.3, 0.44, 0xfff6ec, 0.3],
+      [q * 0.24, 0.4, -0.1, 0.2, 0.3, 0.22, 0xfff6ec, 0.3],
+      [q * 0.24, 0, 0, 0.05, 0.16, 0.56, 0xcfd2e4, 0.5],
+    ]),
+    said: "Size eight. Laced together.",
+  },
+  {
+    id: "tuba",
+    name: "A sousaphone",
+    at: [86, -28],
+    worth: 340,
+    dig: 1.8,
+    bits: [
+      [0, 0, 0, 1.4, 0.24, 1.4, 0xffd04a, 0.5],
+      [0, 0.24, 0, 0.9, 0.5, 0.9, 0xe8b83a, 0.5],
+      [0.7, 0.2, 0.4, 0.3, 1.2, 0.3, 0xffd04a, 0.5],
+      [0, 0.7, 0, 0.5, 0.2, 0.5, 0xffe88a, 0.7],
+    ],
+    said: "The band has been one short since homecoming.",
+  },
+  {
+    id: "typewriter",
+    name: "A typewriter",
+    at: [-112, -48],
+    worth: 190,
+    dig: 1,
+    bits: [
+      [0, 0, 0, 0.9, 0.3, 0.8, 0x2a2a34, 0.2],
+      [0, 0.3, -0.2, 0.9, 0.26, 0.3, 0x3a3a48, 0.2],
+      [0, 0.5, -0.24, 1.1, 0.14, 0.16, 0xcfd2e4, 0.4],
+      [0, 0.3, 0.2, 0.7, 0.06, 0.3, 0xfff6ec, 0.5],
+    ],
+    said: "The dissertation isn’t in it.",
+  },
+  {
+    id: "cannon",
+    name: "A small brass cannon",
+    at: [18, 58],
+    worth: 480,
+    dig: 2.4,
+    bits: [
+      [0, 0.3, 0.2, 0.44, 0.44, 1.7, 0xd8a840, 0.4],
+      [0, 0.26, -0.7, 0.56, 0.52, 0.4, 0xc99a3a, 0.4],
+      [-0.4, 0, 0, 0.12, 0.6, 0.6, 0x5a3a2a],
+      [0.4, 0, 0, 0.12, 0.6, 0.6, 0x5a3a2a],
+    ],
+    said: "For starting regattas. Mostly.",
+  },
+  {
+    id: "crown",
+    name: "A homecoming crown",
+    at: [-8, 24],
+    worth: 420,
+    dig: 1.4,
+    bits: [
+      [0, 0, 0, 0.8, 0.24, 0.8, 0xffd04a, 0.6],
+      ...[0, 1, 2, 3].map((i): Bit => [
+        sin(i * 1.57) * 0.34,
+        0.24,
+        cos(i * 1.57) * 0.34,
+        0.16,
+        0.34,
+        0.16,
+        i % 2 ? 0xffd04a : 0xc5203a,
+        0.8,
+      ]),
+    ],
+    said: "Rhinestones, but good ones.",
+  },
+  {
+    id: "keg",
+    name: "A keg",
+    at: [56, -90],
+    worth: 90,
+    bits: [
+      [0, 0, 0, 0.8, 1, 0.8, 0xb8bcc8, 0.3],
+      [0, 0.2, 0, 0.86, 0.1, 0.86, 0x8a8e9a],
+      [0, 0.7, 0, 0.86, 0.1, 0.86, 0x8a8e9a],
+      [0, 1, 0, 0.4, 0.08, 0.4, 0xc5203a, 0.4],
+    ],
+    said: "There’s still a deposit on it.",
+  },
+  {
+    id: "camera",
+    name: "A waterproof camera",
+    at: [-36, -58],
+    worth: 160,
+    bits: [
+      [0, 0, 0, 0.7, 0.5, 0.36, 0xffd04a, 0.4],
+      [0, 0.1, 0.2, 0.32, 0.32, 0.12, 0x2a2440, 0.3],
+      [0.2, 0.5, 0, 0.2, 0.08, 0.2, 0xc5203a, 0.8],
+    ],
+    said: "Forty photos of one duck.",
+  },
+  {
+    id: "crate",
+    name: "A crate of root beer",
+    at: [112, 40],
+    worth: 300,
+    dig: 1.6,
+    bits: [
+      [0, 0, 0, 1.2, 0.5, 0.8, 0x8a5a34],
+      ...Array.from({ length: 6 }, (_, i): Bit => [
+        ((i % 3) - 1) * 0.36,
+        0.4,
+        i < 3 ? 0.18 : -0.18,
+        0.2,
+        0.5,
+        0.2,
+        0x5a3424,
+        0.3,
+      ]),
+    ],
+    said: "Went down in 1911. Still sealed.",
+  },
+  {
     id: "pearl",
     name: "Something that glows",
     at: [-30, 104],
@@ -171,6 +295,14 @@ export const finds: Find[] = [
     ],
   },
 ]
+// Where a few of the wrecks from the open lake turn up here.
+const dumped = [
+  ["party", 14, -50, 0],
+  ["sedan", -88, -64, 0.6],
+  ["wagon", 82, -72, 2.2],
+  ["bus", -24, 74, 1.1],
+  ["posts", 104, 4, 0.4],
+] as const
 // ---------------------------------------------------------------- the bottom
 const bottom = () => {
   const bits: Bit[] = [],
@@ -299,6 +431,21 @@ const bottom = () => {
         i * 0.7,
       ])
   bits.push([-30, -7, 7, 22, 3, 5, 0x6a7288], [-28, -4.4, 7, 14, 1.6, 4, ROCK])
+  // Things that have been driven, carried or thrown out here since.
+  for (const [id, x, z, turn] of dumped)
+    for (const b of siteOf(id).bits)
+      put(x, z, [
+        b[0] * cos(turn) + b[2] * sin(turn),
+        b[1] - 0.2,
+        b[2] * cos(turn) - b[0] * sin(turn),
+        b[3],
+        b[4],
+        b[5],
+        b[6],
+        b[7],
+        (b[8] ?? 0) + turn,
+        b[9],
+      ])
   return bits
 }
 const hullAbove: Bit[] = [
@@ -323,6 +470,22 @@ const hullAbove: Bit[] = [
   [0, -6.3, 2, 0.5, 0.5, 0.5, 0xffd04a, 1],
 ]
 const BOAT: P2 = [0, -104]
+type Tally = {
+  life: number
+  vents: number
+  coins: number
+  deep: number
+  dug: number
+  trips: number
+}
+const tasks: { name: string; is(t: Tally): boolean }[] = [
+  { name: "Get a good look at 4 animals", is: (t) => t.life >= 4 },
+  { name: "Dig up 3 things", is: (t) => t.dug >= 3 },
+  { name: "Go below 25 m", is: (t) => t.deep >= 25 },
+  { name: "Pick up 15 coins", is: (t) => t.coins >= 15 },
+  { name: "Breathe from 2 bubble streams", is: (t) => t.vents >= 2 },
+  { name: "Make 3 trips to the boat", is: (t) => t.trips >= 3 },
+]
 export function diving(w: World): Craft {
   const { engine: e } = w,
     free = w.mode === "free",
@@ -342,11 +505,21 @@ export function diving(w: World): Craft {
   land.at(X, TOP, 0)
   boat.at(X + BOAT[0], TOP + 0.3, BOAT[1], 0.5)
   const y0 = (x: number, z: number) => TOP - depth(x, z),
-    haul = finds.map((f) => {
-      const prop = kit.make(f.bits)
-      prop.at(X + f.at[0], y0(...f.at) - 0.05, f.at[1], f.worth, 0.12, 0.1)
-      return { f, prop, got: 0, dug: 0 }
-    }),
+    // A different ten every time, and the big ones always among them.
+    haul = [...finds]
+      .sort(
+        (a, b) =>
+          Math.random() * 500 +
+          b.worth * 0.35 -
+          Math.random() * 500 -
+          a.worth * 0.35,
+      )
+      .slice(0, free ? finds.length : 11)
+      .map((f) => {
+        const prop = kit.make(f.bits)
+        prop.at(X + f.at[0], y0(...f.at) - 0.05, f.at[1], f.worth, 0.12, 0.1)
+        return { f, prop, got: 0, dug: 0 }
+      }),
     coins = Array.from({ length: 46 }, (_, i) => {
       const a = i * 2.39996,
         r = 16 + i * 2.2,
@@ -402,6 +575,57 @@ export function diving(w: World): Craft {
   settle("drum", 3, [-60, 50], 16, 2)
   settle("muskie", 1, [30, 62], 30, 3.8)
   settle("sturgeon", 1, [0, 92], 44, 5.4)
+  // And everything that isn't a fish.
+  const beasts: Animal[] = []
+  ;(
+    [
+      ["crayfish", -20, -86],
+      ["crayfish", 48, -70],
+      ["crayfish", -70, -60],
+      ["painted", 20, -76],
+      ["painted", -54, -82],
+      ["snapper", 70, -44],
+      ["mudpuppy", -30, -30],
+      ["mudpuppy", 60, 10],
+      ["jelly", 6, -14],
+      ["jelly", 12, -10],
+      ["jelly", -4, -8],
+      ["jelly", -66, 40],
+      ["mussels", -90, -60],
+      ["mussels", 40, 30],
+      ["sponge", -14, -66],
+      ["sponge", 90, -60],
+      ["loon", 0, -60],
+      ["muskrat", 34, -100],
+      ["gar", -80, -34],
+      ["bowfin", 100, -80],
+      ["eel", 24, 84],
+      ["eel", -50, 100],
+      ["bozho", -10, 96],
+    ] as const
+  ).forEach(([id, bx, bz], i) => {
+    if (id === "bozho" && !free && Math.random() < 0.6) return
+    const l = lifeOf(id)
+    beasts.push(animal(l, kit.make(l.bits), bx, bz, i * 0.37 + 0.1))
+  })
+  // Three things somebody on the boat would like done.
+  const jobs = [...tasks]
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3)
+      .map((j) => ({ ...j, done: false })),
+    tally = { life: 0, vents: 0, coins: 0, deep: 0, dug: 0, trips: 0 }
+  const lungs = [1, 1.25, 1.55, 1.9][gear("dive.tank")],
+    kicks = 1 + gear("dive.fins") * 0.09,
+    lamp = 0.6 + gear("dive.lamp") * 0.35,
+    finer = 1 + gear("dive.bag") * 0.08,
+    nose = [64, 90, 130, 260][gear("dive.finder")]
+  const walls = dumped.flatMap(([id, u, v, turn]) =>
+    solids(siteOf(id).bits, u, TOP - depth(u, v) - 0.2, v, turn),
+  )
+  let lit = 0,
+    dark = false,
+    looking: Animal | null = null,
+    venting = false
   let x = BOAT[0] + 4,
     z = BOAT[1] + 7,
     y = TOP - 2.6,
@@ -432,6 +656,16 @@ export function diving(w: World): Craft {
     w.shout(`${carried} aboard`)
     w.sfx("all")
     carried = 0
+    tally.trips++
+  }
+  const check = () => {
+    for (const j of jobs)
+      if (!j.done && j.is(tally)) {
+        j.done = true
+        banked += 150
+        w.shout("Done: " + j.name + "  +150")
+        w.sfx("all")
+      }
   }
   return {
     at: () => ({ x, z, yaw }),
@@ -445,7 +679,7 @@ export function diving(w: World): Craft {
         fwd = go ? k.y : 0,
         turn = go ? k.x : 0
       yaw -= turn * dt * 1.7
-      const power = boost ? 8.4 : 5.4
+      const power = (boost ? 8.4 : 5.4) * kicks
       pitch = ease(pitch, clamp(up * 0.75, -0.8, 0.8), 2.6, dt)
       vx += (sin(yaw) * fwd * power - vx) * (1 - exp(-1.7 * dt))
       vz += (cos(yaw) * fwd * power - vz) * (1 - exp(-1.7 * dt))
@@ -462,6 +696,8 @@ export function diving(w: World): Craft {
       }
       if (abs(z - 7) < 3.6 && abs(x + 30) < 12 && y > TOP - 8.2 && y < TOP - 2)
         y = y < TOP - 5 ? TOP - 8.2 : TOP - 2
+      const me: [number, number, number] = [x, y, z]
+      if (shove(me, walls, 0.6)) [x, y, z] = me
       y = min(y, TOP - 0.7)
       const speed = hypot(vx, vy, vz)
       kick += dt * (2.2 + speed * 1.5)
@@ -473,14 +709,20 @@ export function diving(w: World): Craft {
       if (!free && !over) {
         air = clamp(
           air -
-            (dt / (boost ? 62 : 105)) *
+            ((dt / (boost ? 62 : 105)) *
               (1 + rough(0.6)) *
-              (twisted("heavy") ? 1.3 : 1),
+              (twisted("heavy") ? 1.3 : 1)) /
+              lungs,
         )
         if (surfaced || home) air = clamp(air + dt * 0.5)
+        let on = false
         for (const v of vents)
-          if (hypot(x - v[0], z - v[1]) < 3.4 && y < y0(...v) + 12)
+          if (hypot(x - v[0], z - v[1]) < 3.4 && y < y0(...v) + 12) {
             air = clamp(air + dt * 0.4)
+            on = true
+          }
+        if (on && !venting) tally.vents++
+        venting = on
         if (air < 0.25 && !warned) {
           warned = true
           w.sfx("whistle")
@@ -507,7 +749,8 @@ export function diving(w: World): Craft {
             w.say(
               "The boat pulled you up. Half of what you had went back down.",
             )
-            carried = round(carried / 20) * 10
+            carried =
+              round((carried * (0.5 + gear("dive.bag") * 0.12)) / 10) * 10
           }
         }
       }
@@ -553,10 +796,12 @@ export function diving(w: World): Craft {
         h.got = 0.001
         things++
         names.push(h.f.name)
-        if (free) banked += h.f.worth
-        else carried += h.f.worth
+        const worth = round((h.f.worth * finer) / 5) * 5
+        if (h.f.dig) tally.dug++
+        if (free) banked += worth
+        else carried += worth
         w.shout(h.f.name)
-        w.say(h.f.said ?? `Worth ${h.f.worth}. Get it back to the boat.`)
+        w.say(h.f.said ?? `Worth ${worth}. Get it back to the boat.`)
         w.sfx(h.f.worth > 400 ? "all" : "found")
       }
       for (const c of coins)
@@ -564,8 +809,43 @@ export function diving(w: World): Craft {
           c.got = true
           if (free) banked += 15
           else carried += 15
+          tally.coins++
           w.sfx("coin")
         }
+      // --------------------------------------------------- everything with legs
+      for (const a of beasts) {
+        live(
+          a,
+          now,
+          dt,
+          [x, y, z],
+          (u, v) => y0(clamp(u, -HALF, HALF), clamp(v, -HALF, HALF)),
+          TOP,
+          begun < 0.1,
+        )
+        place(a, now, (u) => X + u)
+      }
+      const was = looking
+      looking =
+        over || out
+          ? null
+          : study(beasts, dt, [x, y, z], [sin(yaw), cos(yaw)], (a) => {
+              const fresh = sighted(a.l.id),
+                pays = round((a.l.worth * (fresh ? 2 : 1)) / 5) * 5
+              tally.life++
+              banked += pays
+              w.shout(`${a.l.name}  +${pays}`)
+              w.say(a.l.said)
+              w.sfx(fresh ? "all" : "found")
+            })
+      if (looking && looking !== was) w.sfx("tick")
+      tally.deep = max(tally.deep, TOP - y)
+      if (!free && !over) check()
+      if (k.hit("f")) {
+        dark = !dark
+        w.sfx("tap")
+      }
+      lit = ease(lit, dark ? 0 : clamp((TOP - y - 5) / 6) * lamp, 3, dt)
       // --------------------------------------------------------------- fish
       for (const s of swimmers) {
         const a = now * (1.1 / s.r) * (0.7 + s.f.wild * 0.4) + s.off,
@@ -619,8 +899,9 @@ export function diving(w: World): Craft {
               : "Not bad for a lake that mostly has sunglasses in it."
             : "Nothing but good fish and bad visibility.",
           rows: [
-            ["Brought up", `${things} of ${finds.length}`],
-            ["Kinds of fish met", `${species.size} of ${fish.length}`],
+            ["Brought up", `${things} of ${haul.length}`],
+            ["Animals seen", String(tally.life + species.size)],
+            ["Jobs done", `${jobs.filter((j) => j.done).length} of 3`],
             ["Coins", String(coins.filter((c) => c.got).length)],
           ],
         }
@@ -728,7 +1009,7 @@ export function diving(w: World): Craft {
           const [hx, hz] = h.f.at,
             b = y0(hx, hz),
             d = hypot(x - hx, z - hz)
-          if (d < 64)
+          if (d < nose)
             for (let i = 0; i < 7; i++)
               put(
                 hx + sin(now + i * 0.9) * 0.4,
@@ -758,10 +1039,22 @@ export function diving(w: World): Craft {
       const ex = x - fx * far,
         ez = z - fz * far
       ey = max(ey, y0(ex, ez) + 0.8)
+      // Over anything between the camera and the diver, not through it.
+      for (const s of [0.3, 0.55, 0.8])
+        ey = max(
+          ey,
+          (y0(x - fx * far * s, z - fz * far * s) + 0.7 - (y + 0.4) * (1 - s)) /
+            s,
+        )
       ey = min(ey, TOP - 0.35)
+      const see = sightline([x, y + 0.4, z], [ex, ey, ez], walls)
       const [eye_, look] = eye(
         dt,
-        [X + ex, ey, ez],
+        [
+          X + x + (ex - x) * see,
+          y + 0.4 + (ey - y - 0.4) * see,
+          z + (ez - z) * see,
+        ],
         [X + x + fx * 5, y + 0.4 + pitch * 3, z + fz * 5],
         1.2,
       )
@@ -773,6 +1066,7 @@ export function diving(w: World): Craft {
         room: true,
         away: true,
         roll: -roll * 0.12,
+        torch: lit,
         on: [X + x, y, z],
       }
     },
@@ -788,6 +1082,7 @@ export function diving(w: World): Craft {
           `${round(TOP - y)} m down`,
           `${banked.toLocaleString("en-US")} points`,
           carried ? `${carried} to bring up` : "",
+          ...(free ? [] : jobs.map((j) => (j.done ? "✓ " : "") + j.name)),
         ],
         bar: free ? undefined : air,
         bad: air < 0.25,
@@ -795,13 +1090,15 @@ export function diving(w: World): Craft {
           ? "Going up"
           : dig
             ? "Digging. Hold still"
-            : !free && air < 0.22
-              ? "Get some air"
-              : full
-                ? "Take it back to the boat"
-                : next
-                  ? `Something ${round(next.d)} m that way`
-                  : "That’s everything. Back to the boat",
+            : looking
+              ? "Keep it in front of you"
+              : !free && air < 0.22
+                ? "Get some air"
+                : full
+                  ? "Take it back to the boat"
+                  : next
+                    ? `Something ${round(next.d)} m that way`
+                    : "That’s everything. Back to the boat",
         to: (full || !next || (!free && air < 0.22)
           ? [BOAT[0], BOAT[1]]
           : next.h.f.at) as P2,

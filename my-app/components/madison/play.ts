@@ -62,6 +62,8 @@ export type Frame = {
   roll: number
   // Whether there is a roof overhead.
   room: boolean
+  // How bright a lamp they are holding, under the lake.
+  torch?: number
   // Leaves the lens alone on an upright screen.
   away?: boolean
   // The big number, and the line under it.

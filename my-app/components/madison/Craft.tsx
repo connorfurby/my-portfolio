@@ -3,6 +3,7 @@ import { grade, off, step, type Graded } from "./ladder"
 import { Outcome } from "./Levels"
 import { StartCard } from "./GameMenu"
 import { useEffect, useRef, useState } from "react"
+import dynamic from "next/dynamic"
 import type { Craft, CraftId, End, World } from "./vessel"
 import { flying, jetting } from "./air"
 import { won } from "./best"
@@ -26,6 +27,7 @@ import { towing } from "./tow"
 import { mine } from "./wardrobe"
 import { sailing, surfing } from "./wind"
 
+const BaitShop = dynamic(() => import("./BaitShop"), { ssr: false })
 // Whatever isn't a car. One frame for all of them: a card that says how it is
 // worked, the numbers while it goes, and how it went.
 const make: Record<CraftId, (w: World) => Craft> = {
@@ -436,6 +438,8 @@ export default function CraftStage({
                 ))}
             </div>
           )}
+          {id === "scuba" && <BaitShop of="dive" />}
+          {id === "angle" && <BaitShop of="rod" />}
         </StartCard>
       )}
       {end && (

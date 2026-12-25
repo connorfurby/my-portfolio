@@ -199,6 +199,13 @@ const play: Shelf[] = [
       craft("ski", "Slalom skiing"),
       craft("surf", "Wakesurfing"),
       craft("scuba", "Treasure dive"),
+      {
+        id: "wrecks",
+        name: "Wreck dive",
+        line: "Twelve things on the bottom of Mendota. This drops you over one you haven’t found.",
+        go: "roam:dive",
+        shot: "wrecks",
+      },
       craft("angle", "Fishing"),
       craft("sail", "Sailing race"),
       craft("windsurf", "Windsurfing"),

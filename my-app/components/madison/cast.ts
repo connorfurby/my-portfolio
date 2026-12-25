@@ -10,6 +10,7 @@ export function cast(w: Field): Sport {
     k = w.hands,
     from = w.from ?? { x: -1560, y: 0.66, z: -372, yaw: Math.PI, boat: false }
   let hits = 0,
+    baits_ = 0,
     said = "",
     until = 0,
     clock = 0
@@ -31,11 +32,12 @@ export function cast(w: Field): Sport {
     frame(dt, now) {
       clock += dt
       hits = k.hits
+      baits_ = k.hits2
       const v = craft.frame(dt, now, {
           x: k.x,
           y: k.y,
           down: (q) => q === " " && k.main,
-          hit: (q) => q === " " && hits > 0,
+          hit: (q) => (q === " " ? hits > 0 : q === "e" && baits_ > 0),
         }),
         s = craft.shown()
       f.eye = v.eye
@@ -54,6 +56,7 @@ export function cast(w: Field): Sport {
             : s.goal?.startsWith("Hold")
               ? "Cast"
               : "Twitch"
+      f.second = /^(Cast|Twitch)$/.test(f.main) ? "Change bait" : ""
       return f
     },
     drop: () => craft.drop(),

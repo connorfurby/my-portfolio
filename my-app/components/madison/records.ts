@@ -35,7 +35,7 @@ const stash = () => {
       up = (p.up ?? {}) as Record<string, number>,
       cars: Record<string, number> = {}
     for (const k of Object.keys(up))
-      if (!k.startsWith("arm.")) {
+      if (!/^(arm|dive|rod)\./.test(k)) {
         const car = k.split(".")[0]
         cars[car] = (cars[car] ?? 0) + up[k]
       }

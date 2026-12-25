@@ -86,18 +86,23 @@ export const fleet: Record<CraftId, Spec> = {
     id: "scuba",
     name: "Scuba diving",
     line: "What went down in Lake Mendota, and stayed",
-    keys: "W to swim, A and D to turn, Space up, C down, Shift kicks harder and uses more air. Swim up to things to pick them up, and hold still by the big ones to dig. Get it all back to the boat.",
+    keys: "W to swim, A and D to turn, Space up, C down, Shift kicks harder and uses more air. F is the lamp. Swim up to things to pick them up, hold still by the big ones to dig, and keep an animal in front of you to log it. Get it all back to the boat.",
     thumbs:
-      "The pad swims and turns. Up and Down do what they say. Swim up to things to pick them up, and hold still by the big ones to dig. Get it all back to the boat.",
+      "The pad swims and turns. Up and Down do what they say. Swim up to things to pick them up, hold still by the big ones to dig, and keep an animal in front of you to log it. Get it all back to the boat.",
     pad: "xy",
     right: [
       { k: "c", name: "Down", big: true },
       { k: " ", name: "Up", big: true },
       { k: "shift", name: "Kick" },
+      { k: "f", name: "Lamp" },
     ],
     unit: "points",
     modes: [
-      ["", "Treasure dive", "Five minutes, one tank, ten things down there"],
+      [
+        "",
+        "Treasure dive",
+        "Five minutes, one tank, three jobs, and whatever’s down there",
+      ],
       ["free", "Just look around", "All the air you want"],
     ],
     zoom: 0.8,
@@ -106,12 +111,15 @@ export const fleet: Record<CraftId, Spec> = {
   angle: {
     id: "angle",
     name: "Fishing",
-    line: "Eight kinds of fish, and one of them is a muskie",
-    keys: "A and D turn. Hold Space to wind up, let go to cast. Hold it to twitch the lure in. When the float goes right under, press Space. Then hold to reel, ease off when it runs, and lean against it with A and D.",
+    line: "Twenty-two kinds of fish, five baits, and one very big muskie",
+    keys: "A and D turn, and E changes the bait. Aim for the splashes. Hold Space to wind up, let go to cast. Hold it to twitch the lure in. When the float goes right under, press Space. Then hold to reel, ease off when it runs, and lean against it with A and D.",
     thumbs:
       "The pad turns you. Hold Cast to wind up, let go to cast. When the float goes right under, tap it. Then hold to reel, ease off when it runs, and lean against it with the pad.",
     pad: "x",
-    right: [{ k: " ", name: "Cast", big: true }],
+    right: [
+      { k: " ", name: "Cast", big: true },
+      { k: "e", name: "Bait" },
+    ],
     unit: "points",
     modes: [
       ["pier", "Off the pier", "Three minutes. Panfish, mostly"],

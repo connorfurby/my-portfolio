@@ -18,10 +18,12 @@ import {
   type World,
 } from "./vessel"
 import { dressed } from "./wardrobe"
+import { gear } from "./tackle"
 
 // Fishing. Wind up, let go, work the lure, and strike when the float goes under
 // and not before. After that it is an argument about line.
 const { sin, cos, abs, min, max, PI, atan2, hypot, round, random, exp } = Math
+const floor_ = Math.floor
 export type Fish = {
   id: string
   name: string
@@ -38,6 +40,8 @@ export type Fish = {
   ink: number
   belly: number
   mark?: number
+  // How stretched out it is.
+  slim?: number
   said: string
 }
 // Everything here really does live in Lake Mendota.
@@ -160,6 +164,214 @@ export const fish: Fish[] = [
     mark: 0x4a4454,
     said: "Older than you are. Straight back in, with an apology.",
   },
+  {
+    id: "pumpkinseed",
+    name: "Pumpkinseed",
+    low: 0.2,
+    high: 0.9,
+    often: 7,
+    fight: 0.33,
+    wild: 1.3,
+    far: [3, 16],
+    chase: 0.25,
+    ink: 0xe08a3a,
+    belly: 0xffd890,
+    mark: 0x3a8a9a,
+    said: "Painted by somebody who couldn’t stop.",
+  },
+  {
+    id: "crappie",
+    name: "Black crappie",
+    low: 0.4,
+    high: 2.2,
+    often: 5.5,
+    fight: 0.4,
+    wild: 0.9,
+    far: [8, 28],
+    chase: 0.5,
+    ink: 0x5a6470,
+    belly: 0xe8eef0,
+    mark: 0x2a3038,
+    said: "Say it like “croppie” and nobody will know you’re new.",
+  },
+  {
+    id: "rockbass",
+    name: "Rock bass",
+    low: 0.3,
+    high: 1.6,
+    often: 4.5,
+    fight: 0.45,
+    wild: 1.1,
+    far: [3, 18],
+    chase: 0.5,
+    ink: 0x7a6a4a,
+    belly: 0xd8c8a0,
+    mark: 0x4a3a28,
+    said: "Red eyes. Been up all night, evidently.",
+  },
+  {
+    id: "largemouth",
+    name: "Largemouth bass",
+    low: 1,
+    high: 7,
+    often: 4,
+    fight: 0.6,
+    wild: 1.4,
+    far: [4, 22],
+    chase: 0.9,
+    ink: 0x4a7a4a,
+    belly: 0xeaf0d0,
+    mark: 0x2f4a30,
+    said: "The mouth is most of it.",
+  },
+  {
+    id: "whitebass",
+    name: "White bass",
+    low: 0.6,
+    high: 3.4,
+    often: 4,
+    fight: 0.55,
+    wild: 1.4,
+    far: [16, 46],
+    chase: 1,
+    ink: 0xaab4c4,
+    belly: 0xfafcff,
+    mark: 0x5a6474,
+    said: "There are four hundred more right behind it.",
+  },
+  {
+    id: "bullhead",
+    name: "Yellow bullhead",
+    low: 0.5,
+    high: 3,
+    often: 4,
+    fight: 0.45,
+    wild: 0.6,
+    far: [4, 24],
+    chase: 0.1,
+    ink: 0x8a7a3a,
+    belly: 0xf0dc80,
+    said: "Whiskers and an attitude.",
+  },
+  {
+    id: "catfish",
+    name: "Channel catfish",
+    low: 2,
+    high: 20,
+    often: 2,
+    fight: 0.78,
+    wild: 0.7,
+    far: [16, 48],
+    chase: 0.1,
+    ink: 0x6a727e,
+    belly: 0xe8ecf0,
+    said: "Tastes with its whole skin. Imagine the week it’s had.",
+  },
+  {
+    id: "carp",
+    name: "Common carp",
+    low: 4,
+    high: 28,
+    often: 2.6,
+    fight: 0.85,
+    wild: 0.6,
+    far: [4, 26],
+    chase: 0.05,
+    ink: 0xb08a4a,
+    belly: 0xf0d8a0,
+    mark: 0x8a6a34,
+    said: "Somebody brought them here on purpose. In 1880.",
+  },
+  {
+    id: "buffalo",
+    name: "Bigmouth buffalo",
+    low: 6,
+    high: 34,
+    often: 0.9,
+    fight: 0.9,
+    wild: 0.45,
+    far: [18, 50],
+    chase: 0.05,
+    ink: 0x5a6a6e,
+    belly: 0xc8d0d0,
+    said: "Can live past a hundred. Treat it like a professor.",
+  },
+  {
+    id: "bowfin",
+    name: "Bowfin",
+    low: 2,
+    high: 11,
+    often: 1.4,
+    fight: 0.88,
+    wild: 1.5,
+    far: [3, 18],
+    chase: 0.8,
+    ink: 0x5a6a3a,
+    belly: 0xc8c890,
+    mark: 0x3a4a28,
+    said: "Older than the dinosaurs and still in a mood.",
+  },
+  {
+    id: "gar",
+    name: "Longnose gar",
+    low: 2,
+    high: 16,
+    often: 1.1,
+    fight: 0.75,
+    wild: 1.1,
+    far: [5, 30],
+    chase: 0.7,
+    ink: 0x8a9a6a,
+    belly: 0xe8e8d0,
+    mark: 0x5a6a44,
+    slim: 1.5,
+    said: "All beak. Unhook it carefully, or don’t.",
+  },
+  {
+    id: "burbot",
+    name: "Burbot",
+    low: 1.5,
+    high: 9,
+    often: 0.8,
+    fight: 0.6,
+    wild: 0.6,
+    far: [30, 66],
+    chase: 0.2,
+    ink: 0x7a6a44,
+    belly: 0xd8c890,
+    mark: 0x4a3f28,
+    slim: 1.3,
+    said: "It wrapped itself round your arm. That’s a hug, legally.",
+  },
+  {
+    id: "cisco",
+    name: "Cisco",
+    low: 0.5,
+    high: 2.6,
+    often: 0.9,
+    fight: 0.45,
+    wild: 1.3,
+    far: [36, 70],
+    chase: 0.7,
+    ink: 0x9ac0d8,
+    belly: 0xffffff,
+    said: "There used to be millions. It’s good to see one.",
+  },
+  {
+    id: "golden",
+    name: "The gold one",
+    low: 24,
+    high: 44,
+    often: 0.03,
+    fight: 1.15,
+    wild: 1.4,
+    far: [20, 70],
+    chase: 1,
+    ink: 0xffc83a,
+    belly: 0xfff0b0,
+    mark: 0xe08a2a,
+    said: "Every bait shop on the lake has a story about this fish. Now you’re one of them.",
+  },
 ]
 const junk = [
   "A boot",
@@ -183,8 +395,46 @@ export const model = (f: Fish): Bit[] => {
   if (f.mark)
     for (let i = 0; i < 4; i++)
       bits.push([0, 0.1, -0.33 + i * 0.22, 0.175, 0.2, 0.06, f.mark])
-  return bits
+  const s = f.slim
+  return s
+    ? bits.map((b): Bit => {
+        const c = [...b] as unknown as Bit
+        c[1] /= s ** 0.5
+        c[2] *= s
+        c[4] /= s ** 0.5
+        c[5] *= s
+        return c
+      })
+    : bits
 }
+// What goes on the hook, and who can't leave it alone.
+export const baits = [
+  {
+    id: "worm",
+    name: "Nightcrawler",
+    likes: "bluegill perch pumpkinseed rockbass bullhead bass drum sturgeon",
+  },
+  {
+    id: "minnow",
+    name: "Minnow",
+    likes: "walleye crappie perch pike burbot cisco whitebass bowfin",
+  },
+  {
+    id: "spinner",
+    name: "Spinner",
+    likes: "bass whitebass pike largemouth rockbass gar cisco",
+  },
+  {
+    id: "plug",
+    name: "Big plug",
+    likes: "muskie pike largemouth golden bowfin walleye gar",
+  },
+  {
+    id: "dough",
+    name: "Dough ball",
+    likes: "carp catfish bullhead buffalo sturgeon drum",
+  },
+] as const
 const LOG = "madison-catches"
 export const catches = (): Record<string, number> => {
   try {
@@ -290,7 +540,28 @@ export function angling(w: World): Craft {
     biggest = 0,
     bigName = "",
     bend = 0,
-    over: End | null = null
+    over: End | null = null,
+    // What is on the hook, how the strike went, and where they are feeding.
+    bait = 0,
+    sharp = 1,
+    hot = [0, 0],
+    move = 0,
+    inHot = false
+  const reel = 1 + gear("rod.reel") * 0.16,
+    tough = gear("rod.line"),
+    quick = gear("rod.hook"),
+    long = 1 + gear("rod.pole") * 0.09
+  const stir = () => {
+    // Somewhere they can reach, over water.
+    for (let i = 0; i < 30; i++) {
+      const a = spot.yaw + any(-0.7, 0.7),
+        r = any(16, 40)
+      hot = [X + sin(a) * r, Z + cos(a) * r]
+      if (e.height(hot[0], hot[1]) < -0.4) break
+    }
+    move = any(26, 44)
+  }
+  stir()
   const to = (p: Phase) => {
     phase = p
     t = 0
@@ -301,11 +572,18 @@ export function angling(w: World): Craft {
     let sum = 0
     const odds = fish.map((f) => {
       const near = clamp(1 - max(f.far[0] - r, r - f.far[1], 0) / 14),
-        o = f.often * near * (1 + f.chase * min(2, moved * 0.25))
+        likes = (baits[bait].likes as string).split(" ").includes(f.id),
+        o =
+          f.often *
+          near *
+          (1 + f.chase * min(2, moved * 0.25)) *
+          (likes ? 2.4 : 0.45) *
+          // The rare ones come up where everything else is feeding.
+          (inHot && f.often < 2 ? 2.5 : 1)
       sum += o
       return o
     })
-    let n = random() * (sum + 0.9)
+    let n = random() * (sum + 0.7)
     for (let i = 0; i < fish.length; i++) if ((n -= odds[i]) < 0) return fish[i]
     return null
   }
@@ -325,7 +603,8 @@ export function angling(w: World): Craft {
         fresh = weight > was
       caught++
       saw(true, 2)
-      const got = round((20 + weight ** 0.75 * 30 + f.fight * 60) / 5) * 5
+      const got =
+        round(((20 + weight ** 0.75 * 30 + f.fight * 60) * sharp) / 5) * 5
       score += got
       w.paid?.(round(got / 12), `${f.name}, ${lb} lb`)
       if (weight > biggest) {
@@ -394,6 +673,13 @@ export function angling(w: World): Craft {
       const live = !over,
         press = live && k.hit(" "),
         hold = live && k.down(" ")
+      if ((move -= dt) < 0) stir()
+      if (live && k.hit("e") && (phase === "aim" || phase === "wait")) {
+        bait = (bait + 1) % baits.length
+        w.sfx("tick")
+        w.shout(baits[bait].name)
+        if (phase === "wait") to("aim")
+      }
       if (phase === "aim" || phase === "wind") yaw -= k.x * dt * 1.1
       const [sx, sz] = [sin(yaw), cos(yaw)],
         // The end of the rod.
@@ -416,7 +702,7 @@ export function angling(w: World): Craft {
         fz = tip[2] - sz * 0.6
         fy = tip[1] - 0.5
         if (!hold) {
-          const v = 7 + power * 17
+          const v = (7 + power * 17) * long
           vx = sx * v
           vz = sz * v
           vy = 6 + power * 5
@@ -438,7 +724,9 @@ export function angling(w: World): Craft {
             w.shout("That’s the shore")
             to("aim")
           } else {
-            due = any(2.4, 7.5)
+            inHot = hypot(fx - hot[0], fz - hot[1]) < 5.5
+            due = any(2.4, 7.5) * (inHot ? 0.4 : 1)
+            if (inHot) w.shout("Right in them")
             dips = 0
             to("wait")
           }
@@ -463,7 +751,9 @@ export function angling(w: World): Craft {
             on = pick()
             weight = on
               ? on.low +
-                (on.high - on.low) * random() ** 2.2 * (spot.boat ? 1.1 : 1)
+                (on.high - on.low) *
+                  random() ** (inHot ? 1.5 : 2.2) *
+                  (spot.boat ? 1.1 : 1)
               : 0
             dips = Math.floor(any(0, 3.4))
             to("nibble")
@@ -484,14 +774,19 @@ export function angling(w: World): Craft {
             if (press) {
               if (!on) show(null)
               else {
-                tire = 1
+                // Quick as anything, and it is half beaten already.
+                sharp = t - real < 0.32 ? 1.25 : 1
+                tire = sharp > 1 ? 0.8 : 1
                 tension = 0.45
                 slack = over_ = leap = 0
-                w.shout("Fish on")
+                w.shout(sharp > 1 ? "Perfect strike" : "Fish on")
                 w.sfx("horn")
                 to("fight")
               }
-            } else if (t > real + 1.25 - rough(0.65) + (on ? 0 : 0.4)) {
+            } else if (
+              t >
+              real + 1.25 + quick * 0.16 - rough(0.65) + (on ? 0 : 0.4)
+            ) {
               w.shout("It let go")
               due = any(2, 5)
               on = null
@@ -517,9 +812,14 @@ export function angling(w: World): Craft {
           // Leaning against the way it is going takes the strain off.
           against = clamp(-k.x * veer, -1, 1),
           want = 0.16 + run * 0.72 + (hold ? 0.4 : -0.12) - against * 0.24
-        tension = ease(tension, clamp(want, 0, 1.15), 3.2, dt)
+        tension = ease(
+          tension,
+          clamp(want * (1 - tough * 0.05), 0, 1.15),
+          3.2,
+          dt,
+        )
         const pull = hold
-          ? (1 - run * 0.55) * 4.6 * (1 - max(0, tension - 0.8) * 2)
+          ? (1 - run * 0.55) * 4.6 * reel * (1 - max(0, tension - 0.8) * 2)
           : 0
         const away = run * (hold ? 1.6 : 4.2),
           ux = (fx - X) / r,
@@ -561,7 +861,7 @@ export function angling(w: World): Craft {
         slack = tension < 0.12 ? slack + dt : max(0, slack - dt)
         yaw += wrap(atan2(fx - X, fz - Z) - yaw) * (1 - exp(-2.4 * dt))
         if (random() < dt * 9 * tire) plop(2, 1)
-        if (over_ > 0.9) {
+        if (over_ > 0.9 + tough * 0.18) {
           w.sfx("crash")
           lose(leap ? "It threw the hook" : "Line broke")
         } else if (slack > 1.6) lose("It slipped the hook")
@@ -697,9 +997,41 @@ export function angling(w: World): Craft {
               leap ? 0.4 : 0.1,
             )
         }
+        // Where they are feeding: rings, and the odd splash.
+        for (let i = 0; i < 22; i++) {
+          const a = i * 2.4 + floor_(now * 0.7 + i * 0.13) * 1.9,
+            q = (now * 0.7 + i * 0.13) % 1,
+            r = 1 + (i % 5) * 0.9
+          put(
+            hot[0] + cos(a) * r,
+            0.06 + (i % 3 ? 0 : sin(q * PI) * 0.8),
+            hot[1] + sin(a) * r,
+            i % 3 ? 0.3 + q * 0.5 : 0.34,
+            i % 3 ? 0xbfe8ff : 0xfff6ec,
+            0.8,
+          )
+        }
+        // Gulls know before anybody.
+        for (let i = 0; i < 4; i++) {
+          const a = now * 0.7 + i * 1.6,
+            gx = hot[0] + cos(a) * (3 + i * 0.6),
+            gz = hot[1] + sin(a) * (3 + i * 0.6),
+            gy = 3.4 + sin(now * 1.3 + i * 2) * 1.2,
+            flap = sin(now * 9 + i * 3) * 0.3
+          put(gx, gy, gz, 0.34, 0xfff6ec, 0.4)
+          for (const q of [-1, 1])
+            put(
+              gx + cos(a) * q * 0.42,
+              gy + 0.1 + flap,
+              gz + sin(a) * q * 0.42,
+              0.26,
+              0xdfe6f0,
+              0.4,
+            )
+        }
         // Where a cast this hard would come down.
         if (phase === "wind") {
-          const v = 7 + power * 17,
+          const v = (7 + power * 17) * long,
             up = 6 + power * 5,
             air = (up + Math.sqrt(up * up + 26 * (HIGH + 2.2))) / 13,
             r = v * air
@@ -742,6 +1074,7 @@ export function angling(w: World): Craft {
       rows: [
         free ? "" : `${score.toLocaleString("en-US")} points`,
         caught ? `${caught} caught` : "",
+        `Bait: ${baits[bait].name}`,
         phase === "fight" ? `${round(dist())} m of line out` : "",
       ],
       bar:
@@ -761,7 +1094,7 @@ export function angling(w: World): Craft {
         phase === "aim"
           ? "Hold to wind up, let go to cast"
           : phase === "wait"
-            ? "Tap and hold to twitch it in. Wait for the float"
+            ? "Wait for the float"
             : phase === "nibble"
               ? dip > 0.3
                 ? "Now!"

@@ -130,7 +130,7 @@ export const games: Game[] = [
   craft("lake", "wake", "Wakeboarding", [600, 1500, 3000]),
   craft("lake", "ski", "Slalom skiing", [8, 16, 26]),
   craft("lake", "surf", "Wakesurfing", [500, 1200, 2400]),
-  craft("lake", "scuba", "Treasure dive", [300, 700, 1300], ["heavy"]),
+  craft("lake", "scuba", "Treasure dive", [500, 1100, 1900], ["heavy"]),
   craft("lake", "angle", "Fishing", [150, 350, 600], ["heavy"], "pier"),
   craft("lake", "angle", "Deep water", [250, 600, 1000], ["heavy"], "boat"),
   craft("lake", "kayak", "Wildlife paddle", [300, 600, 1000], ["quick"]),

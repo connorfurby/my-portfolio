@@ -1,5 +1,7 @@
 "use client"
 import { turfOf } from "./turfs"
+import { lakeLog } from "./tackle"
+import { sites } from "./wrecks"
 import {
   endless,
   gameOf,
@@ -382,6 +384,7 @@ export default function Roam({
           look: [number, number, number]
           fov?: number
           roll?: number
+          torch?: number
           room?: boolean
         } | void
         drop(): void
@@ -1250,6 +1253,22 @@ export default function Roam({
         } else if (to.startsWith("ride")) {
           // "ride" is whatever they had last, and "ride-boat" is that.
           fetch_(to.slice(5))
+        } else if (to.startsWith("dive")) {
+          // Over a wreck, one they haven't been to if there is one left.
+          const seen = lakeLog().sites,
+            left = sites.filter((s) => !seen.includes(s.id)),
+            pool = left.length ? left : sites,
+            s =
+              sites.find((s) => s.id === to.slice(5)) ??
+              pool[Math.floor(Math.random() * pool.length)]
+          me.x = s.at[0] + 14
+          me.z = s.at[1] + 26
+          me.y = high = 0
+          turn(...s.at)
+          me.dx = sin(yaw)
+          me.dz = cos(yaw)
+          bring("swim", true)
+          kick("plunge")
         } else if (to.startsWith("at-")) {
           const p = poiOf(to.slice(3))
           if (p) jump.current(p)
@@ -1630,6 +1649,7 @@ export default function Roam({
           : [me.x + fx * 6, ey + fy * 6 + 0.25, me.z + fz * 6],
         fov: now_?.fov ?? 46,
         roll: now_?.roll,
+        torch: now_?.torch,
         room: now_?.room ?? inside,
         away: !!room,
         on: now_?.fov ? now_.look : [me.x, high + 1.2, me.z],

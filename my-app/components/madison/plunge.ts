@@ -12,6 +12,9 @@ import {
   type Sport,
 } from "./play"
 import { earn } from "./purse"
+import { gear, lakeLog, reachedSite, sighted } from "./tackle"
+import { animal, live, pickLife, place, study, type Animal } from "./lakelife"
+import { shove, sightline, sites, solids, type Solid } from "./wrecks"
 
 // Going under, anywhere there is lake. The bottom is worked out from where the
 // shore really is, a patch at a time as somebody swims over it, and the same
@@ -213,23 +216,6 @@ export const things: Thing[] = [
     dig: 3,
     bits: chest(0x3f4a5e, 0x5a6278),
   },
-  {
-    name: "A dugout canoe",
-    worth: 300,
-    often: 0.35,
-    deep: 5,
-    stays: true,
-    said: "People were paddling this lake thousands of years ago, and some of the canoes are still here. This one stays put.",
-    bits: Array.from({ length: 11 }, (_, i): Bit[] => {
-      const w = 0.7 * (1 - (abs(i - 5) / 6.2) ** 2),
-        z = (i - 5) * 0.8
-      return [
-        [-w, 0, z, 0.16, 0.5, 0.82, 0x4a3426],
-        [w, 0, z, 0.16, 0.5, 0.82, 0x4a3426],
-        [0, -0.1, z, w * 2, 0.2, 0.82, 0x3a2a20],
-      ]
-    }).flat(),
-  },
 ]
 const GOT = "madison-dredged"
 const taken = (): string[] => {
@@ -332,6 +318,7 @@ export function plunge(w: Field): Sport {
     land: Prop
     lying: Lying[]
     school: Swimmer[]
+    beasts: Animal[]
     coins: { x: number; y: number; z: number; key: string }[]
   }
   const patches = new Map<string, Patch>()
@@ -488,12 +475,22 @@ export function plunge(w: Field): Sport {
           met: false,
         })
     }
-    return { land, lying, school, coins }
+    // And one or two of whatever else lives at that depth.
+    const beasts: Animal[] = []
+    for (let q = 0; q < 2; q++) {
+      if (lot(i, j, 31 + q) > 0.42) continue
+      const x = x0 + 4 + lot(i, j, 33 + q) * (PATCH - 8),
+        z = z0 + 4 + lot(i, j, 35 + q) * (PATCH - 8),
+        l = pickLife(deep(x, z), lot(i, j, 37 + q))
+      if (l) beasts.push(animal(l, bright(l.bits), x, z, lot(i, j, 39 + q) * 9))
+    }
+    return { land, lying, school, beasts, coins }
   }
   const lift = (p: Patch) => {
     p.land.drop()
     p.lying.forEach((v) => v.prop.drop())
     p.school.forEach((v) => v.prop.drop())
+    p.beasts.forEach((v) => v.prop.drop())
   }
   let x = from.x,
     z = from.z,
@@ -510,11 +507,31 @@ export function plunge(w: Field): Sport {
     puff = 0.4,
     worth = 0,
     lowest = 0,
+    // What they are wearing: air, fins, lamp, bag and something that beeps.
+    lit = 0,
+    looking: Animal | null = null,
+    ping = 0,
     warned = false,
     gone = false,
     black = 0,
     cut = true,
-    dig: Lying | null = null
+    dig: Lying | null = null,
+    said = "",
+    until = 0
+  const lungs = [1, 2.1, 3.6, 5.4][gear("dive.tank")],
+    kicks = 1 + gear("dive.fins") * 0.14,
+    lamp = 0.55 + gear("dive.lamp") * 0.35,
+    finer = 1 + gear("dive.bag") * 0.12,
+    nose = [46, 80, 130, 220][gear("dive.finder")],
+    log = lakeLog(),
+    // The wrecks. Only the ones near enough to matter are ever built.
+    wrecks = sites.map((s) => ({
+      s,
+      prop: null as Prop | null,
+      walls: [] as Solid[],
+      gone: hypot(s.at[0] - from.x, s.at[1] - from.z) > 1500,
+      found: log.sites.includes(s.id),
+    }))
   const names: string[] = [],
     met = new Set<string>(),
     bubbles: number[][] = [],
@@ -528,6 +545,8 @@ export function plunge(w: Field): Sport {
   const up = (why = "") => {
     if (gone) return
     gone = true
+    // A better bag holds on to more of it.
+    if (black) worth = round(worth * (0.5 + gear("dive.bag") * 0.16))
     if (worth) earn("diving", min(400, worth), names[0] ?? "Off the bottom")
     w.sound("splash")
     w.done({
@@ -565,7 +584,7 @@ export function plunge(w: Field): Sport {
         rise = go ? (k.main ? 1 : 0) - (k.second ? 1 : 0) : 0,
         fwd = go ? max(-0.4, k.y) : 0,
         turn = go ? k.x : 0,
-        power = 5.6
+        power = 5.6 * kicks
       yaw -= turn * dt * 1.8 + k.dx * 2.4
       pitch = ease(pitch, clamp(rise * 0.8, -0.85, 0.85), 3, dt)
       vx += (sin(yaw) * fwd * power - vx) * (1 - exp(-1.8 * dt))
@@ -589,13 +608,22 @@ export function plunge(w: Field): Sport {
         y = low
         vy = max(0, vy)
       }
+      // Round the wrecks, not through them.
+      for (const q of wrecks)
+        if (q.prop) {
+          const me: [number, number, number] = [x, y, z]
+          if (!shove(me, q.walls, 0.6)) continue
+          if (me[0] !== x) vx = 0
+          if (me[2] !== z) vz = 0
+          ;[x, y, z] = me
+        }
       const down = TOP - y
       lowest = max(lowest, down)
       const speed = hypot(vx, vy, vz)
       kick += dt * (2.4 + speed * 1.5)
       roll = ease(roll, turn * 0.42, 4, dt)
       // A good lungful is most of a minute, and digging uses it up.
-      if (go) breath = clamp(breath - dt / (dig ? 34 : 48))
+      if (go) breath = clamp(breath - dt / ((dig ? 34 : 48) * lungs))
       if (breath < 0.25 && !warned) {
         warned = true
         w.sound("whistle")
@@ -659,8 +687,8 @@ export function plunge(w: Field): Sport {
           h.got = 0.001
           if (!h.what.stays) keep(h.key)
           names.push(h.what.name)
-          worth += h.what.worth
-          w.shout(`${h.what.name}  +${h.what.worth}`)
+          worth += round(h.what.worth * finer)
+          w.shout(`${h.what.name}  +${round(h.what.worth * finer)}`)
           if (h.what.said) f.small = h.what.said
           w.sound(h.what.worth > 200 ? "all" : "found")
         }
@@ -716,6 +744,65 @@ export function plunge(w: Field): Sport {
           }
         }
       })
+      // -------------------------------------------------- what else lives here
+      const you: [number, number, number] = [x, y, z],
+        beasts: Animal[] = []
+      patches.forEach((p) => {
+        for (const a of p.beasts) {
+          live(a, now, dt, you, bed, TOP, cut)
+          place(a, now, at)
+          beasts.push(a)
+        }
+      })
+      const was = looking
+      looking = go
+        ? study(beasts, dt, you, [sin(yaw), cos(yaw)], (a) => {
+            const fresh = sighted(a.l.id),
+              pays = fresh ? a.l.worth : round(a.l.worth * 0.25)
+            worth += pays
+            w.shout(`${a.l.name}  +${pays}`)
+            w.sound(fresh ? "all" : "found")
+            said = a.l.said
+            until = now + 5
+          })
+        : null
+      if (looking && looking !== was) w.sound("tick")
+      // ------------------------------------------------------------ the wrecks
+      let near_: (typeof wrecks)[number] | null = null,
+        far_ = 1e9
+      for (const q of wrecks) {
+        const [sx, sz] = q.s.at,
+          d = hypot(sx - x, sz - z)
+        if (d < 85 && !q.prop) {
+          q.prop = bright(q.s.bits)
+          q.prop.at(at(sx), bed(sx, sz) - 0.3, sz, 0)
+          q.walls = solids(q.s.bits, sx, bed(sx, sz) - 0.3, sz)
+        } else if (d > 120 && q.prop) {
+          q.prop.drop()
+          q.prop = null
+        }
+        if (!q.found && d < q.s.wide + 5 && down > 2) {
+          q.found = true
+          reachedSite(q.s.id)
+          worth += 120
+          w.shout(`${q.s.name}  +120`)
+          w.sound("all")
+          said = q.s.said
+          until = now + 7
+        }
+        if (!q.found && d < far_) {
+          far_ = d
+          near_ = q
+        }
+      }
+      // The finder ticks faster the closer something is.
+      if (near_ && far_ < nose * 3 && gear("dive.finder")) {
+        ping -= dt
+        if (ping < 0) {
+          ping = max(0.35, far_ / 90)
+          w.sound("tick")
+        }
+      }
       // --------------------------------------------------------------- drawing
       const lying = clamp(speed / 3, 0.25, 1) * (PI / 2 - 0.12),
         lean = lying - pitch * (0.5 + speed * 0.08),
@@ -791,7 +878,7 @@ export function plunge(w: Field): Sport {
             )
           // A thread of light over anything worth having.
           for (const h of p.lying)
-            if (!h.got && hypot(h.x - x, h.z - z) < 46)
+            if (!h.got && hypot(h.x - x, h.z - z) < nose)
               for (let i = 0; i < 6; i++)
                 put(
                   at(h.x) + sin(now + i * 0.9) * 0.4,
@@ -818,32 +905,70 @@ export function plunge(w: Field): Sport {
       const far = k.aspect < 1 ? 6.6 : 5.4,
         ex = x - fx * far,
         ez = z - fz * far,
-        ey = min(TOP - 0.4, max(y + 1.5 - pitch * 2, bed(ex, ez) + 0.8)),
+        ey = min(
+          TOP - 0.4,
+          max(
+            y + 1.5 - pitch * 2,
+            bed(ex, ez) + 0.8,
+            // Over anything between the camera and the diver, not through it.
+            ...[0.3, 0.55, 0.8].map(
+              (s) =>
+                (bed(x - fx * far * s, z - fz * far * s) +
+                  0.7 -
+                  (y + 0.4) * (1 - s)) /
+                s,
+            ),
+          ),
+        ),
         q = cut ? 1 : 1 - exp(-4 * dt),
-        want = [at(ex), ey, ez],
+        near__ = wrecks.flatMap((v) => (v.prop ? v.walls : [])),
+        clear = (a: number, b: number, c: number) =>
+          sightline([x, y + 0.4, z], [a, b, c], near__),
+        c0 = clear(ex, ey, ez),
+        want = [
+          at(x + (ex - x) * c0),
+          y + 0.4 + (ey - y - 0.4) * c0,
+          z + (ez - z) * c0,
+        ],
         look = [at(x + fx * 5), y + 0.3 + pitch * 3, z + fz * 5]
       for (const i of [0, 1, 2]) {
         f.eye[i] += (want[i] - f.eye[i]) * q
         f.look[i] += (look[i] - f.look[i]) * q
+      }
+      {
+        // Still in the way, so straight there.
+        const [a, b, c] = f.eye,
+          u = a - at(0)
+        if (near__.length && clear(u, b, c) < 1)
+          for (const i of [0, 1, 2]) f.eye[i] = want[i]
       }
       cut = false
       f.fov = k.aspect < 1 ? 76 : 58
       f.roll = -roll * 0.12
       f.room = true
       f.away = true
+      // On by itself, once there is a reason for it.
+      lit = ease(lit, clamp((down - 6) / 6) * lamp, 2, dt)
+      f.torch = lit
       f.big = round(down) + " m"
       const n = nearest as Lying | null
       f.small = dig
         ? "Digging. Hold still"
         : breath < 0.25
           ? "Go up for air"
-          : n
-            ? n.what.dig && best < 3.2
-              ? "Let go of everything to dig"
-              : `Something ${round(best)} m away`
-            : worth
-              ? `${worth} curds’ worth`
-              : "Look for a thread of light"
+          : looking
+            ? `Looking at something. Keep it in front of you ${".".repeat(1 + floor(looking.seen * 3))}`
+            : now < until
+              ? said
+              : near_ && far_ < nose * 3
+                ? `Something big, ${round(far_)} m ${bearing(yaw, near_.s.at[0] - x, near_.s.at[1] - z)}`
+                : n
+                  ? n.what.dig && best < 3.2
+                    ? "Let go of everything to dig"
+                    : `Something ${round(best)} m away`
+                  : worth
+                    ? `${worth} curds’ worth`
+                    : "Look for a thread of light"
       f.bar = breath
       f.lo = 0.25
       f.hi = 1
@@ -855,10 +980,22 @@ export function plunge(w: Field): Sport {
       fins.forEach((q) => q.drop())
       boat.drop()
       patches.forEach(lift)
+      wrecks.forEach((q) => q.prop?.drop())
       patches.clear()
       kit.drop()
     },
   }
+}
+// Which way something is, for somebody facing the way they are facing.
+const bearing = (yaw: number, dx: number, dz: number) => {
+  const a = wrap(atan2(dx, dz) - yaw)
+  return abs(a) < 0.5
+    ? "ahead"
+    : abs(a) > 2.5
+      ? "behind you"
+      : a > 0
+        ? "to your left"
+        : "to your right"
 }
 // Nearest first, so what is underneath is there before what is ahead.
 const around = Array.from({ length: 49 }, (_, i) => [

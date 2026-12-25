@@ -548,7 +548,7 @@ function paletteCube(theme: Theme, tones: string[]) {
 
 const common = /* glsl */ `
 precision highp float;
-uniform vec3 uEye,uSun; uniform float uNight,uTime,uZoom,uDisc,uPx; uniform sampler2D uSky;
+uniform vec4 uTorch; uniform vec3 uEye,uSun; uniform float uNight,uTime,uZoom,uDisc,uPx; uniform sampler2D uSky;
 uniform vec3 uGrad[7],uGlowC,uEdge,uHazeC,uSunA,uSunB,uGain,uEarth,uGrass,uRoad,uWaterA,uWaterB,uGlint,uRim,uLeafA,uLeafB,uCloudA,uCloudB,uSnowC,uLights[3];
 uniform float uStyle,uDot,uBands,uStars,uOver,uCloud,uLamp,uLeaf,uSnow,uIce,uMist,uFestive,uFlash;
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
@@ -595,10 +595,12 @@ float glint_(vec3 ray,vec3 n,float r){ float k=max(0.,dot(reflect(ray,n),uShadeL
 // Under the lake, which is a long way east of the rooms. The surface is at 640.
 // Red goes first, then everything else, and the light off the waves runs along
 // whatever faces up.
-vec3 abyss(float y){ return mix(vec3(.015,.075,.16),vec3(.09,.42,.56),clamp((y-606.)/34.,0.,1.)); }
-vec3 under(vec3 c,vec3 w,vec3 n,float g){ float d=length(w-uEye), down=clamp((640.-w.y)/34.,0.,1.);
+vec3 abyss(float y){ float k=clamp((y-606.)/34.,0.,1.); return mix(vec3(.01,.05,.12),vec3(.09,.42,.56),k*k*.45+k*.55); }
+vec3 under(vec3 c,vec3 w,vec3 n,float g){ vec3 plain_=c; float d=length(w-uEye), down=clamp((640.-w.y)/34.,0.,1.);
  float ray=caustic(w.xz*.55+w.y*.2)*max(0.,n.y)*(1.-down*.75); c=c*mix(vec3(.82,1.,1.04),vec3(.34,.62,.8),down)+vec3(.2,.36,.34)*ray;
- return mix(mix(c,abyss(w.y),1.-exp(-d*.026)),c,g*exp(-d*.012)); }
+ vec3 far=mix(mix(c,abyss(w.y),1.-exp(-d*.026)),c,g*exp(-d*.012));
+ // A diver's lamp brings back the red, in a cone, for as far as it reaches.
+ float beam=uTorch.w*smoothstep(.78,.97,dot((w-uEye)/max(d,.01),uTorch.xyz))*exp(-d*.034)*smoothstep(1.,6.5,d)*1.35; return far+plain_*vec3(1.05,.95,.8)*beam*(.35+.65*max(0.,dot(n,-uTorch.xyz))); }
 // Mist pools near the ground.
 float pool(float d,float y){ return 1.-exp(-pow(d/3300.,1.5)*uMist*(1.+(uMist-1.)*1.6*exp(-max(y,0.)/22.))); }
 `
@@ -1158,6 +1160,8 @@ export type Free = {
   set?: boolean
   // What the camera is following, when that isn't the middle of the picture.
   on?: [number, number, number]
+  // How bright a lamp somebody is holding, under the lake.
+  torch?: number
 }
 // A dynamic thing built from boxes: middle x, bottom y, middle z, width, height,
 // depth, colour, how much it glows, how far it is turned, and how
@@ -1399,6 +1403,7 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     uNight: { value: 0 },
     uSun: { value: new Vector3() },
     uEye: { value: new Vector3() },
+    uTorch: { value: new Vector4(0, 0, 1, 0) },
     uZoom: { value: 1 },
     uDisc: { value: 1 },
     uPx: { value: 0.001 },
@@ -4280,6 +4285,10 @@ void main(){
       fov += (square.fov - fov) * read
     }
     // Rooms need the camera to see things right in front of it.
+    {
+      const f = uniforms.uFront.value as Vector3
+      uniforms.uTorch.value.set(f.x, f.y, f.z, free?.torch ?? 0)
+    }
     if (free?.on && !free.room) uniforms.uFollow.value.set(...free.on, 1)
     else uniforms.uFollow.value.w = 0
     const depth = free

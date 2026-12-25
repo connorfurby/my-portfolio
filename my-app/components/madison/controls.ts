@@ -56,7 +56,7 @@ const list: Record<string, string> = {
   ski: "A D=Lean round the buoys",
   surf: "Space=Let go of the rope, pump, take off|A D=Carve|W S=Lean forward, back|Shift=Spin the board, or grab",
   scuba:
-    "W=Swim|A D=Turn|Space=Up|C=Down|Shift=Kick harder|F=Torch|E=Look closer, or scan",
+    "W=Swim|A D=Turn|Space=Up|C=Down|Shift=Kick harder|F=Lamp",
   angle:
     "A D=Turn|Space=Hold to wind up, let go to cast|Space=Tap to strike, hold to reel|E=Change the bait",
   kayak: "A=Left blade|D=Right blade|S=Brake",
