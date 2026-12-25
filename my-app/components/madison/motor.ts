@@ -241,6 +241,9 @@ export function motor(
     squat = 0,
     paceWas = 0,
     stuck = 0,
+    // Where it was last helped out, and how many times running.
+    spot: [number, number] = [1e9, 1e9],
+    again = 0,
     anchor = [0, 0],
     fumes = plume.fire,
     view: Look = look,
@@ -874,7 +877,7 @@ export function motor(
       anchor = [me.x, me.z]
       stuck = 0
     } else if (!held && abs(gas) > 0.4) stuck += dt
-    if (stuck > 4.5 && kind !== "paddle" && kind !== "sail") {
+    if (stuck > 2.6 && kind !== "paddle" && kind !== "sail") {
       rescue()
       host.sound("swish")
     }
@@ -1543,8 +1546,12 @@ export function motor(
       return
     }
     const on = engine.street(me.x, me.z, me.yaw)
-    if (on) put(on.x, on.z, on.yaw)
-    else put(me.x, me.z, me.yaw)
+    // Back in the same spot of trouble as last time: further along, then.
+    again = hypot(me.x - spot[0], me.z - spot[1]) < 14 ? again + 1 : 0
+    spot = [me.x, me.z]
+    const on_ = again * 11
+    if (on) put(on.x + sin(on.yaw) * on_, on.z + cos(on.yaw) * on_, on.yaw)
+    else put(me.x + sin(me.yaw) * on_, me.z + cos(me.yaw) * on_, me.yaw)
   }
   function draw(now: number, dt: number) {
     const lying =

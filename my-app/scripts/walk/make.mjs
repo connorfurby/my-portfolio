@@ -192,6 +192,77 @@ const from_ = new Int32Array(W * H).fill(-1),
   none = []
 let kept = new Float32Array(1 << 24),
   used = 0
+// Bare earth with a building standing on it: the inside of a shell nobody
+// furnished. Eaves, porches and footbridges are narrower than this and are let
+// off. The Bakke and the stadium are dug out and have floors of their own.
+const shell = new Uint8Array(W * H)
+{
+  const over = new Uint8Array(W * H),
+    dug = (x, z) =>
+      (x > -3045 && x < -2835 && z > -345 && z < -225) ||
+      (Math.abs(x + 2322) < 110 && Math.abs(z - 521) < 140)
+  for (let c = 0; c < W * H; c++) {
+    if (!inside[c]) continue
+    for (let s = head[c]; s >= 0; s = next[s])
+      if (flat[s] && low[s] > ground[c] + 2.9) {
+        over[c] = 1
+        break
+      }
+  }
+  // Streets go under things: Nolen Drive under Monona Terrace, for one.
+  const open = new Uint8Array(W * H),
+    raw = fs.readFileSync("public/map/streets.bin")
+  for (let n = raw.readUInt16LE(0), at = 2; n > 0; n--) {
+    const half = raw[at] / 10 + 5,
+      count = raw.readUInt16LE(at + 2),
+      r = Math.ceil(half / CELL)
+    at += 4
+    let last = null
+    for (let i = 0; i < count; i++, at += 4) {
+      const to = [raw.readInt16LE(at) / 4, raw.readInt16LE(at + 2) / 4],
+        long = last ? Math.hypot(to[0] - last[0], to[1] - last[1]) : 0
+      for (let d = 0; d <= long; d += 2) {
+        const t = long ? d / long : 0,
+          x = last ? last[0] + (to[0] - last[0]) * t : to[0],
+          z = last ? last[1] + (to[1] - last[1]) * t : to[1],
+          u = Math.floor((x - X0) / CELL),
+          v = Math.floor((z - Z0) / CELL)
+        if (u < 0 || v < 0 || u >= W || v >= H) continue
+        if (!over[v * W + u] && !over[Math.min(W * H - 1, v * W + u + r)])
+          continue
+        for (let b = Math.max(0, v - r); b <= Math.min(H - 1, v + r); b++)
+          open.fill(
+            1,
+            b * W + Math.max(0, u - r),
+            b * W + Math.min(W, u + r + 1),
+          )
+      }
+      last = to
+    }
+  }
+  // In by three metres from every edge, then back out again.
+  const R = 6
+  let bare = 0
+  for (let j = R; j < H - R; j++)
+    for (let i = R; i < W - R; i++) {
+      const c = j * W + i
+      if (!over[c] || dug(X0 + i * CELL, Z0 + j * CELL)) continue
+      let deep = true
+      for (let a = -R; a <= R && deep; a += 2)
+        deep =
+          over[c + a] === 1 &&
+          over[c + a * W] === 1 &&
+          over[c + a * W + a] === 1 &&
+          over[c + a * W - a] === 1
+      if (!deep) continue
+      bare++
+      for (let b = -R; b <= R; b++)
+        for (let a = -R; a <= R; a++)
+          if (over[c + b * W + a] && !open[c + b * W + a])
+            shell[c + b * W + a] = 1
+    }
+  console.log("under buildings", (bare * CELL * CELL).toFixed(0), "m²")
+}
 function floors(c) {
   if (!inside[c]) return none
   if (from_[c] >= 0) {
@@ -210,6 +281,7 @@ function floors(c) {
     // Dirt under a deck, a porch or a street isn't somewhere to walk, and
     // neither is a pavement with another one over it.
     const dirt = Math.abs(y - ground[c]) < 0.05
+    if (dirt && shell[c]) continue
     for (let s = head[c]; s >= 0 && free; s = next[s])
       if (
         flat[s] &&
@@ -290,7 +362,8 @@ const starts = [
 ]
 for (const b of boards)
   if (b.leg !== "contact") starts.push([b.id, b.stand[0], b.stand[1], b.eye])
-const report = []
+const report = [],
+  origins = []
 for (const [name, x, z, eye] of starts) {
   let best = null
   for (let r = 0; r < 14 && !best; r++)
@@ -307,6 +380,7 @@ for (const [name, x, z, eye] of starts) {
   }
   const known = taken.get(best[0])?.some((v) => Math.abs(v - best[1]) < 0.05)
   report.push(name + (known ? ": on foot" : ": its own start"))
+  origins.push(best)
   if (known) continue
   reach(...best)
   const before = taken.size
@@ -314,6 +388,63 @@ for (const [name, x, z, eye] of starts) {
   report.push("   +" + ((taken.size - before) * CELL * CELL).toFixed(0) + " m²")
 }
 console.log(report.join("\n"))
+// All of that was for a point. Somebody has shoulders, so it is done again two
+// columns wide, and whatever only a cat could have got to is taken out. What is
+// left has no pockets in it.
+{
+  const fits = new Uint16Array(W * H),
+    keep = new Uint16Array(W * H),
+    // The nearest of a column's floors that was reached, to one at some height.
+    near = (c, y) => {
+      for (let i = 0; i < many[c]; i++)
+        if ((been[c] >> i) & 1 && Math.abs(kept[from_[c] + i] - y) <= STEP)
+          return i
+      return -1
+    },
+    // Where all four columns of a square metre have it, that is standing room.
+    room = (c, i) => {
+      const y = kept[from_[c] + i]
+      return (
+        near(c + 1, y) >= 0 && near(c + W, y) >= 0 && near(c + W + 1, y) >= 0
+      )
+    }
+  let line = []
+  const visit = (c, i) => {
+    if ((fits[c] >> i) & 1 || !room(c, i)) return
+    fits[c] |= 1 << i
+    const y = kept[from_[c] + i]
+    keep[c] |= 1 << i
+    for (const d of [1, W, W + 1]) keep[c + d] |= 1 << near(c + d, y)
+    line.push(c, i)
+  }
+  for (const [c, y] of origins)
+    for (let j = -8; j <= 8; j++)
+      for (let i = -8; i <= 8; i++) {
+        const q = c + j * W + i,
+          k = many[q] ? near(q, y) : -1
+        if (k >= 0) visit(q, k)
+      }
+  while (line.length) {
+    const ring = line
+    line = []
+    for (let q = 0; q < ring.length; q += 2) {
+      const c = ring[q],
+        y = kept[from_[c] + ring[q + 1]]
+      for (const d of [1, -1, W, -W]) {
+        const k = near(c + d, y)
+        if (k >= 0) visit(c + d, k)
+      }
+    }
+  }
+  let gone = 0
+  taken.size = 0
+  for (let c = 0; c < W * H; c++) {
+    if (been[c] && !keep[c]) gone++
+    been[c] &= keep[c]
+    if (been[c]) taken.size++
+  }
+  console.log("too narrow for anybody", (gone * CELL * CELL).toFixed(0), "m²")
+}
 
 if (look) {
   // Floors with a sheet of something just over them.

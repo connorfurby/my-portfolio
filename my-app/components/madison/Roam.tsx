@@ -1218,7 +1218,9 @@ export default function Roam({
     }
     // Looking through the page for an open dialog is slow enough to notice.
     let shut = false,
-      wading = 0
+      wading = 0,
+      // How many looks in a row there has been nothing under their feet.
+      astray = 0
     const busy = () => shut || asked.current,
       touch = () => matchMedia("(hover: none)").matches
     const track: Track = (e, leg, dt) => {
@@ -1555,6 +1557,27 @@ export default function Roam({
         if (wading > 0.25) {
           wading = 0
           bring("swim")
+        }
+      }
+      // Whatever got them there, nobody stays inside a wall or falls for good.
+      if (!room && !riding && !over_ && !game && ticks % 12 === 0) {
+        const lost =
+          ground.floor(me.x, me.z, me.y + 0.3) === null ||
+          me.y < (ground.low(me.x, me.z) ?? -1e9) - 1.2
+        astray = lost && !wading ? astray + 1 : 0
+        if (astray > 5) {
+          astray = 0
+          const to = openSpot(ground, me.x, me.z)
+          if (to) {
+            me.x = to[0]
+            me.y = to[1]
+            me.z = to[2]
+            high = me.y
+            rise = 0
+            grounded = true
+            flight.sfx("swish")
+            cry("Back on solid ground")
+          }
         }
       }
       const floor = riding ? me.y : (ground.floor(me.x, me.z, me.y) ?? me.y)

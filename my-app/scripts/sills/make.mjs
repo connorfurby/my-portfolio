@@ -113,7 +113,7 @@ for (const [id, [hx, hz, side]] of Object.entries(ENTRANCES)) {
 for (const [sign, [x, z, way]] of spotOf) {
   // A step or two out, if the front itself is in the way.
   let ok = false
-  for (let k = 0; k < 6 && !ok; k += 0.5) {
+  for (let k = 0; k < 9 && !ok; k += 0.5) {
     const a = x + Math.sin(way) * k,
       b = z + Math.cos(way) * k
     if (!open(a, b)) continue

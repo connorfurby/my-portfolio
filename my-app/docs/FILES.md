@@ -79,7 +79,7 @@ or the city behind it.
 | `Radio.tsx` | 245 | Six stations on a dial, static in between, and a few buttons a student DJ would be told not to press. |
 | `RideHud.tsx` | 295 | What is on the screen while somebody is on something in free roam: the speed, the boost, how a wheelie is going, and a key under each thumb. |
 | `RideStill.tsx` | 96 | Little pictures of vehicles, each drawn once and kept. A few are drawn at a time, so opening the garage never holds up the city. |
-| `Roam.tsx` | 3237 | Off the rides and on foot. The camera follows a pixel person who can go anywhere there is a floor, indoors included. |
+| `Roam.tsx` | 3260 | Off the rides and on foot. The camera follows a pixel person who can go anywhere there is a floor, indoors included. |
 | `SceneRow.tsx` | 47 | Every scene in one row to swipe through, changing the city as they are tapped. |
 | `Scenes.tsx` | 556 | A stage select. The city itself is the preview: it stays in sight above the panel and changes the moment a card is picked. |
 | `Shelves.tsx` | 406 | What stands on the jukebox's shelves besides the tapes: mixes made out of them, charts, posters, and a way to find one song among all of them. |
@@ -242,7 +242,7 @@ or the city behind it.
 | `moods.ts` | 196 | Things to do with your arms and legs. Each one is a pose at a moment, laid over however somebody would otherwise be standing. |
 | `morgridge.ts` | 1442 | Morgridge Hall, 1205 University Avenue, outside and in. The outline, the doors and the shape of the atrium follow the architects' floor plans and section, and the materials follow photos: maple panels full of holes that ripple around every floor, a white… |
 | `mosse.ts` | 648 | The Mosse Humanities Building and its footbridge over Park Street, from the county outline, the aerial photo and pictures of every side. Two courts open to the sky, a walkway round them raised over the sidewalk, dark metal fins hung between round columns, a… |
-| `motor.ts` | 1813 | One of anything in the garage, out in the city, with somebody on it. Free roam and the races both drive these, so everything feels the same in both. const m = motor(engine, ground, "jetski", host) m.put(x, z, yaw) set down on the nearest spot that fits const… |
+| `motor.ts` | 1820 | One of anything in the garage, out in the city, with somebody on it. Free roam and the races both drive these, so everything feels the same in both. const m = motor(engine, ground, "jetski", host) m.put(x, z, yaw) set down on the nearest spot that fits const… |
 | `museums.ts` | 1862 | Six more real rooms, from photos and from what each place says about itself: the Geology Museum in Weeks Hall, the Babcock Dairy Store, the Kohl Center, the Field House, the Wisconsin Veterans Museum and the Discovery Building. |
 | `nameplates.ts` | 119 | Street names on the map, set along the middle of each street and turned to run with it, the way a paper map does. Wide streets get theirs first, and a name is left off where it would land on something or go round a corner. |
 | `neighbors.ts` | 481 | Gets the regulars up and walking, remembers what everybody has already told you, and lets them talk to each other when they meet. |

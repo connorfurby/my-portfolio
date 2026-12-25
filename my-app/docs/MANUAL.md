@@ -373,6 +373,10 @@ walls that aren't there and through ones that are:
 It works on a copy, so carry on meanwhile, but not on geometry. It ends with `DONE`.
 Things made with `engine.make` don't need it.
 
+`scripts/walk` also shuts the inside of any building that has only bare earth in it, and
+takes out anything too narrow for shoulders, so there are no pockets to land in. If a new
+building should be open inside, give it a floor of its own.
+
 **Walking** is `feet.ts`: slides along walls, steps up 0.62 m, and gets itself out if
 wedged. **Driving** is `wheels.ts`: a box that slides, is turned by glancing blows and is
 put back on the last clear spot if it ends up inside something. A step in the road of
@@ -403,7 +407,9 @@ python3 scripts/dev/look.py /tmp/a.png "summer||-1520,-66,1.57" "phone |wild"
 bash scripts/dev/sim.sh scripts/stuck/test.ts
 ```
 
-Tests worth knowing: `stuck` (the whole map on foot and on wheels), `drive` (every
+Tests worth knowing: `stuck/sweep` (every metre of the map: pockets, empty shells, places
+below the ground, blocked streets; run it after every bake), `stuck/test` (walks and drives
+at random), `drive` (every
 vehicle), `sports/play`, `sports/golf`, `sports/vault`, `sports/football`,
 `battle/siege`, `battle/tag`, `battle/royale`, `water/play`, `town/play`,
 `streets/check.sh`, `wild/check`.
