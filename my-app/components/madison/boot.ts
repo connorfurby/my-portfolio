@@ -396,6 +396,7 @@ export function kicking(w: Field): Sport {
         mix(z - 16, POSTS, chase),
         1 - exp(-real * 4.5),
       )
+      f.score = score
       f.big = String(score)
       f.small = `${phase === "after" ? "" : far + " yards · "}${abs(wind) < 0.6 ? "Still air" : `Wind ${Math.round(abs(wind) * 2.2)} ${wind > 0 ? "→" : "←"}`} · ${"●".repeat(max(0, lives))}${"○".repeat(most - lives)}`
       f.bar = phase === "power" ? power : -1

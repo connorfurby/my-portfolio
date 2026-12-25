@@ -378,7 +378,19 @@ export function motor(
     const shade: Bit[] =
       wet || flies
         ? []
-        : [[0, 0.02, 0, s.wide * 2 + 0.3, 0.03, s.long * 2 + 0.2, 0x2a2140]]
+        : // Tucked in under the body, so it never shows as a mat on the road.
+          [
+            [
+              0,
+              0.02,
+              0,
+              max(0.16, s.wide * 2 - 0.5),
+              0.03,
+              s.long * 2 - (s.wide < 0.6 ? 1 : 0.7),
+              0x140f22,
+              0.6,
+            ],
+          ]
     prop?.drop()
     prop = engine.make([...shade, ...outfit(ride)], "bright")
     empty_?.drop()

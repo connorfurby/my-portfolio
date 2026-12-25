@@ -1,0 +1,521 @@
+/* The card before a game, the pause screen, and the keys. */
+.starter {
+  position: absolute;
+  z-index: 8;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  width: min(920px, calc(100vw - 28px));
+  max-height: calc(100% - 28px);
+  overflow: hidden;
+  pointer-events: auto;
+  color: #cbbfe4;
+  background: #161229;
+  font: 400 16px/1.35 var(--font-pixel);
+  box-shadow:
+    0 -4px var(--ink),
+    0 4px var(--ink),
+    -4px 0 var(--ink),
+    4px 0 var(--ink),
+    0 0 0 100vmax #0a081899;
+  animation: starterIn 0.24s steps(6);
+}
+@keyframes starterIn {
+  from {
+    translate: -50% calc(-50% + 30px);
+    opacity: 0;
+  }
+}
+.starter :is(b, small, dt, dd, h2, h3, kbd) {
+  margin: 0;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.starter > header {
+  position: relative;
+  flex: none;
+  height: clamp(96px, 21vh, 176px);
+  overflow: hidden;
+  background: #0f0c20;
+}
+.starter > header img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+  animation: starterPan 14s steps(70) infinite alternate;
+}
+@keyframes starterPan {
+  from {
+    object-position: 50% 30%;
+    scale: 1.02;
+  }
+  to {
+    object-position: 50% 70%;
+    scale: 1.12;
+  }
+}
+.starter > header > div {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 34px 22px 14px;
+  color: #fff4e0;
+  background: linear-gradient(#16122900, #161229e6 62%, #161229);
+}
+.starter h2 {
+  color: #fff4e0;
+  font:
+    400 clamp(28px, 4.4vw, 42px) / 1 var(--font-shore),
+    monospace;
+  text-shadow: 3px 3px #0f0c20;
+}
+.starter > header p {
+  margin: 6px 0 0;
+  font-size: 18px;
+  text-shadow: 2px 2px #0f0c20;
+}
+.roam .starterOut {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #161229cc;
+}
+.starterBody {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.starterBody > div {
+  padding: 14px 16px 16px 22px;
+}
+.starterBody > aside {
+  padding: 14px 20px 16px;
+  background: #1d1738;
+}
+.pauseBox h3 {
+  --ink: #ffcf8a;
+}
+.starter h3,
+.pauseBox h3 {
+  margin: 12px 0 8px;
+  color: var(--ink);
+  font:
+    400 19px/1.2 var(--font-shore),
+    monospace;
+}
+.starterModes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.roam .starterModes button {
+  display: block;
+  min-height: 0;
+  padding: 9px 12px 11px;
+  text-align: left;
+  color: #cbbfe4;
+  background: #241c40;
+}
+.roam .starterModes button[aria-pressed="true"] {
+  color: #17102d;
+  background: var(--ink);
+}
+.starterModes b {
+  display: block;
+  color: #fff4e0;
+  font-size: 19px;
+}
+.starterModes [aria-pressed="true"] b {
+  color: #17102d;
+}
+.starterModes small {
+  display: block;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.starterLong {
+  margin: 0;
+  padding: 14px;
+  background: #241c40;
+  font-size: 17px;
+}
+.starterFacts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0;
+}
+.starterFacts div {
+  padding: 7px 10px 9px;
+  background: #2a2150;
+}
+.starterFacts dt {
+  font-size: 15px;
+}
+.starterFacts dd {
+  color: #fff4e0;
+  font-size: 19px;
+}
+/* Ten steps up. The further along, the higher. */
+.starter .pips {
+  margin: 0;
+  padding: 12px 14px 14px;
+}
+.explore .starter .pipRow {
+  align-items: end;
+  height: 128px;
+  gap: 5px;
+}
+.explore .starter .pipRow button {
+  align-content: end;
+  min-height: 0;
+  height: calc(46px + var(--i, 0) * 9px);
+  padding: 4px 0 7px;
+  background: #3a2f66;
+  box-shadow: inset 0 4px #ffffff1c;
+  transition: translate 0.12s steps(3);
+}
+.starter .pipRow button:nth-child(2) {
+  --i: 1;
+}
+.starter .pipRow button:nth-child(3) {
+  --i: 2;
+}
+.starter .pipRow button:nth-child(4) {
+  --i: 3;
+}
+.starter .pipRow button:nth-child(5) {
+  --i: 4;
+}
+.starter .pipRow button:nth-child(6) {
+  --i: 5;
+}
+.starter .pipRow button:nth-child(7) {
+  --i: 6;
+}
+.starter .pipRow button:nth-child(8) {
+  --i: 7;
+}
+.starter .pipRow button:nth-child(9) {
+  --i: 8;
+}
+.starter .pipRow button:nth-child(10) {
+  --i: 9;
+}
+.explore .starter .pipRow button:disabled {
+  background: repeating-conic-gradient(#1d1636 0 25%, #221a40 0 50%) 0 0/8px 8px;
+}
+.explore .starter .pipRow button[aria-pressed="true"] {
+  color: #17102d;
+  background: var(--ink);
+}
+.starter .pipRow button[data-twist="true"]:not([aria-pressed="true"]) {
+  box-shadow: inset 0 4px #ff7a9a;
+}
+.starter .pipRow button:hover:not(:disabled) {
+  translate: 0 -4px;
+}
+.starter > footer {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  padding: 12px 22px 16px;
+  background: #0f0c20;
+}
+.starter > footer details {
+  flex: 1 1 200px;
+  max-height: 150px;
+  overflow: auto;
+}
+.roam .starterGo {
+  flex: 0 1 300px;
+  min-height: 56px;
+  margin-left: auto;
+  color: #17102d;
+  background: var(--ink);
+  box-shadow:
+    inset 0 -5px #0003,
+    inset 0 4px #fff6;
+  font:
+    400 23px/1 var(--font-shore),
+    monospace;
+}
+.roam .starterGo:active {
+  translate: 0 3px;
+}
+.starter .lineupRow {
+  margin: 0 0 10px;
+}
+/* -------------------------------------------------------------------- keycaps */
+.caps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.caps li {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  color: #e8dff8;
+  font-size: 16px;
+  line-height: 1.2;
+}
+.caps span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  justify-content: flex-end;
+}
+:is(.caps, .pauseKeys, .spPicks) kbd {
+  min-width: 27px;
+  padding: 2px 6px 4px;
+  color: #17102d;
+  background: #fff4e0;
+  box-shadow:
+    inset 0 -4px #b9a9d6,
+    0 2px #0a0818;
+  font: 400 16px/1.25 var(--font-pixel);
+  text-align: center;
+}
+.capsWords {
+  margin: 0;
+  font-size: 17px;
+}
+/* ---------------------------------------------------------------- the buttons */
+.pauseKeys {
+  position: absolute;
+  z-index: 6;
+  top: calc(14px + env(safe-area-inset-top));
+  right: calc(14px + env(safe-area-inset-right));
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+.takeover .pauseKeys {
+  top: calc(72px + env(safe-area-inset-top));
+}
+.roam .pauseKeys button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 5px 13px 7px;
+}
+.pauseKeys svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+.roam .pauseKeys button[aria-pressed="true"] {
+  color: #17102d;
+  background: #ffcf8a;
+}
+.peek {
+  position: absolute;
+  z-index: 7;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: min(480px, calc(100vw - 28px));
+  max-height: 86%;
+  overflow: auto;
+  padding: 16px 20px 20px;
+  pointer-events: auto;
+  background: #161229ee;
+  box-shadow: 0 0 0 4px #75669a;
+  animation: starterIn 0.12s steps(3);
+}
+.peek > b {
+  display: block;
+  margin-bottom: 12px;
+  color: #ffcf8a;
+  font:
+    400 22px/1.1 var(--font-shore),
+    monospace;
+}
+.explore dialog.pauseBox,
+.pauseBox {
+  width: min(520px, calc(100vw - 28px));
+  max-height: calc(100svh - 28px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  overflow: auto;
+  color: #cbbfe4;
+  background: #161229;
+  box-shadow: 0 0 0 4px #ffcf8a;
+  font: 400 16px/1.35 var(--font-pixel);
+}
+.pauseBox::backdrop {
+  background: #0a0818b0;
+}
+.pauseBox > div {
+  padding: 20px 22px 24px;
+}
+.pauseBox h2 {
+  margin: 0;
+  color: #fff4e0;
+  font:
+    400 38px/1 var(--font-shore),
+    monospace;
+}
+.pauseBox p {
+  margin: 6px 0 14px;
+  font-size: 18px;
+}
+.pauseActs {
+  display: grid;
+  gap: 6px;
+}
+.pauseBox .pauseActs button {
+  min-height: 48px;
+  padding: 6px 16px 9px;
+  color: #fff4e0;
+  background: #33285a;
+  font: 400 19px/1.2 var(--font-pixel);
+}
+.pauseBox .pauseActs button:is(:hover, :focus-visible) {
+  background: #4a3c80;
+}
+.pauseBox .pauseActs button.main {
+  color: #17102d;
+  background: #ffcf8a;
+}
+/* ----------------------------------------------- a row of numbered choices */
+.spPicks {
+  position: absolute;
+  left: 50%;
+  bottom: calc(118px + env(safe-area-inset-bottom));
+  translate: -50% 0;
+  display: flex;
+  gap: 5px;
+  max-width: calc(100vw - 20px);
+  pointer-events: auto;
+}
+.roam .spPicks button {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 0 8px;
+  min-height: 0;
+  padding: 6px 10px 8px;
+  color: #cbbfe4;
+  background: #191834e6;
+  box-shadow: inset 0 -4px var(--ink);
+  text-align: left;
+}
+.spPicks b {
+  color: #fff4e0;
+  font-size: 18px;
+  font-weight: 400;
+}
+.spPicks small {
+  grid-column: 1/-1;
+  font-size: 14px;
+  line-height: 1.15;
+}
+.roam .spPicks button[data-on="true"] {
+  color: #17102d;
+  background: var(--ink);
+}
+.spPicks [data-on="true"] b {
+  color: #17102d;
+}
+.roam .spPicks button[data-out="true"] {
+  opacity: 0.45;
+}
+@media (max-width: 760px), (max-height: 520px) {
+  .starterBody {
+    display: block;
+  }
+  .starterBody > div {
+    padding: 12px 14px;
+  }
+  .starterBody > aside {
+    padding: 10px 14px 14px;
+  }
+  .starter > header > div {
+    padding: 26px 14px 10px;
+  }
+  .starter > header p {
+    font-size: 16px;
+  }
+  .starter > footer {
+    padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+  }
+  .roam .starterGo {
+    flex: 1 1 100%;
+  }
+  .explore .starter .pipRow {
+    grid-template-columns: repeat(10, 1fr);
+    height: 96px;
+    gap: 3px;
+  }
+  .explore .starter .pipRow button {
+    height: calc(38px + var(--i, 0) * 6px);
+    font-size: 16px;
+  }
+  .spPicks small {
+    display: none;
+  }
+  .roam .spPicks button {
+    padding: 8px 9px 10px;
+  }
+}
+@media (hover: none) {
+  .spPicks kbd {
+    display: none;
+  }
+  .spPicks {
+    left: calc(12px + env(safe-area-inset-left));
+    right: 0;
+    bottom: auto;
+    top: calc(118px + env(safe-area-inset-top));
+    translate: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .pauseKeys button span {
+    display: none;
+  }
+  .roam .pauseKeys .peekKey span {
+    display: block;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .starter,
+  .starter > header img,
+  .peek {
+    animation: none;
+  }
+}
+@media (hover: none) {
+  .caps.forKeys {
+    display: none;
+  }
+}
+.roam:has(.starter) .roamPad {
+  display: none;
+}
+.starterModes [aria-pressed="true"] small {
+  color: #17102d;
+}

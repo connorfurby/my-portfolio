@@ -336,6 +336,22 @@ export default function TagStage({
       title={state === "ready" ? "Laser tag" : "Charging the blasters"}
       line={on ? `${mode.name}, ${site.name}` : undefined}
       leave={leave}
+      play={{
+        name: mode.name,
+        keys: "tag",
+        thumbs:
+          "Left thumb runs. Drag to look. It fires by itself when somebody is in the sights.",
+        live: !!playing,
+        again: () => {
+          finish(null)
+          again((n) => n + 1)
+        },
+        choose: () => {
+          finish(null)
+          go(false)
+          again((n) => n + 1)
+        },
+      }}
       pad={!!playing}
       right={
         playing

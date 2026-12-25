@@ -453,6 +453,7 @@ export function shootout(w: Field): Sport {
         1 - exp(-real * 6),
       )
       f.room = true
+      f.score = score
       f.big = String(score)
       f.small = `${goals} ${goals === 1 ? "goal" : "goals"} · ${"●".repeat(max(0, lives))}${"○".repeat(most - lives)}`
       f.bar = wind ? min(1, wind / 1.1) : -1

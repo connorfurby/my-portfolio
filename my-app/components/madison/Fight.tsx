@@ -1661,6 +1661,12 @@ export default function Fight({ leave }: { leave: () => void }) {
     won = end && end.score[team] > end.score[1 - team]
   return (
     <Stage
+      play={{
+        name: "Snowball fight",
+        keys: "fight",
+        thumbs: "Left thumb runs. Drag to aim. Hold Throw for a harder one.",
+        live: phase !== "pick" && phase !== "over" && state === "ready",
+      }}
       title={state === "ready" ? "Snowball fight" : "Packing snow"}
       line={
         state !== "ready"

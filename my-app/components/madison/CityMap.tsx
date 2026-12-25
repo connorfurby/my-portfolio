@@ -12,8 +12,6 @@ import {
   type Poi,
 } from "./atlas"
 import { X } from "./icons"
-import { curve } from "./vessel"
-import { zones } from "./waters"
 import { signs } from "./nameplates"
 import { readNames, type Named } from "./streets"
 
@@ -29,8 +27,6 @@ export type Told = {
   goal: P2 | null
   others: P2[]
 }
-// Each zone as a smooth loop.
-const loops = zones.map((z) => ({ line: curve(z.line, 14, true) }))
 const order: Kind[] = [
   "inside",
   "work",
@@ -76,7 +72,11 @@ export default function CityMap({
   children?: React.ReactNode
 }) {
   const sheet = useRef<HTMLCanvasElement>(null),
-    list = useMemo(pois, []),
+    // The whole lake is open, so only the ramps down to it are marked.
+    list = useMemo(
+      () => pois().filter((p) => !/^craft-/.test(p.id) || p.kind !== "water"),
+      [],
+    ),
     [hide, sift] = useState<Kind[]>([]),
     [pick, choose] = useState<Poi | null>(target),
     [tab, turn] = useState<"map" | "list" | "more">("map"),
@@ -186,40 +186,6 @@ export default function CityMap({
           t.way.forEach(([x, z]) => c.lineTo(X(x), Y(z)))
           c.stroke()
         }
-      }
-      // The marked-out water, dashed, with what it is for.
-      if (!now.current.hide.includes("water")) {
-        c.lineJoin = "round"
-        c.font = "16px " + getComputedStyle(el).fontFamily
-        c.textAlign = "center"
-        c.textBaseline = "middle"
-        loops.forEach(({ line }, i) => {
-          c.beginPath()
-          line.forEach(([x, z], j) =>
-            j ? c.lineTo(X(x), Y(z)) : c.moveTo(X(x), Y(z)),
-          )
-          c.closePath()
-          c.setLineDash([])
-          c.lineWidth = 5
-          c.strokeStyle = "#17305a90"
-          c.stroke()
-          c.setLineDash([9, 7])
-          c.lineWidth = 3
-          c.strokeStyle = zones[i].ink
-          c.stroke()
-        })
-        c.setLineDash([])
-        if (k > 0.3)
-          for (const { name, ink, at } of zones) {
-            const x = X(at[0]),
-              y = Y(at[1])
-            c.lineWidth = 5
-            c.strokeStyle = "#17305a"
-            c.strokeText(name, x, y)
-            c.fillStyle = ink
-            c.fillText(name, x, y)
-          }
-        c.textAlign = "left"
       }
       const { hide, pick } = now.current,
         size = k > 1.4 ? 20 : k > 0.6 ? 17 : 14

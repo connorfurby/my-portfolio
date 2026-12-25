@@ -1,4 +1,4 @@
-import { edge, twisted } from "./ladder"
+import { edge, matched, twisted } from "./ladder"
 import type { Bit } from "./engine"
 import { outfit, person } from "./figures"
 import {
@@ -378,8 +378,13 @@ export function eightBall(w: Field): Sport {
         w.shout(`You win. +${got}`)
         w.sound("roar")
         cheer(bits, X, Y + 0.8, Z, 50)
-        phase = "after"
-        t = 0
+        if (w.endless) {
+          phase = "after"
+          t = 0
+        } else {
+          phase = "over"
+          over = 0.01
+        }
       } else {
         w.shout(me ? "The eight, too early" : "He sinks the eight", true)
         w.sound("gasp")
@@ -490,7 +495,9 @@ export function eightBall(w: Field): Sport {
         over += dt
         if (over - dt < 1.6 && over >= 1.6)
           w.done({
-            score,
+            score: w.endless
+              ? score
+              : matched(!!wins, wins ? left(theirs()) / 5 : 1 - left(mine) / 7),
             text:
               wins > 3
                 ? "There’s a trophy on the shelf that’s being quietly moved to your side of it."
@@ -500,7 +507,9 @@ export function eightBall(w: Field): Sport {
                     ? "One frame up on the house. Nobody’s happy about it."
                     : "The table leans a little toward the stairs. Everyone who loses says so.",
             rows: [
-              ["Frames won", String(wins)],
+              w.endless
+                ? ["Frames won", String(wins)]
+                : ["Left on the table", String(left(wins ? theirs() : mine))],
               ["Balls potted", String(potted)],
               ["Best run", String(best)],
             ],

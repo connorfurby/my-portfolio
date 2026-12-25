@@ -501,6 +501,7 @@ export function traying(w: Field): Sport {
     )
     f.fov = ease(f.fov, 48 + min(14, v * 0.75), 3, dt)
     f.roll = ease(f.roll, sx * 0.05, 5, dt)
+    f.score = score
     f.big = String(score)
     f.small =
       phase === "over"

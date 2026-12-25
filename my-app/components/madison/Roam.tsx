@@ -1,7 +1,11 @@
 "use client"
 import {
+  endless,
+  gameOf,
+  goalsAt,
   grade,
   off as offLevel,
+  playing as playing_,
   step as startLevel,
   type Graded,
 } from "./ladder"
@@ -25,6 +29,7 @@ import {
   signpost,
   type From,
   type Hands,
+  type Result,
   type Sport,
 } from "./play"
 import SportHud, { type Ended, type Shown } from "./SportHud"
@@ -208,7 +213,10 @@ export default function Roam({
     [inside_, indoors] = useState(false),
     [task, order] = useState(""),
     [playing, field] = useState<Playing | null>(null),
-    [ended, card] = useState<Ended | null>(null)
+    [ended, card] = useState<Ended | null>(null),
+    // Held still while the card before a game is up.
+    cardOn = useRef(false),
+    choice = useRef<(n: number) => void>(() => {})
   const pad = useRef<HTMLDivElement>(null),
     knob = useRef<HTMLElement>(null),
     view = useRef<HTMLDivElement>(null),
@@ -797,19 +805,58 @@ export default function Roam({
       count("/out/" + id)
       if (spec.loose) offLevel()
       else startLevel(id)
-      let clock = 0
+      let clock = 0,
+        told = false
+      const long = endless(id),
+        goal = gameOf(id),
+        top = goal ? goalsAt(goal, playing_())[2] : Infinity,
+        // However it ends, it only ends once.
+        settle = (r: Result, wait: number) => {
+          if (told) return
+          told = true
+          const name = long ? id + "-endless" : id,
+            fresh = keepBest(name, r.score),
+            g = long ? null : grade(id, r.score),
+            won = paid("out-" + id, r.score, spec.name, fresh, g)
+          find("out-" + id)
+          count("/out/" + id + "/done")
+          // A moment to see how it ended.
+          setTimeout(() => {
+            if (!alive || match !== mine_) return
+            document.exitPointerLock?.()
+            flight.sfx("all")
+            card({ ...r, g, fresh, best: outBest(name), paid: won })
+          }, wait)
+        }
       game = {
         press() {},
         frame(dt) {
           const h = mine_.hands
           if (!mine_.sport) return
-          const still = busy()
-          if (still) h.x = h.y = h.dx = h.dy = 0
+          const still = busy() || cardOn.current
+          if (still || told) h.x = h.y = h.dx = h.dy = 0
           h.aspect = innerWidth / innerHeight
           const step = still ? 0 : min(dt, 0.05)
           clock += step
           const f = mine_.sport.frame(step, clock)
           h.hits = h.lets = h.hits2 = h.hitsL = h.dx = h.dy = 0
+          h.pick = -1
+          // Everything the level asked for. That's the end of it, not the start
+          // of waiting to lose.
+          if (!told && !long && !spec.loose && (f.score ?? 0) >= top) {
+            shown.current.call = "Goal reached"
+            shown.current.bad = false
+            shown.current.calls++
+            flight.sfx("roar")
+            settle(
+              {
+                score: f.score!,
+                text: "That’s everything this level wanted. Take the next one.",
+                rows: [["Goal", String(top)]],
+              },
+              1500,
+            )
+          }
           shown.current.frame = f
           return f
         },
@@ -828,6 +875,7 @@ export default function Roam({
             body: dressed({ ...outfit, hand: "none" }),
             hands: mine_.hands,
             from,
+            endless: long,
             at: spot && [
               PLACE[0] + spot[0],
               PLACE[1] + spot[1],
@@ -849,18 +897,7 @@ export default function Roam({
                 })
                 return
               }
-              const fresh = keepBest(id, r.score),
-                g = grade(id, r.score),
-                won = paid("out-" + id, r.score, spec.name, fresh, g)
-              find("out-" + id)
-              count("/out/" + id + "/done")
-              // A moment to see how it ended.
-              setTimeout(() => {
-                if (dropped_()) return
-                document.exitPointerLock?.()
-                flight.sfx("all")
-                card({ ...r, g, fresh, best: outBest(id), paid: won })
-              }, 1100)
+              settle(r, 1100)
             },
           })
         })
@@ -910,6 +947,9 @@ export default function Roam({
         if (!on && h.main) h.lets++
         h.main = on
       }
+    }
+    choice.current = (n) => {
+      if (match) match.hands.pick = n
     }
     // Keys while one is on: which hand they belong to.
     const handOf = (k: string) => {
@@ -2450,7 +2490,8 @@ export default function Roam({
       if (match) {
         if (k === "escape") return leaveSport()
         // The card at the end has buttons of its own.
-        if (cardUp.current) return
+        if (cardUp.current || cardOn.current) return
+        if (/^[1-9]$/.test(k) && !e.repeat) return choice.current(+k - 1)
         const hand = handOf(k)
         if (hand) {
           e.preventDefault()
@@ -2830,6 +2871,8 @@ export default function Roam({
           press={(which, on) => thumbs.current(which, on)}
           stop={() => sit.current()}
           again={() => again.current()}
+          choose={(n) => choice.current(n)}
+          wait={(on) => (cardOn.current = on)}
         />
       )}
       {!playing && <Finding />}

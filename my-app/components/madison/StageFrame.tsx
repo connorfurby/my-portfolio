@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react"
 import { X } from "./icons"
 import { PackKey } from "./kitbag"
 import { tilt } from "./tilt"
+import { Paused } from "./GameMenu"
 
 // The frame every full-screen thing shares: the picture to drag, a title, a way
 // out, and everything a pair of thumbs needs on a touch screen.
@@ -21,6 +22,7 @@ export default function Stage({
   left,
   right,
   children,
+  play,
 }: {
   title: ReactNode
   line?: ReactNode
@@ -31,6 +33,15 @@ export default function Stage({
   left?: Key[]
   right?: Key[]
   children?: ReactNode
+  // What is being played, for the pause screen and the list of keys.
+  play?: {
+    name: string
+    keys: string
+    thumbs?: string
+    live: boolean
+    again?(): void
+    choose?(): void
+  }
 }) {
   const [open, show] = useState(false),
     [lean, set] = useState(tilt.on)
@@ -94,6 +105,7 @@ export default function Stage({
           <X size={20} /> <span>Leave</span>
         </button>
       </div>
+      {play && <Paused {...play} quit={leave} />}
       {children}
       {pad && (
         <div

@@ -92,7 +92,13 @@ function play(
     t: number,
     k: Hands,
     said: string[],
-  ) => { x?: number; y?: number; main?: boolean; second?: boolean },
+  ) => {
+    x?: number
+    y?: number
+    main?: boolean
+    second?: boolean
+    pick?: number
+  },
   most = 900,
 ) {
   made = []
@@ -122,6 +128,7 @@ function play(
     k.hits2 = second && !k.second ? 1 : 0
     k.main = main
     k.second = second
+    k.pick = b.pick ?? -1
     f = s.frame(1 / 60, t)
     if (![...f.eye, ...f.look, f.fov].every(Number.isFinite))
       throw new Error(name + " camera")
@@ -495,12 +502,30 @@ for (const [name, slop] of [
   ["pong good", 0.03],
   ["pong rough", 0.2],
 ] as const) {
-  let miss = 0
-  play(name, pingPong, (f, t) => {
-    if (f.main === "Serve") return { main: t % 0.6 < 0.3, x: Math.sin(t * 3) }
-    if (f.bar < 0.1) miss = rnd(-slop, slop)
-    return { main: f.bar >= 0.78 + miss && f.bar < 1, x: Math.sin(t * 5) }
-  })
+  for (const level of [1, 5, 10])
+    for (const shot of [0, 1, 2, 3, 4, 9]) {
+      pickLevel("pong", level)
+      step("pong", level)
+      let miss = 0
+      play(
+        name + " " + level + " " + (shot < 9 ? shot : "mixed"),
+        pingPong,
+        (f, t) => {
+          // Mixed play chops until something pops up, then hits it.
+          const hot = f.picks?.[1].note ?? "",
+            pick =
+              shot < 9 ? shot : hot === "Now!" ? 1 : /[23]/.test(hot) ? 1 : 3
+          if (f.main === "Serve")
+            return { main: t % 0.6 < 0.3, x: Math.sin(t * 3) }
+          if (f.bar < 0.1) miss = rnd(-slop, slop)
+          return {
+            main: f.bar >= 0.78 + miss && f.bar < 1,
+            x: Math.sin(t * 5),
+            pick,
+          }
+        },
+      )
+    }
 }
 for (const [name, make] of [
   ["four", fourTable],

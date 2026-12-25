@@ -472,6 +472,7 @@ export function lakeSwim(w: Field): Sport {
       const place =
           1 + all.filter((s) => s !== mine && (s.in || s.d > mine.d)).length,
         want = beatOf(heat, long - mine.d)
+      f.score = score
       f.big = String(score)
       f.small =
         phase === "swim"

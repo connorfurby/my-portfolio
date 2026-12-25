@@ -297,6 +297,7 @@ export function scooping(w: Field): Sport {
         Z + 7.6,
         1 - exp(-dt * 20),
       )
+      f.score = score
       f.big = String(score)
       f.small = `${"●".repeat(max(0, 3 - lost))}${"○".repeat(min(3, lost))} · ${flavors[at][0]}`
       f.bar = over ? -1 : clamp(left / now.wait)

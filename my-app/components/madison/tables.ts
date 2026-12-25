@@ -1,4 +1,4 @@
-import { edge, saw } from "./ladder"
+import { edge, matched, saw } from "./ladder"
 import type { Bit, Prop } from "./engine"
 import { outfit, person, stance } from "./figures"
 import {
@@ -245,6 +245,8 @@ const table =
       end = 0
       turns = 0
     }
+    // About how many turns a good win takes.
+    const par = d.columns ? 14 : 46
     const settle = (mine: boolean) => {
       const how = d.rules.over(s)
       list = d.rules.moves(s)
@@ -292,18 +294,26 @@ const table =
         slide = min(1, slide + dt * 3.4)
         held = max(0, held - dt)
         if (end) end += dt
-        if (end > 2.8 && !out) again()
+        if (end > 2.8 && !out) {
+          if (w.endless) again()
+          else out = 0.8
+        }
         if (out) {
           out += dt
           if (out > 1.6 && !told) {
             told = true
             w.done({
-              score,
+              // Quick wins are big ones, and a long loss was a close one.
+              score: w.endless
+                ? score
+                : draws
+                  ? 40
+                  : matched(!!wins, wins ? 1.25 - turns / par : turns / par),
               text: wins > 2 ? d.lines.won : wins ? d.lines.good : d.lines.lost,
               rows: [
                 ["Won", String(wins)],
                 ["Drawn", String(draws)],
-                ["Games", String(games)],
+                w.endless ? ["Games", String(games)] : ["Turns", String(turns)],
               ],
             })
           }

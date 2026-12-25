@@ -363,6 +363,7 @@ export function mendota(w: Field): Sport {
         -297,
         1 - exp(-dt * 5),
       )
+      f.score = total()
       f.big = String(total())
       f.small = `Route ${route + 1} · ${"●".repeat(max(0, most - falls))}${"○".repeat(min(most, falls))}${flow > 1 ? ` · Flow ${flow}` : ""}`
       f.bar = phase === "climb" ? clamp(grip) : -1

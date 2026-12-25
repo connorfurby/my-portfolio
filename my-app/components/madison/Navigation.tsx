@@ -2,59 +2,15 @@
 import World from "./World"
 import Scenes, { PrintFilter } from "./Scenes"
 import Mixer from "./Mixer"
-import { setTheme, themes } from "./themes"
 import Journey from "./Journey"
 import { useState, useEffect, useRef } from "react"
-import { ArrowUpRight, X } from "./icons"
+import dynamic from "next/dynamic"
 import { usePathname } from "next/navigation"
 import { motion, useReducedMotion } from "framer-motion"
-import { Pixel, toolTabs } from "./Pixel"
-import { links, resume, rideOnly, stories } from "./stories"
+import { Pixel } from "./Pixel"
+import { links, resume, rideOnly } from "./stories"
 import { riding } from "./flight"
-import { pastimes } from "./pastimes"
-const items = [
-  ...links.map(([a, b]) => [a, "/#" + b]),
-  ...toolTabs.map(([key, name]) => [name + " · Live tools", "/#tools-" + key]),
-  ...stories.map((s) => [s.name, "/work/" + s.slug]),
-  ["60-second tour", "#go-tour"],
-  ["Free roam", "#go-roam"],
-  ["Send a postcard", "#go-card"],
-  ["Passport", "#go-passport"],
-  ["Jukebox: my Spotify playlists", "#go-juke"],
-  ...Object.values(pastimes).map((p) => [p.name, "#go-roam:out-" + p.id]),
-  ["Fishing", "#go-craft:angle"],
-  ["Goose patrol", "#go-roam:out-geese"],
-  ["Blown away: catch the papers", "#go-roam:out-papers"],
-  ["Lunch rush", "#go-roam:out-lunch"],
-  ["Photo walk", "#go-roam:out-photos"],
-  ["Hill sprint", "#go-roam:out-sprint"],
-  ["Disc golf", "#go-roam:out-discs"],
-  ["Ask Madison a question", "#go-ask"],
-  ["I’m hiring: a tour for one job", "#go-ask:job"],
-  ["A day at UW", "#go-roam:day"],
-  ["Drive around Madison", "#go-drive:moped"],
-  ["Race the last ten people", "#go-drive:state"],
-  ["Skydive onto Bascom Hill", "#go-dive"],
-  ["Snowball fight", "#go-fight"],
-  ["Time machine", "#go-time"],
-  ["Observatory telescope", "#go-scope"],
-  ["X-ray the city", "#go-xray"],
-  ["Photo mode", "#go-photo"],
-  ["Paint the wall", "#go-mural"],
-  ["Flamingo guestbook", "#go-flamingos"],
-  ["Play the Carillon", "#go-carillon"],
-  ["Campus radio", "#go-radio"],
-  ["Build a town", "#go-build"],
-  ["How I built Madison", "/built"],
-  ["Easter eggs", "/#eggs"],
-  ["Sound and music", "#sound"],
-  ["Résumé", resume],
-  ["The painted skyline", "/#studio"],
-  ["GitHub", "https://github.com/connorfurby"],
-  ...themes
-    .filter((t) => t.id !== "bucky")
-    .map((t) => ["Theme: " + t.name, "#theme-" + t.id]),
-]
+const Whereto = dynamic(() => import("./Whereto"), { ssr: false })
 export default function Navigation() {
   const reduce = useReducedMotion()
   const nav = useRef<HTMLElement>(null),
@@ -62,7 +18,7 @@ export default function Navigation() {
   const path = usePathname()
   const [scrolled, setScroll] = useState(false),
     [menu, open] = useState(false),
-    [query, set] = useState(""),
+    [jump, leap] = useState(false),
     [active, select] = useState("")
   const appearance = useRef<HTMLDialogElement>(null)
   const box = useRef<HTMLDialogElement>(null)
@@ -86,9 +42,8 @@ export default function Navigation() {
   }, [menu])
   function launch() {
     open(false)
-    set("")
+    leap(true)
     box.current?.showModal()
-    box.current?.querySelector("input")?.focus()
   }
   useEffect(() => {
     function keys(e: KeyboardEvent) {
@@ -139,9 +94,6 @@ export default function Navigation() {
       cancelAnimationFrame(frame)
     }
   }, [path])
-  const choices = items.filter(([name]) =>
-    name.toLowerCase().includes(query.trim().toLowerCase()),
-  )
   return (
     <>
       <Journey path={path} />
@@ -266,70 +218,15 @@ export default function Navigation() {
         <Scenes close={() => appearance.current?.close()} />
       </dialog>
       <dialog
-        className="palette"
+        className="palette jumpBox"
         aria-label="Jump to"
         ref={box}
+        onClose={() => leap(false)}
         onClick={(e) => {
           if (e.target === box.current) box.current.close()
         }}
       >
-        <div>
-          <input
-            placeholder="Jump to a page or project…"
-            aria-label="Search pages"
-            value={query}
-            onChange={(e) => set(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") box.current?.querySelector("a")?.click()
-            }}
-          />
-          <button aria-label="Close" onClick={() => box.current?.close()}>
-            <X />
-          </button>
-          {choices.map(([n, url]) => (
-            <a
-              key={n}
-              onClick={(e) => {
-                box.current?.close()
-                if (url === "#sound") {
-                  e.preventDefault()
-                  document.querySelector<HTMLElement>(".soundKey")?.click()
-                  return
-                }
-                if (url.startsWith("#go-")) {
-                  e.preventDefault()
-                  const detail = url.slice(4)
-                  if (location.pathname === "/")
-                    window.dispatchEvent(new CustomEvent("explore", { detail }))
-                  else location.href = "/#" + detail
-                  return
-                }
-                if (url.startsWith("#theme-")) {
-                  e.preventDefault()
-                  setTheme(url.slice(7))
-                  return
-                }
-                if (url === "/#eggs" && location.pathname === "/") {
-                  e.preventDefault()
-                  window.dispatchEvent(new Event("eggs"))
-                  return
-                }
-                if (
-                  url.startsWith("/#tools-") &&
-                  location.pathname === "/" &&
-                  url === "/" + location.hash
-                ) {
-                  document.getElementById("tools")?.scrollIntoView()
-                }
-              }}
-              href={url}
-            >
-              {n}
-              <ArrowUpRight size={18} />
-            </a>
-          ))}
-          {!choices.length && <p>No matches. Try “work”.</p>}
-        </div>
+        {jump && <Whereto close={() => box.current?.close()} />}
       </dialog>
     </>
   )

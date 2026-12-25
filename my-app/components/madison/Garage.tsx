@@ -7,7 +7,8 @@ import {
   twisted,
   type Graded,
 } from "./ladder"
-import { Outcome, Pips } from "./Levels"
+import { Outcome } from "./Levels"
+import { StartCard } from "./GameMenu"
 import { starred } from "./purse"
 import { useEffect, useRef, useState } from "react"
 import { pois, way } from "./atlas"
@@ -1333,12 +1334,18 @@ export default function Drive({
               : "Wheelies, flips and ramps. Longer runs are worth more"
       }
       leave={leave}
+      play={{
+        name: title,
+        keys: kind === "sail" ? "sailing" : kind,
+        thumbs: lessons[kind][1],
+        live: running,
+        again: go,
+        choose,
+      }}
       pad={running ? (kind === "bike" ? true : "x") : undefined}
       right={running ? thumbs[kind] : undefined}
       tools={
         <>
-          {!ready_ && <button onClick={go}>Restart</button>}
-          {!ready_ && <button onClick={choose}>Change ride</button>}
           <button onClick={turnView}>View: {lookNames[look]}</button>
           <button onClick={honk}>Honk</button>
           <button
@@ -1400,15 +1407,53 @@ export default function Drive({
         </div>
       )}
       {ready_ && state === "ready" && (
-        <div className="finale brief lineup" role="dialog" aria-label={title}>
-          <b>{title}</b>
-          <p>
-            {course?.line ??
-              (job === "curds"
-                ? "Eighty seconds. Pick up hot curds, drop them off, keep the tips"
-                : "Ninety seconds on State Street, six ramps, any trick you like")}
-            .
-          </p>
+        <StartCard
+          id={gameId(job, course) ?? ""}
+          name={title}
+          line={
+            course?.line ??
+            (job === "curds"
+              ? "Eighty seconds. Pick up hot curds, drop them off, keep the tips."
+              : "Ninety seconds on State Street, six ramps, any trick you like.")
+          }
+          shot={
+            course ? "r-" + course.id : job === "curds" ? "curds" : "v-monster"
+          }
+          keys={kind === "sail" ? "sailing" : kind}
+          thumbs={lessons[kind][1]}
+          start={go}
+          leave={leave}
+          verb={course ? "Race" : "Play"}
+          more={
+            <details>
+              <summary>Something else to do</summary>
+              <div className="briefMore">
+                {courses.map((c) => (
+                  <button
+                    key={c.id}
+                    aria-pressed={c.id === course?.id}
+                    onClick={() => change("race", c)}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+                <button
+                  aria-pressed={job === "curds"}
+                  onClick={() => change("curds", null)}
+                >
+                  Curd run
+                </button>
+                <button
+                  aria-pressed={job === "stunt"}
+                  onClick={() => change("stunt", null)}
+                >
+                  Trick show
+                </button>
+                <button onClick={roam}>Just drive around</button>
+              </div>
+            </details>
+          }
+        >
           <div className="lineupRow" role="group" aria-label="What to take">
             {can.map((r) => (
               <button
@@ -1438,40 +1483,7 @@ export default function Drive({
               </button>
             ))}
           </div>
-          <p className="forKeys">{lessons[kind][0]}</p>
-          <p className="forThumbs">{lessons[kind][1]}</p>
-          <Pips id={gameId(job, course)} />
-          <button className="main" autoFocus onClick={go}>
-            Start
-          </button>
-          <details>
-            <summary>Something else to do</summary>
-            <div className="briefMore">
-              {courses.map((c) => (
-                <button
-                  key={c.id}
-                  aria-pressed={c.id === course?.id}
-                  onClick={() => change("race", c)}
-                >
-                  {c.name}
-                </button>
-              ))}
-              <button
-                aria-pressed={job === "curds"}
-                onClick={() => change("curds", null)}
-              >
-                Curd run
-              </button>
-              <button
-                aria-pressed={job === "stunt"}
-                onClick={() => change("stunt", null)}
-              >
-                Trick show
-              </button>
-              <button onClick={roam}>Just drive around</button>
-            </div>
-          </details>
-        </div>
+        </StartCard>
       )}
       {bow && (
         <div className="finale" role="status">

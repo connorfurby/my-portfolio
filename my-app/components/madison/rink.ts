@@ -550,6 +550,7 @@ export function skate(w: Field): Sport {
         1 - exp(-dt * 10),
       )
       f.fov = ease(f.fov, 48 + min(9, v), 3, dt)
+      f.score = score
       f.big = String(score)
       f.small = over
         ? "Time"

@@ -760,6 +760,7 @@ export function spotKicks(w: Field): Sport {
         Z(phase === "aim" || phase === "power" ? au * 0.12 : b.u * 0.25),
         1 - exp(-real * 5),
       )
+      f.score = score
       f.big = String(score)
       f.small =
         phase === "over"

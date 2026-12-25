@@ -101,8 +101,98 @@ export function buildVerge(k: Kit) {
     steel = 0x8a86a0,
     ink = 0x2b2440
   mall()
+  henry()
   stops()
   rocks()
+
+  // --------------------------------------------------------------- Henry Mall
+  // Three lawns between two one-way lanes, each with a hedge round it that opens
+  // where the walks cross, and the dean's garden at the top.
+  function henry() {
+    const hedge = (a: P2, b: P2) => {
+        const l = hypot(b[0] - a[0], b[1] - a[1]),
+          n = max(1, round(l / 3))
+        for (let i = 0; i < n; i++) {
+          const t = (i + 0.5) / n
+          place(
+            a[0] + (b[0] - a[0]) * t,
+            a[1] + (b[1] - a[1]) * t,
+            -atan2(b[1] - a[1], b[0] - a[0]),
+          )
+          box(
+            0,
+            -0.3,
+            0,
+            l / n + 0.1,
+            1.05 + rand() * 0.14,
+            0.8,
+            pick([0x4a6b3c, 0x557544, 0x42623a]),
+            0x6d8c52,
+            PLAIN,
+            0,
+            LEAFY,
+          )
+        }
+      },
+      W = -2134.6,
+      E = -2119.4
+    for (const [n, s, cross] of [
+      [-0.5, 44.5, [25.5, 36]],
+      [54.5, 134, [76, 94]],
+    ] as [number, number, number[]][]) {
+      for (const x of [W, E])
+        for (const [a, b] of [
+          [n + 3, cross[0] - 1.6],
+          [cross[0] + 1.6, cross[1] - 1.6],
+          [cross[1] + 1.6, s - 3],
+        ])
+          hedge([x, a], [x, b])
+      for (const [z, out] of [
+        [n, 1],
+        [s, -1],
+      ]) {
+        hedge([W, z + 3 * out], [W + 3, z])
+        hedge([W + 3, z], [E - 3, z])
+        hedge([E - 3, z], [E, z + 3 * out])
+      }
+    }
+    // The dean's garden: a ring of beds round a stone seat and a bronze plaque.
+    for (let i = 0; i < 18; i++) {
+      const t = (i / 18) * PI * 2
+      if (cos(t) > 0.9) continue
+      place(-2127 + sin(t) * 6.4, -22 + cos(t) * 11, -t)
+      box(0, -0.3, 0, 2.2, 0.7, 1.5, 0x8d8398, 0x6b5a52, PLAIN, 0, SMOOTH)
+      for (let f = 0; f < 3; f++)
+        box(
+          (f - 1) * 0.66,
+          0.3,
+          rand() * 0.6 - 0.3,
+          0.5,
+          0.35 + rand() * 0.3,
+          0.5,
+          pick([0xc84a58, 0xe8c062, 0x567a48, 0x6a8f52, 0xe9e0ef]),
+          undefined,
+          PLAIN,
+          0,
+          LEAFY,
+        )
+    }
+    place(-2127, -33, 0)
+    box(0, -0.3, 0, 7.4, 0.8, 1.4, 0xbcb0c4, 0xcfc4d6, PLAIN, 0, SMOOTH)
+    box(0, -0.3, -0.9, 7.4, 2.4, 0.5, 0xa89cb2, 0xcfc4d6, PLAIN, 0, SMOOTH)
+    box(0, 0.9, -0.6, 2.2, 0.9, 0.12, 0x7a5a3a, 0x9a7a4a, PLAIN, 0.1, SMOOTH)
+    // The boulder at the avenue end that carries his name.
+    place(-2127, 129, 0.4)
+    box(0, -0.3, 0, 2.4, 1.7, 1.6, 0x8b7f8f, 0x9c91a2, PLAIN, 0, SMOOTH)
+    box(0, 0.4, 0.82, 1, 0.6, 0.08, 0x7a5a3a, 0x9a7a4a, PLAIN, 0.1, SMOOTH)
+    // Lamps down both lanes.
+    for (let z = -30; z < 130; z += 26)
+      for (const x of [-2142.2, -2112.2]) {
+        place(x, z, 0)
+        box(0, -0.2, 0, 0.18, 4.4, 0.18, steel, steel, PLAIN, 0, SMOOTH)
+        box(0, 4.1, 0, 0.6, 0.6, 0.6, 0xffe5aa, 0x574d73, LIGHT, 1)
+      }
+  }
 
   // ---------------------------------------------------------- East Campus Mall
   function mall() {

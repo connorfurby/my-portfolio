@@ -680,6 +680,13 @@ export default function Skydive({
   )
   return (
     <Stage
+      play={{
+        name: "Skydive",
+        keys: "dive",
+        thumbs: "Left thumb steers. Up dives, down holds back.",
+        live: state === "ready" && (stage === "fall" || stage === "glide"),
+        again: () => again((n) => n + 1),
+      }}
       title={
         state !== "ready"
           ? "Climbing"

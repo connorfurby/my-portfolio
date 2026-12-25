@@ -2,12 +2,15 @@
 import {
   gameOf,
   goalsAt,
+  endless,
   playing,
   twistAt,
   twists,
   type Graded,
 } from "./ladder"
-import { Outcome, Pips } from "./Levels"
+import { Outcome } from "./Levels"
+import { Paused, StartCard } from "./GameMenu"
+import { bestOf, book, choose as setCourse, menu } from "./planks"
 import { useEffect, useRef, useState } from "react"
 import dynamic from "next/dynamic"
 import { X } from "./icons"
@@ -38,6 +41,8 @@ export default function SportHud({
   press,
   stop,
   again,
+  choose: take,
+  wait,
 }: {
   spec: Spec
   shown: Shown
@@ -45,6 +50,10 @@ export default function SportHud({
   press(which: "main" | "second" | "left", down: boolean): void
   stop(): void
   again(): void
+  // One of the numbered choices.
+  choose(n: number): void
+  // Hold everything still behind a card.
+  wait(on: boolean): void
 }) {
   const big = useRef<HTMLElement>(null),
     small = useRef<HTMLSpanElement>(null),
@@ -54,6 +63,8 @@ export default function SportHud({
     main = useRef<HTMLButtonElement>(null),
     second = useRef<HTMLButtonElement>(null),
     word = useRef<HTMLParagraphElement>(null),
+    row = useRef<HTMLDivElement>(null),
+    [chips, deal] = useState<{ name: string; ink?: string }[]>([]),
     [hint, tell] = useState(true)
   useEffect(() => {
     // Once is enough for the ones that come and go.
@@ -65,6 +76,8 @@ export default function SportHud({
       calls = 0,
       gone = 0
     const was: Record<string, string> = {}
+    let had: HTMLElement | null = null
+    const chips_ = () => row.current?.children.length ?? 0
     const put = (k: string, v: string, set: (v: string) => void) => {
       if (was[k] === v) return
       was[k] = v
@@ -74,6 +87,12 @@ export default function SportHud({
       raf = requestAnimationFrame(paint)
       const f = shown.frame
       if (!f) return
+      // The buttons go away behind a card, and come back with nothing on them.
+      if (main.current !== had) {
+        had = main.current
+        for (const k of ["main", "second", "on", "fill", "good", "ripe"])
+          delete was[k]
+      }
       put("big", f.big, (v) => big.current && (big.current.textContent = v))
       put(
         "small",
@@ -110,6 +129,20 @@ export default function SportHud({
         b.dataset.idle = String(!v)
         if (v) b.lastElementChild!.textContent = v
       })
+      put("picks", (f.picks ?? []).map((v) => v.name).join("|"), () =>
+        deal((f.picks ?? []).map(({ name, ink }) => ({ name, ink }))),
+      )
+      if (f.picks && row.current)
+        f.picks.forEach((v, i) => {
+          const b = row.current!.children[i] as HTMLElement | undefined
+          if (!b) return
+          put("p" + i, `${v.note ?? ""}|${f.picked === i}|${chips_()}`, () => {
+            b.dataset.on = String(f.picked === i)
+            b.dataset.out = String(v.note === "x")
+            b.lastElementChild!.textContent =
+              v.note === "x" ? "" : (v.note ?? "")
+          })
+        })
       if (shown.calls !== calls && word.current) {
         calls = shown.calls
         word.current.textContent = shown.call
@@ -150,48 +183,81 @@ export default function SportHud({
   })
   const sides = spec.pads === "sides",
     game = spec.loose ? undefined : gameOf("" + spec.id),
-    // Picking another level stops the clock and starts over.
-    [picking, choose] = useState(false),
+    // The card before it starts, and whenever they want another level.
+    [brief, open] = useState(!spec.loose && !spec.lines),
     now = game ? playing() : 0,
     // Which course, before the first one and whenever they like after that.
     [course, courses] = useState(!!spec.lines),
-    [fresh, begun] = useState(true)
+    [fresh, begun] = useState(true),
+    held = brief || course,
+    hold_ = useRef(wait)
+  hold_.current = wait
+  useEffect(() => {
+    hold_.current(held)
+  }, [held])
+  useEffect(() => () => hold_.current(false), [])
+  // On to the next course, once this one has been finished.
+  const at = spec.lines && end ? menu.findIndex((c) => c.id === book().at) : -1,
+    after =
+      at >= 0 && at < menu.length - 3 && bestOf(menu[at].id)?.m
+        ? menu[at + 1]
+        : null
   return (
     <div className="spHud" data-pads={spec.pads} data-over={!!end}>
       <div className="spScore">
         <b ref={big}>0</b>
         <span ref={small}>{spec.name}</span>
       </div>
-      <button className="spStop" onClick={stop}>
-        <X size={18} /> {spec.loose ? "Done" : "Stop"}
-      </button>
-      {game && !end && (
-        <button className="spLevel" onClick={() => choose((v) => !v)}>
-          Level {now}
+      {spec.loose ? (
+        <button className="spStop" onClick={stop}>
+          <X size={18} /> Done
         </button>
+      ) : (
+        <Paused
+          name={
+            spec.name +
+            (game && !endless(game.id) && !spec.lines ? ", level " + now : "")
+          }
+          keys={"" + spec.id}
+          thumbs={spec.thumbs}
+          live={!end && !held}
+          again={again}
+          quit={stop}
+          choose={() => (spec.lines ? courses(true) : open(true))}
+        />
       )}
-      {game && picking && !end && (
-        <div className="finale spPick" role="dialog" aria-label="Level">
-          <b>{spec.name}</b>
-          <Pips id={game.id} />
-          <div className="resultKeys">
+      {brief && (
+        <StartCard
+          id={"" + spec.id}
+          name={spec.name}
+          line={spec.goal}
+          shot={"o-" + spec.id}
+          keys={"" + spec.id}
+          thumbs={spec.thumbs}
+          leave={stop}
+          start={() => {
+            open(false)
+            again()
+          }}
+        />
+      )}
+      {chips.length > 0 && !end && !held && (
+        <div className="spPicks" ref={row} role="group" aria-label="Choose">
+          {chips.map((c, i) => (
             <button
-              className="main"
-              onClick={() => {
-                choose(false)
-                again()
+              key={c.name}
+              style={{ "--ink": c.ink ?? "#ffcf8a" } as React.CSSProperties}
+              onPointerDown={(e) => {
+                e.preventDefault()
+                take(i)
               }}
             >
-              Start over at this level
+              <kbd>{i + 1}</kbd>
+              <b>{c.name}</b>
+              <small />
             </button>
-            <button onClick={() => choose(false)}>Back</button>
-          </div>
+          ))}
         </div>
-      )}
-      {spec.lines && !end && !picking && (
-        <button className="spLevel spLines" onClick={() => courses((v) => !v)}>
-          Courses
-        </button>
       )}
       {spec.lines && course && (
         <Lines
@@ -201,10 +267,11 @@ export default function SportHud({
             again()
           }}
           close={fresh ? undefined : () => courses(false)}
+          leave={stop}
         />
       )}
       <p className="spCall" ref={word} aria-live="polite" />
-      {!end && (
+      {!end && !held && (
         <>
           <div className="spBar" ref={bar} aria-hidden>
             <em ref={good} />
@@ -221,10 +288,10 @@ export default function SportHud({
           <button className="spSecond" ref={second} {...hold("second")}>
             <kbd>{sides ? "Space" : "E"}</kbd> <span />
           </button>
-          {hint && !course && (
+          {hint && (
             <p className="roamHint spHint">
               <b>{spec.goal}</b>
-              {game && (
+              {game && !spec.lines && !endless(game.id) && (
                 <span className="spAim">
                   {twistAt(game, now)
                     .map((t) => twists[t][0] + ". ")
@@ -238,11 +305,22 @@ export default function SportHud({
           )}
         </>
       )}
-      {end && !course && (
+      {end && !held && (
         <div className="finale spEnd" role="dialog" aria-label="How it went">
           <b>{end.score}</b>
           <p>{end.text}</p>
-          <Outcome g={end.g} next={again} />
+          {!spec.lines && <Outcome g={end.g} next={again} />}
+          {after && (
+            <button
+              className="nextUp"
+              onClick={() => {
+                setCourse(after.id)
+                again()
+              }}
+            >
+              Next course: {after.name}
+            </button>
+          )}
           <ol>
             {end.rows.map(([k, v]) => (
               <li key={k}>
@@ -263,9 +341,9 @@ export default function SportHud({
             <button className="main" autoFocus onClick={again}>
               Again
             </button>
-            {spec.lines && (
-              <button onClick={() => courses(true)}>Courses</button>
-            )}
+            <button onClick={() => (spec.lines ? courses(true) : open(true))}>
+              {spec.lines ? "Courses" : "Levels"}
+            </button>
             <button onClick={stop}>Done</button>
           </div>
         </div>

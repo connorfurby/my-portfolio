@@ -141,7 +141,7 @@ export const pastimes: Record<SportId, Pastime> = {
     label: "Play cornhole",
     start: [-1247, -68],
     see: [-1238, -68],
-    goal: "First to seven. Bags cancel out. Win and somebody better steps up.",
+    goal: "First to seven. Bags cancel out.",
     keys: "A and D line it up. Hold Space, and let go in the green: just short of the hole, so it slides in.",
     thumbs:
       "The pad lines it up. Hold, and let go in the green: just short of the hole, so it slides in.",
@@ -218,7 +218,7 @@ export const pastimes: Record<SportId, Pastime> = {
     label: "Play tennis",
     start: [-2501.9, -241],
     see: [-2501.9, -251.6],
-    goal: "Win games. Lose one and you’re off the court.",
+    goal: "First to two games takes the match.",
     keys: "Your feet find the ball. Space swings as the bar turns green, and A and D pick the side. E lobs, S drops it short. To serve, press once to toss and again at the top.",
     thumbs:
       "Your feet find the ball. Swing as the bar turns green, and lean the way you want it to go. To serve, tap once to toss and again at the top.",
@@ -233,7 +233,7 @@ export const pastimes: Record<SportId, Pastime> = {
     label: "Play volleyball",
     start: [-2523, -209.5],
     see: [-2523, -221],
-    goal: "First to five wins the set. Lose one and you’re off.",
+    goal: "First to five wins it.",
     keys: "WASD moves, though your feet help. Space digs or sets as the bar turns green, jumps to spike, and blocks at the net. A and D aim, E tips it short.",
     thumbs:
       "Left thumb moves and aims, though your feet help. Tap as the bar turns green to dig, set and spike. Push up and tap to block.",
@@ -404,7 +404,7 @@ export const pastimes: Record<SportId, Pastime> = {
     label: "Play at the Field House",
     start: [-2289.4, 672],
     see: [-2300, 672],
-    goal: "First to five wins the set. Lose one and you’re off.",
+    goal: "First to five wins it.",
     keys: "WASD moves, though your feet help. Space digs or sets as the bar turns green, jumps to spike, and blocks at the net. A and D aim, E tips it short.",
     thumbs:
       "Left thumb moves and aims, though your feet help. Tap as the bar turns green to dig, set and spike. Push up and tap to block.",
@@ -474,7 +474,7 @@ export const pastimes: Record<SportId, Pastime> = {
     label: "Play eight ball",
     start: HOUSE,
     see: [-900, -200],
-    goal: "Sink all of yours, then the eight. Win and somebody better steps up.",
+    goal: "Sink all of yours, then the eight.",
     keys: "A and D aim, slowly at first. Hold Space, and let go when the bar’s as hard as you want it.",
     thumbs:
       "The pad aims, slowly at first. Hold the button, and let go when the bar’s as hard as you want it.",
@@ -491,7 +491,7 @@ export const pastimes: Record<SportId, Pastime> = {
     label: "Play ping pong",
     start: HOUSE,
     see: [-900, -200],
-    goal: "First to seven, win by two. Lose a game and you’re off.",
+    goal: "First to seven, win by two. Pick your shot, and get him out of position.",
     keys: "The bat follows by itself. Space swings as the bar turns green. A and D aim, W hits harder, S drops it short.",
     thumbs:
       "The bat follows by itself. Swing as the bar turns green. Lean to aim, push up to hit harder, pull down to drop it short.",
@@ -508,7 +508,7 @@ export const pastimes: Record<SportId, Pastime> = {
     label: "Play chess",
     start: HOUSE,
     see: [-900, -200],
-    goal: "Win as many as you can. One loss and it’s somebody else’s turn.",
+    goal: "Checkmate Marcus. He gets better every level.",
     keys: "WASD moves around the board. Space picks up and puts down, and E puts it back. Green dots are where it can go, and red ones take something.",
     thumbs:
       "The pad moves around the board. Tap to pick up and put down. Green dots are where it can go, and red ones take something.",
@@ -525,7 +525,7 @@ export const pastimes: Record<SportId, Pastime> = {
     label: "Play checkers",
     start: HOUSE,
     see: [-900, -200],
-    goal: "Win as many as you can. If you can jump, you have to.",
+    goal: "Take everything he has. If you can jump, you have to.",
     keys: "WASD moves around the board. Space picks up and puts down, and E puts it back. Green dots are where it can go, and red ones take something.",
     thumbs:
       "The pad moves around the board. Tap to pick up and put down. Green dots are where it can go, and red ones take something.",

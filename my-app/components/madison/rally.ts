@@ -1,4 +1,4 @@
-import { edge, saw, twisted } from "./ladder"
+import { edge, matched, saw, twisted } from "./ladder"
 import type { Bit } from "./engine"
 import { outfit, person } from "./figures"
 import { LIFT } from "./ground"
@@ -113,6 +113,9 @@ export function rally(w: Field): Sport {
     // Points in this game, theirs and mine, and whose serve it is.
     mine_ = 0,
     his_ = 0,
+    // Games, when it is a match: first to two.
+    gm = 0,
+    gh = 0,
     serving = false,
     // The toss: nought before it, and then how long it has been up.
     toss = 0,
@@ -219,8 +222,11 @@ export function rally(w: Field): Sport {
       cheer(bits, X(u), floor(v) + 2.2, Z(v), 24)
       if (mine_ >= 4 && mine_ - his_ >= 2) {
         // Game. Somebody better walks on.
-        level++
-        foe = rivalOf(level + edge(7))
+        gm++
+        if (w.endless) {
+          level++
+          foe = rivalOf(level + edge(7))
+        }
         score += 25
         mine_ = his_ = 0
         fresh = true
@@ -401,13 +407,30 @@ export function rally(w: Field): Sport {
       }
       if (phase === "point") {
         if (t > 1.7) {
-          if (his_ >= 4 && his_ - mine_ >= 2) {
+          const game = his_ >= 4 && his_ - mine_ >= 2
+          if (game && !w.endless && gh < 1) {
+            gh++
+            mine_ = his_ = 0
+            w.shout(
+              gm ? "One game each. This one’s for the match" : "Their game",
+              true,
+            )
+            feed()
+          } else if (game || (!w.endless && gm >= 2)) {
             phase = "over"
             t = 0
             w.done({
-              score,
-              text:
-                level > 3
+              score: w.endless
+                ? score
+                : matched(
+                    gm > 1,
+                    gm > 1 ? (won - lost) / 8 : (gm * 4 + mine_) / 7,
+                  ),
+              text: !w.endless
+                ? gm > 1
+                  ? "Match. They’d like to see your racket."
+                  : "Their match. The balls are over the fence, by the sand."
+                : level > 3
                   ? "They’ve started putting your matches on the good court."
                   : level > 1
                     ? "You’ve got a serve-and-volley problem, and it’s theirs."
@@ -417,11 +440,14 @@ export function rally(w: Field): Sport {
               rows: [
                 ["Points won", String(won)],
                 ["Longest rally", String(longest)],
-                ["Beaten by", foe.name],
+                w.endless
+                  ? ["Beaten by", foe.name]
+                  : ["Games", `${gm} to ${gm > 1 ? gh : gh + 1}`],
               ],
             })
           } else {
-            if (fresh) w.shout("Game. Next up: " + foe.name)
+            if (fresh)
+              w.shout(w.endless ? "Game. Next up: " + foe.name : "Your game")
             else w.shout(call())
             fresh = false
             feed()

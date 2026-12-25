@@ -1,4 +1,4 @@
-import { edge, saw, twisted } from "./ladder"
+import { edge, matched, saw, twisted } from "./ladder"
 import type { Bit } from "./engine"
 import { outfit, person } from "./figures"
 import {
@@ -321,7 +321,7 @@ export function cornhole(w: Field): Sport {
           if (mine >= WIN || his >= WIN || rounds >= 12) {
             rounds = 0
             if (mine > his) wins++
-            if (mine > his && wins < foes.length) {
+            if (mine > his && wins < foes.length && w.endless) {
               score += 10
               mine = his = 0
               w.shout(`Beat him. ${foes[min(4, wins)]} is next`)
@@ -331,15 +331,24 @@ export function cornhole(w: Field): Sport {
               if (mine > his) score += 25
               phase = "over"
               w.done({
-                score,
+                score: w.endless
+                  ? score
+                  : matched(
+                      mine > his,
+                      mine > his ? (mine - his) / WIN : mine / WIN,
+                    ),
                 text:
-                  wins >= foes.length
-                    ? "You beat his dad. Nobody beats his dad."
-                    : wins
-                      ? "He’s bought the next round. That’s only fair."
-                      : "It’s the bags. Everybody agrees it was the bags.",
+                  !w.endless && wins
+                    ? "He’s bought the next round. That’s only fair."
+                    : wins >= foes.length
+                      ? "You beat his dad. Nobody beats his dad."
+                      : wins
+                        ? "He’s bought the next round. That’s only fair."
+                        : "It’s the bags. Everybody agrees it was the bags.",
                 rows: [
-                  ["Beaten", String(wins)],
+                  w.endless
+                    ? ["Beaten", String(wins)]
+                    : ["Final", `${mine}–${his}`],
                   ["In the hole", String(holes)],
                 ],
               })

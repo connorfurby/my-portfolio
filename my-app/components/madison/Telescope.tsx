@@ -42,7 +42,9 @@ export default function Telescope({ leave }: { leave: () => void }) {
         html = document.documentElement
       html.dataset.sky = "held"
       count("/telescope")
-      const base = engine.height(DOME[0], DOME[2]) + 26
+      // Clear of its own roof: the dome is 37 metres tall once the city is
+      // stretched, and from inside it all there was to see was the wall.
+      const base = engine.height(DOME[0], DOME[2]) + 46
       let h = heavens(Date.now() + ahead * 60_000),
         hung = 0,
         az = 0,

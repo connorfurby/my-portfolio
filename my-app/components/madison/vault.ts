@@ -316,7 +316,7 @@ export function freerun(w: Field): Sport {
       n = plan.gates[i + 1]
     // It gives a little less every time on the one that never ends.
     return n
-      ? (n[0] - g[0]) / (plan.ever ? 4.1 + min(6, i * 0.2) : pace) + 1.6
+      ? (n[0] - g[0]) / (plan.ever ? 5 + min(5.6, i * 0.4) : pace) + 1.6
       : 0
   }
   let left = allow(0) + (plan.ever ? 9 : 14 - seed * 0.8),
@@ -324,6 +324,8 @@ export function freerun(w: Field): Sport {
     picked = 0,
     tricks = 0,
     falls = 0,
+    // On the one that never ends, how many more times they can come off.
+    hearts = 3,
     moves = 0,
     done = 0,
     over = 0,
@@ -947,7 +949,9 @@ export function freerun(w: Field): Sport {
       for (let i = gate + 1; i < plan.gates.length; i++) {
         if (!(a > plan.gates[i][0] - 0.8 && ground && on)) break
         gate = i
-        left = min(plan.ever ? 32 : 75, left + allow(i))
+        left = min(plan.ever ? max(9, 24 - i) : 75, left + allow(i))
+        // One back for every five, and never more than three.
+        if (plan.ever && i % 5 === 0 && hearts < 3) hearts++
         if (i === plan.gates.length - 1) {
           done = dt
           w.shout(clock.toFixed(1) + " seconds")
@@ -969,7 +973,8 @@ export function freerun(w: Field): Sport {
       if (y < lowest && on) {
         lost = 0.5
         falls++
-        left -= 3
+        left -= plan.ever ? 1.5 : 3
+        if (plan.ever && --hearts <= 0) left = 0
         for (let j = 0; j < 26; j++)
           bits.add(
             gx,
@@ -1227,7 +1232,7 @@ export function freerun(w: Field): Sport {
       f.roll = ease(f.roll, wall * 0.06, 6, dt)
       f.fov = ease(f.fov, 52 + v * 0.7 + flow * 0.8, 3, dt)
       f.big = plan.ever ? floor(a) + " m" : clock.toFixed(1)
-      f.small = `${going ? ceil(max(0, left)) + " s left" : plan.name}${flow >= 0.5 ? ` · flow ×${(1 + flow).toFixed(1)}` : ""}`
+      f.small = `${going ? ceil(max(0, left)) + " s left" : plan.name}${plan.ever ? ` · ${"♥".repeat(max(0, hearts))}${"♡".repeat(max(0, 3 - hearts))}` : ""}${flow >= 0.5 ? ` · flow ×${(1 + flow).toFixed(1)}` : ""}`
       f.bar = plan.ever ? clamp(flow / 5) : clamp(a / plan.long)
       f.lo = f.hi = 0
       f.main = on ? (wall ? "Kick off" : zip || hang ? "Let go" : "Jump") : ""

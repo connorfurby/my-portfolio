@@ -27,6 +27,8 @@ export type Hands = {
   // How far the picture was dragged, in shares of the screen's height.
   dx: number
   dy: number
+  // Which of the row of choices was just asked for, or -1.
+  pick: number
   // Width over height.
   aspect: number
 }
@@ -41,6 +43,7 @@ export const hands = (): Hands => ({
   hitsL: 0,
   dx: 0,
   dy: 0,
+  pick: -1,
   aspect: 1.6,
 })
 // Written over every frame rather than made again.
@@ -63,6 +66,13 @@ export type Frame = {
   // What the buttons say right now. Nothing hides one.
   main: string
   second: string
+  // The score so far, for the ones that could go on for ever. The game is over
+  // once it reaches what the level asks for.
+  score?: number
+  // A row of things to choose from, by number, and which one is on. A choice that
+  // can't be made just now has an "x" for a note.
+  picks?: { name: string; note?: string; ink?: string }[]
+  picked?: number
 }
 export const frame = (fov = 46): Frame => ({
   eye: [0, 0, 0],
@@ -105,6 +115,8 @@ export type Field = {
   sound(s: SoundName): void
   // A word in the middle of the screen.
   shout(text: string, bad?: boolean): void
+  // Whether to carry on for as long as they keep winning.
+  endless: boolean
   // Once, when it is over. Higher is always better.
   done(r: Result): void
 }

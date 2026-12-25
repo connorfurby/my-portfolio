@@ -579,6 +579,22 @@ export default function Defend({
       title={state === "ready" ? "Hold the line" : "Sounding the alarm"}
       line={on ? site.name : undefined}
       leave={leave}
+      play={{
+        name: "Hold the line, " + site.name,
+        keys: "defend",
+        thumbs:
+          "Left thumb runs. Drag to look. It fires by itself when something is in the sights.",
+        live: !!playing && !cart,
+        again: () => {
+          finish(null)
+          again((n) => n + 1)
+        },
+        choose: () => {
+          finish(null)
+          go(false)
+          again((n) => n + 1)
+        },
+      }}
       pad={!!playing && !cart}
       right={
         playing && !cart

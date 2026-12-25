@@ -57,6 +57,12 @@ const g = (
     goals: [number, number, number],
     twists?: Twist[],
   ) => g(dept, id, name, goals, "roam:out-" + id, twists),
+  // One opponent, one match: lose well, win, or win big. See matched() below.
+  match = (dept: Dept, id: string, name: string, twists?: Twist[]) =>
+    ({
+      ...sport(dept, id, name, [20, 60, 84], twists),
+      words: ["Make a game of it", "Win", "Win big"],
+    }) as Game,
   craft = (
     dept: Dept,
     id: string,
@@ -93,10 +99,10 @@ export const games: Game[] = [
   ),
   sport("ball", "bat", "Home run derby", [25, 60, 100], ["quick", "small"]),
   sport("ball", "lanes", "Ten pins", [80, 120, 165], ["slick", "dark"]),
-  sport("ball", "bags", "Cornhole", [15, 40, 75], ["wind", "slick"]),
+  match("ball", "bags", "Cornhole", ["wind", "slick"]),
   sport("ball", "hoops", "Pickup", [20, 42, 70], ["small", "quick"]),
-  sport("ball", "rally", "Rally at Cole", [25, 60, 110], ["wind", "quick"]),
-  sport("ball", "volley", "Sand volleyball", [25, 60, 120], ["quick"]),
+  match("ball", "rally", "Rally at Cole", ["wind", "quick"]),
+  match("ball", "volley", "Sand volleyball", ["quick"]),
   sport("ball", "puck", "Shootout", [20, 50, 100], ["small", "one"]),
   sport(
     "ball",
@@ -105,7 +111,7 @@ export const games: Game[] = [
     [20, 42, 70],
     ["small", "quick"],
   ),
-  sport("ball", "barn", "Volleyball in the Barn", [25, 60, 120], ["quick"]),
+  match("ball", "barn", "Volleyball in the Barn", ["quick"]),
   sport("ball", "putt", "Mini golf", [60, 110, 170], ["slick"]),
   g("ball", "discs", "Disc golf", [34, 38, 41], "roam:out-discs"),
   sport("lake", "swim", "Dock to dock", [80, 170, 300], ["heavy"]),
@@ -154,11 +160,11 @@ export const games: Game[] = [
   g("feet", "papers", "Blown away", [24, 44, 62], "roam:out-papers", ["wind"]),
   g("feet", "lunch", "Lunch rush", [25, 50, 80], "roam:out-lunch", ["quick"]),
   g("feet", "photos", "Photo walk", [10, 17, 23], "roam:out-photos"),
-  sport("mind", "pool", "Eight ball", [60, 150, 300], ["dark"]),
-  sport("mind", "pong", "Ping-pong", [40, 100, 200], ["quick"]),
-  sport("mind", "chess", "Chess", [60, 140, 280]),
-  sport("mind", "checkers", "Checkers", [60, 140, 280]),
-  sport("mind", "four", "Four in a row", [60, 140, 280]),
+  match("mind", "pool", "Eight ball", ["dark"]),
+  match("mind", "pong", "Ping-pong", ["quick"]),
+  match("mind", "chess", "Chess"),
+  match("mind", "checkers", "Checkers"),
+  match("mind", "four", "Four in a row"),
   sport("mind", "birds", "Birding", [60, 160, 300], ["quick"]),
   sport("mind", "scoop", "Scoop line", [40, 90, 150], ["quick"]),
   sport("mind", "dig", "Bone dig", [18, 34, 52]),
@@ -197,7 +203,7 @@ export const gameOf = (id: string) => table.get(id)
 // ---------------------------------------------------------------- the levels
 // These can only go so high, so what they ask for stays put.
 const level3 =
-  /^(race-|tag-|craft-(plane|train|jetski|sail|kayak|jet))|^(fight|discs|photos|papers|sprint|geese|lunch|dive|dig|defend|rush|show|zone|lone|bosses|draft|raid|lanes)$/
+  /^(race-|tag-|craft-(plane|train|jetski|sail|kayak|jet))|^(fight|discs|photos|papers|sprint|geese|lunch|dive|dig|defend|rush|show|zone|lone|bosses|draft|raid|lanes|bags|rally|volley|barn|pool|pong|chess|checkers|four)$/
 export const goalsAt = (game: Game, level: number) =>
   // Harder already pays less, so what it takes only creeps up.
   game.goals.map((v) => {
@@ -271,16 +277,49 @@ export const choose = (id: string, level: number) => {
   keep()
 }
 // ------------------------------------------------------------- being played
-let on: { game: Game; level: number; live: number; auto: boolean } | null = null
+let on: {
+  game: Game
+  level: number
+  live: number
+  auto: boolean
+  long: boolean
+} | null = null
+// The ones that would go on for as long as somebody kept winning. They stop at
+// the level's goal unless they are asked not to.
+const ON =
+  /^(kicks|saves|boot|bags|rally|volley|barn|puck|climb|skate|scoop|swim|tray|pool|pong|chess|checkers|four)$/
+export const unending = (id: string) => ON.test(id)
+const LONG = "madison-endless"
+const longs = (): string[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(LONG) ?? "[]")
+    return Array.isArray(v) ? v : []
+  } catch {
+    return []
+  }
+}
+export const endless = (id: string) => unending(id) && longs().includes(id)
+export const setEndless = (id: string, yes: boolean) => {
+  const v = longs().filter((k) => k !== id)
+  try {
+    localStorage.setItem(LONG, JSON.stringify(yes ? [...v, id] : v))
+  } catch {}
+  dispatchEvent(new Event(CHANGED))
+}
+// What one match comes to: `by` is how far ahead a winner was, or how close a
+// loser got, nought to one.
+export const matched = (won: boolean, by: number) =>
+  round((won ? 60 : 0) + 40 * min(1, max(0, by)))
 // Called as something starts. Whatever was on before is off.
 export function step(id: string, level?: number) {
   const game = table.get(id)
   on = game
     ? {
         game,
-        level: level ?? levelNow(id),
+        level: endless(id) ? 1 : (level ?? levelNow(id)),
         live: 0,
         auto: !markOf(id).p,
+        long: endless(id),
       }
     : null
   return on?.level ?? 1
@@ -297,6 +336,11 @@ export const playing = () => on?.level ?? 1
 // whoever isn't, further when it is choosing the level itself.
 export const saw = (good: boolean, much = 1) => {
   if (!on) return
+  // With no finish, every good thing makes the next one harder, for good.
+  if (on.long) {
+    if (good) on.live = min(1.6, on.live + 0.022 * much)
+    return
+  }
   const far = on.auto ? 0.2 : 0.08
   on.live = max(-far, min(far, on.live + (good ? 0.011 : -0.035) * much))
 }

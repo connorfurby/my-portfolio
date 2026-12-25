@@ -1,6 +1,7 @@
 "use client"
 import { grade, off, step, type Graded } from "./ladder"
-import { Outcome, Pips } from "./Levels"
+import { Outcome } from "./Levels"
+import { StartCard } from "./GameMenu"
 import { useEffect, useRef, useState } from "react"
 import type { Craft, CraftId, End, World } from "./vessel"
 import { flying, jetting } from "./air"
@@ -314,6 +315,14 @@ export default function CraftStage({
       title={state !== "ready" ? "Getting it ready" : spec.name}
       line={on ? undefined : spec.line}
       leave={leave}
+      play={{
+        name: spec.name,
+        keys: id,
+        thumbs: spec.thumbs,
+        live: on && !end && state === "ready",
+        again: replay,
+        choose: () => begin(id),
+      }}
       pad={on && !end && spec.pad ? (spec.pad === "x" ? "x" : true) : undefined}
       left={on && !end ? spec.left : undefined}
       right={
@@ -325,8 +334,6 @@ export default function CraftStage({
       }
       tools={
         <>
-          {on && <button onClick={replay}>Restart</button>}
-          <button onClick={() => begin(id)}>How it works</button>
           <button
             onClick={() =>
               dispatchEvent(new CustomEvent("explore", { detail: "juke" }))
@@ -374,24 +381,36 @@ export default function CraftStage({
         </p>
       )}
       {!on && state === "ready" && (
-        <div className="finale brief" role="dialog" aria-label={spec.name}>
-          <b>{spec.name}</b>
-          <p className="forKeys">{spec.keys}</p>
-          <p className="forThumbs">{spec.thumbs}</p>
-          {spec.modes && (
-            <div className="briefModes" role="group" aria-label="What to do">
-              {spec.modes.map(([m, name, line]) => (
-                <button
-                  key={m}
-                  aria-pressed={mode === m}
-                  onClick={() => choose(m)}
-                >
-                  <b>{name}</b>
-                  <small>{line}</small>
-                </button>
-              ))}
-            </div>
-          )}
+        <StartCard
+          id={own}
+          name={spec.name}
+          line={spec.line}
+          shot={"c-" + id}
+          keys={id}
+          thumbs={spec.thumbs}
+          modes={spec.modes}
+          mode={mode}
+          choose={choose}
+          pick={() => again((n) => n + 1)}
+          start={() => go(true)}
+          leave={leave}
+          more={
+            <details>
+              <summary>Take something else out</summary>
+              <div className="briefMore">
+                {others.flat().map((o) => (
+                  <button
+                    key={o}
+                    aria-pressed={o === id}
+                    onClick={() => begin(o)}
+                  >
+                    {fleet[o].name}
+                  </button>
+                ))}
+              </div>
+            </details>
+          }
+        >
           {id !== "train" && (
             <div className="swatches briefInks" role="group" aria-label="Paint">
               {paints
@@ -417,25 +436,7 @@ export default function CraftStage({
                 ))}
             </div>
           )}
-          <Pips id={own} pick={() => again((n) => n + 1)} />
-          <button className="main" autoFocus onClick={() => go(true)}>
-            Start
-          </button>
-          <details>
-            <summary>Take something else out</summary>
-            <div className="briefMore">
-              {others.flat().map((o) => (
-                <button
-                  key={o}
-                  aria-pressed={o === id}
-                  onClick={() => begin(o)}
-                >
-                  {fleet[o].name}
-                </button>
-              ))}
-            </div>
-          </details>
-        </div>
+        </StartCard>
       )}
       {end && (
         <div className="finale" role="status">

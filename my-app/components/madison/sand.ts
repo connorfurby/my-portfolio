@@ -1,4 +1,4 @@
-import { edge, twisted } from "./ladder"
+import { edge, matched, twisted } from "./ladder"
 import { outfit, person } from "./figures"
 import {
   aim,
@@ -498,7 +498,7 @@ export function volley(w: Field): Sport {
         if (t > 1.8) {
           const won = us >= 5 && us > they,
             lost = they >= 5
-          if (won) {
+          if (won && w.endless) {
             sets++
             level++
             score += 40
@@ -506,10 +506,13 @@ export function volley(w: Field): Sport {
             w.shout("Set. Next up: " + foe().name)
             w.sound("all")
             serve()
-          } else if (lost) {
+          } else if (lost || won) {
+            if (won) sets++
             phase = "over"
             w.done({
-              score,
+              score: w.endless
+                ? score
+                : matched(won, won ? (us - they) / 4 : us / 5),
               text:
                 sets > 3
                   ? "Somebody’s calling the athletic department."
@@ -519,7 +522,9 @@ export function volley(w: Field): Sport {
                       ? "A set! There’s sand in everything you have."
                       : "The sand is very soft, and you found most of it.",
               rows: [
-                ["Sets won", String(sets)],
+                w.endless
+                  ? ["Sets won", String(sets)]
+                  : ["Final", `${us}–${they}`],
                 ["Kills", String(kills)],
                 ["Digs and blocks", `${digs} and ${blocks}`],
                 ["Longest rally", String(longest)],

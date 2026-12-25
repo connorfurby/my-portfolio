@@ -436,6 +436,7 @@ export function keeping(w: Field): Sport {
         Z(hu * 0.2 + b.u * 0.08),
         1 - exp(-real * 5),
       )
+      f.score = score
       f.big = String(score)
       f.small = `${names[kind]} · ${"●".repeat(max(0, most - lost))}${"○".repeat(lost)}`
       f.main = live ? "Dive" : ""

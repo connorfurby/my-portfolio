@@ -47,32 +47,3 @@ export const LOOP: P2[] = [
   [-1160, -820],
   [-1040, -690],
 ]
-const oval = (x: number, z: number, a: number, b = a, n = 20): P2[] =>
-  Array.from({ length: n }, (_, i) => [
-    x + Math.cos((i / n) * Math.PI * 2) * a,
-    z + Math.sin((i / n) * Math.PI * 2) * b,
-  ])
-export type Zone = { name: string; ink: string; line: P2[]; at: P2 }
-export const zones: Zone[] = [
-  { name: "Buoy run", ink: "#ffd04a", line: LAPS.run, at: [-1120, -520] },
-  { name: "The long way", ink: "#ff9a5a", line: LAPS.far, at: [-2120, -800] },
-  {
-    name: "Wakeboard and ski",
-    ink: "#ff8a9c",
-    line: oval(-1230, -760, 305, 75),
-    at: [-1230, -836],
-  },
-  { name: "Wakesurfing", ink: "#7ee0ff", line: LOOP, at: [-1650, -640] },
-  {
-    name: "Dive site",
-    ink: "#b8a0ff",
-    line: oval(-1760, -420, 46),
-    at: [-1760, -466],
-  },
-  {
-    name: "Fishing",
-    ink: "#b8e986",
-    line: oval(-1560, -385, 34),
-    at: [-1560, -419],
-  },
-]

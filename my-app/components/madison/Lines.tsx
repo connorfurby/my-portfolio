@@ -13,10 +13,12 @@ const medals = ["Not finished", "Bronze", "Silver", "Gold"]
 export default function Lines({
   pick,
   close,
+  leave,
 }: {
   pick(): void
   // Only when something is already running behind it.
   close?: () => void
+  leave(): void
 }) {
   const at = book().at,
     now = useRef<HTMLButtonElement>(null)
@@ -32,7 +34,7 @@ export default function Lines({
     >
       <header>
         <b>Pick a course</b>
-        {close && <button onClick={close}>Back</button>}
+        <button onClick={close ?? leave}>{close ? "Back" : "Leave"}</button>
       </header>
       <ul>
         {menu.map((c) => {

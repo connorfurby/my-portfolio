@@ -314,14 +314,21 @@ const dice = (seed: number) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
 // Any number of pieces, harder as it goes: from and to run nought to one.
-export function drawn(seed: number, many: number, from: number, to: number) {
+// `quick` is how many pieces it takes to get there.
+export function drawn(
+  seed: number,
+  many: number,
+  from: number,
+  to: number,
+  quick = 80,
+) {
   const r = dice(seed),
     out: Step[] = [["deck", 0, 3, 12, 5, 0]]
   let last = "",
     since = 0,
     high = 3
   for (let i = 1; i < many; i++) {
-    const d = from + (to - from) * min(1, i / min(many, 80)),
+    const d = from + (to - from) * min(1, i / min(many, quick)),
       side = () => round((r() - 0.5) * 2 * (0.8 + d * 1.6) * 10) / 10,
       gap = 3 + d * 1.9 + r() * 0.8,
       wide = 4 - d * 1.4,
@@ -330,7 +337,7 @@ export function drawn(seed: number, many: number, from: number, to: number) {
     const pool: [string, number, () => Step][] = [
       [
         "deck",
-        2.4,
+        max(0.7, 2.4 - d * 1.6),
         () => ["deck", gap, up * r() * 1.6, 6 - d * 2, wide, side()],
       ],
       [
@@ -720,12 +727,12 @@ const daily = (): Plan => {
   )
 }
 const ever = (): Plan => {
-  const v = drawn(floor(Math.random() * 1e9), 230, 0, 1)
+  const v = drawn(floor(Math.random() * 1e9), 230, 0.12, 1.22, 34)
   return make(
     {
       id: "ever",
       name: "Until you fall behind",
-      line: "It never ends. It only gets harder. How far can you go?",
+      line: "No finish. Three hearts, less time at every checkpoint, and it gets nasty.",
       tier: 3,
       par: 0,
       wet: true,
@@ -765,7 +772,7 @@ export const menu: {
   {
     id: "ever",
     name: "Until you fall behind",
-    line: "It never ends. It only gets harder. How far can you go?",
+    line: "No finish. Three hearts, less time at every checkpoint, and it gets nasty.",
     tier: 3,
     long: 0,
     par: 0,
