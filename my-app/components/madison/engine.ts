@@ -81,6 +81,9 @@ import { buildSaucer, domeLines } from "./visitors"
 import { solid as walls_ } from "./solid"
 import { type Cart, manners, spread } from "./manners"
 import { sightlines } from "./sight"
+import { lamplight } from "./lamplight"
+import { meadow } from "./meadow"
+import { wisps } from "./wisps"
 import { herds } from "./herd"
 import { lampVertex, signals } from "./signals"
 import { start, used, type Head } from "./files"
@@ -1097,7 +1100,16 @@ void main(){
 const screenVertex = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,1.,1.); }`
 const skyFragment = /* glsl */ `
 ${common}
-varying vec2 vUv; uniform vec3 uRight,uUp,uFront; uniform vec2 uLens,uShift; uniform float uAurora; uniform vec4 uBolt,uMoon;
+varying vec2 vUv; uniform vec3 uRight,uUp,uFront; uniform vec2 uLens,uShift; uniform float uAurora,uPuff; uniform vec4 uBolt,uMoon;
+// Heaped clouds, built from balls sitting on a flat base and lit from wherever
+// the sun is. Three rows: small ones along the horizon, big ones overhead.
+vec4 heap(vec2 p,float row,vec2 sun){ float wide=5140./(row<.5?46.:row<1.5?22.:11.), base=row<.5?338.:row<1.5?276.:150., tall=row<.5?26.:row<1.5?66.:120.;
+ if(p.y>base+1.||p.y<base-tall) return vec4(0.); float n_=5140./wide, x=p.x+uTime*(row<.5?.35:row<1.5?.9:1.9), id0=floor(x/wide); vec4 got=vec4(0.); float front=-1e9;
+ for(int j=-1;j<2;j++){ float id=mod(id0+float(j),n_), h=hash(vec2(id+3.,row+7.)); if(h>.34+.3*uPuff) continue;
+  float cx=(id0+float(j)+.5+(hash(vec2(id,row+2.))-.5)*.5)*wide, w=wide*(.3+.26*hash(vec2(id,row+5.))), b=base-tall*.12*hash(vec2(id,row+9.)); if(abs(x-cx)>w*1.25||p.y>b) continue;
+  for(int i=0;i<9;i++){ float f=float(i), s=hash(vec2(id*7.+f,row+11.)), t=(f+.5)/9.*2.-1., r=w*(.17+.17*s)*(1.12-.62*t*t); vec2 o=vec2(cx+t*w*.86,b-r*(.1+.95*hash(vec2(id*5.+f,row+17.))*(1.-t*t))), d=vec2(x,p.y)-o; d+=(noise(vec2(x,p.y)*(row<.5?.5:.24))-.5)*r*.34; float q=dot(d,d)/(r*r);
+   if(q<1.){ float z=sqrt(1.-q), deep=z*r+s*r*.5; if(deep>front){ front=deep; vec3 n=vec3(d/r,z), l=normalize(vec3(sun.x-(cx-x+p.x),(sun.y-o.y)*1.3-w*.3,w*.7)); got=vec4(clamp(dot(n,l)*.62+.36+.24*(b-p.y)/tall,0.,1.),1.,exp(-length(sun-p)/210.),row); } } } }
+ return got; }
 void main(){ vec2 q=vUv*2.-1.+uShift; vec3 d=normalize(uFront+uRight*q.x*uLens.x+uUp*q.y*uLens.y);
  if(uEye.x>16000.){ float up=d.y; vec3 c=abyss(uEye.y+up*42.); if(up>.02){ vec2 w=uEye.xz+d.xz*(640.-uEye.y)/up; float far=(640.-uEye.y)/up; c+=(vec3(.28,.5,.5)*caustic(w*.3)+vec3(.12,.2,.2)*step(.62,noise(w*.22+uTime*.4)))*exp(-far*.022); } gl_FragColor=vec4(c,.8); return; }
  vec2 p=onPrint(d); vec3 c=air(vec2(p.x,min(p.y,378.)));
@@ -1117,6 +1129,9 @@ void main(){ vec2 q=vUv*2.-1.+uShift; vec3 d=normalize(uFront+uRight*q.x*uLens.x
   if(r2<1.){ float limb=sqrt(max(0.,1.-m.y*m.y)), edge=limb*cos(uMoon.z*6.2831853); bool lit=uMoon.z<.5?m.x>edge:m.x<-edge; float sea=noise(m*3.1+4.); c=lit?mix(hex(246.,240.,226.),hex(196.,190.,204.),smoothstep(.5,.66,sea)):mix(c,hex(70.,66.,104.),.5); }
   else c+=vec3(.16,.16,.2)*exp(-(r2-1.)*1.3)*(1.-abs(uMoon.z*2.-1.)); }
  if(p.y<1.&&uMoon.w<.5){ vec2 g=floor(d.xz/max(d.y,.1)*430.); if(hash(g)>.9988) c=mix(c,vec3(1.,.93,.96),max(uStars,uNight*step(uOver,.5))*(.4+.6*hash(g+3.))*(.6+.4*sin(uTime*1.6+g.x))); }
+ if(uPuff>.02){ vec2 s_=vec2(0.,378.-uSun.y); float t_=mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y)*2.,4.)/4.-.375; for(int k=0;k<3;k++){ vec4 h=heap(p,float(k),s_); if(h.y<.5) continue;
+   float tone=floor(h.x*4.+t_+.5)/4.; vec3 lit_=mix(uCloudB,vec3(1.,.985,.96),.45*smoothstep(1.,1.5,uGain.g)), dim=mix(uCloudA,air(vec2(p.x,250.)),.38); vec3 k_=mix(dim,lit_,tone); k_+=uGlowC*h.z*(.1+.5*tone*tone)*(1.-uNight*.7);
+   k_=mix(grade(k_),haze(d),(k==0?.5:k==1?.2:.04)); c=mix(c,k_,smoothstep(0.,.35,uPuff)*(1.-smoothstep(.2,.8,uOver))*(k==0?.85:.96)); } }
  c*=1.+uFlash*.35;
  if(uOver>.01){ vec2 u=p*vec2(.0085,.024)+vec2(uTime*.05,0.); float n=noise(u)*.55+noise(u*2.3+4.)*.3+noise(u*5.1+uTime*.03)*.15;
   float deck=smoothstep(.2,.62,n+(1.-p.y/378.)*.3)*uOver; c=mix(c,grade(mix(uCloudA,uCloudB,floor(n*7.)/6.))*(1.+uFlash*(.5+n)),deck*.94); }
@@ -1413,6 +1428,23 @@ const dials = {
   festive: "uFestive",
   disc: "uDisc",
 } as const
+// The kinds of world that still have a lawn. See styles in themes.ts.
+const grassy = [0, 6, 7, 9, 10, 11, 12, 14, 15, 16]
+// How much heaped cloud each scene has over it.
+const puffs: Record<string, number> = {
+  summer: 1,
+  spring: 0.9,
+  fall: 0.8,
+  gameday: 0.75,
+  dusk: 0.6,
+  cows: 0.9,
+  prairie: 1,
+  mastodon: 0.5,
+  winter: 0.5,
+  bozho: 0.7,
+  bucky: 0.7,
+  lanterns: 0.35,
+}
 const loose = ["dark", "rise", "aurora", "show", "garland", "steam"] as const
 // A theme as one flat row of numbers, so two of them can be blended.
 function flatten(t: Theme) {
@@ -1555,6 +1587,7 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     uHorizon: { value: 0.5 },
     uShow: { value: 0 },
     uAurora: { value: 0 },
+    uPuff: { value: 0 },
     uSprites: { value: keep(paintSprites()) },
     uRight: { value: new Vector3() },
     uUp: { value: new Vector3() },
@@ -1946,6 +1979,8 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 n=vN, ray=vWorld-uEye; ${
     lampA = new Vector3(),
     lampB = new Vector3()
   let litAt = 0
+  let dimmed = 0,
+    inTown = true
   function lights(x: number, y: number, z: number, dt: number) {
     const list: [number, number[], number[], number, number, number][] = []
     for (const l of Array.from(carried)) {
@@ -1985,6 +2020,26 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 n=vN, ray=vWorld-uEye; ${
         1.5 * k,
       ])
     }
+    // Street lamps join in once it gets dark enough to need them.
+    if (inTown && x < 6000)
+      lamps_.light(
+        x,
+        y,
+        z,
+        dimmed,
+        level > 1 ? 3 : 7,
+        (q, k, d) =>
+          k > 0.01 &&
+          list.push([
+            d / 26,
+            [q.x, q.y, q.z],
+            [q.x, q.y - 1.2, q.z],
+            15,
+            q.ink,
+            k * 1.15,
+          ]),
+      )
+    else lamps_.light(x, 999, z, 0, 0, () => {})
     list.sort((a, b) => a[0] - b[0])
     const n = min(level > 1 ? 5 : LIT, list.length)
     for (let i = 0; i < n; i++) {
@@ -2730,6 +2785,17 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float aw
   }
   // The streets, from the same file that paints them.
   const foot = underfoot(world),
+    lamps_ = lamplight(world, common, uniforms),
+    turf = meadow({
+      turf: world,
+      at: MAP,
+      cols: COLS,
+      rows: LINES,
+      common,
+      uniforms,
+      foot,
+      small: typeof innerWidth !== "undefined" && innerWidth < 700,
+    }),
     net = network(readStreets(files.streets)),
     strollers = walkers(net, foot, 420),
     shore = shoreline(world.trail),
@@ -2740,6 +2806,10 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float aw
     // And whoever those events have standing about, to be walked round.
     bystanders = new Float32Array(600)
   let crowded = 0
+  trash.push({ dispose: turf.drop }, { dispose: lamps_.drop })
+  add(solid, turf.mesh)
+  add(sparks, lamps_.cones)
+  const flit = wisps(swarm(400), turf.grass)
   void walls_.load(root)
   carways.length = 0
   carways.push(...readStreets(files.streets))
@@ -4525,6 +4595,15 @@ void main(){
       y - py * sway * 0.4 + sin(time * 0.42) * 0.07 * breath,
     )
     const rad = (fov * PI) / 180
+    {
+      const k = clamp((uniforms.uGain.value.y - 1) / 0.7),
+        noon = k * k * (3 - 2 * k) * (1 - clamp(dark))
+      dimmed =
+        clamp(max(dark * 1.2, (uniforms.uLamp.value - 0.45) * 1.5)) *
+        (1 - noon) *
+        (then && then < 1912 ? 0 : 1)
+      inTown = depth < 0.5 && uniforms.uStyle.value !== 9
+    }
     lights(x, y, z, clamp(time - litAt, 0, 0.1))
     litAt = time
     uniforms.uTime.value = time
@@ -4544,6 +4623,12 @@ void main(){
           (theme.over ? 0 : 1)
         : 0
     // The northern lights wait for a dark sky.
+    {
+      // Heaps of cloud, though not over the painted opening, which has its own.
+      const want =
+        (puffs[theme.id] ?? 0) * (leg === "home" ? clamp((p - 0.3) / 0.4) : 1)
+      uniforms.uPuff.value += (want - uniforms.uPuff.value) * 0.06
+    }
     uniforms.uAurora.value = max(
       starry * (["dusk", "winter", "holidays"].includes(theme.id) ? 1 : 0),
       mood.aurora * 2,
@@ -4575,6 +4660,33 @@ void main(){
       (leg === "skills" && (p > doors || (p > home[0] && p < home[1]))) ||
       (leg === "work" && p > within[0] && p < within[1])
     walled = indoors
+    {
+      // Grass, for anybody close enough to the ground to notice.
+      const [gx, gy, gz] = free?.on ?? [x, y - 2.2, z]
+      turf.around(
+        gx,
+        free?.on ? gy - 1.6 : gy,
+        gz,
+        !!free &&
+          !free.away &&
+          !indoors &&
+          x < 6000 &&
+          abs(y - max(0, world.height(x, z))) < 16 &&
+          uniforms.uSnow.value < 0.5 &&
+          grassy.includes(round(uniforms.uStyle.value)) &&
+          !uniforms.uYear.value.x,
+      )
+      const calm =
+        turf.mesh.visible &&
+        uniforms.uSnow.value < 0.2 &&
+        uniforms.uOver.value < 0.5
+          ? 1
+          : 0
+      flit(time, gx, gy, gz, dimmed * calm, (1 - dimmed) * calm)
+    }
+    if (free?.room) {
+      flit(time, 0, 0, 0, 0, 0)
+    }
     motes.visible = fallen > 0 && fallen !== 2 && !indoors
     drops.visible = fallen === 2 && !indoors
     // The party on Langdon has its own fireworks.
@@ -4882,6 +4994,8 @@ void main(){
       if (to) thinned = true
       if (cut) snip = 3
     },
+    // Where the street lamps are, for tests.
+    lamps: () => lamps_.posts,
     // How many are out of the way, for tests.
     thinner: () => ({
       folk: goneFolk.reduce((n, v) => n + v, 0),
