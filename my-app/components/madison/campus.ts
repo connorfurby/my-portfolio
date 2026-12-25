@@ -21,7 +21,9 @@ export { LIFT, rise }
 import { buildHill, inAirway } from "./hill"
 import { sortCells } from "./cells"
 import { across, PANE, STOREY, storeys } from "./panes"
-import { blocks, SPAN } from "./blocks"
+import { bare } from "./bare"
+import { areaOf, blocks, boxOf, ramps, SPAN, within } from "./blocks"
+import { rooftop } from "./rooftop"
 import { buildKohl, onKohl } from "./kohl"
 import { buildMonona, onMonona } from "./monona"
 import { buildBakke, onBakke } from "./bakke"
@@ -103,14 +105,14 @@ export function buildCampus(
 ) {
   // Corners and triangles go straight into the arrays the graphics card takes.
   // They start a little bigger than the city needs, and grow if it outgrows them.
-  let room = 2_700_000,
+  let room = 6_900_000,
     corners = 0,
     pos = new Float32Array(room * 3),
     nor = new Int8Array(room * 4),
     col = new Uint8Array(room * 4),
     uv = new Float32Array(room * 2),
     fx = new Uint8Array(room * 4),
-    idx = new Uint32Array(6_200_000),
+    idx = new Uint32Array(14_900_000),
     joins = 0
   function grow() {
     const more = <T extends Float32Array | Int8Array | Uint8Array>(
@@ -206,7 +208,7 @@ export function buildCampus(
       // A flat roof big enough to need seams and drains.
       flat =
         kind === PLAIN &&
-        !glow &&
+        glow < 0.12 &&
         l > 70 &&
         ny / l > 0.97 &&
         abs(g - (rgb >> 16)) < 46 &&
@@ -255,14 +257,27 @@ export function buildCampus(
     h = 0,
     seed = 0,
   ) {
-    face(
-      [move(a), move(b), move(c), move(d)],
-      rgb,
-      kind,
-      glow,
-      [0, 0, w, 0, w, h, 0, h],
-      seed,
-    )
+    let at = [0, 0, w, 0, w, h, 0, h]
+    // A lit window is one flat color until the shader knows where its edges
+    // are: how far across and up in the fraction, and its size in quarter
+    // metres in the even part.
+    if (kind === LIGHT && !w && glow >= 0.5 && a[1] === b[1]) {
+      const wide = hypot(b[0] - a[0], b[2] - a[2]),
+        tall = (d[1] - a[1]) * LIFT
+      const shop = abs(glow * 255 - 196) < 0.6
+      if (
+        wide > 0.6 &&
+        tall > 0.9 &&
+        (shop
+          ? wide < 24 && tall < 7
+          : wide < 4.2 && tall < 5 && wide < tall * 2)
+      ) {
+        const u = round(wide * 4) * 2,
+          v = round(tall * 4) * 2
+        at = [u, v, u + 1, v, u + 1, v + 1, u, v + 1]
+      }
+    }
+    face([move(a), move(b), move(c), move(d)], rgb, kind, glow, at, seed)
   }
   function box(
     x: number,
@@ -2544,6 +2559,24 @@ export function buildCampus(
         quad(p(x, z + 4), p(x + 4, z + 4), p(x + 4, z), p(x, z), 0x7d7288, PAVE)
       }
   }
+  // The roofs nobody else has put anything on, which scripts/roofs finds.
+  reset()
+  const furnish = rooftop(kit, within)
+  bare.forEach(([y, ...at], i) => {
+    const p = at.flatMap((x, j): [number, number][] =>
+        j % 2 ? [] : [[x, at[j + 1]]],
+      ),
+      f = boxOf(p)
+    if (ramps.some((r) => within(r, f.x, f.z))) return
+    furnish(
+      p,
+      y / LIFT + 0.04,
+      f,
+      abs(areaOf(p)),
+      (y - height(f.x, f.z)) / LIFT,
+      ((i * 0.618) % 1) + 0.01,
+    )
+  })
   buildHill(kit)
   buildKohl(kit, face, cap)
   buildMonona(kit)

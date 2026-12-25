@@ -7,7 +7,7 @@ import { portrait } from "./wardrobe"
 // turntable to be spun, or as a still.
 const shade = (b: Bit): Bit => {
   const k = [...b] as unknown as Bit
-  k[6] = 0x241c40
+  k[6] = 0x4a3f7a
   k[7] = 0
   return k
 }

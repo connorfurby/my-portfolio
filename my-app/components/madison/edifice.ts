@@ -4,7 +4,8 @@
 // of the wall, like piers, cornices, porches and steps, is still built.
 import { ShapeUtils, Vector2 } from "three"
 import type { Kit } from "./avenue"
-import { areaOf, inset, SPAN } from "./blocks"
+import { areaOf, boxOf, inset, SPAN } from "./blocks"
+import { rooftop } from "./rooftop"
 import { PANE, STOREY } from "./panes"
 export type V = [number, number, number]
 export type P2 = [number, number]
@@ -17,7 +18,7 @@ export type Face = (
   seed: number,
 ) => void
 export type Cap = (plan: P2[], y: number, rgb: number) => void
-const { hypot, min, max, round, atan2, floor } = Math
+const { hypot, min, max, round, atan2 } = Math
 
 // What a wall is made of and how it opens. The shader pulls the two apart
 // again, so the order matters. See WEAVE in engine.ts.
@@ -139,7 +140,8 @@ const within = (p: P2[], x: number, z: number) => {
 }
 
 export function builder(k: Kit, face: Face, cap: Cap) {
-  const { PLAIN, WINDOWS, LIGHT, LIFT, quad, height } = k
+  const { PLAIN, WINDOWS, LIGHT, LIFT, quad, height } = k,
+    furnish = rooftop(k, within)
   const ground = (x: number, z: number) => height(x, z) / LIFT
   // Its own dice, so nothing else in the city moves when a hall changes.
   let s = 1
@@ -366,31 +368,17 @@ export function builder(k: Kit, face: Face, cap: Cap) {
         )
       })
     cap(p, top, deck)
-    plant(p, top, o.plant ?? 0)
-  }
-  function plant(p: P2[], y: number, n: number) {
-    const x0 = min(...p.map((q) => q[0])),
-      x1 = max(...p.map((q) => q[0])),
-      z0 = min(...p.map((q) => q[1])),
-      z1 = max(...p.map((q) => q[1]))
-    for (let i = 0, tries = 0; i < n && tries < n * 9; tries++) {
-      const x = x0 + dice() * (x1 - x0),
-        z = z0 + dice() * (z1 - z0),
-        r = 1.2 + dice() * 2.6
-      if (
-        [
-          [-r, -r],
-          [r, -r],
-          [r, r],
-          [-r, r],
-        ].some(([a, b]) => !within(p, x + a * 1.4, z + b * 1.4))
+    if (o.plant)
+      furnish(
+        p,
+        top + 0.04,
+        boxOf(p),
+        areaOf(p),
+        o.to,
+        seed,
+        [],
+        tone(o.c, 0.9),
       )
-        continue
-      const h = 1 + dice() * 1.9,
-        c = [0x8c8894, 0x7a7684, 0xa09aa4][floor(dice() * 3)]
-      lump(x, y, z, r * 1.5, h, r * (1 + dice() * 0.6), c)
-      i++
-    }
   }
   // A box without dice or an underside.
   function lump(
@@ -702,7 +690,7 @@ export function builder(k: Kit, face: Face, cap: Cap) {
     band,
     along,
     lump,
-    plant,
+    furnish,
     door,
     sign,
     ground,

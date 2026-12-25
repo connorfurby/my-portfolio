@@ -203,7 +203,7 @@ export const sills: Record<string, [x: number, z: number, out: number]> = {
   "CAPITOL CENTRE": [-471.1, 123.9, 0.76],
   "SENIOR CENTER": [-385.5, 178.4, 0.77],
   "UNION FEDERAL": [-95.2, 117, -2.37],
-  HOVDE: [-127.9, 89.1, 1.76],
+  HOVDE: [-127.4, 89, 1.76],
   RED: [-297.7, 256.2, 0.75],
   "HYATT PLACE": [-278.8, 293.9, -2.37],
   MAHARANI: [-357.1, 315.3, 0.79],

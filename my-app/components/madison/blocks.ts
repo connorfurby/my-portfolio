@@ -2,6 +2,7 @@
 // and a height, and a small set of rules splits it up the way buildings are put
 // together: a base, a body and a cap, then bays, balconies, a roof and whatever
 // lives on the roof.
+import { rooftop } from "./rooftop"
 import type { Kit } from "./avenue"
 import { across, PANE, STOREY, storeys } from "./panes"
 type V = [number, number, number]
@@ -86,7 +87,7 @@ export const areaOf = (p: P2[]) => {
   })
   return a / 2
 }
-const within = (p: P2[], x: number, z: number) => {
+export const within = (p: P2[], x: number, z: number) => {
   let odd = false
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
     const [a, b] = p[i],
@@ -127,7 +128,7 @@ export function inset(p: P2[], d: number): P2[] | null {
   return areaOf(out) > 12 ? out : null
 }
 // The tightest box around it that lines up with its longest wall.
-function boxOf(p: P2[]) {
+export function boxOf(p: P2[]) {
   let best = 0,
     turn = 0
   p.forEach(([x, z], i) => {
@@ -157,13 +158,16 @@ function boxOf(p: P2[]) {
   }
 }
 
+// Where cars park on the roof, for anyone who would put something else there.
+export const ramps: P2[][] = []
 export function blocks(
   k: Kit,
   face: Face,
   cap: (plan: P2[], y: number, rgb: number) => void,
   road: (x: number, z: number) => boolean,
 ) {
-  const { PLAIN, WINDOWS, LIGHT, LIFT, rand, box, quad, height } = k
+  const { PLAIN, WINDOWS, LIGHT, LIFT, rand, box, quad, height } = k,
+    furnish = rooftop(k, within)
   const pick = (a: number[]) => a[floor(rand() * a.length)]
   const shade = (c: number, f: number) =>
     (min(255, ((c >> 16) & 255) * f) << 16) |
@@ -284,6 +288,183 @@ export function blocks(
     return best
   }
 
+  // No underside and no dice.
+  function lump(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    c: number,
+    top = shade(c, 1.1),
+    kind = PLAIN,
+    glow = 0,
+  ) {
+    const l = x - w / 2,
+      r = x + w / 2,
+      b = z - d / 2,
+      f = z + d / 2,
+      t = y + h
+    quad([l, t, f], [r, t, f], [r, t, b], [l, t, b], top, kind, glow)
+    quad([l, y, f], [r, y, f], [r, t, f], [l, t, f], c, kind, glow)
+    quad([r, y, b], [l, y, b], [l, t, b], [r, t, b], c, kind, glow)
+    quad([r, y, f], [r, y, b], [r, t, b], [r, t, f], c, kind, glow)
+    quad([l, y, b], [l, y, f], [l, t, f], [l, t, b], c, kind, glow)
+  }
+  // The trim on a house: corner boards, a stone foot, a board under the eaves,
+  // a downspout, windows in the attic, dormers and a bay.
+  function dress(
+    b: Block,
+    base: number,
+    floor0: number,
+    rgb: number,
+    roof: number,
+    seed: number,
+    o: ReturnType<typeof boxOf> | null,
+    rise: number,
+    hipped: boolean,
+    f: number,
+  ) {
+    const p = b.plan,
+      n = p.length,
+      top = floor0 + b.tall,
+      paint = chance(seed, 3) < 0.55 ? 0xf0eaf0 : shade(rgb, 1.35),
+      wood = skins[b.wall] === SKIN.boards,
+      GLASS = 0x26304a
+    // Glass set in a frame, on whatever faces local -z at z.
+    const pane = (
+      u: number,
+      y: number,
+      z: number,
+      w: number,
+      h: number,
+      warm: boolean,
+    ) => {
+      const go = (
+        g: number,
+        out: number,
+        c: number,
+        kind = PLAIN,
+        glow = 0,
+        mark = 0,
+      ) =>
+        quad(
+          [u + w / 2 + g, y - g, z - out],
+          [u - w / 2 - g, y - g, z - out],
+          [u - w / 2 - g, y + h + g, z - out],
+          [u + w / 2 + g, y + h + g, z - out],
+          c,
+          kind,
+          glow,
+          0,
+          0,
+          mark,
+        )
+      go(0.12, 0.03, paint)
+      if (warm) go(0, 0.05, LAMP, LIGHT, 0.75)
+      else go(0, 0.05, GLASS, PLAIN, 0, 247.5 / 239)
+    }
+    let bay = -1
+    for (let i = 0; i < n; i++) {
+      const [ax, az] = p[i],
+        [bx, bz] = p[(i + 1) % n],
+        l = hypot(bx - ax, bz - az)
+      if (l < 1.2) continue
+      k.place(ax, az, atan2(bz - az, bx - ax), 0)
+      const strip = (
+        x0: number,
+        x1: number,
+        y0: number,
+        y1: number,
+        out: number,
+        c: number,
+      ) =>
+        quad([x1, y0, -out], [x0, y0, -out], [x0, y1, -out], [x1, y1, -out], c)
+      strip(-0.04, l + 0.04, base, floor0 + 0.32, 0.05, 0x8a8078)
+      strip(0, l, top - 0.34, top, 0.05, paint)
+      if (wood) {
+        strip(-0.03, 0.2, floor0 + 0.32, top, 0.04, paint)
+        strip(l - 0.2, l + 0.03, floor0 + 0.32, top, 0.04, paint)
+      }
+      if (i === f) strip(l - 0.44, l - 0.3, floor0, top, 0.12, paint)
+      else if (bay < 0 && l > 7.5 && chance(seed, 20 + i) < 0.3) {
+        bay = i
+        // The bay goes up one floor or two, with a little roof of its own.
+        const u = l * (0.3 + chance(seed, 40) * 0.4),
+          h = b.tall > 5.4 && chance(seed, 41) < 0.5 ? 5.3 : 2.75
+        lump(u, base, -0.45, 2.5, floor0 + 0.5 - base, 0.9, 0x8a8078)
+        lump(u, floor0 + 0.5, -0.45, 2.4, h, 0.9, shade(rgb, 1.06))
+        k.hip(u, floor0 + 0.5 + h, -0.45, 2.8, 0.6, 1.3, roof)
+        for (let y = floor0 + 1.2; y < floor0 + h; y += 2.7)
+          for (const q of [-0.58, 0.58])
+            pane(u + q, y, -0.9, 0.8, 1.5, chance(seed, y * 7 + q) < 0.3)
+      }
+    }
+    k.reset()
+    if (!o || hipped || rise < 2.1) return
+    // Up in the roof. Local x runs along the ridge from here on.
+    const long = o.w >= o.d,
+      L = long ? o.w : o.d,
+      D = long ? o.d : o.w,
+      turn = o.turn + (long ? 0 : Math.PI / 2),
+      over = 0.45,
+      run = D / 2 + over
+    for (const e of [0, 1]) {
+      // Each gable end: a window, and a vent over it if there is the height.
+      k.place(
+        o.x + cos(turn + e * Math.PI) * (L / 2 + over * 0.7),
+        o.z + sin(turn + e * Math.PI) * (L / 2 + over * 0.7),
+        turn + e * Math.PI + Math.PI / 2,
+        0,
+      )
+      const w = min(1.1, D * 0.16)
+      pane(
+        0,
+        top + rise * 0.16,
+        -0.02,
+        w,
+        rise * 0.34,
+        chance(seed, 50 + e) < 0.4,
+      )
+      if (rise > 3.2)
+        quad(
+          [0.2, top + rise * 0.68, -0.05],
+          [-0.2, top + rise * 0.68, -0.05],
+          [-0.2, top + rise * 0.8, -0.05],
+          [0.2, top + rise * 0.8, -0.05],
+          shade(rgb, 0.62),
+        )
+    }
+    const many =
+      L > 9 && rise > 2.9 && chance(seed, 60) < 0.34 ? (L > 13 ? 2 : 1) : 0
+    for (const e of [0, 1])
+      for (let i = 0; i < many; i++) {
+        k.place(o.x, o.z, turn + e * Math.PI, 0)
+        const u = many === 1 ? 0 : (i - 0.5) * L * 0.44,
+          z = -(D / 2 - 0.7),
+          at = (h: number) => -run + (h / rise) * run,
+          y0 = top + ((run + z) / run) * rise,
+          h = min(1.35, top + rise - 0.9 - y0),
+          back = min(-0.2, at(y0 + h - top))
+        if (h < 0.8) continue
+        lump(u, y0 - 0.2, (z + back) / 2, 1.7, h + 0.2, back - z, rgb)
+        k.gable(
+          u,
+          y0 + h,
+          (z + back + 0.6) / 2 - 0.12,
+          2.1,
+          0.75,
+          back + 0.6 - z + 0.24,
+          roof,
+          false,
+          rgb,
+        )
+        pane(u, y0 + 0.16, z, 0.9, h - 0.34, chance(seed, 70 + i + e * 3) < 0.4)
+      }
+    k.reset()
+  }
+
   function house(b: Block, base: number, floor0: number) {
     const p = b.plan,
       size = areaOf(p),
@@ -310,15 +491,17 @@ export function blocks(
     const o = boxOf(p),
       fill = size / (o.w * o.d),
       span = min(o.w, o.d),
-      rise = min(shed ? 1.6 : 5.2, span * (0.34 + rand() * 0.2))
-    if (fill > 0.84)
+      rise = min(shed ? 1.6 : 5.2, span * (0.34 + rand() * 0.2)),
+      square = fill > 0.84,
+      hipped = square && rand() < 0.3
+    if (square)
       pitched(
         o,
         top,
         rise,
         roof,
         rgb,
-        rand() < 0.3,
+        hipped,
         shed ? 0.2 : 0.45,
         skin === SKIN.boards,
       )
@@ -368,6 +551,7 @@ export function blocks(
       k.reset()
     }
     const f = front(p)
+    dress(b, base, floor0, rgb, roof, seed, square ? o : null, rise, hipped, f)
     if (f < 0) return
     const [ax, az] = p[f],
       [bx, bz] = p[(f + 1) % p.length],
@@ -376,15 +560,131 @@ export function blocks(
       deep = 1.9
     // Local x runs along the wall and local -z faces the street.
     k.place((ax + bx) / 2, (az + bz) / 2, atan2(bz - az, bx - ax), 0)
-    const y = floor0 + 0.5
-    box(0, base, -deep / 2, wide, y - base, deep, shade(rgb, 0.7), 0x8a8078)
-    box(0, y + 2.6, -deep / 2 - 0.1, wide + 0.5, 0.28, deep + 0.5, trim, roof)
-    for (const q of [-1, 1])
-      box(q * (wide / 2 - 0.16), y, -deep + 0.16, 0.2, 2.6, 0.2, trim)
-    if (wide > 4.6)
-      for (const q of [-1, 1])
-        box((q * wide) / 3.4, y + 0.55, -deep + 0.1, wide / 2.6, 0.1, 0.1, trim)
-    box(0, base, -deep - 0.5, 1.4, max(0.1, y - base - 0.25), 1, 0x8a8078)
+    const y = floor0 + 0.5,
+      paint = chance(seed, 3) < 0.55 ? 0xf0eaf0 : trim,
+      half = wide / 2
+    // Box draws a number each time, and everything after this counts on that.
+    for (let i = 0; i < (wide > 4.6 ? 7 : 5); i++) rand()
+    lump(0, base, -deep / 2, wide, y - base, deep, shade(rgb, 0.62), 0x9a8a80)
+    // A roof that sheds its rain toward the street, with a beam under it.
+    quad(
+      [half + 0.3, y + 2.75, -deep - 0.3],
+      [-half - 0.3, y + 2.75, -deep - 0.3],
+      [-half - 0.3, y + 3.35, 0],
+      [half + 0.3, y + 3.35, 0],
+      roof,
+    )
+    quad(
+      [half + 0.3, y + 2.72, 0],
+      [-half - 0.3, y + 2.72, 0],
+      [-half - 0.3, y + 2.72, -deep - 0.3],
+      [half + 0.3, y + 2.72, -deep - 0.3],
+      shade(paint, 0.72),
+    )
+    for (const q of [-1, 1]) {
+      const e = q * (half + 0.3)
+      face(
+        [
+          [...atOf(e, 0), y + 2.72],
+          [...atOf(e, 0), y + 3.35],
+          [...atOf(e, -deep - 0.3), y + 2.75],
+        ]
+          .map(([x, z, h]): V => [x, h * LIFT, z])
+          [q > 0 ? "slice" : "reverse"](),
+        rgb,
+        PLAIN,
+        0,
+        [],
+        0,
+      )
+    }
+    // Only the face of it shows.
+    const plate = (
+      x0: number,
+      x1: number,
+      y0: number,
+      y1: number,
+      z: number,
+      c: number,
+    ) => quad([x1, y0, z], [x0, y0, z], [x0, y1, z], [x1, y1, z], c)
+    plate(-half, half, y + 2.4, y + 2.76, -deep, paint)
+    const gap = 0.85,
+      posts =
+        wide > 5
+          ? [-half + 0.14, -gap, gap, half - 0.14]
+          : [-half + 0.14, half - 0.14]
+    for (const u of posts) {
+      lump(u, y, -deep + 0.14, 0.18, 2.5, 0.18, paint)
+    }
+    // Rails and balusters either side of the steps.
+    const stair = wide > 5 ? gap : 0.8
+    for (const q of [-1, 1]) {
+      const a = q * (half - 0.14),
+        c = q * stair,
+        m = (a + c) / 2,
+        w = Math.abs(a - c)
+      if (w < 0.5) continue
+      plate(m - w / 2, m + w / 2, y + 0.78, y + 0.9, -deep + 0.09, paint)
+      const n = max(2, floor(w / 0.42))
+      for (let i = 1; i < n; i++) {
+        const u = c + ((a - c) * i) / n
+        quad(
+          [u + 0.035, y + 0.06, -deep + 0.1],
+          [u - 0.035, y + 0.06, -deep + 0.1],
+          [u - 0.035, y + 0.82, -deep + 0.1],
+          [u + 0.035, y + 0.82, -deep + 0.1],
+          paint,
+        )
+      }
+    }
+    for (let i = 0; i < 2; i++)
+      lump(
+        0,
+        base,
+        -deep - 0.2 - i * 0.4,
+        1.5,
+        max(0.1, y - base - 0.2 - i * 0.2),
+        0.42,
+        0x8a8078,
+        0xa89c94,
+      )
+    // What the people here keep on the porch.
+    const own = chance(seed, 11),
+      left = -half + 1
+    if (wide > 4.4 && own < 0.34) {
+      // The couch.
+      const c = [0x7a4a3a, 0x4a6a54, 0x8a3a44, 0x4a5a7a][floor(own * 11)]
+      lump(left, y, -0.5, 1.5, 0.42, 0.7, c)
+      lump(left, y + 0.42, -0.24, 1.5, 0.42, 0.2, shade(c, 1.15))
+    } else if (wide > 4.4 && own < 0.6)
+      for (const q of [0, 0.85]) {
+        lump(left + q, y + 0.3, -0.7, 0.55, 0.08, 0.5, 0xf0eaf0)
+        lump(left + q, y + 0.3, -0.45, 0.55, 0.6, 0.08, 0xf0eaf0)
+      }
+    if (chance(seed, 12) < 0.24) {
+      // A flag for game day, hung from the beam.
+      const u = half - 1
+      for (const q of [1, -1])
+        quad(
+          [u + 0.5 * q, y + 1.35, -deep + 0.02 - 0.02 * q],
+          [u - 0.5 * q, y + 1.35, -deep + 0.02 - 0.02 * q],
+          [u - 0.5 * q, y + 2.42, -deep + 0.02 - 0.02 * q],
+          [u + 0.5 * q, y + 2.42, -deep + 0.02 - 0.02 * q],
+          0xc5203a,
+          PLAIN,
+          0.1,
+        )
+      quad(
+        [u + 0.24, y + 1.7, -deep - 0.03],
+        [u - 0.24, y + 1.7, -deep - 0.03],
+        [u - 0.24, y + 2.05, -deep - 0.03],
+        [u + 0.24, y + 2.05, -deep - 0.03],
+        0xfff4e4,
+        PLAIN,
+        0.2,
+      )
+    }
+    plate(-0.72, 0.72, y, y + 2.28, -0.04, paint)
     const lit = rand() < 0.7
     quad(
       [0.55, y, -0.05],
@@ -946,12 +1246,20 @@ export function blocks(
         const t = o.turn + 0.785 + i * 1.5708
         if (!within(roof, x + cos(t) * m, z + sin(t) * m)) return false
       }
+      // Close to, rooftop.ts does this part properly. The number is still
+      // drawn, or every wall after this one would change color.
+      if (rough) {
+        rand()
+        return true
+      }
       k.place(x, z, o.turn, 0)
       box(0, y, 0, w, h, d, c, r)
       k.reset()
       return true
     }
+    let rough = false
     if (ramp) {
+      ramps.push(p)
       put(0.38, 0.36, 6, 3.4, 5, 0x7a7480)
       if (b.close)
         for (let i = 0; i < min(26, size / 90); i++)
@@ -966,6 +1274,7 @@ export function blocks(
           )
       return
     }
+    rough = b.close
     if (size > 170 && tall > 8)
       put(
         rand() * 0.3 - 0.15,
@@ -987,8 +1296,28 @@ export function blocks(
         )
     if (b.close && size > 90 && rand() < 0.4)
       put(rand() * 0.6 - 0.3, rand() * 0.6 - 0.3, 0.5, 1.6, 0.5, 0x5a5460)
+    rough = false
+    const lounge = b.close && flats && tall > 13 && size > 300
+    if (b.close)
+      furnish(
+        roof,
+        sky + 0.04,
+        o,
+        areaOf(roof),
+        tall,
+        seed,
+        lounge
+          ? [
+              [-0.24 * o.w, 0.2 * o.d, 8, 7],
+              [0.09 * o.w, 0.3 * o.d, 0.2 * o.w + 2, 4],
+              [0.24 * o.w, -0.26 * o.d, 4, 4],
+              [-0.08 * o.w, -0.3 * o.d, 3.4, 3.4],
+            ]
+          : [],
+        rgb,
+      )
     // Somewhere to sit with a view: decking, loungers, a pergola and bulbs.
-    if (b.close && flats && tall > 13 && size > 300) {
+    if (lounge) {
       const n = chance(seed, 71)
       if (put(-0.24, 0.2, 6.4, 0.16, 5.4, 0xa9714e, 0xb98460)) {
         for (const [u, v] of [

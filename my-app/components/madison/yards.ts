@@ -23,6 +23,10 @@ const PAINT = [
   0xe6e4ea, 0xd2d0d8, 0x2b2a34, 0x3a3a46, 0x8d8f9a, 0x6f7480, 0xb4b6c0,
   0x9c2432, 0x2d4a7c, 0x5a7fae, 0x3e5a48, 0xb8a488, 0xc5203a, 0xd98a34,
 ]
+const tone = (c: number, m: number) =>
+  (min(255, floor((c >> 16) * m)) << 16) |
+  (min(255, floor(((c >> 8) & 255) * m)) << 8) |
+  min(255, floor((c & 255) * m))
 
 export function buildYards(k: Kit) {
   const { quad, height, LIFT, PLAIN, LIGHT } = k
@@ -357,27 +361,209 @@ export function buildYards(k: Kit) {
     )
     const ink = pick(PAINT),
       kind = rand(),
-      glass = 0x1c2230,
-      // Sedan, crossover, pickup, van.
-      [l, high, cab, at, roof] =
+      // Half its length, then going over the top: hood, foot and head of the
+      // windshield, end of the roof, foot of the back glass, trunk, roof.
+      [half, hood, foot, head, end, tail, trunk, top] =
         kind < 0.42
-          ? [4.4, 0.62, 2.1, -0.15, 0.48]
+          ? [2.2, 0.72, 0.85, 0.2, -0.95, -1.6, 0.76, 1.22]
           : kind < 0.8
-            ? [4.4, 0.72, 2.7, -0.45, 0.56]
+            ? [2.2, 0.84, 1, 0.45, -1.75, -2.1, 0.86, 1.4]
             : kind < 0.92
-              ? [5, 0.74, 1.7, 0.35, 0.56]
-              : [4.7, 0.82, 3.4, -0.4, 0.62]
-    box(0, 0.22, 0, l, high, 1.76, ink)
-    box(at, 0.22 + high, 0, cab, roof, 1.56, glass, ink)
-    box(at, 0.2 + high + roof, 0, cab - 0.25, 0.06, 1.5, ink)
-    if (kind >= 0.8 && kind < 0.92)
-      box(-1.55, 0.24 + high, 0, 1.6, 0.02, 1.4, 0x24222e)
-    for (const a of [-l * 0.31, l * 0.31])
-      for (const b of [-0.8, 0.8]) box(a, 0, b, 0.6, 0.5, 0.2, 0x1c1a26)
-    for (const b of [-0.6, 0.6]) {
-      box(l / 2, 0.55, b, 0.05, 0.16, 0.36, 0xf6f0dc)
-      box(-l / 2, 0.55, b, 0.05, 0.16, 0.36, 0xb8283a)
+              ? [2.55, 0.88, 1.15, 0.65, -0.55, -0.72, 0.84, 1.42]
+              : [2.35, 0.86, 1.6, 1, -2.1, -2.3, 0.88, 1.56],
+      shape: [x: number, y: number, side: number][] = [
+        [half, 0.24, 0.8],
+        [half + 0.05, hood - 0.2, 0.84],
+        [half - 0.14, hood - 0.08, 0.82],
+        [foot, hood, 0.84],
+        [head, top, 0.64],
+        [end, top, 0.64],
+        [tail, trunk, 0.82],
+        [-half, trunk - 0.02, 0.82],
+        [-half, 0.24, 0.8],
+      ],
+      GLASS = 0x26304a,
+      // Windows of a car, which the shader gives the sky.
+      PANE = 247.5 / 239,
+      dark = tone(ink, 0.78)
+    grain = 246.5 / 239
+    for (let j = 0; j < shape.length - 1; j++) {
+      const [ax, ay, aw] = shape[j],
+        [bx, by, bw] = shape[j + 1]
+      quad(
+        [ax, ay, aw],
+        [ax, ay, -aw],
+        [bx, by, -bw],
+        [bx, by, bw],
+        j === 3 || j === 5 ? GLASS : j === 4 ? tone(ink, 1.08) : ink,
+        PLAIN,
+        0,
+        0,
+        0,
+        j === 3 || j === 5 ? PANE : grain,
+      )
     }
+    for (const f of [1, -1]) {
+      // A flat piece of one side, given front to back along the bottom.
+      const flank = (
+        x0: number,
+        x1: number,
+        y0: number,
+        y1: number,
+        x2: number,
+        x3: number,
+        y2: number,
+        y3: number,
+        low: number,
+        high: number,
+        c: number,
+      ) => {
+        const p: V[] = [
+          [x1, y1, f * low],
+          [x0, y0, f * low],
+          [x2, y2, f * high],
+          [x3, y3, f * high],
+        ]
+        if (f < 0) p.reverse()
+        quad(
+          p[0],
+          p[1],
+          p[2],
+          p[3],
+          c,
+          PLAIN,
+          0,
+          0,
+          0,
+          c === GLASS ? PANE : grain,
+        )
+      }
+      const belt = min(hood, trunk)
+      flank(
+        half,
+        -half,
+        0.24,
+        0.24,
+        half,
+        -half,
+        hood - 0.14,
+        trunk - 0.02,
+        0.8,
+        0.84,
+        ink,
+      )
+      flank(
+        half - 0.1,
+        tail,
+        hood - 0.14,
+        belt - 0.03,
+        foot,
+        tail,
+        hood,
+        trunk,
+        0.84,
+        0.84,
+        ink,
+      )
+      // The cabin: a painted frame with the glass set in it.
+      flank(foot, tail, hood, trunk, head, end, top, top, 0.84, 0.64, ink)
+      const mid = (head + end) / 2,
+        lift = (y: number) => 0.84 - ((y - hood) / (top - hood)) * 0.2 + 0.012,
+        g0 = hood + 0.06,
+        g1 = top - 0.07
+      flank(
+        foot - 0.16,
+        mid + 0.05,
+        g0,
+        g0,
+        head - 0.02,
+        mid + 0.05,
+        g1,
+        g1,
+        lift(g0),
+        lift(g1),
+        GLASS,
+      )
+      flank(
+        mid - 0.05,
+        tail + 0.18,
+        g0,
+        g0,
+        mid - 0.05,
+        end + 0.04,
+        g1,
+        g1,
+        lift(g0),
+        lift(g1),
+        GLASS,
+      )
+      // A sill in shadow, a door seam and a handle.
+      flank(
+        half - 0.7,
+        -half + 0.7,
+        0.22,
+        0.22,
+        half - 0.7,
+        -half + 0.7,
+        0.34,
+        0.34,
+        0.815,
+        0.82,
+        0x24222e,
+      )
+      flank(
+        mid + 0.02,
+        mid - 0.02,
+        0.34,
+        0.34,
+        mid + 0.02,
+        mid - 0.02,
+        belt - 0.05,
+        belt - 0.05,
+        0.835,
+        0.848,
+        dark,
+      )
+      for (const u of [half - 0.8, -half + 0.85]) {
+        const ring = (r: number, out: number, c: number) => {
+          const at = (n: number): V => [
+              u + cos((n * PI) / 4 + PI / 8) * r,
+              0.33 + (sin((n * PI) / 4 + PI / 8) * r) / LIFT,
+              f * out,
+            ],
+            go = (n: number[]) => {
+              const [a, b, c1, d] = (f > 0 ? n : n.reverse()).map(at)
+              quad(a, b, c1, d, c, PLAIN, 0, 0, 0, grain)
+            }
+          go([0, 1, 2, 3])
+          go([0, 3, 4, 7])
+          go([4, 5, 6, 7])
+        }
+        ring(0.42, 0.85, 0x1c1a26)
+        flank(
+          u + 0.17,
+          u - 0.17,
+          0.2,
+          0.2,
+          u + 0.17,
+          u - 0.17,
+          0.46,
+          0.46,
+          0.87,
+          0.87,
+          0xa8a6b4,
+        )
+      }
+      // Lamps, wrapped to the corners.
+      box(half + 0.03, hood - 0.31, f * 0.6, 0.06, 0.13, 0.36, 0xf6f0dc)
+      box(-half - 0.01, trunk - 0.24, f * 0.64, 0.06, 0.16, 0.3, 0xb8283a)
+    }
+    box(half + 0.04, 0.26, 0, 0.08, 0.14, 1.4, 0x2c2a36)
+    box(-half - 0.02, 0.26, 0, 0.08, 0.14, 1.4, 0x2c2a36)
+    box(-half - 0.02, trunk - 0.36, 0, 0.05, 0.11, 0.42, 0xe8e4ee)
+    // What a pickup carries, when it carries anything.
+    if (kind >= 0.8 && kind < 0.92)
+      box((tail - half) / 2, trunk, 0, half + tail - 0.3, 0.02, 1.36, 0x24222e)
   }
   k.reset()
 }
