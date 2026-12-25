@@ -55,8 +55,7 @@ const list: Record<string, string> = {
   wake: "A D=Edge, or spin in the air|Space=Pop at the top of the wake|W S=Flip|Shift=Grab",
   ski: "A D=Lean round the buoys",
   surf: "Space=Let go of the rope, pump, take off|A D=Carve|W S=Lean forward, back|Shift=Spin the board, or grab",
-  scuba:
-    "W=Swim|A D=Turn|Space=Up|C=Down|Shift=Kick harder|F=Lamp",
+  scuba: "W=Swim|A D=Turn|Space=Up|C=Down|Shift=Kick harder|F=Lamp",
   angle:
     "A D=Turn|Space=Hold to wind up, let go to cast|Space=Tap to strike, hold to reel|E=Change the bait",
   kayak: "A=Left blade|D=Right blade|S=Brake",
@@ -77,8 +76,7 @@ const list: Record<string, string> = {
     "|1 2 3=Change blaster|4=Your blaster’s special|G=Throw a grenade|T=Change which one|H=Eat something|E=Hold to mend|Z X V B=Turret, wall, fog, mend all|J=Jump Around when it’s full|Y=First or third person",
   tag: shoot + "|1 2=Change blaster|G=Throw a grenade|Y=First or third person",
   royale:
-    shoot +
-    "|1 2 3 4 5=Pick a slot|Q=Last one|E=Open, pick up, drive|G=Throw what you’re holding|H=Use the best heal|M=The map|Space=Jump out, open the glider, cut it again",
+    "W A S D=Run, steer, glide|Shift=Sprint, or boost|Space=Jump out, open the glider, cut it again, jump|Mouse=Fire, eat or throw|Right=Look down the sights|1 2 3 4 5=Pick a slot|Q=Last one|E=Open, pick up, drive|R=Reload|C=Dash|G=Throw something|H=Use the best heal|F=Put it down|M=The map|Y=First or third person",
   dive: "A D=Steer|W=Dive|S=Hold back|Space=Open the canopy",
   fight:
     "W A S D=Run|Shift=Sprint|Mouse=Aim, hold to throw harder|C=Duck behind a wall|Space=Jump|R=Pack more snow",

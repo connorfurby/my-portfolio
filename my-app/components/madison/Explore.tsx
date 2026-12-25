@@ -25,6 +25,7 @@ const Roam = dynamic(() => import("./Roam"), { ssr: false }),
   Skydive = dynamic(() => import("./Skydive"), { ssr: false }),
   Fight = dynamic(() => import("./Fight"), { ssr: false }),
   TagStage = dynamic(() => import("./Tag"), { ssr: false }),
+  LastBus = dynamic(() => import("./LastBus"), { ssr: false }),
   Defend = dynamic(() => import("./Defend"), { ssr: false }),
   Showroom = dynamic(() => import("./Showroom"), { ssr: false }),
   Armory = dynamic(() => import("./Armory"), { ssr: false }),
@@ -56,6 +57,7 @@ type Trip =
   | "fight"
   | "defend"
   | "tag"
+  | "royale"
   | "scope"
   | "time"
   | "xray"
@@ -348,6 +350,7 @@ export default function Explore() {
       {mode === "dive" && <Skydive leave={leave} walk={hop} />}
       {mode === "fight" && <Fight leave={leave} />}
       {mode === "defend" && <Defend key={what} start={what} leave={leave} />}
+      {mode === "royale" && <LastBus leave={leave} />}
       {mode === "tag" && <TagStage key={what} start={what} leave={leave} />}
       {mode === "scope" && <Telescope leave={leave} />}
       {mode === "time" && <TimeMachine leave={leave} />}

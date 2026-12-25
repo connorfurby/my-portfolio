@@ -104,6 +104,12 @@ const play: Shelf[] = [
     short: "Blasters",
     items: [
       {
+        id: "royale",
+        name: "Last one off the 80",
+        line: "Fifty people jump off a flying bus. One walks home.",
+        go: "royale",
+      },
+      {
         id: "defend",
         name: "Hold the line",
         line: "Invaders want a landmark. Fifteen blasters say no.",
@@ -437,9 +443,9 @@ export const famous = [
 // Three different things to put at the front every day.
 export const picks = [
   ["roam", "out:bat", "race:state"],
-  ["tag-teams", "out:geese", "craft:jetski"],
+  ["royale", "out:geese", "craft:jetski"],
   ["out:drill", "stunt", "scope"],
-  ["craft:train", "rush", "out:discs"],
+  ["craft:train", "royale", "out:discs"],
   ["dive", "out:jump", "bucky"],
   ["out:lanes", "race:karts", "tag-flags"],
   ["day", "craft:jet", "out:photos"],
@@ -485,6 +491,10 @@ export const score = (id: string, t: Sheet): string => {
       return t.defend
         ? `${t.held} of 7 held, best ${t.defend} ${t.defend === 1 ? "wave" : "waves"}`
         : ""
+    case "royale": {
+      const best = read("madison-best-royale")
+      return best ? (best > 49 ? "Won it" : `Best: ${51 - best} of 50`) : ""
+    }
     case "fight":
       return t.snow ? `${t.snow} ${t.snow === 1 ? "win" : "wins"}` : ""
     case "passport":
@@ -562,8 +572,8 @@ export const worlds: World[] = [
   world(
     "aim",
     "Blasters",
-    "Laser tag, invaders and one snowball fight.",
-    "tag-teams",
+    "Fifty off a bus, laser tag and a lot of invaders.",
+    "royale",
     "M0 3h7V2h1v1h1v2H7v1H5v1H4v2H2V6H0z",
   ),
   world(

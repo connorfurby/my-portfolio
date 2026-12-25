@@ -99,10 +99,13 @@ export const games: Game[] = [
     ["quick", "wind"],
   ),
   {
-    ...sport("ball", "gridiron", "Quarterback", [20, 60, 84], [
-      "quick",
-      "wind",
-    ]),
+    ...sport(
+      "ball",
+      "gridiron",
+      "Quarterback",
+      [20, 60, 84],
+      ["quick", "wind"],
+    ),
     words: ["Put up a fight", "Win", "Win by three scores"],
   },
   sport("ball", "bat", "Home run derby", [25, 60, 100], ["quick", "small"]),
@@ -181,6 +184,13 @@ export const games: Game[] = [
     ...g("aim", "fight", "Snowball fight", [6, 10, 16], "fight"),
     words: ["Score ten", "Win", "Win by seven"],
   },
+  {
+    ...g("aim", "royale", "Last one off the 80", [36, 46, 50], "royale", [
+      "quick",
+      "wind",
+    ]),
+    words: ["Last fifteen", "Last five", "Win"],
+  },
   g("aim", "defend", "Hold the line", [3, 6, 10], "defend", hold, "waves"),
   {
     ...g("aim", "tag-teams", "Team tag", [6, 12, 20], "tag:teams", ["quick"]),
@@ -212,7 +222,7 @@ export const gameOf = (id: string) => table.get(id)
 // ---------------------------------------------------------------- the levels
 // These can only go so high, so what they ask for stays put.
 const level3 =
-  /^(race-|tag-|craft-(plane|train|jetski|sail|kayak|jet))|^(fight|discs|photos|papers|sprint|geese|lunch|dive|dig|defend|rush|show|zone|lone|bosses|draft|raid|lanes|bags|rally|volley|barn|pool|pong|chess|checkers|four)$/
+  /^(race-|tag-|craft-(plane|train|jetski|sail|kayak|jet))|^(royale|fight|discs|photos|papers|sprint|geese|lunch|dive|dig|defend|rush|show|zone|lone|bosses|draft|raid|lanes|bags|rally|volley|barn|pool|pong|chess|checkers|four)$/
 export const goalsAt = (game: Game, level: number) =>
   // Harder already pays less, so what it takes only creeps up.
   game.goals.map((v) => {

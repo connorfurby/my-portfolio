@@ -237,6 +237,7 @@ const pars: Record<string, number> = {
   "out-checkers": 130,
   "out-four": 130,
   dive: 1500,
+  royale: 48,
   "tag-teams": 110,
   "tag-flags": 100,
   "tag-free": 110,

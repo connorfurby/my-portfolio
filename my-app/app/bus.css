@@ -1,0 +1,598 @@
+/* The last game on the 80. Everything on the glass that hold.css doesn't
+   already have: the storm, the pockets and the map. */
+.lb,
+.lb :is(.lbTop, .lbFeed, .lbCue, .lbHigh, .lbSelf, .lbBusy, .lbLoad, .lbCold) {
+  pointer-events: none;
+}
+.lb {
+  position: absolute;
+  inset: 0;
+}
+.lb button {
+  pointer-events: auto;
+}
+.lbTop {
+  position: absolute;
+  left: 50%;
+  top: calc(12px + env(safe-area-inset-top));
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: min(360px, 44vw);
+  translate: -50% 0;
+}
+.lbTop canvas {
+  width: 100%;
+  height: 32px;
+  font-family: var(--font-pixel), monospace;
+}
+.lbTop p {
+  display: flex;
+  gap: 5px;
+  margin: 0;
+}
+.lbTop p b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 11px 6px;
+  background: #191834d9;
+  font: 400 19px var(--font-pixel);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lbTop p b[data-hot] {
+  background: #4a3aa8;
+}
+.lbTop svg {
+  width: 14px;
+  height: 14px;
+  fill: #ffcf8a;
+}
+.lbTop small {
+  padding: 1px 9px 4px;
+  background: #191834a6;
+  color: #e6dbf4;
+  font-size: 15px;
+}
+.lbTop small[data-hot] {
+  background: #c5203a;
+  color: #fff;
+}
+.roam .lbMini {
+  position: absolute;
+  right: 18px;
+  top: calc(130px + env(safe-area-inset-top));
+  width: 176px;
+  height: 176px;
+  min-height: 0;
+  padding: 0;
+  box-shadow: 0 0 0 4px #453a78;
+}
+.lbMini canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lbMini kbd {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+}
+.feed.lbFeed {
+  left: 18px;
+  right: auto;
+  top: calc(92px + env(safe-area-inset-top));
+  justify-items: start;
+}
+.lbFeed li[data-kind="them"] {
+  box-shadow: inset 4px 0 #8f88a0;
+}
+.lbFeed li[data-kind="me"] {
+  background: #7a1c34e6;
+  box-shadow: inset 4px 0 #ffd04a;
+}
+.lbFeed li[data-kind="ring"] {
+  background: #3a2f8ae6;
+  box-shadow: inset 4px 0 #c9b8ff;
+}
+.lbCue,
+.lbHigh {
+  position: absolute;
+  left: 50%;
+  bottom: calc(64px + env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 20px 14px;
+  background: #191834d9;
+  box-shadow: inset 0 -5px #c5203a;
+  translate: -50% 0;
+  text-align: center;
+}
+.lbCue b,
+.lbHigh b {
+  font:
+    400 26px/1.1 var(--font-shore),
+    monospace;
+}
+.lbCue span,
+.lbHigh span {
+  color: #e6dbf4;
+  font-size: 17px;
+}
+.lbCue i {
+  font-style: normal;
+}
+.lbHigh {
+  box-shadow: inset 0 -5px #7addd6;
+}
+.lbDealt {
+  position: absolute;
+  left: 26px;
+  top: -40px;
+  color: #ffd04a;
+  font: 400 22px var(--font-pixel);
+  text-shadow: 2px 2px #14102c;
+}
+.lbLoad {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 46px);
+  width: 110px;
+  height: 8px;
+  margin-left: -55px;
+  background: #14102ccc;
+}
+.lbLoad[hidden] {
+  display: none;
+}
+.lbLoad i {
+  display: block;
+  height: 100%;
+  background: #ffcf8a;
+}
+.lbBusy {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 70px);
+  display: grid;
+  gap: 5px;
+  width: 190px;
+  padding: 5px 10px 10px;
+  background: #191834d9;
+  font-size: 16px;
+  text-align: center;
+  translate: -50% 0;
+}
+.lbBusy > i {
+  height: 10px;
+  background: #14102c;
+}
+.lbBusy > i > i {
+  display: block;
+  height: 100%;
+  background: #7ee0a0;
+  transition: width 0.1s linear;
+}
+.lbCold {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, #0000 40%, #b8a8ffb8 100%);
+}
+.roam .lbNear {
+  position: absolute;
+  left: calc(50% + 96px);
+  top: calc(50% + 34px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+  padding: 7px 15px 11px;
+  background: #191834eb;
+  box-shadow: inset 0 -5px var(--rare);
+}
+.lbNear span {
+  display: grid;
+  text-align: left;
+}
+.lbNear b {
+  font-weight: 400;
+  font-size: 18px;
+}
+.lbNear small {
+  color: var(--rare);
+  font-size: 15px;
+}
+.lbSelf {
+  position: absolute;
+  left: 18px;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 6px;
+  width: 270px;
+}
+.lbSelf p {
+  margin: 0;
+  padding: 4px 10px 7px;
+  background: #191834d9;
+  font-size: 16px;
+}
+.lbSelf p b {
+  color: #ffd04a;
+  font-weight: 400;
+}
+.lbSelf > i {
+  position: relative;
+  height: 26px;
+  background: #14102ccc;
+  box-shadow: 0 0 0 3px #14102c;
+}
+.lbSelf > i > i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#8fecb0 0 40%, #55c880 40%);
+  transition: width 0.15s;
+}
+.lbSelf > .lbWarm {
+  height: 20px;
+}
+.lbSelf > .lbWarm > i {
+  background: linear-gradient(#9fd4ff 0 40%, #4f98e8 40%);
+}
+.lbSelf > .lbHp[data-low] > i {
+  background: linear-gradient(#ff97a8 0 40%, #e8455f 40%);
+}
+.lbSelf > i > b {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  translate: 0 -56%;
+  font: 400 17px var(--font-pixel);
+  text-shadow: 2px 2px #14102c;
+}
+.lbKit {
+  position: absolute;
+  right: 18px;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  pointer-events: none;
+}
+.lbKit > div {
+  display: flex;
+  gap: 5px;
+}
+.roam .lbKit button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 58px;
+  min-height: 0;
+  padding: 0 0 5px;
+  background: #191834cc;
+  box-shadow: inset 0 -5px var(--rare);
+}
+.roam .lbKit button[aria-pressed="true"] {
+  background: #5a4a94;
+  translate: 0 -6px;
+}
+.lbKit canvas {
+  width: 54px;
+  height: 36px;
+}
+.lbKit button kbd {
+  position: absolute;
+  left: 4px;
+  top: 0;
+  background: none;
+  font-size: 13px;
+}
+.lbKit button em {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  font: 400 15px var(--font-pixel);
+  text-shadow: 2px 2px #14102c;
+}
+.lbKit p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0 8px;
+  max-width: 330px;
+  margin: 0;
+  text-align: right;
+  text-shadow: 2px 2px #14102c;
+}
+.lbKit p b {
+  font:
+    400 38px/1 var(--font-shore),
+    monospace;
+}
+.lbKit p b[data-low] {
+  color: #ff8a9c;
+}
+.lbKit p span {
+  font-size: 19px;
+}
+.lbKit p small {
+  width: 100%;
+  font-size: 16px;
+}
+.lbKit ul {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  text-shadow: 2px 2px #14102c;
+}
+.lbKit li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.lbKit li i {
+  width: 9px;
+  height: 9px;
+}
+.lbHow {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 22px;
+  font-size: 17px;
+  line-height: 1.35;
+  list-style: decimal;
+}
+.lbHow li::marker {
+  color: #ffd04a;
+}
+.finale.lbEnd[data-won="true"] {
+  box-shadow: 0 0 0 4px #ffd04a;
+}
+.lbStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(86px, 1fr));
+  gap: 6px;
+  margin: 10px 0 14px;
+}
+.lbStats div {
+  padding: 5px 8px 9px;
+  background: #241c40;
+}
+.lbStats dt {
+  color: #b9aed0;
+  font-size: 15px;
+}
+.lbStats dd {
+  margin: 0;
+  font-size: 20px;
+}
+.lbWatch {
+  position: absolute;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 10px 18px 16px;
+  background: #191834eb;
+  translate: -50% 0;
+}
+.lbWatch p {
+  margin: 0;
+  font-size: 18px;
+}
+.lbWatch b {
+  color: #ffd04a;
+  font-weight: 400;
+}
+.lbWatch div {
+  display: flex;
+  gap: 8px;
+}
+/* ------------------------------------------------------------------- the map */
+.lbMap {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #17102d;
+  color: #fff6e4;
+}
+.lbMap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-pixel), monospace;
+  cursor: crosshair;
+  touch-action: none;
+}
+.lbMap header {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: calc(14px + env(safe-area-inset-top));
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.lbMap header p {
+  display: grid;
+  margin: 0;
+  padding: 8px 16px 12px;
+  background: #191834eb;
+}
+.lbMap header b {
+  font:
+    400 24px/1.2 var(--font-shore),
+    monospace;
+}
+.lbMap header span {
+  color: #cfc4e6;
+  font-size: 16px;
+}
+.lbMap header button {
+  pointer-events: auto;
+}
+.lbMap ul {
+  position: absolute;
+  left: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 7px 14px 10px;
+  background: #191834eb;
+  list-style: none;
+  font-size: 16px;
+  pointer-events: none;
+}
+.lbMap li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.lbMap li i {
+  width: 11px;
+  height: 11px;
+}
+@media (hover: none) {
+  .lb[data-car="true"] .lbNear,
+  .lbKit button kbd,
+  .lbKit ul {
+    display: none;
+  }
+  .roam:has(.lbKit) .thumbKeys.right span[data-key="fire"] {
+    width: 104px;
+    height: 104px;
+  }
+}
+@media (hover: none) and (orientation: portrait) {
+  .lbTop {
+    left: 14px;
+    top: calc(66px + env(safe-area-inset-top));
+    justify-items: start;
+    width: calc(100vw - 142px);
+    translate: none;
+  }
+  .lbTop p b {
+    padding: 3px 9px 6px;
+    font-size: 17px;
+  }
+  .roam .lbMini {
+    right: 14px;
+    top: calc(122px + env(safe-area-inset-top));
+    width: 104px;
+    height: 104px;
+  }
+  .feed.lbFeed {
+    left: 14px;
+    top: calc(184px + env(safe-area-inset-top));
+  }
+  .lbCue,
+  .lbHigh {
+    top: calc(246px + env(safe-area-inset-top));
+    bottom: auto;
+    width: max-content;
+    max-width: calc(100vw - 28px);
+  }
+  .lbKit {
+    right: 14px;
+    bottom: calc(286px + env(safe-area-inset-bottom));
+  }
+  .roam .lbKit button {
+    width: 46px;
+    height: 48px;
+  }
+  .lbKit canvas {
+    width: 42px;
+    height: 28px;
+  }
+  .lbKit p {
+    max-width: 200px;
+  }
+  .lbKit p b {
+    font-size: 28px;
+  }
+  .lbSelf {
+    left: 14px;
+    bottom: calc(188px + env(safe-area-inset-bottom));
+    width: 176px;
+  }
+  .roam .lbNear {
+    left: calc(50% + 34px);
+    top: calc(50% - 64px);
+  }
+}
+@media (hover: none) and (orientation: landscape) {
+  .roam .lbMini {
+    left: 14px;
+    right: auto;
+    top: calc(116px + env(safe-area-inset-top));
+    width: 88px;
+    height: 88px;
+  }
+  .feed.lbFeed {
+    left: 116px;
+    top: calc(116px + env(safe-area-inset-top));
+  }
+  .lbSelf {
+    left: 14px;
+    top: calc(60px + env(safe-area-inset-top));
+    bottom: auto;
+    width: 170px;
+  }
+  .lbKit {
+    right: 50%;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    justify-items: center;
+    translate: 50% 0;
+  }
+  .roam .lbKit button {
+    width: 48px;
+    height: 46px;
+  }
+  .lbKit canvas {
+    width: 42px;
+    height: 28px;
+  }
+  .lbCue,
+  .lbHigh {
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .roam .lbNear {
+    left: calc(50% + 34px);
+    top: calc(50% - 74px);
+  }
+}
+/* These streets go by other names while the bus is over them. */
+body:has(.lb) .arrival {
+  display: none;
+}
+@media (hover: none) and (orientation: landscape) {
+  .lbSelf p {
+    position: absolute;
+    left: 100px;
+    top: 58px;
+    width: 170px;
+  }
+}
