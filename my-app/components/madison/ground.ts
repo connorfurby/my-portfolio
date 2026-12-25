@@ -46,9 +46,12 @@ const byHand = (x: number, z: number) =>
       (1 - smooth(100, 145, z))) *
   smooth(-1000, -1120, x) *
   smooth(-3080, -2960, x) *
-  (1 - smooth(z > 430 ? 700 : 330, z > 430 ? 760 : 400, z)) *
-  // South of University Avenue only the stadium is.
-  (z > 430 ? smooth(230, 170, abs(x + 2330)) : 1)
+  // South of University Avenue only the strip round the stadium is, and it runs
+  // on without a break: Breese Terrace and Monroe Street cross the join.
+  max(
+    1 - smooth(330, 400, z),
+    smooth(230, 170, abs(x + 2330)) * (1 - smooth(700, 760, z)),
+  )
 const sculpted = (x: number, z: number) =>
   24 * exp(-((hypot(x, z) / 430) ** 2)) +
   // The survey has the top of Bascom Hill thirty-one metres above the lake.

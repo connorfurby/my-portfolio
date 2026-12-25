@@ -19,6 +19,7 @@ import {
 } from "./vessel"
 import { dressed } from "./wardrobe"
 import { gear } from "./tackle"
+import { finned, more } from "./shoals"
 
 // Fishing. Wind up, let go, work the lure, and strike when the float goes under
 // and not before. After that it is an argument about line.
@@ -42,10 +43,17 @@ export type Fish = {
   mark?: number
   // How stretched out it is.
   slim?: number
+  // Which body it has, how it's marked and what else it's got on: see shoals.ts.
+  shape?: string
+  how?: string
+  extra?: string[]
+  eats?: string
+  when?: string
+  home?: string
   said: string
 }
 // Everything here really does live in Lake Mendota.
-export const fish: Fish[] = [
+const regulars: Fish[] = [
   {
     id: "bluegill",
     name: "Bluegill",
@@ -373,6 +381,45 @@ export const fish: Fish[] = [
     said: "Every bait shop on the lake has a story about this fish. Now you’re one of them.",
   },
 ]
+const bodies: Record<string, [string, string, string?]> = {
+  bluegill: ["sun", "be"],
+  perch: ["perc", "b"],
+  bass: ["bass", "b"],
+  walleye: ["wall", "d"],
+  pike: ["pike", "s"],
+  drum: ["quil", "", "h"],
+  muskie: ["pike", "z", "l"],
+  sturgeon: ["stur", "r"],
+  pumpkinseed: ["sun", "se"],
+  crappie: ["crap", "x"],
+  rockbass: ["sun", "k"],
+  largemouth: ["bass", "l", "f"],
+  whitebass: ["temp", "l"],
+  bullhead: ["cat", ""],
+  catfish: ["cat", "", "l"],
+  carp: ["carp", "x"],
+  buffalo: ["quil", ""],
+  bowfin: ["eel", "ds", "f"],
+  gar: ["gar", "s", "l"],
+  burbot: ["eel", "s"],
+  cisco: ["ciso", ""],
+  golden: ["pike", "x", "f crown"],
+}
+regulars.forEach((f) => {
+  const [shape, how, extra] = bodies[f.id]
+  f.shape = shape
+  f.how = how
+  f.extra = extra?.split(" ") ?? []
+  f.home = f.id === "golden" ? "x" : "l"
+})
+export const fish: Fish[] = [...regulars, ...more]
+// Pounds, or ounces for the ones that would only be embarrassed by pounds.
+export const heft = (lb: number) =>
+  lb >= 1
+    ? lb.toFixed(1) + " lb"
+    : lb * 16 >= 0.95
+      ? (lb * 16).toFixed(1) + " oz"
+      : "under an ounce"
 const junk = [
   "A boot",
   "Somebody’s phone, still ringing",
@@ -380,33 +427,15 @@ const junk = [
   "A traffic cone",
   "One flip-flop",
 ]
-export const model = (f: Fish): Bit[] => {
-  const bits: Bit[] = [
-    [0, 0, 0, 0.16, 0.34, 0.9, f.ink],
-    [0, -0.05, 0.02, 0.17, 0.14, 0.86, f.belly],
-    [0, 0.03, 0.54, 0.14, 0.24, 0.24, f.ink],
-    [0, 0.06, 0.7, 0.1, 0.13, 0.12, f.belly],
-    [0, 0.05, -0.55, 0.09, 0.2, 0.26, f.ink],
-    [0, -0.08, -0.75, 0.05, 0.46, 0.18, f.belly],
-    [0, 0.32, 0.05, 0.04, 0.16, 0.4, f.belly],
-    [0.08, 0.14, 0.56, 0.03, 0.07, 0.07, 0x1a1433],
-    [-0.08, 0.14, 0.56, 0.03, 0.07, 0.07, 0x1a1433],
-  ]
-  if (f.mark)
-    for (let i = 0; i < 4; i++)
-      bits.push([0, 0.1, -0.33 + i * 0.22, 0.175, 0.2, 0.06, f.mark])
-  const s = f.slim
-  return s
-    ? bits.map((b): Bit => {
-        const c = [...b] as unknown as Bit
-        c[1] /= s ** 0.5
-        c[2] *= s
-        c[4] /= s ** 0.5
-        c[5] *= s
-        return c
-      })
-    : bits
-}
+export const model = (f: Fish): Bit[] =>
+  finned(
+    f.shape ?? "bass",
+    f.ink,
+    f.belly,
+    f.mark ?? f.ink,
+    f.how ?? "",
+    f.extra ?? [],
+  )
 // What goes on the hook, and who can't leave it alone.
 export const baits = [
   {
@@ -434,7 +463,23 @@ export const baits = [
     name: "Dough ball",
     likes: "carp catfish bullhead buffalo sturgeon drum",
   },
+  {
+    id: "fly",
+    name: "Fly",
+    likes: "bluegill pumpkinseed crappie cisco",
+  },
+  {
+    id: "curd",
+    name: "Cheese curd",
+    likes: "golden",
+  },
 ] as const
+export const likes = (bait: string, f: Fish) =>
+  f.eats
+    ? f.eats.includes(bait[0])
+    : (baits.find((b) => b.id === bait)!.likes as string)
+        .split(" ")
+        .includes(f.id)
 const LOG = "madison-catches"
 export const catches = (): Record<string, number> => {
   try {
@@ -570,16 +615,20 @@ export function angling(w: World): Craft {
   const pick = (): Fish | null => {
     const r = dist() + deep
     let sum = 0
+    const sky = e.mood()
     const odds = fish.map((f) => {
       const near = clamp(1 - max(f.far[0] - r, r - f.far[1], 0) / 14),
-        likes = (baits[bait].likes as string).split(" ").includes(f.id),
-        o =
-          f.often *
-          near *
-          (1 + f.chase * min(2, moved * 0.25)) *
-          (likes ? 2.4 : 0.45) *
-          // The rare ones come up where everything else is feeding.
-          (inHot && f.often < 2 ? 2.5 : 1)
+        fond = likes(baits[bait].id, f),
+        // Some only come up after dark, and some only under snow.
+        about = f.when === "n" ? sky.dark : f.when === "w" ? sky.snow : true,
+        o = !about
+          ? 0
+          : f.often *
+            near *
+            (1 + f.chase * min(2, moved * 0.25)) *
+            (fond ? 2.4 : f.home === "x" ? 0.12 : 0.45) *
+            // The rare ones come up where everything else is feeding.
+            (inHot && f.often < 2 ? 2.5 : 1)
       sum += o
       return o
     })
@@ -598,7 +647,7 @@ export function angling(w: World): Craft {
           ],
     )
     if (f) {
-      const lb = weight.toFixed(1),
+      const lb = heft(weight),
         was = log[f.id] ?? 0,
         fresh = weight > was
       caught++
@@ -606,19 +655,19 @@ export function angling(w: World): Craft {
       const got =
         round(((20 + weight ** 0.75 * 30 + f.fight * 60) * sharp) / 5) * 5
       score += got
-      w.paid?.(round(got / 12), `${f.name}, ${lb} lb`)
+      w.paid?.(round(got / 12), `${f.name}, ${lb}`)
       if (weight > biggest) {
         biggest = weight
         bigName = f.name
       }
       if (fresh) {
-        log[f.id] = round(weight * 10) / 10
+        log[f.id] = round(weight * 1000) / 1000
         try {
           localStorage.setItem(LOG, JSON.stringify(log))
         } catch {}
       }
       held = {
-        name: `${f.name}, ${lb} lb`,
+        name: `${f.name}, ${lb}`,
         line: !was
           ? `First one. ${f.said}`
           : fresh
@@ -908,10 +957,7 @@ export function angling(w: World): Craft {
             : "They call it fishing and not catching for a reason.",
           rows: [
             ["Caught", String(caught)],
-            [
-              "Biggest",
-              biggest ? `${bigName}, ${biggest.toFixed(1)} lb` : "Not today",
-            ],
+            ["Biggest", biggest ? `${bigName}, ${heft(biggest)}` : "Not today"],
             ["Kinds in your log", `${kinds} of ${fish.length}`],
           ],
         }

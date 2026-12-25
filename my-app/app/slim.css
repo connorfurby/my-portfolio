@@ -1,0 +1,82 @@
+/* On a phone everything is drawn a size down, so more of the city and more of
+   every list fits. Zoom shrinks the words, the spacing and the buttons together.
+   Pads and anything measured against a finger keep their own sizes. Last in line. */
+@media (max-width: 760px), (hover: none) and (max-height: 520px) {
+  /* Over the city. */
+  .roam
+    > :is(
+      .roamTop,
+      .roamPlace,
+      .roamHint,
+      .pauseKeys,
+      .miniMap,
+      .rideDash,
+      .dash,
+      .rideActs,
+      .goal,
+      .toast,
+      .findCard,
+      .holdTop,
+      .holdSelf,
+      .holdPocket,
+      .holdArm,
+      .holdBuild,
+      .radar
+    ),
+  .explore :is(.hereBar, .spScore, .spHud .pauseKeys) {
+    zoom: 0.82;
+  }
+  .roam > .thumbKeys,
+  .explore :is(.spMain, .spSecond, .spLeft) {
+    zoom: 0.88;
+  }
+  /* The pause key has the corner under the bar, so the map goes under that. */
+  .roam:has(> .pauseKeys) > .miniMap {
+    top: calc(132px + env(safe-area-inset-top));
+  }
+  /* Screens. The box keeps its size and what is in it shrinks. */
+  .explore
+    :is(
+      .hub > *,
+      .ledger > *,
+      .packBox > *,
+      .caseBox > *,
+      .bayBox > :not(.bayFloor),
+      .bayStats,
+      .closetSide > *,
+      .jukeBox > *,
+      .pauseBox > *,
+      .starter > *,
+      .atlas > header
+    ) {
+    zoom: 0.87;
+  }
+  /* A shorter foot, and closer to the edges. */
+  .explore .eggBook > footer,
+  .explore .closetSide > footer {
+    padding-block: 8px calc(10px + env(safe-area-inset-bottom));
+  }
+  .explore .eggBook footer .main {
+    min-height: 48px;
+  }
+  .explore .packGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .explore .packGrid button {
+    padding: 11px 10px 13px;
+  }
+  .explore .packGrid button:first-child {
+    grid-column: 1 / -1;
+  }
+  /* Under sixteen a phone zooms the page in when somebody types. */
+  .explore input:not([type="range"], [type="checkbox"]) {
+    font-size: 18.5px;
+  }
+}
+@media (hover: none), (max-width: 760px) {
+  .explore .roamPad:not(.sideways) {
+    width: 122px;
+    height: 122px;
+  }
+}

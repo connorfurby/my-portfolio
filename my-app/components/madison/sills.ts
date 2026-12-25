@@ -24,7 +24,7 @@ export const sills: Record<string, [x: number, z: number, out: number]> = {
   witte: [-1052, 310, 3.14],
   ogg: [-1303, 432, 3.14],
   sellery: [-1320, 311.5, 3.14],
-  kellner: [-2178, 459.5, 3.14],
+  kellner: [-2145.5, 460, 3.14],
   vanhise: [-1852, -57.5, 0],
   sterling: [-1777, 6, -1.57],
   ingraham: [-1701, -86, 1.57],

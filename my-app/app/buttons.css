@@ -1,0 +1,173 @@
+/* Every button in the game, cut from the same stuff: a notched corner, a lit top
+   edge and a darker foot. It goes down when it's pressed. Last but one in line,
+   so it only has to say what is the same everywhere. */
+.explore {
+  --cut: polygon(
+    4px 0,
+    calc(100% - 4px) 0,
+    calc(100% - 4px) 4px,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    4px calc(100% - 4px),
+    0 calc(100% - 4px),
+    0 4px,
+    4px 4px
+  );
+  /* The gold one: there is one on a screen, and it is the thing to do next. */
+  --gold: linear-gradient(
+    #fff0c8 0 3px,
+    #ffd894 3px calc(100% - 6px),
+    #d98f4a calc(100% - 6px)
+  );
+  --gold-lit: linear-gradient(
+    #fff 0 3px,
+    #fff0d0 3px calc(100% - 6px),
+    #e8a860 calc(100% - 6px)
+  );
+}
+.explore
+  button:not(.miniMap, .mirror, [role="tab"], .atlasBody *, .hubPicks *) {
+  clip-path: var(--cut);
+}
+.explore button:focus-visible {
+  outline-offset: -4px;
+}
+.explore button:not(:disabled):active {
+  filter: brightness(0.9);
+}
+.explore button:disabled {
+  cursor: default;
+}
+/* What to do next. */
+.explore
+  :is(
+    .eggBook footer .main,
+    .eggBook .main,
+    .roam button.main,
+    .hub .hubGo,
+    .starterGo,
+    .resultKeys a.main,
+    .packPage .main
+  ):not(:disabled) {
+  position: relative;
+  color: #2a1230;
+  background: var(--gold);
+  box-shadow: none;
+  text-shadow: 0 1px #ffffff70;
+  transition: none;
+}
+.explore .hub .hubGo:not(:disabled) {
+  background: linear-gradient(
+    #ffffffa0 0 3px,
+    var(--ink) 3px calc(100% - 6px),
+    color-mix(in srgb, var(--ink) 62%, #17102d) calc(100% - 6px)
+  );
+}
+.explore
+  :is(
+    .eggBook .main,
+    .roam button.main,
+    .hub .hubGo,
+    .starterGo,
+    .resultKeys a.main
+  ):not(:disabled):is(:hover, :focus-visible) {
+  color: #2a1230;
+  background: var(--gold-lit);
+}
+.explore
+  :is(
+    .eggBook .main,
+    .roam button.main,
+    .hub .hubGo,
+    .starterGo,
+    .resultKeys a.main
+  ):not(:disabled):active {
+  background: #ffd894;
+  box-shadow: inset 0 4px #c98040;
+  filter: none;
+}
+/* The ones that are always there, over the city: dark glass with a lit edge. */
+.explore
+  :is(
+    .roamTop button,
+    .roamTop a,
+    .pauseKeys button,
+    .rideActs button,
+    .roamOff
+  ) {
+  background: linear-gradient(
+    #8a7cc8 0 2px,
+    #262046ee 2px calc(100% - 4px),
+    #0f0b20 calc(100% - 4px)
+  );
+  box-shadow: none;
+}
+.explore
+  :is(
+    .roamTop button,
+    .roamTop a,
+    .pauseKeys button,
+    .rideActs button,
+    .roamOff
+  ):is(:hover, [aria-expanded="true"], [aria-pressed="true"]) {
+  color: #fff;
+  background: linear-gradient(
+    #c9bcff 0 2px,
+    #51448a 2px calc(100% - 4px),
+    #2a2150 calc(100% - 4px)
+  );
+}
+.explore
+  :is(
+    .roamTop button,
+    .roamTop a,
+    .pauseKeys button,
+    .rideActs button,
+    .roamOff
+  ):active {
+  background: #3a2f6b;
+  box-shadow: inset 0 3px #17102d;
+}
+/* The way out of any screen. */
+.explore
+  :is(
+    .eggBook header button[aria-label="Close"],
+    .hub .hubShut,
+    .ledger .lgShut,
+    .bayTop button[aria-label="Close"]
+  ) {
+  color: #ffd9d0;
+  background: linear-gradient(
+    #a4708e 0 2px,
+    #5a2f55 2px calc(100% - 4px),
+    #351a3c calc(100% - 4px)
+  );
+}
+.explore
+  :is(
+    .eggBook header button[aria-label="Close"],
+    .hub .hubShut,
+    .ledger .lgShut,
+    .bayTop button[aria-label="Close"]
+  ):is(:hover, :focus-visible) {
+  color: #fff;
+  background: linear-gradient(
+    #ffb0a0 0 2px,
+    #c5203a 2px calc(100% - 4px),
+    #7a1028 calc(100% - 4px)
+  );
+}
+/* On a wide screen the one thing to do next doesn't need the whole floor. */
+@media (min-width: 761px) {
+  .explore .caseBox > footer {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .explore .caseBox > footer .main {
+    width: auto;
+    min-width: 300px;
+  }
+}

@@ -164,12 +164,12 @@ export function ledger(): Ledger {
       {
         id: "fish",
         name: "Fish",
-        line: "One of each, from either lake",
+        line: "One of each, and some shouldn’t be here",
         ink: "#5ab4ff",
         done: fish.filter((f) => caught[f.id]).length,
         of: fish.length,
         worth: 1,
-        go: "craft:angle",
+        go: "fish",
         shot: "c-angle",
       },
       {

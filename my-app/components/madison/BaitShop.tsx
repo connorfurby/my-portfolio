@@ -1,6 +1,6 @@
 "use client"
 import { useMemo, useState } from "react"
-import { catches, fish, model } from "./angling"
+import { catches, fish, heft, model } from "./angling"
 import { life } from "./lakelife"
 import { better, dive, gear, lakeLog, price, rod, TOP_GEAR } from "./tackle"
 import Turntable from "./Turntable"
@@ -69,7 +69,7 @@ function Book({ of }: { of: "dive" | "rod" }) {
             name: f.name,
             bits: model(f),
             got: !!caught[f.id],
-            note: caught[f.id] ? caught[f.id].toFixed(1) + " lb" : "",
+            note: caught[f.id] ? heft(caught[f.id]) : "",
           }))
         : life.map((l) => ({
             id: l.id,

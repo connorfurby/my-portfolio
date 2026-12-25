@@ -34,6 +34,7 @@ const Roam = dynamic(() => import("./Roam"), { ssr: false }),
   Store = dynamic(() => import("./Store"), { ssr: false }),
   Collection = dynamic(() => import("./Collection"), { ssr: false }),
   WildBook = dynamic(() => import("./FaunaBook"), { ssr: false }),
+  FishBook = dynamic(() => import("./FishBook"), { ssr: false }),
   Ledger = dynamic(() => import("./Ledger"), { ssr: false }),
   Arrivals = dynamic(() => import("./Arrivals"), { ssr: false }),
   Payday = dynamic(() => import("./Wallet"), { ssr: false }),
@@ -159,6 +160,7 @@ export default function Explore() {
     [chart, unfold] = useState(false),
     [buying, browse] = useState<string | null>(null),
     [looking, look] = useState(false),
+    [fishy, log] = useState(false),
     // The wildlife book, and who it was opened at.
     [wilder, leaf] = useState<string | null>(null),
     [counting, tot] = useState(""),
@@ -196,7 +198,7 @@ export default function Explore() {
       const [what, which] = halves(String((e as CustomEvent).detail))
       if (what === "menu") return open()
       if (
-        /^(wear|shop|arms|pack|map|store|museum|wild|progress|grades)$/.test(
+        /^(wear|shop|arms|pack|map|store|museum|wild|fish|progress|grades)$/.test(
           what,
         )
       ) {
@@ -204,6 +206,7 @@ export default function Explore() {
         if (what === "pack") carry(which ?? "")
         else if (what === "store") browse(which ?? "")
         else if (what === "museum") look(true)
+        else if (what === "fish") log(true)
         else if (what === "wild") leaf(which ?? "")
         else if (what === "progress") tot(which || "all")
         else if (what === "grades") tot("games")
@@ -317,6 +320,7 @@ export default function Explore() {
       if (mode === "wear") return robe(true)
       if (mode === "store") return browse(which ?? "")
       if (mode === "museum") return look(true)
+      if (mode === "fish") return log(true)
       if (mode === "wild") return leaf(which ?? "")
       if (mode === "progress") return tot(which || "all")
       if (mode === "grades") return tot("games")
@@ -456,6 +460,16 @@ export default function Explore() {
           visit={() => {
             look(false)
             go("roam", "at-cabinet")
+          }}
+        />
+      )}
+      {fishy && (
+        <FishBook
+          can={can}
+          close={() => log(false)}
+          go={() => {
+            log(false)
+            go("craft", "angle")
           }}
         />
       )}

@@ -87,6 +87,8 @@
   margin-bottom: 12px;
 }
 .closetSift button {
+  flex: none;
+  white-space: nowrap;
   min-height: 36px;
   padding: 2px 13px 5px;
   color: #cbbfe4;
@@ -402,10 +404,9 @@
     background: linear-gradient(90deg, transparent 52%, #06051a80);
   }
   dialog.appearance .scenes {
-    grid-template: "top" auto "bar" auto "body" minmax(
-        0,
-        1fr
-      ) "end" auto / minmax(0, 1fr);
+    grid-template:
+      "top" auto "bar" auto "body" minmax(0, 1fr)
+      "end" auto / minmax(0, 1fr);
     height: 100%;
   }
   dialog.appearance .scenes .sheetTop {
@@ -664,6 +665,11 @@
   display: block;
   height: 100%;
   background: var(--tier);
+}
+.guideSmall {
+  display: grid;
+  width: 84px;
+  height: 76px;
 }
 .guideGrid {
   display: grid;

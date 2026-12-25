@@ -24,12 +24,17 @@ const engine = {
     drop() {},
   }),
   height: (_: number, z: number) => (z > -376 ? 1 : -4),
+  mood: () => ({ dark: false, snow: 0 }),
 }
 async function run(
   name: string,
   make: (w: World) => Craft,
   mode: string,
-  brain: (c: Craft, t: number, said: string[]) => { x: number; y: number; keys: string[] },
+  brain: (
+    c: Craft,
+    t: number,
+    said: string[],
+  ) => { x: number; y: number; keys: string[] },
   most = 400,
 ) {
   const said: string[] = [],
@@ -82,7 +87,8 @@ const main = async () => {
         last = t
       }
       return {
-        x: s.goal === "Steer onto the wave" ? 0.7 : Math.sin(t * 1.3 + i) * 0.35,
+        x:
+          s.goal === "Steer onto the wave" ? 0.7 : Math.sin(t * 1.3 + i) * 0.35,
         y: bar < 0.55 ? 0.8 : bar > 0.98 ? -0.2 : 0,
         keys,
       }
@@ -95,7 +101,11 @@ const main = async () => {
       if (s.goal === "Let go of the rope") keys.push(" ")
       if (beat > 3 && beat < 3.1) keys.push("shift")
       if (beat > 1 && beat < 1.1) keys.push(" ")
-      return { x: beat < 1 ? 0.9 : beat < 2 ? 0 : -0.4, y: bar < 0.6 ? 0.8 : -0.3, keys }
+      return {
+        x: beat < 1 ? 0.9 : beat < 2 ? 0 : -0.4,
+        y: bar < 0.6 ? 0.8 : -0.3,
+        keys,
+      }
     })
     await run("surf, hands off", wakesurfing, "", (c) => ({
       x: c.shown().goal === "Steer onto the wave" ? 0.7 : 0,
@@ -106,25 +116,39 @@ const main = async () => {
   for (const mode of ["pier", "boat"])
     for (const good of [true, false]) {
       let wind = 0
-      await run(`fishing, ${mode}, ${good ? "good" : "clumsy"}`, angling, mode, (c, t) => {
-        const s = c.shown(),
-          g = s.goal ?? ""
-        if (g.startsWith("Hold to wind")) {
-          if (!wind) wind = t
-          return { x: 0, y: 0, keys: s.bar !== undefined && s.bar > 0.9 ? [] : [" "] }
-        }
-        wind = 0
-        if (g === "Now!") return { x: 0, y: 0, keys: [" "] }
-        if (g.startsWith("Tap")) return { x: 0, y: 0, keys: t % 3 < 0.8 ? [" "] : [] }
-        if (s.bar !== undefined && s.good && s.good[0] < 0.5) {
-          const x = g.includes("left") ? 1 : g.includes("right") ? -1 : 0
-          return good
-            ? { x, y: 0, keys: s.bar < 0.74 ? [" "] : [] }
-            : { x: 0, y: 0, keys: [" "] }
-        }
-        // Winding up says nothing, so go by the meter.
-        return { x: 0, y: 0, keys: s.bar !== undefined && s.bar < 0.9 ? [" "] : [] }
-      })
+      await run(
+        `fishing, ${mode}, ${good ? "good" : "clumsy"}`,
+        angling,
+        mode,
+        (c, t) => {
+          const s = c.shown(),
+            g = s.goal ?? ""
+          if (g.startsWith("Hold to wind")) {
+            if (!wind) wind = t
+            return {
+              x: 0,
+              y: 0,
+              keys: s.bar !== undefined && s.bar > 0.9 ? [] : [" "],
+            }
+          }
+          wind = 0
+          if (g === "Now!") return { x: 0, y: 0, keys: [" "] }
+          if (g.startsWith("Tap"))
+            return { x: 0, y: 0, keys: t % 3 < 0.8 ? [" "] : [] }
+          if (s.bar !== undefined && s.good && s.good[0] < 0.5) {
+            const x = g.includes("left") ? 1 : g.includes("right") ? -1 : 0
+            return good
+              ? { x, y: 0, keys: s.bar < 0.74 ? [" "] : [] }
+              : { x: 0, y: 0, keys: [" "] }
+          }
+          // Winding up says nothing, so go by the meter.
+          return {
+            x: 0,
+            y: 0,
+            keys: s.bar !== undefined && s.bar < 0.9 ? [" "] : [],
+          }
+        },
+      )
     }
   for (const fast of [true, false])
     await run(`diving, ${fast ? "fast" : "slow"}`, diving, "", (c) => {

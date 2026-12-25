@@ -1,4 +1,5 @@
 import { foes, type Foe } from "./invaders"
+import { families, familyOf } from "./strays"
 
 // Who comes when. Every wave is worked out from a number, so the same run can
 // be shown on a map before it is played, and played by a machine to see how
@@ -483,8 +484,23 @@ export function crew(
   const cast = pool.filter(([k]) => starters.includes(k) || foes[k].only),
     rest = pool.filter((p) => !cast.includes(p)),
     room = wave < 5 ? 4 : wave < 12 ? 6 : 8
-  while (cast.length - 4 < room && rest.length)
-    cast.push(rest.splice(floor(roll() * rest.length), 1)[0])
+  // Most waves bring one family along: a kitchen's worth, or a toy box.
+  const kin = roll() < 0.72 ? families[floor(roll() * families.length)] : "",
+    ours = kin ? rest.filter(([k]) => familyOf[k] === kin) : [],
+    some = ours.length ? max(2, round(room * 0.6)) : 0
+  for (let i = 0; i < some && ours.length; i++) {
+    const q = ours.splice(floor(roll() * ours.length), 1)[0]
+    rest.splice(rest.indexOf(q), 1)
+    cast.push(q)
+  }
+  // The rest are whoever, with the first lots as likely as the latest.
+  while (cast.length - 4 < room && rest.length) {
+    const old = roll() < 0.6 ? rest.filter(([k]) => !familyOf[k]) : rest,
+      from = old.length ? old : rest,
+      q = from[floor(roll() * from.length)]
+    rest.splice(rest.indexOf(q), 1)
+    cast.push(q)
+  }
   pool.splice(0, pool.length, ...cast)
   const all = pool.reduce((s, p) => s + p[1], 0),
     out: Foe[] = []

@@ -156,3 +156,11 @@
     display: none;
   }
 }
+.eggBook .fishGlass {
+  background:
+    linear-gradient(#0000 84%, #d8b87a55 84% 86%, #a8885a44 86%),
+    linear-gradient(var(--tone) -60%, var(--deep) 60%, #0f1a34);
+}
+.fishBox .fishGlass canvas {
+  margin-bottom: 12%;
+}

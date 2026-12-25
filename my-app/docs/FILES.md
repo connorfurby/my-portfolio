@@ -33,7 +33,7 @@ or the city behind it.
 | `Explore.tsx` | 499 | Everything here that needs the city drawn. |
 | `ExploreMenu.tsx` | 832 | The front desk. Where to go is down the side, what somebody owns is along the bottom, and the big screen at the top shows whatever is being looked at. |
 | `FaunaBook.tsx` | 354 | The wildlife book: everybody there is to meet, a shelf at a time. The ones who haven't been met yet are only shapes, with a word about where to look. |
-| `FieldGuide.tsx` | 137 | The field guide: everybody who has landed, how many of each have been zapped, and what is worth knowing about them. Nobody is named until they've been met. |
+| `FieldGuide.tsx` | 168 | The field guide: everybody who has landed, how many of each have been zapped, and what is worth knowing about them. Nobody is named until they've been met. |
 | `Fight.tsx` | 1852 | Bascom Hill, five a side, first to fifteen. Snowballs go where the crosshair points, walls of snow stop them until they are worn down, and three hits put anybody on their back. The regulars play either way: against one person, or filling in around whoever… |
 | `Finding.tsx` | 76 | The card that comes up when something is found: what it is, why it's worth having, and how the set is coming along. |
 | `Fireworks.tsx` | 131 | A short ascent, then ballistic sparks with drag. No idle render loop. |
@@ -206,7 +206,7 @@ or the city behind it.
 | `hulls.ts` | 408 | Everything that floats, flies or runs on rails, made of boxes, facing along +z with its feet at nought. The person on it is added by whoever makes it. |
 | `hunt.ts` | 93 | Bucky hides somewhere new every day, the same place for everybody. All he leaves is a hint. |
 | `interiors.ts` | 1982 | Everywhere with a door. The first four rooms are in rooms.ts, the big ones here are furnished by hand, and every shop on State Street gets fitted out from what it sells and the colours on its own sign. Rooms are only built on the way in. |
-| `invaders.ts` | 829 | Who is coming, and what for: robots, critters and saucers. They want the landmark, and they are made of the same pixels as everything else. |
+| `invaders.ts` | 834 | Who is coming, and what for: robots, critters and saucers. They want the landmark, and they are made of the same pixels as everything else. |
 | `jets.ts` | 167 | Four single-engine fighters in a diamond, pointing south. Metres, y up. |
 | `joints.ts` | 57 | Knees and elbows. Everybody is still six pieces to whoever is moving them; the lower half of each arm and leg is cut loose here and bends by itself, as far as the limb it hangs from is swinging. |
 | `jump.ts` | 324 | The break before the fourth quarter. Beats come down three lanes: a clap for each hand and a jump for both feet. The section is only as loud as you are. |
@@ -320,6 +320,7 @@ or the city behind it.
 | `stories.ts` | 85 | In the order the rides reach them. |
 | `story.ts` | 459 | People with something to say, a handful of errands, and one long day. |
 | `strangers.ts` | 277 | Anybody on the sidewalk, once you stop and say hello. Who they are comes from the number they were made with, so the same person is the same person all day, and remembers you. |
+| `strays.ts` | 448 | The third lot. They turned themselves into whatever they saw first, and came in families: a kitchen, a desk drawer, a toy box. One to a row: name/manners/legs/arms/eyes@height/shape/health,speed,hurt/wave/habit/role/tell Legs: 2 or 4 or 6, 0 floats, s a… |
 | `street.ts` | 1586 | State Street from the Capitol to Lake Street, shop by shop. Order, widths and addresses follow the map, and the notable fronts follow photos. Positions are metres from the Capitol, x east and z south. |
 | `streets.ts` | 343 | Every street, from public/map/streets.bin, and everything that is paved, from public/map/paved.bin.gz, drawn into small textures the ground shader reads. They hold distances rather than colours, so kerbs, path edges and lane lines stay sharp however close the… |
 | `strokes.ts` | 172 | How somebody swims on top of the water: treading, a crawl, a butterfly when they are in a hurry, on their back in reverse, and out of it like a dolphin. Everything hangs from the chest, which is what floats, rather than the feet. |
@@ -359,7 +360,7 @@ or the city behind it.
 | `wardrobe.ts` | 1481 | Everything somebody can wear. A look is a handful of short words and colours, kept in this browser and worn in every mode. |
 | `water.ts` | 128 | The texture is a hand-composed pixel scene. Displace only the water and sky. |
 | `waters.ts` | 49 | Where on the lake everything happens, for the games that use it and for the map that shows it. |
-| `waves.ts` | 509 | Who comes when. Every wave is worked out from a number, so the same run can be shown on a map before it is played, and played by a machine to see how hard it is. |
+| `waves.ts` | 525 | Who comes when. Every wave is worked out from a number, so the same run can be shown on a map before it is played, and played by a machine to see how hard it is. |
 | `wayfinding.ts` | 244 | Finds the way on foot from anywhere in the city to anywhere else, over four-metre squares. Worked out once, the first time anybody asks. |
 | `west.ts` | 327 | Observatory Drive from the hill down to Willow Creek: the garden, the courts, the lit turf and the crossings, in the places OpenStreetMap has them. |
 | `wheels.ts` | 291 | How anything with wheels gets past things: a box that slides along walls, is turned by glancing blows, and can always get out of wherever it got in. |
