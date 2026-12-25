@@ -169,10 +169,10 @@ export function buildHill(k: Kit) {
   // ------------------------------------------------------------- Park Street
   // Its tar and sidewalks are painted on the ground, like every other street's.
   // The raised crossing where State Street meets the hill.
-  lay(-1343.6, -1331.4, -86, -56, 0x9a8fae, 0.56)
+  lay(-1343.6, -1331.4, -86, -56, 0x9a8fae, 0.12)
   for (const z of [-88, -54])
     for (let x = -1343; x < -1332; x += 1.7)
-      lay(x, x + 0.85, z - 1.4, z + 1.4, white, 0.6, PAVE, 0.7)
+      lay(x, x + 0.85, z - 1.4, z + 1.4, white, 0.16, PAVE, 0.7)
   for (let z = -226, n = 0; z < 122; z += 13, n++)
     for (const q of [-1, 1]) {
       // Clear of the crossing, and of the footbridge to Humanities.

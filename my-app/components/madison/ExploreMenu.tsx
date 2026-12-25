@@ -48,6 +48,14 @@ const craft = (id: CraftId, name: string, line = fleet[id].line): Item => ({
     line,
     go: "roam:out-" + id,
     shot: "o-" + id,
+  }),
+  // Sets you down at the door of somewhere you can walk into.
+  door = (id: string, name: string, line: string): Item => ({
+    id: "door:" + id,
+    name,
+    line,
+    go: "roam:at-" + id,
+    shot: "d-" + id,
   })
 // Everything there is to play, by where it happens.
 const play: Shelf[] = [
@@ -57,7 +65,7 @@ const play: Shelf[] = [
       {
         id: "roam",
         name: "Free roam",
-        line: "Walk the whole city. More than a hundred doors open.",
+        line: "Walk the whole city. Two hundred doors open.",
         go: "roam",
       },
       {
@@ -103,6 +111,13 @@ const play: Shelf[] = [
     name: "On the lake",
     short: "Lake",
     items: [
+      {
+        id: "lake",
+        name: "The open lake",
+        line: "Swim anywhere, dive under or fish. Nobody’s keeping time.",
+        go: "drive:swim",
+        shot: "c-scuba",
+      },
       craft("jetski", "Buoy run", "Jet ski gates, ramps and a lot of spray"),
       craft("wake", "Wakeboarding"),
       craft("ski", "Slalom skiing"),
@@ -163,6 +178,26 @@ const play: Shelf[] = [
       out("photos", "Photo walk", "Eight famous views, 24 stars."),
       out("sprint", "Hill sprint", "The bottom of Bascom to Abe."),
       out("discs", "Disc golf", "Three holes down the hill, and back up."),
+    ],
+  },
+  {
+    name: "Step inside",
+    short: "Inside",
+    items: [
+      door("in-nick", "The Nick", "Eight courts and a pool behind glass."),
+      door("in-collegelibrary", "College Library", "A lake in every window."),
+      door("in-chamberlin", "Physics museum", "You may touch everything."),
+      door("in-gordon", "Gordon Avenue Market", "Twelve stations. One tray."),
+      door("in-chemistry", "Chemistry", "The table of elements, wall sized."),
+      door("in-vilas", "Cinematheque", "Free movies, up in Vilas Hall."),
+      door("in-birge", "Greenhouses", "Desert to jungle in thirty steps."),
+      door("in-law", "Law Library", "Read under a mural from 1942."),
+      door("in-centers", "Engineering Centers", "Circuits set in the floor."),
+      door("in-nancy", "Design gallery", "Quilts, chairs and good light."),
+      door("bar-mickies", "Mickies Dairy Bar", "Red stools since 1946."),
+      door("bar-leopolds", "Leopold’s", "Books on one side, bar on the other."),
+      door("bar-great-dane", "The Great Dane", "A brewpub in an 1850s hotel."),
+      door("bar-used-bicycles", "Used bicycles", "And a very tall one."),
     ],
   },
   {

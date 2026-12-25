@@ -1101,12 +1101,14 @@ export function buildCampus(
       r = 62
     const x = sin(a) * r,
       z = cos(a) * r * 0.62
-    box(x, 0, z - 14, 8, 15, 30, stone, 0x603c5b, PLAIN, 0.2)
+    box(x, 0, z - 14, 8, 15, 30, 0xe2dad0, 0xb8b0b4, PLAIN, 0.2, 246.5 / 239)
     box(x, 4, z + 1.4, 5, 8, 0.8, pale, pale, LIGHT, 0.95)
   }
-  box(0, 0, -16, 124, 15, 34, stone, 0x603c5b, WINDOWS, 0.2)
+  // John Nolen Drive goes under the edge of it.
+  box(0, 0, -11.5, 124, 5.4, 25, 0xe2dad0, 0xb8b0b4, PLAIN, 0.2, 246.5 / 239)
+  box(0, 5.4, -16, 124, 9.6, 34, 0xe2dad0, 0xb8b0b4, WINDOWS, 0.2, 246.5 / 239)
   for (const q of [-34, 0, 34])
-    ring(q, 15, 6, 6, 6, 1, warm, 0x533569, 18, PLAIN, 0.7)
+    ring(q, 15, 6, 6, 6, 1, 0xf0e8dc, 0xc8c0c4, 18, PLAIN, 0.7)
 
   // Bascom Hall, facing east down the hill ---------------------------------
   const tan = 0xb57272,

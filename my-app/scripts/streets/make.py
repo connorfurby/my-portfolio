@@ -2,7 +2,7 @@
 # street layers (see README.md here). From the app folder: python3 scripts/streets/make.py
 import json, gzip, struct, os, re, sys, math
 import numpy as np
-from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry import LineString, Point, Polygon, box as shape_box
 from shapely.strtree import STRtree
 from scipy.spatial import cKDTree
 
@@ -191,6 +191,21 @@ def build(raw=False):
             if p[0] > 1628 and sum(np.hypot(*(p - t['line'][f])) < 2 for t in L for f in (0, -1)) < 2:
                 v = -way(s['line'], e, 40)
                 if v[0] > .2: s['line'][e] = p + v * (1705 - p[0]) / v[0]
+    for p, h in TRIM: min(L, key=lambda s: LineString(s['line']).distance(Point(p)))['half'] = h
+    for p, r, v in BENDS:
+        for s in L:
+            g = LineString(s['line'])
+            if g.distance(Point(p)) > r: continue
+            q = np.array(g.segmentize(12).coords); w = np.clip(1 - np.hypot(*(q - p).T) / r, 0, 1); w = np.minimum(1, w * 1.8); w = w * w * (3 - 2 * w)
+            s['bent'] = q + w[:, None] * np.array(v)
+        for s in L:
+            if 'bent' in s: s['line'] = rdp(s.pop('bent'), .4)
+    for x0, x1, z0, z1 in CUTS:
+        out = []
+        for s in L:
+            g = LineString(s['line']).difference(shape_box(x0, z0, x1, z1))
+            out += [{**s, 'line': np.array(k.coords)} for k in getattr(g, 'geoms', [g]) if k.length > 6]
+        L = out
     return L
 
 def old(p):

@@ -37,6 +37,19 @@ DROPS = [
 WIDTH = {'E Washington Ave': 15, 'John Nolen Dr': 13, 'Campus Dr': 5.2}
 # Streets whose line runs down one side of the road: a spot, and how far to move it.
 NUDGE = [((390,227), (-3.2,-3))]
+# Stretches that are gone: a box, and what is inside it is cut out of the line.
+CUTS = [
+    (-3056,-2921, -112,-78),   # Linden Dr, closed for good between Easterday Ln and Colwood Dr by the vet school
+    (-2141,-2105, 780,802),    # the end of Jefferson St, and the two by the Square, stop short of a building
+    (-233,-204, -52,-24), (-238,-204, 20,48),
+]
+# Streets that bend round what stands on them: a spot, how far either way, and how far to move.
+BENDS = [
+    ((345,-335), 85, (3.4,3.4)), ((-733,246), 70, (-2.9,-3.2)), ((-1488,560), 70, (1,0)), ((-1072,-60), 60, (-1.4,0)),
+    ((-590,-35), 45, (-1.2,-1.2)), ((-726,-42), 40, (-1.2,-1.2)), ((-504,-42), 46, (1.9,-1.9)),
+]
+# Streets that are narrower there than their curbs were read: a spot and half the width.
+TRIM = [((345,-335), 13.4), ((-733,246), 5.2), ((-504,-42), 5.1), ((-1488,560), 4.1), ((113,215), 5.2)]
 DRIVES = {'Lathrop Dr', 'Lincoln Dr', 'Henry Mall', 'Tripp Cir', 'Kronshage Dr', 'Willow Dr', 'Herrick Dr', 'Easterday Ln', 'Colwood Dr',
           'Farm Pl', 'Gifford Pinchot Dr', 'Lorch St', 'Fitch Ct'}
 MAIN = {'University Ave', 'Campus Dr', 'W Johnson St', 'E Johnson St', 'W Gorham St', 'E Gorham St', 'W Washington Ave', 'E Washington Ave',
