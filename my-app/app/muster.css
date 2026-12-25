@@ -1,0 +1,543 @@
+/* Before a round with a blaster: somebody standing where it will happen, with
+   the choices around the edge of the glass. */
+.muster {
+  --edge: 18px;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 296px minmax(0, 1fr) 316px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: calc(72px + env(safe-area-inset-top)) var(--edge)
+    calc(16px + env(safe-area-inset-bottom));
+  color: #cbbfe4;
+  font: 400 16px/1.3 var(--font-pixel);
+  pointer-events: none;
+  animation: musterIn 0.28s steps(7);
+}
+@keyframes musterIn {
+  from {
+    opacity: 0;
+  }
+}
+.muster :is(b, small, h2, h3, kbd) {
+  margin: 0;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.muster
+  :is(button, details, .musterModes, .musterPlaces, .musterSide, .pips, .quirks) {
+  pointer-events: auto;
+}
+/* The four children sit straight on the grid. */
+.musterSheet {
+  display: contents;
+}
+/* ---------------------------------------------------------------- what to play */
+.musterModes {
+  grid-area: 1 / 1 / 3 / 2;
+  position: relative;
+  align-self: center;
+  max-height: 100%;
+  display: grid;
+  gap: 5px;
+  overflow: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.roam .musterModes button {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 2px 12px 5px 6px;
+  text-align: left;
+  color: #e6dbf4;
+  background: #161229d9;
+  transition: translate 0.12s steps(3);
+}
+.muster canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+.musterModes b {
+  display: block;
+  font-size: 18px;
+  line-height: 1.15;
+}
+.musterModes small {
+  display: none;
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.roam .musterModes button:hover {
+  background: #2f2558;
+}
+.roam .musterModes button[aria-pressed="true"] {
+  translate: 0;
+  padding-block: 9px 12px;
+  color: #3a2a18;
+  background: #ffcf8a;
+}
+.musterModes [aria-pressed="true"] b {
+  color: #17102d;
+  font: 400 21px/1.1 var(--font-shore);
+}
+.roam .musterModes [aria-pressed="true"] small {
+  display: block;
+  color: #3a2a18;
+}
+/* -------------------------------------------------------------------- where it is */
+.musterHead {
+  grid-area: 1 / 2 / 2 / 3;
+  align-self: end;
+  justify-self: center;
+  position: relative;
+  width: min(100%, 560px);
+  padding: 0 52px;
+  text-align: center;
+  color: #fff4e0;
+  text-shadow:
+    2px 2px #14102c,
+    -1px -1px #14102c,
+    2px -1px #14102c,
+    -1px 2px #14102c;
+  animation: musterName 0.24s steps(6);
+}
+@keyframes musterName {
+  from {
+    translate: 0 14px;
+    opacity: 0;
+  }
+}
+.musterHead h2 {
+  font:
+    400 clamp(34px, 4.6vw, 62px) / 0.95 var(--font-shore),
+    monospace;
+  text-shadow:
+    4px 4px #14102c,
+    -2px -2px #14102c,
+    4px -2px #14102c,
+    -2px 4px #14102c;
+  text-wrap: balance;
+}
+.musterHead p {
+  margin: 6px 0 0;
+  font-size: 18px;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.musterHead .holdStars {
+  justify-content: center;
+  margin: 6px 0 0;
+}
+.roam .musterWay {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 44px;
+  height: 52px;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  translate: 0 -50%;
+  background: #161229d9;
+}
+.roam .musterWay:last-child {
+  left: auto;
+  right: 0;
+}
+.musterWay svg {
+  width: 21px;
+  height: 27px;
+  fill: #ffcf8a;
+}
+.musterPlaces {
+  grid-area: 2 / 2 / 3 / 3;
+  position: relative;
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.muster :is(.musterPlaces, .musterModes, .musterSide)::-webkit-scrollbar {
+  display: none;
+}
+.roam .musterPlaces button {
+  flex: 0 0 132px;
+  display: block;
+  min-height: 0;
+  padding: 0 0 7px;
+  text-align: left;
+  color: #cbbfe4;
+  background: #161229e6;
+}
+.musterPlaces img {
+  display: block;
+  width: 100%;
+  height: 74px;
+  object-fit: cover;
+  image-rendering: pixelated;
+  opacity: 0.72;
+}
+.musterPlaces b {
+  display: block;
+  padding: 5px 9px 0;
+  font-size: 16px;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.musterPlaces :is(small, .musterStars) {
+  display: flex;
+  gap: 2px;
+  padding: 2px 9px 0;
+  color: #b9aed0;
+  font-size: 14px;
+}
+.musterStars svg {
+  width: 14px;
+  height: 14px;
+}
+.musterPlaces :is(button:hover, [aria-pressed="true"]) img {
+  opacity: 1;
+}
+.roam .musterPlaces button[aria-pressed="true"] {
+  color: #fff4e0;
+  background: #453a78;
+  box-shadow: 0 0 0 4px #ffcf8a;
+}
+/* ---------------------------------------------------------------- what to bring */
+.musterSide {
+  grid-area: 1 / 3 / 2 / 4;
+  align-self: end;
+  max-height: 100%;
+  overflow: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.musterKit {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.roam .musterKit button {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 3px 10px 5px 6px;
+  text-align: left;
+  color: #e6dbf4;
+  background: #161229d9;
+  box-shadow: inset 5px 0 var(--rare);
+}
+.roam .musterKit button:hover {
+  background: #2f2558;
+}
+.musterKit b {
+  display: block;
+  font-size: 17px;
+  line-height: 1.1;
+}
+.musterKit small {
+  color: #b9aed0;
+  font-size: 14px;
+}
+.roam .musterKit .musterArms {
+  display: block;
+  padding: 9px 12px 12px;
+  text-align: center;
+  font-size: 17px;
+  color: #17102d;
+  background: #7addd6;
+  box-shadow: none;
+}
+.roam .musterKit .musterArms:hover {
+  background: #a5efe9;
+}
+.muster .pips {
+  margin: 0 0 8px;
+  padding: 9px 12px 11px;
+  background: #161229e6;
+}
+.muster .pipGoals {
+  font-size: 15px;
+}
+.explore .muster .corpsBadge {
+  margin: 0 0 8px;
+  background: #161229e6;
+}
+.explore .muster .corpsBadge:hover {
+  background: #2f2558;
+}
+.muster .quirks,
+.musterFoes,
+.muster details {
+  margin: 0 0 8px;
+  padding: 9px 12px 11px;
+  background: #161229e6;
+}
+.muster .quirks p {
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.musterFoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 8px;
+  justify-items: center;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.15;
+}
+.musterFoes p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #ffb0c4;
+  font-size: 16px;
+}
+.muster summary {
+  cursor: pointer;
+}
+.muster details[open] summary {
+  margin-bottom: 8px;
+}
+.muster .caps li {
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 15px;
+}
+/* -------------------------------------------------------------------------- off */
+.musterGo {
+  grid-area: 2 / 3 / 3 / 4;
+  align-self: end;
+  display: grid;
+  gap: 6px;
+}
+.musterGo .holdHow {
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  gap: 4px;
+}
+.roam .musterGo .holdHow button {
+  min-height: 38px;
+  padding: 4px 6px 7px;
+  background: #161229d9;
+  font-size: 16px;
+}
+.roam .musterGo .main {
+  min-height: 68px;
+  padding: 8px 14px 13px;
+  color: #fff4e0;
+  background: #c5203a;
+  box-shadow:
+    inset 0 -6px #7a1230,
+    inset 0 4px #ff7088;
+  font:
+    400 27px/1.05 var(--font-shore),
+    monospace;
+}
+.roam .musterGo .main:hover {
+  background: #dc3049;
+}
+.roam .musterGo .main:active {
+  translate: 0 3px;
+}
+.muster button:focus-visible {
+  outline: 4px solid #fff4e0;
+  outline-offset: -4px;
+}
+.roam:has(.muster) .roamTop {
+  z-index: 4;
+}
+@media (max-height: 760px) and (min-width: 1001px) {
+  .roam .musterModes button {
+    min-height: 45px;
+  }
+  .musterModes canvas {
+    width: 45px;
+    height: 40px;
+  }
+}
+/* A phone, or anything narrow: the picture on top and the choices under it. */
+@media (max-width: 1000px) {
+  .muster {
+    --edge: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+  }
+  .musterHead {
+    flex: none;
+    align-self: stretch;
+    width: auto;
+    height: 40svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    align-items: center;
+    padding: 0 64px 12px;
+  }
+  .musterHead p {
+    display: none;
+  }
+  .roam .musterWay {
+    left: var(--edge);
+    top: auto;
+    bottom: 12px;
+    translate: 0;
+    height: 48px;
+  }
+  .roam .musterWay:last-child {
+    right: var(--edge);
+  }
+  .musterSheet {
+    flex: 1;
+    min-height: 0;
+    display: block;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    padding: 10px 0 12px;
+    pointer-events: auto;
+    background: #120e24;
+    box-shadow: 0 -4px #453a78;
+  }
+  .musterModes,
+  .musterPlaces {
+    display: flex;
+    gap: 6px;
+    padding: 4px var(--edge) 10px;
+    overflow: auto hidden;
+    scroll-snap-type: x proximity;
+  }
+  .musterPlaces {
+    padding-block: 4px 12px;
+  }
+  .roam .musterModes button {
+    flex: 0 0 256px;
+    scroll-snap-align: center;
+    align-items: center;
+    padding: 6px 10px 9px 6px;
+    background: #221a42;
+  }
+  .roam .musterModes button[aria-pressed="true"] {
+    padding-block: 6px 9px;
+    background: #ffcf8a;
+  }
+  .musterModes small {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 14px;
+  }
+  .roam .musterPlaces button {
+    flex-basis: 118px;
+    scroll-snap-align: center;
+    background: #221a42;
+  }
+  .musterPlaces img {
+    height: 60px;
+  }
+  .musterSide {
+    max-height: none;
+    overflow: visible;
+    padding: 0 var(--edge);
+  }
+  .musterKit {
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  }
+  .roam .musterKit button {
+    display: grid;
+    grid-template-columns: 1fr;
+    justify-items: center;
+    align-content: start;
+    gap: 0;
+    padding: 6px 4px 9px;
+    text-align: center;
+    background: #221a42;
+    box-shadow: inset 0 -5px var(--rare);
+  }
+  .roam .musterKit .musterArms {
+    grid-column: 1 / -1;
+    background: #7addd6;
+  }
+  .musterKit canvas {
+    max-width: 100%;
+  }
+  .musterKit b {
+    font-size: 15px;
+  }
+  .muster :is(.pips, .quirks, .musterFoes, details),
+  .explore .muster .corpsBadge {
+    background: #221a42;
+  }
+  .roam .musterModes [aria-pressed="true"] small {
+    display: -webkit-box;
+  }
+  .musterGo {
+    flex: none;
+    align-self: stretch;
+    padding: 10px var(--edge) calc(12px + env(safe-area-inset-bottom));
+    background: #120e24;
+    box-shadow: 0 -4px #221a42;
+  }
+  .roam .musterGo .holdHow button {
+    background: #221a42;
+  }
+  .roam .musterGo .main {
+    min-height: 58px;
+    font-size: 23px;
+  }
+}
+/* On its side there is room for both next to each other. */
+@media (max-width: 1000px) and (orientation: landscape) {
+  .muster {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .musterHead {
+    grid-area: 1 / 1 / 3 / 2;
+    align-self: end;
+    height: auto;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+  .musterSheet {
+    grid-area: 1 / 2 / 2 / 3;
+    padding-top: 62px;
+    box-shadow: -4px 0 #453a78;
+  }
+  .musterGo {
+    grid-area: 2 / 2 / 3 / 3;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+  .musterGo .main:only-child {
+    grid-column: 1 / -1;
+  }
+  .roam .musterGo .main {
+    min-height: 46px;
+    font-size: 19px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .muster,
+  .musterHead {
+    animation: none;
+  }
+}
+.musterPlaces [aria-pressed="true"] .musterStars svg:not([data-on="true"]) {
+  opacity: 0.75;
+}

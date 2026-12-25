@@ -1,3 +1,4 @@
+import { framed, posed, type Posed } from "./lineup"
 import {
   armLevel,
   armOf,
@@ -1732,6 +1733,38 @@ export function tag(w: {
       g.prop.at(g.x, g.fy, g.z, g.by ? g.by.yaw + PI : axis + sin(clock) * 0.1)
     })
   }
+  // Everybody on this side, lined up behind whoever is playing.
+  let stand_: Posed | null = null
+  const muster = () => {
+    stand_ ??= posed(
+      [cx, cz],
+      w.site.see,
+      (x, z) => good(x, z),
+      (x, z) => floorAt(x, z, homeY),
+      axis,
+    )
+    const { at, yaw } = stand_
+    let n = 0
+    for (const f of folk) {
+      const with_ = f.me || solo || f.team === 0,
+        i = f.me ? 0 : with_ ? ++n : 0
+      f.x = at[0]
+      f.z = at[1]
+      if (i) {
+        const side = (i % 2 ? 1 : -1) * Math.ceil(i / 2),
+          back = Math.ceil(i / 2) * 1.5
+        f.x += cos(yaw) * side * 1.9 - sin(yaw) * back
+        f.z += -sin(yaw) * side * 1.9 - cos(yaw) * back
+      }
+      f.y = floorAt(f.x, f.z, homeY)
+      f.yaw = yaw - 0.62 + sin(clock * 0.37 + i * 2) * 0.2
+      f.pitch = -0.08
+      f.pace = 0
+      f.safe = 0
+      // The other side is waiting somewhere else.
+      if (!with_ || (i && !good(f.x, f.z))) f.y = -60
+    }
+  }
   // ---------------------------------------------------------------- a moment
   const pose = (f: Folk, dt: number) => {
     if (f.me && (first || ads > 0.4) && f.down <= 0 && phase !== "over") {
@@ -1861,15 +1894,29 @@ export function tag(w: {
     on_: V3 = [0, 0, 0]
   const camera = (): Free => {
     const g = gun()
-    if (phase === "pick" || phase === "over") {
+    if (phase === "pick") {
+      const { x, y, z, yaw } = me
+      g.prop.show(true)
+      g.prop.at(
+        x + sin(yaw) * 0.62 - cos(yaw) * 0.34,
+        y + 1.52,
+        z + cos(yaw) * 0.62 + sin(yaw) * 0.34,
+        yaw,
+        me.pitch,
+        0,
+        1,
+      )
+      return framed(stand_!, clock, y, (u, v) => floorAt(u, v, y))
+    }
+    if (phase === "over") {
       g.prop.show(false)
       const a = clock * 0.09 + axis + 1.2,
-        r = phase === "over" ? 15 : 40,
-        [px, pz] = phase === "over" ? [me.x, me.z] : [midX, midZ]
+        r = 15,
+        [px, pz] = [me.x, me.z]
       let ex = px + sin(a) * r,
         ez = pz + cos(a) * r
       const ey = max(
-        homeY + (phase === "over" ? 8 : 22),
+        homeY + 8,
         max(0, engine.height(ex, ez)) + (tops?.tall(ex, ez) ?? 0) + 5,
       )
       ex = Number.isFinite(ex) ? ex : px
@@ -2068,6 +2115,7 @@ export function tag(w: {
       }
       for (let i = shots.length - 1; i >= 0; i--)
         if (fly(shots[i], dt)) shots.splice(i, 1)
+      if (phase === "pick") muster()
       for (const f of folk) pose(f, dt)
       draw(dt)
       return camera()

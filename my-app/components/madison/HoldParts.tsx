@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from "react"
+import { useMemo, type CSSProperties } from "react"
 import type { Bit } from "./engine"
 import {
   dressArm,
@@ -13,7 +13,7 @@ import {
   type SnackId,
   type TossId,
 } from "./gear"
-import { entry } from "./fieldbook"
+
 import { foes, type Foe } from "./invaders"
 import { Scrap } from "./HoldIcons"
 import { armOf, modelOf } from "./arms"
@@ -22,7 +22,7 @@ import { mods, type ModId, type Node } from "./waves"
 import Turntable from "./Turntable"
 
 // The glass between waves: what to pick up, where to go next, and what to buy.
-const bitsOf = (k: Foe): Bit[] => foes[k].limbs.flatMap((l) => l.bits)
+export const bitsOf = (k: Foe): Bit[] => foes[k].limbs.flatMap((l) => l.bits)
 const faces: Record<ModId, Foe | null> = {
   plain: "blip",
   swarm: "skitter",
@@ -288,40 +288,6 @@ export function KitWheel({
       <button className="holdWheelShut" onClick={shut}>
         Close
       </button>
-    </div>
-  )
-}
-// Who they are and what gives them away.
-export function Lineup() {
-  const [who, meet] = useState<Foe>("blip"),
-    f = foes[who],
-    bits = useMemo(() => bitsOf(who), [who])
-  return (
-    <div className="holdLineup">
-      <div className="holdFoe">
-        <Turntable
-          bits={bits}
-          wide={150}
-          high={130}
-          spin
-          dark={!entry(who).n && !entry(who).met}
-          label={f.name}
-        />
-        <p>
-          <b>{entry(who).n || entry(who).met ? f.name : "Not met yet"}</b>
-          {f.role}. {f.tell}.
-          {f.only && (
-            <small>{f.only === "night" ? "Night only" : "Snow only"}</small>
-          )}
-        </p>
-      </div>
-      <div className="holdFoes">
-        {(Object.keys(foes) as Foe[]).map((k) => (
-          <button key={k} aria-pressed={k === who} onClick={() => meet(k)}>
-            {entry(k).n || entry(k).met ? foes[k].name : "?"}
-          </button>
-        ))}
-      </div>
     </div>
   )
 }

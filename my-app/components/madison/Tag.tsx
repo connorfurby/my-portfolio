@@ -1,13 +1,13 @@
 "use client"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { armOf, armPaint, carried, modelOf, rarity } from "./arms"
+import { armOf, armPaint, arms, carried, modelOf, rarity } from "./arms"
 import { read, won as keep_ } from "./best"
 import { count } from "./count"
 import { flight } from "./flight"
 import { asked, dressArm, fitted } from "./gear"
 import { gameOf, grade, levelNow, twistAt, type Graded } from "./ladder"
-import { Outcome, Pips } from "./Levels"
-import { bank, armRank, type Rise } from "./mastery"
+import { Outcome } from "./Levels"
+import { bank, type Rise } from "./mastery"
 import { sites, type Site } from "./invaders"
 import { finished } from "./purse"
 import { crispAt, R, still } from "./siege"
@@ -19,6 +19,7 @@ import { loadTops, type Tops } from "./tops"
 import Turntable from "./Turntable"
 import { loadGround, type Ground } from "./walk"
 import { mine } from "./wardrobe"
+import Muster from "./Muster"
 import { Badge, Paper, Rises } from "./Defend"
 
 // Laser tag around town, with whatever is in the armory. The game itself is in
@@ -57,6 +58,10 @@ const keep = (k: string, v: string) => {
     localStorage.setItem(k, v)
   } catch {}
 }
+const emblems = plays.map((p, i) => ({
+  ...p,
+  bits: armOf(["zapper", arms[4].id, arms[7].id, arms[10].id][i]).bits,
+}))
 type End = {
   won: boolean
   g: Graded | null
@@ -517,71 +522,27 @@ export default function TagStage({
         </>
       )}
       {!on && state === "ready" && (
-        <div className="lobby holdLobby">
-          <h2>Laser tag</h2>
-          <div
-            className="holdTabs tagTabs"
-            role="group"
-            aria-label="What to play"
-          >
-            {plays.map((p) => (
-              <button
-                key={p.id}
-                aria-pressed={play === p.id}
-                onClick={() => {
-                  choose(p.id)
-                  keep("madison-tag-mode", p.id)
-                }}
-              >
-                {p.name}
-              </button>
-            ))}
-          </div>
-          <p className="holdLine">
-            <b>{mode.line}.</b>
-          </p>
-          <Pips id={id} />
-          <div className="holdSites" role="group" aria-label="Where">
-            {sites.map((s) => (
-              <button
-                key={s.id}
-                aria-pressed={s.id === site.id}
-                onClick={() => pick(s)}
-              >
-                <b>{s.name}</b>
-              </button>
-            ))}
-          </div>
-          <Badge />
-          <div className="holdKit tagKit">
-            {kit.map((v, i) => (
-              <div
-                key={v}
-                style={{ ["--rare" as string]: rarity[armOf(v).rare][1] }}
-              >
-                <Turntable bits={models[i]} wide={96} high={48} />
-                <span>
-                  {armOf(v).name}
-                  <small>Rank {armRank(v)}</small>
-                </span>
-              </div>
-            ))}
-            <button
-              onClick={() =>
-                dispatchEvent(new CustomEvent("explore", { detail: "arms" }))
-              }
-            >
-              Armory
-            </button>
-          </div>
-          <button className="main" onClick={begin}>
-            {mode.name} at {site.name}
-          </button>
-          <p className="holdLine">
-            Everything you do here ranks up the blaster you do it with, and
-            counts toward its parts.
-          </p>
-        </div>
+        <Muster
+          modes={emblems}
+          mode={play}
+          choose={(id) => {
+            choose(id as Play)
+            keep("madison-tag-mode", id)
+          }}
+          places={sites}
+          place={site.id}
+          pick={(id) => pick(sites.find((s) => s.id === id) ?? sites[0])}
+          title={site.name}
+          line="Everything you do here ranks up the blaster you do it with."
+          level={id}
+          kit={kit}
+          models={models}
+          keys="tag"
+          thumbs="Left thumb runs. Drag to look. It fires by itself when somebody is in the sights."
+          badge={<Badge />}
+          go={begin}
+          verb="Start"
+        />
       )}
       {end && (
         <div className="finale" role="status">

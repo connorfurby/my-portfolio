@@ -1,3 +1,4 @@
+import { framed, posed, type Posed } from "./lineup"
 import {
   armLevel,
   armPaint,
@@ -806,6 +807,7 @@ export function siege(w: {
     eating: SnackId | null = null,
     eaten = 0
   // The person.
+  let stand_: Posed | null = null
   const start = doors.length ? doors[floor(random() * doors.length)][2] : 0
   let x = cx + sin(start) * 7,
     z = cz + cos(start) * 7,
@@ -4749,16 +4751,49 @@ export function siege(w: {
   }
   function camera(dt: number, air: boolean): Free {
     const g = gun()
-    if (phase === "pick" || phase === "over") {
-      me.show(phase === "over")
-      if (phase === "over") bodyPose(false, air)
+    if (phase === "pick") {
+      // Standing for a picture, blaster up, with the landmark behind.
+      stand_ ??= posed(
+        [cx, cz],
+        w.site.see,
+        (u, v) => open(u, v, homeY),
+        (u, v) => floorAt(u, v, homeY),
+        start,
+      )
+      const { at } = stand_
+      x = at[0]
+      z = at[1]
+      y = floorAt(x, z, homeY)
+      yaw = stand_.yaw - 0.62 + sin(clock * 0.37) * 0.2
+      pitch = -0.08
+      duck = 0
+      me.show(true)
+      bodyPose(true, false)
+      g.prop.show(true)
+      g.prop.at(
+        x + sin(yaw) * 0.62 - cos(yaw) * 0.34,
+        y + 1.52,
+        z + cos(yaw) * 0.62 + sin(yaw) * 0.34,
+        yaw,
+        pitch,
+        0,
+        1,
+      )
+      return {
+        ...framed(stand_, clock, y, (u, v) => floorAt(u, v, y)),
+        ...(dark ? { night: 0.86 } : {}),
+      }
+    }
+    if (phase === "over") {
+      me.show(true)
+      bodyPose(false, air)
       g.prop.show(false)
       const a = clock * 0.09 + start,
         [sx, sz] = w.site.see,
-        r = phase === "over" ? 24 : 46
+        r = 24
       let ex = cx + sin(a) * r,
         ez = cz + cos(a) * r,
-        ey = homeY + (phase === "over" ? 13 : 24)
+        ey = homeY + 13
       ey = max(
         ey,
         max(0, engine.height(ex, ez)) + (tops?.tall(ex, ez) ?? 0) + 5,
@@ -4766,7 +4801,7 @@ export function siege(w: {
       if (!Number.isFinite(ey)) ey = homeY + 30
       ex = Number.isFinite(ex) ? ex : cx
       ez = Number.isFinite(ez) ? ez : cz
-      const k = phase === "over" ? 0 : 0.35
+      const k = 0
       return {
         eye: [ex, ey, ez],
         look: [cx + (sx - cx) * k, homeY + 2, cz + (sz - cz) * k],

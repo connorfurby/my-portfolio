@@ -19,12 +19,14 @@ import {
   type TossId,
 } from "./gear"
 import { Scrap, Star } from "./HoldIcons"
-import { Cart, KitWheel, Lineup } from "./HoldParts"
-import { foes, sites, type Site } from "./invaders"
+import { bitsOf, Cart, KitWheel } from "./HoldParts"
+import { entry } from "./fieldbook"
+import Muster from "./Muster"
+import type { Bit } from "./engine"
+import { foes, sites, type Foe, type Site } from "./invaders"
 import { gameOf, grade, levelNow, twistAt, type Graded } from "./ladder"
-import { Outcome, Pips } from "./Levels"
+import { Outcome } from "./Levels"
 import {
-  armRank,
   bank,
   learned,
   LEARNS,
@@ -33,7 +35,7 @@ import {
   xpAt,
   type Rise,
 } from "./mastery"
-import { earn, finished, levelOf, starred } from "./purse"
+import { earn, finished, starred } from "./purse"
 import {
   builds,
   crispAt,
@@ -925,26 +927,66 @@ export default function Defend({
         </>
       )}
       {!on && state === "ready" && (
-        <div className="lobby holdLobby">
-          <h2>Hold the line</h2>
-          <div className="holdTabs" role="group" aria-label="What to play">
-            {rules.map((r) => (
-              <button
-                key={r.id}
-                aria-pressed={rule === r.id}
-                onClick={() => {
-                  play(r.id)
-                  if (r.id === "raid") pick(ofDay())
-                  keep("madison-hold-mode", r.id)
-                }}
+        <Muster
+          modes={emblems}
+          mode={rule}
+          choose={(id) => {
+            play(id as Rule)
+            if (id === "raid") pick(ofDay())
+            keep("madison-hold-mode", id)
+          }}
+          places={(raid ? [ofDay()] : sites).map((s) => ({
+            id: s.id,
+            name: s.name,
+            note: story ? (
+              <span
+                className="musterStars"
+                aria-label={`${starsAt(s.id)} of 3 stars`}
               >
-                {r.name}
-              </button>
-            ))}
-          </div>
-          <p className="holdLine">
-            <b>{ruleOf(rule)!.line}.</b>
-          </p>
+                {[1, 2, 3].map((n) => (
+                  <Star key={n} on={starsAt(s.id) >= n} />
+                ))}
+              </span>
+            ) : rule === "endless" ? (
+              <small>
+                {furthest(s.id) ? `Wave ${furthest(s.id)}` : "Not tried yet"}
+              </small>
+            ) : undefined,
+          }))}
+          place={site.id}
+          pick={(id) => pick(sites.find((s) => s.id === id) ?? sites[0])}
+          title={site.name}
+          line={
+            story ? (
+              <>
+                {tale.title}. {tale.intro}
+              </>
+            ) : (
+              site.line
+            )
+          }
+          level={gradeAs(rule)}
+          kit={kit}
+          models={models}
+          keys="defend"
+          thumbs="Left thumb runs. Drag anywhere to look, or drag on Fire to do both. Pick opens everything you can throw or eat. Stand by a broken shield post and hold Mend."
+          badge={<Badge />}
+          go={begin}
+          verb={solo ? "Start" : "Defend it"}
+          extra={
+            <div className="holdHow" role="group" aria-label="When">
+              {whens.map(([id, name]) => (
+                <button
+                  key={id}
+                  aria-pressed={id === when}
+                  onClick={() => during(id)}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          }
+        >
           {raid && (
             <div className="quirks">
               {odd.map((q) => (
@@ -954,133 +996,23 @@ export default function Defend({
               ))}
             </div>
           )}
-          <Pips id={gradeAs(rule)} />
-          <div className="holdSites" role="group" aria-label="Landmark">
-            {(raid ? [ofDay()] : sites).map((s) => (
-              <button
-                key={s.id}
-                aria-pressed={raid || s.id === site.id}
-                onClick={() => pick(s)}
-              >
-                <b>{s.name}</b>
-                {story ? (
-                  <span aria-label={`${starsAt(s.id)} of 3 stars`}>
-                    {[1, 2, 3].map((n) => (
-                      <Star key={n} on={starsAt(s.id) >= n} />
-                    ))}
-                  </span>
-                ) : rule !== "endless" ? null : (
-                  <small>
-                    {furthest(s.id)
-                      ? `Best ${furthest(s.id)} ${furthest(s.id) === 1 ? "wave" : "waves"}`
-                      : "Not tried yet"}
-                  </small>
-                )}
-              </button>
-            ))}
-          </div>
-          <p className="holdLine">
-            {story ? (
-              <>
-                <b>{tale.title}.</b> {tale.intro} One star for holding it, one
-                for keeping half the shield, one for never going down.
-              </>
-            ) : (
-              site.line
-            )}
-          </p>
-          <Badge />
-          <div className="holdKit" key={kitKey + p.curds}>
-            {kit.map((id, i) => (
-              <div
-                key={id}
-                style={{ ["--rare" as string]: rarity[armOf(id).rare][1] }}
-              >
-                <Turntable bits={models[i]} wide={96} high={48} />
-                <span>
-                  {armOf(id).name}
-                  <small>Rank {rankNow(id)}</small>
+          {story && (
+            <div className="musterFoes">
+              <p>Who’s in charge of them here</p>
+              {bossesOf(site.id).map((k) => (
+                <span key={k}>
+                  <Turntable
+                    bits={bitsOf(k)}
+                    wide={96}
+                    high={60}
+                    dark={!entry(k).n && !entry(k).met}
+                  />
+                  {entry(k).n || entry(k).met ? foes[k].name : "Not met yet"}
                 </span>
-              </div>
-            ))}
-            <button
-              onClick={() =>
-                dispatchEvent(new CustomEvent("explore", { detail: "arms" }))
-              }
-            >
-              Armory
-            </button>
-          </div>
-          <div className="holdHow" role="group" aria-label="When">
-            {whens.map(([id, name]) => (
-              <button
-                key={id}
-                aria-pressed={id === when}
-                onClick={() => during(id)}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-          <button className="main" onClick={begin}>
-            {solo ? `${ruleOf(rule)!.name} at ` : "Defend "}
-            {site.name}
-          </button>
-          <details>
-            <summary>How it works</summary>
-            <p className="forThumbs">
-              Left thumb runs. Drag anywhere to look, or drag on Fire to do
-              both. It fires by itself when something is in the sights, unless
-              you turn that off in the menu at the top. Aim looks down the
-              blaster. Pick opens everything you can throw or eat. Stand by a
-              broken shield post and hold Mend.
-            </p>
-            <dl className="forKeys keyList">
-              <dt>WASD</dt>
-              <dd>
-                run, Shift to sprint, Space to jump. Run or jump at something
-                chest high and you’ll climb it
-              </dd>
-              <dt>C</dt>
-              <dd>
-                dash, or slide if you’re sprinting. Nothing hits you for a
-                moment
-              </dd>
-              <dt>Mouse</dt>
-              <dd>fire, and the right button looks down the sights</dd>
-              <dt>1 2 3, Q</dt>
-              <dd>
-                change blaster, R to reload, F to swing it. Press R again while
-                the bar is on green and the next magazine hits 15% harder
-              </dd>
-              <dt>G, T</dt>
-              <dd>throw a grenade, change which one</dd>
-              <dt>H</dt>
-              <dd>eat something. Health only comes halfway back by itself</dd>
-              <dt>Z X V B</dt>
-              <dd>turret, wall, fog, mend everything</dd>
-              <dt>E</dt>
-              <dd>hold beside a post, turret or wall to mend it</dd>
-              <dt>4</dt>
-              <dd>
-                your blaster’s special, once zaps have filled the bar. Every
-                kind has its own
-              </dd>
-              <dt>J</dt>
-              <dd>Jump Around, when the bar is full</dd>
-              <dt>Y</dt>
-              <dd>first or third person</dd>
-            </dl>
-          </details>
-          <details>
-            <summary>Who’s coming</summary>
-            <Lineup />
-          </details>
-          <p className="holdLine">
-            You’re level {levelOf(p.xp)}, with {p.curds.toLocaleString("en-US")}{" "}
-            curds to spend.
-          </p>
-        </div>
+              ))}
+            </div>
+          )}
+        </Muster>
       )}
       {end && (
         <div className="finale" role="status">
@@ -1139,7 +1071,21 @@ export default function Defend({
     </Stage>
   )
 }
-const rankNow = (id: string) => armRank(id)
+// A small thing to know each of them by.
+const emblem: Record<Rule, Bit[]> = {
+    story: bitsOf("blip"),
+    endless: bitsOf("skitter"),
+    raid: bitsOf("saucer"),
+    draft: armOf("zapper").bits,
+    bosses: bitsOf("chief"),
+    rush: bitsOf("fuse"),
+    show: armOf(arms[arms.length - 1].id).bits,
+    zone: bitsOf("gumdrop"),
+    lone: bitsOf("boxer"),
+  },
+  emblems = rules.map((r) => ({ ...r, bits: emblem[r.id] }))
+const bossesOf = (id: string): Foe[] =>
+  Array.from(new Set(stories[id].nodes.flatMap((n) => n.boss ?? []))).slice(-2)
 const said = (r: Rule, e: End) =>
   r === "show"
     ? e.won
