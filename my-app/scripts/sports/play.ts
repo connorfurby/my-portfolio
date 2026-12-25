@@ -290,6 +290,19 @@ play("dig sweep", digging, (_, t) => ({
   y: Math.sin(t * 0.21) > 0 ? 1 : -1,
   second: Math.random() < 0.02,
 }))
+// Somebody who works along the rows and only swings the hammer at rock.
+let heard = 0
+play("dig careful", digging, (_, t, _k, said) => {
+  const rock = said.length > heard && said[said.length - 1].startsWith("Rock")
+  heard = said.length
+  const lap = t % 34
+  return {
+    main: t % 0.16 < 0.12,
+    second: rock,
+    x: Math.sin(t * 1.65) > 0 ? 0.9 : -0.9,
+    y: lap < 17 ? 0.11 : -0.11,
+  }
+})
 play("skate flips", skate, (f, t) => ({
   y: 1,
   main: t % 4 < 0.6,

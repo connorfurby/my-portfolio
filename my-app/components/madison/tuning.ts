@@ -511,6 +511,9 @@ const cured = (ink: number, finish: string | undefined): [number, number] => {
   return [ink, 0]
 }
 // A vehicle's boxes, dressed up.
+// The same without its lamps, for a picture with no road to light.
+export const unlit = (bits: readonly Bit[]) =>
+  bits.filter((b) => (b[7] ?? 0) < 2)
 export function dress(r: Ride, bits: readonly Bit[], b: Build): Bit[] {
   const spec = garage[r],
     [coat, sheen] = cured(b.paint ?? spec.coat, b.finish),
@@ -816,12 +819,30 @@ export function dress(r: Ride, bits: readonly Bit[], b: Build): Bit[] {
         )
       }
   }
-  if (b.glow && !garage[r].wet) {
-    const { long, wide } = garage[r]
-    out.push(
-      [0, 0.06, 0, wide * 2.2, 0.05, long * 2.05, b.glow, 1],
-      [0, 0.03, 0, wide * 2.9, 0.04, long * 2.3, b.glow, 0.55],
-    )
+  {
+    const { long, wide, wet } = garage[r]
+    // Tubes along both sides, tucked up under the sills, and light that goes
+    // where light would: over the road, the kerb and anybody standing near.
+    if (b.glow) {
+      const x = wide * (slim ? 0 : 0.97),
+        y = wet ? 0.5 : 0.3
+      for (const s of slim ? [0] : [-1, 1])
+        out.push([
+          s * x,
+          y,
+          0,
+          slim ? 3.4 : 2.6,
+          0.1,
+          long * 1.7,
+          b.glow,
+          wet ? 7 : 5.4,
+        ])
+      if (!slim && !wet)
+        for (const s of [-1, 1])
+          out.push([s * x, y - 0.05, 0, 0.07, 0.07, long * 1.62, b.glow, 1])
+    }
+    // Headlights reach down the road.
+    if (!wet) out.push([0, 0.9, long + 6.5, 1.3, 0.1, 7, 0xffe6bc, 7.5])
   }
   return out.filter((v) => abs(v[3]) > 0.005)
 }

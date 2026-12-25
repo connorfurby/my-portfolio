@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import type { Bit } from "./engine"
 import { empty, speedboat } from "./models"
 import { garage, type Ride } from "./rides"
-import { builds, dress, TUNED, type Build } from "./tuning"
+import { builds, dress, TUNED, unlit, type Build } from "./tuning"
 import { still } from "./Turntable"
 
 // Little pictures of vehicles, each drawn once and kept. A few are drawn at a
@@ -33,10 +33,8 @@ export function picture(ride: Ride, build: Build, dark: boolean) {
   const c = document.createElement("canvas")
   c.width = WIDE
   c.height = HIGH
-  let bits = dress(
-    ride,
-    empty(ride === "boat" ? speedboat : garage[ride].bits),
-    build,
+  let bits = unlit(
+    dress(ride, empty(ride === "boat" ? speedboat : garage[ride].bits), build),
   )
   if (dark)
     bits = bits.map((b): Bit => {

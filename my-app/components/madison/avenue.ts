@@ -9,6 +9,9 @@ import { clad } from "./halls"
 type V = [number, number, number]
 type P2 = [number, number]
 type Height = (x: number, z: number) => number
+// How bright a shop window is. The shader puts shelves behind anything lit by
+// exactly this much.
+export const SHOPLIT = 196 / 255
 export const EAST_END = -1080,
   WEST_END = -2070
 export const middle = (x: number) => 148.2 + (x + 1855) * 0.0168

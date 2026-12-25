@@ -230,7 +230,8 @@ export function tag(w: {
   engine: Pick<
     Engine,
     "height" | "make" | "figure" | "swarm" | "empty" | "traffic" | "fell"
-  >
+  > &
+    Partial<Pick<Engine, "flash">>
   ground: Ground
   tops: Tops | null
   site: Site
@@ -1017,6 +1018,7 @@ export function tag(w: {
   ]
   const boom = (x: number, y: number, z: number, wide: number, n: number) => {
     puff(x, y, z, 26, 0xffa04a, 1.2)
+    engine.flash?.(x, y + 1, z, 0xffa04a, 17, 0.35)
     w.sfx("boom")
     for (const f of folk) {
       const d = hypot(f.x - x, f.y + 1.2 - y, f.z - z) - 0.5
@@ -1053,6 +1055,7 @@ export function tag(w: {
     bloom = min(1.6, bloom + (a.many ? 0.3 : 0.9 / max(2, a.rate)))
     w.sfx(a.sound)
     puff(...muzzle, a.kick > 0.5 ? 5 : 2, a.ink, 0.4)
+    engine.flash?.(...muzzle, a.ink, 7 + a.kick * 5, 0.09)
     if (a.kind === "ray" || a.kind === "chain" || a.kind === "cone") {
       const lot = a.kind === "cone" ? 3 : (a.many ?? 1)
       for (let i = 0; i < lot; i++) {

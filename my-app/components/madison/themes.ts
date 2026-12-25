@@ -1630,7 +1630,7 @@ function announce(picked: boolean) {
 export function setTheme(id: string, live = false, keep = true) {
   current.theme = byId(id) ?? dusk
   current.live = live
-  if (keep) store("madison-theme", live ? "live" : current.theme.id)
+  if (keep) store("madison-theme", live ? "follow" : current.theme.id)
   announce(true)
 }
 export function setPrint(id: string) {
@@ -1657,7 +1657,7 @@ export function restoreTheme() {
     print = prints.find((p) => p.id === recall("madison-print"))
   if (print) current.print = print
   if (asked) current.theme = asked
-  else if (saved === "live") goLive()
+  else if (saved === "follow") goLive()
   else {
     // Carries over the older Rain and Snow setting.
     const old = { Rain: "storm", Snow: "winter" }[recall("shoreline-sky") ?? ""]

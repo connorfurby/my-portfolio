@@ -271,7 +271,8 @@ export function royale(w: {
   engine: Pick<
     Engine,
     "height" | "make" | "figure" | "swarm" | "empty" | "traffic" | "fell"
-  >
+  > &
+    Partial<Pick<Engine, "flash">>
   ground: Ground
   tops: Tops | null
   hard: number
@@ -1036,6 +1037,7 @@ export function royale(w: {
     ink = 0xffa04a,
   ) => {
     puff(x, y, z, 28, ink, 1.2)
+    engine.flash?.(x, y + 1, z, ink, 18, 0.38)
     heard(x, z, "boom", 110)
     for (const f of folk) {
       if (f.at === "out" || f.at === "bus") continue
@@ -1190,6 +1192,7 @@ export function royale(w: {
     bloom = min(1.6, bloom + (a.many ? 0.3 : 0.9 / max(2, a.rate)))
     w.sfx(a.sound)
     puff(...muzzle, a.kick > 0.5 ? 5 : 2, a.ink, 0.4)
+    engine.flash?.(...muzzle, a.ink, 7 + a.kick * 5, 0.09)
     booms.push({ x: me.x, y: me.y, z: me.z, life: 0.5 })
     send(
       me,
@@ -1444,6 +1447,7 @@ export function royale(w: {
       return
     }
     puff(c.x, c.y + 0.8, c.z, 34, 0xffd04a, 1)
+    engine.flash?.(c.x, c.y + 1.4, c.z, 0xffd04a, 11, 0.9)
     w.sfx("chest")
     inside(c.crate).forEach((item, i, all) => {
       const q = a + (i - (all.length - 1) / 2) * 0.62,
@@ -2218,6 +2222,7 @@ export function royale(w: {
         )
       send(f, o, fx, fy, fz, a, n, 0, a.loose + 0.012 * (1.2 - h))
       heard(f.x, f.z, a.sound, 48)
+      engine.flash?.(...o, a.ink, 7, 0.08)
       if (hypot(f.x - eye[0], f.z - eye[2]) >= 48 && random() < 0.2)
         w.sfx("distant")
     }

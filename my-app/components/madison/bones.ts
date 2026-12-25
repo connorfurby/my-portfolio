@@ -90,6 +90,8 @@ export function digging(w: Field): Sport {
     tick = 0,
     swing = 0,
     done = 0,
+    // Whether the tray is waiting for something new to be buried in it.
+    bare = false,
     over = 0
   const lay = () => {
     which = floor(any(0, finds.length))
@@ -157,6 +159,11 @@ export function digging(w: Field): Sport {
     frame(dt, time) {
       done = max(0, done - dt)
       swing = max(0, swing - dt * 4)
+      if (bare && !done) {
+        bare = false
+        lay()
+        x = y = 4.5
+      }
       if (over) over += dt
       else if (!done) {
         left -= dt
@@ -186,7 +193,9 @@ export function digging(w: Field): Sport {
           score += got
           dug++
           done = 2
-          left = min(75, left + 18 - edge(9))
+          bare = true
+          // Less time back for each one, so a good run still ends.
+          left = min(75, left + max(3, 18 - edge(9) - dug * 1.5))
           saw(true, 4)
           w.shout(`It’s ${finds[which][0]}. +${got}`)
           w.sound("found")
@@ -210,9 +219,6 @@ export function digging(w: Field): Sport {
             ],
           })
         }
-      } else if (done - dt <= 0) {
-        lay()
-        x = y = 4.5
       }
       let n = 0
       for (let j = 0; j < N; j++)
@@ -222,7 +228,7 @@ export function digging(w: Field): Sport {
             v = Z(j),
             up = bone[c] && done ? sin(min(1, 2 - done) * 1.57) * 0.3 : 0
           if (bone[c])
-            sand.set(n++, u, Y + 0.06 + up, v, S * 0.96, 0xfff2d8, 0.55)
+            sand.set(n++, u, Y + 0.06 + up, v, S * 0.96, 0xe4d2ae, 0.12)
           else if (deep[c] <= 0) sand.set(n++, u, Y - 0.02, v, S, 0x8a6444, 0.2)
           if (done && bone[c]) continue
           if (rock[c] && deep[c] > 0)

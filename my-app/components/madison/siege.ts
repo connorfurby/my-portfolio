@@ -513,7 +513,8 @@ export const still = (): Hands => ({
 type Built3 = Pick<
   Engine,
   "height" | "make" | "figure" | "swarm" | "herd" | "empty" | "traffic" | "fell"
->
+> &
+  Partial<Pick<Engine, "flash">>
 const kinds = Object.keys(foes) as Foe[],
   slotOf = Object.fromEntries(kinds.map((k, i) => [k, i])) as Record<
     Foe,
@@ -1428,6 +1429,7 @@ export function siege(w: {
     c = 0xffa04a,
   ) {
     puff(px, py, pz, 12 + wide * 5, c, 0.7 + wide * 0.22, 0.34)
+    engine.flash?.(px, py + 1, pz, c, 10 + wide * 1.8, 0.34)
     puff(px, py, pz, 8, 0xfff4e0, 0.6 + wide * 0.16, 0.3)
     w.sfx("boom")
     shake = max(shake, min(0.7, (wide * 2.4) / max(4, hypot(px - x, pz - z))))
@@ -1868,6 +1870,7 @@ export function siege(w: {
       )
     bloom = min(1.6, bloom + (a.many ? 0.3 : 0.9 / max(2, a.rate)))
     w.sfx(a.sound)
+    engine.flash?.(...muzzle, a.ink, 7 + a.kick * 5, 0.09)
     puff(
       muzzle[0],
       muzzle[1],

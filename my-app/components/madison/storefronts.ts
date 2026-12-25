@@ -2,7 +2,7 @@
 // that really has that address. Names and numbers follow the Downtown Madison
 // Map & Guide for 2025-26 and later news of what opened and closed. A front is
 // a couple of dozen flat pieces laid on the wall of a plain building.
-import { tools, type Kit } from "./avenue"
+import { SHOPLIT, tools, type Kit } from "./avenue"
 import { listings } from "./listings"
 import { drawn } from "./signboards"
 import type { Trade } from "./trades"
@@ -531,7 +531,16 @@ export function buildStorefronts(k: Kit, plans: P2[][], extra: P2[][]) {
         b = a + bw - 0.24,
         lit = rand() < 0.8,
         c = lit ? [0xffd9a0, 0xffe6bc, 0xffca8a][i % 3] : 0x46587a
-      flat(a, b, i === door ? 0.12 : 0.62, 3, 0.2, c, lit ? LIGHT : PLAIN, 0.8)
+      flat(
+        a,
+        b,
+        i === door ? 0.12 : 0.62,
+        3,
+        0.2,
+        c,
+        lit ? LIGHT : PLAIN,
+        SHOPLIT,
+      )
       if (i === door) {
         flat(a, a + 0.14, 0.1, 3, 0.23, trim)
         flat(b - 0.14, b, 0.1, 3, 0.23, trim)

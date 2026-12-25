@@ -3,7 +3,7 @@ import { boardOf, emblem } from "./signboards"
 // addresses follow the map, and the notable fronts follow photos.
 // Positions are metres from the Capitol, x east and z south.
 import { clad } from "./halls"
-import { tools, type Kit } from "./avenue"
+import { SHOPLIT, tools, type Kit } from "./avenue"
 import { MARQUEE } from "./spots"
 import { bend } from "./hill"
 import { stateLine } from "./mall"
@@ -684,7 +684,7 @@ export function buildStreet(k: Kit) {
         0.06,
         c,
         kind,
-        glow,
+        kind === LIGHT ? SHOPLIT : glow,
       )
       // Whatever is in the window.
       if (i !== door && style !== "modern")

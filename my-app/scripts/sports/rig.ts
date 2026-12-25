@@ -35,6 +35,8 @@ const engine = {
       pose: (q: typeof p) => void Object.assign(p, { x: q.x, y: q.y, z: q.z }),
     }
   },
+  foot: () => 0,
+  flash: () => {},
   swarm: () => ({
     set(...a: number[]) {
       if (a.some((v) => !Number.isFinite(v))) throw new Error("not a number")

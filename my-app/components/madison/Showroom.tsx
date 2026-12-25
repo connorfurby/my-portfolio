@@ -58,6 +58,7 @@ import {
   type Pick,
   type Slot,
   type Upgrade,
+  unlit,
 } from "./tuning"
 import Turntable, { sizeUp, still } from "./Turntable"
 import { Balance, Curd, usePurse } from "./Wallet"
@@ -102,7 +103,11 @@ function Stand({ bits, dark }: { bits: Bit[]; dark: boolean }) {
   useEffect(() => {
     const el = ref.current
     if (!el || !bits.length) return
-    const size = sizeUp(bits),
+    const lamps = bits.filter((b) => (b[7] ?? 0) >= 2),
+      // The one underneath, if it has one. The other is its headlights.
+      under = lamps.find((b) => b[2] === 0)?.[6],
+      solid = unlit(bits),
+      size = sizeUp(solid),
       r = size.far + 0.35,
       base = size.low - 0.02,
       plate: Bit[] = [
@@ -112,6 +117,31 @@ function Stand({ bits, dark }: { bits: Bit[]; dark: boolean }) {
         [0, base - 0.06, 0, r * 1.8, 0.06, r * 0.7, 0x8a7ac4],
         [0, base - 0.06, 0, r * 0.7, 0.06, r * 1.8, 0x8a7ac4],
         [0, base - 0.06, 0, r * 1.36, 0.06, r * 1.36, 0x8a7ac4],
+        // What is under it lights the plate, strongest in the middle.
+        ...(under === undefined || dark
+          ? []
+          : [0.62, 0.48, 0.34].flatMap((k, i): Bit[] => [
+              [
+                0,
+                base - 0.04 + i * 0.012,
+                0,
+                r * 2 * k,
+                0.05,
+                r * 1.5 * k,
+                under,
+                0.32 + i * 0.3,
+              ],
+              [
+                0,
+                base - 0.04 + i * 0.012,
+                0,
+                r * 1.5 * k,
+                0.05,
+                r * 2 * k,
+                under,
+                0.32 + i * 0.3,
+              ],
+            ])),
         // A mark on the rim, so it can be seen to turn.
         [0, base - 0.05, r * 0.94, 0.4, 0.07, 0.1, 0xffd04a, 0.6],
         [0, base - 0.05, -r * 0.94, 0.4, 0.07, 0.1, 0xffd04a, 0.6],
@@ -119,12 +149,12 @@ function Stand({ bits, dark }: { bits: Bit[]; dark: boolean }) {
       shown = [
         ...plate,
         ...(dark
-          ? bits.map((b): Bit => {
+          ? solid.map((b): Bit => {
               const k = [...b] as unknown as Bit
               k[7] = 0
               return k
             })
-          : bits),
+          : solid),
       ],
       room = { ...size, far: size.far * 1.12 },
       calm = matchMedia("(prefers-reduced-motion: reduce)").matches
