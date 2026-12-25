@@ -334,10 +334,12 @@ export function buildTaverns(k: Kit, face: Face, cap: Cap, plans: P2[][]) {
 
     // Next door: two floors of orange brick over small shops.
     const shops: [number, number, string, number, number][] = [
-      [-978.5, w, "HAIR FORUM", 0x2a2434, white],
-      [-985, -978.5, "A8 CHINA", 0xb8283a, 0xffd890],
-      [-991, -985, "MOMS BAR", 0x4a2a5a, 0xff9ac0],
-      [-997.6, -991, "ESTACION INKA", 0xc8641e, white],
+      [-977, w, "DAGU NOODLE", 0xa8282c, 0xffd890],
+      [-981, -977, "HAIR FORUM", 0x2a2434, white],
+      [-985, -981, "A8 CHINA", 0xb8283a, 0xffd890],
+      [-989.2, -985, "SUSHI EXPRESS", 0x2a2434, white],
+      [-993.4, -989.2, "MOMS BAR", 0x4a2a5a, 0xff9ac0],
+      [-997.6, -993.4, "ESTACION INKA", 0xc8641e, white],
     ]
     mass(box4(-985, w, n, s), 0, 8, {
       rgb: 0x9a5638,

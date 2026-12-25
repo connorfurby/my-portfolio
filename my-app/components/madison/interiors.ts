@@ -15,6 +15,8 @@ import { sills } from "./sills"
 import { at237 } from "./spots"
 import { stores } from "./storerooms"
 import { venues } from "./storefronts"
+import { suite } from "./suites"
+import type { Trade } from "./trades"
 import { shops } from "./street"
 
 // Everywhere with a door. The first four rooms are in rooms.ts, the big ones here
@@ -1153,7 +1155,6 @@ const bowling = () =>
     ],
   })
 // ------------------------------------------------------- State Street shops
-type Trade = "food" | "wear" | "gifts" | "sweet" | "bar" | "grocery" | "coffee"
 const trades: Record<string, Trade> = {}
 const say = (t: Trade, names: string) =>
   names.split(",").forEach((n) => (trades[n] = t))
@@ -1250,6 +1251,31 @@ const lines: Record<Trade, string[]> = {
     "The noodles are where the noodles always are.",
     "They moved the milk again.",
   ],
+  hotel: [
+    "The elevator is always on the other floor.",
+    "Game weekends have been full since March.",
+    "Somebody is asleep on the good couch.",
+  ],
+  bank: [
+    "The pen is on a chain. The pen has always been on a chain.",
+    "Nice and quiet. Suspiciously quiet.",
+    "They have lollipops. You’re allowed one.",
+  ],
+  salon: [
+    "Everybody in here knows everybody’s business.",
+    "It’ll grow back.",
+    "The mirror adds ten years or takes off ten. Depends on the day.",
+  ],
+  gym: [
+    "January is coming. Get your spot now.",
+    "Wipe it down when you’re done.",
+    "Somebody has been on that bench for forty minutes.",
+  ],
+  office: [
+    "The coffee is free, and tastes it.",
+    "This could have been an email.",
+    "Somebody left a very passive note on the fridge.",
+  ],
 }
 const menus: Record<Trade, [string, string][]> = {
   food: [
@@ -1287,6 +1313,12 @@ const menus: Record<Trade, [string, string][]> = {
     ["Ramen", "1"],
     ["Batteries", "9"],
   ],
+  // Off State Street only, where no prices go up.
+  hotel: [],
+  bank: [],
+  salon: [],
+  gym: [],
+  office: [],
 }
 // What somebody walks out with.
 export const buys: Record<Trade, [string, Bit[]][]> = {
@@ -1358,6 +1390,51 @@ export const buys: Record<Trade, [string, Bit[]][]> = {
       ],
     ],
   ],
+  hotel: [
+    [
+      "a mint off the desk",
+      [
+        [0, 0, 0, 0.3, 0.1, 0.3, 0x9fe0b8, 0.3],
+        [0, 0.02, 0, 0.44, 0.05, 0.12, 0xfff4e0],
+      ],
+    ],
+  ],
+  bank: [
+    [
+      "a lollipop",
+      [
+        [0, 0, 0, 0.05, 0.4, 0.05, 0xfff4e0],
+        [0, 0.36, 0, 0.32, 0.3, 0.14, red, 0.3],
+      ],
+    ],
+  ],
+  salon: [
+    [
+      "a good comb",
+      [
+        [0, 0.16, 0, 0.6, 0.1, 0.06, ink],
+        [0, 0, 0, 0.5, 0.16, 0.03, ink],
+      ],
+    ],
+  ],
+  gym: [
+    [
+      "a cold water",
+      [
+        [0, 0, 0, 0.22, 0.44, 0.22, 0x9fd4f0, 0.4],
+        [0, 0.44, 0, 0.12, 0.1, 0.12, 0x3f7fc8],
+      ],
+    ],
+  ],
+  office: [
+    [
+      "a free pen",
+      [
+        [0, 0.08, 0, 0.6, 0.07, 0.07, 0x3f7fc8, 0.2],
+        [0.3, 0.08, 0, 0.1, 0.05, 0.05, ink],
+      ],
+    ],
+  ],
 }
 const asides = [
   "Student discount? You had me at student.",
@@ -1369,6 +1446,8 @@ const asides = [
   "They say this street’s been closed to cars since the seventies. They say that a lot.",
   "Tell your friends. Tell your enemies too, we’re not picky.",
 ]
+// Where what you walk out with is free.
+const GIVEN: Trade[] = ["hotel", "bank", "office"]
 const hex = (n: number) => "#" + n.toString(16).padStart(6, "0")
 // Everybody with a sign up off State Street, by what they do.
 const FRONTS: Record<Trade, string> = {
@@ -1381,10 +1460,21 @@ const FRONTS: Record<Trade, string> = {
   sweet: "CANDINAS,GOOD NEWS",
   bar: "CHIN UP,COOPERS TAVERN,SETTLE DOWN,SHAMROCK,GAMMA RAY,MADURO,THE RIGBY,ARGUS,PLAIN SPOKE,YOUNG BLOOD,WOOFS,DVINO,MOON BAR,MERCHANT,ENO VINO,THE IVORY ROOM",
   grocery: "WALGREENS",
+  hotel: "",
+  bank: "",
+  salon: "",
+  gym: "",
+  office: "",
 }
+// The ones placed from a list of addresses carry their own trade.
+for (const { sign, trade } of venues)
+  if (trade) FRONTS[trade] += (FRONTS[trade] && ",") + sign
 const slug = (sign: string) => sign.toLowerCase().replace(/\s/g, "-")
 const fronts = (Object.keys(FRONTS) as Trade[]).flatMap((t) =>
-  FRONTS[t].split(",").map((sign) => ({ sign, t })),
+  FRONTS[t]
+    .split(",")
+    .filter(Boolean)
+    .map((sign) => ({ sign, t })),
 )
 const frontRoom = (sign: string, t: Trade, i: number): Room => {
   const v = venues.find((v) => v.sign === sign)!,
@@ -1585,6 +1675,16 @@ function storeRoom(s: Store, i: number): Room {
       )
       solids.push([0, -1, 3.2, 2.6])
     } else bits.push([w / 2 - 0.5, 0, back - 2, 0.9, 3.4, 3.6, 0xbfe0ff, 0.5])
+  } else if (
+    t === "hotel" ||
+    t === "bank" ||
+    t === "salon" ||
+    t === "gym" ||
+    t === "office"
+  ) {
+    const made = suite(t, w, l, h, back, s.band, i)
+    bits.push(...made.bits)
+    solids.push(...made.solids)
   } else if (t === "sweet") {
     // The case, and jars to the ceiling.
     bits.push(
@@ -1707,7 +1807,7 @@ function storeRoom(s: Store, i: number): Room {
       {
         at: [0, back - (t === "bar" ? 2.4 : 1.6)],
         r: 3,
-        label: "Buy " + buys[t][0][0],
+        label: (GIVEN.includes(t) ? "Take " : "Buy ") + buys[t][0][0],
         act: "buy",
       },
     ],
@@ -1866,14 +1966,14 @@ export const doors = (): Door[] =>
     ...fronts
       .filter(({ sign }) => sills[sign])
       .map(({ sign, t }, i): Door => {
-        const { name } = venues.find((v) => v.sign === sign)!,
+        const { name, address } = venues.find((v) => v.sign === sign)!,
           [x, z] = sills[sign]
         return {
           id: "front-" + slug(sign),
           name,
           door: [x, z],
           label: "Go into " + name.replace(/^The /, "the "),
-          line: lines[t][i % 3],
+          line: (address ? address + ". " : "") + lines[t][i % 3],
           shop: true,
           room: () => frontRoom(sign, t, i + 90),
         }

@@ -1,6 +1,7 @@
 import type { Bit } from "./engine"
 import { fit, sheet } from "./interiors"
 import type { Folk, Picture, Room, Spot } from "./rooms"
+import { classes } from "./classrooms"
 import { schools } from "./schoolrooms"
 import { stores } from "./storerooms"
 import { stoops } from "./taverns"
@@ -2802,8 +2803,13 @@ export const plans: Record<string, () => Plan> = {
   }),
 }
 export const barIds = Object.keys(plans)
-export const schoolIds = Object.keys(schools)
-const every: Record<string, () => Plan> = { ...plans, ...schools, ...stores }
+export const schoolIds = [...Object.keys(schools), ...Object.keys(classes)]
+const every: Record<string, () => Plan> = {
+  ...plans,
+  ...schools,
+  ...classes,
+  ...stores,
+}
 export const planOf = (id: string) => every[id]()
 export const barroom = (id: string): Room => {
   const p = every[id](),

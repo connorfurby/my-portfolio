@@ -3,7 +3,9 @@
 // Map & Guide for 2025-26 and later news of what opened and closed. A front is
 // a couple of dozen flat pieces laid on the wall of a plain building.
 import { tools, type Kit } from "./avenue"
+import { listings } from "./listings"
 import { drawn } from "./signboards"
+import type { Trade } from "./trades"
 type P2 = [number, number]
 // Smooth, painted: no courses of brick. See the shader in engine.ts.
 const BOARD = 246.5 / 239
@@ -30,6 +32,12 @@ export type Venue = {
   neon?: boolean
   // Which way its wall runs, where the wall is not on the map.
   turn?: number
+  trade?: Trade
+  // Which way the street is from it, as a heading.
+  faces?: number
+  address?: string
+  // 1 stands proud of a canopy; 2 is a door on a front that is already built.
+  how?: number
 }
 const W = 0xfff6e6,
   GOLD = 0xffd890
@@ -283,7 +291,7 @@ export const venues: Venue[] = [
     neon: true,
   }),
   // Regent Street
-  v("BUTTERBIRD", "Butterbird Chicken & Bar", -1716, 752, 0xf0b83a, 0x7a2430, {
+  v("BUTTERBIRD", "Butterbird Chicken & Bar", -1716, 768, 0xf0b83a, 0x7a2430, {
     icon: "sub",
     wide: 12,
     patio: 0xf0b83a,
@@ -336,11 +344,29 @@ export const venues: Venue[] = [
     icon: "pizza",
     wide: 8,
   }),
-  v("HOTELRED", "HotelRED", -2312, 778.4, 0xb8243a, W, { wide: 13, turn: 0 }),
+  // A hotel until 2020; apartments now.
+  v("STADIUM LOFTS", "Stadium Lofts", -2312, 778.4, 0xb8243a, W, {
+    wide: 13,
+    turn: 0,
+  }),
   v("MICKIES", "Mickies Dairy Bar", -2359.5, 805, 0xd88a8a, 0x7a1f2c, {
     wide: 10,
     trim: 0xd8a098,
   }),
+  ...listings.map(
+    ([sign, name, x, z, faces, trade, band, address, icon, ink, how]): Venue =>
+      v(sign, name, x, z, band, ink, {
+        trade,
+        faces,
+        how,
+        address,
+        icon,
+        wide: trade === "hotel" ? 12 : trade === "grocery" ? 10 : 7.5,
+        // The ones with a drink in front of them get tables outside.
+        patio: icon === "pint" || icon === "cup" ? band : undefined,
+        neon: trade === "bar" && ink === 0x7fe8ff,
+      }),
+  ),
 ]
 // Where each one ended up and which way it faces, once the city is built.
 // scripts/sills writes these down for the doors.
@@ -357,14 +383,23 @@ export function buildStorefronts(k: Kit, plans: P2[][], extra: P2[][]) {
   type Set = { v: Venue; s: number; w: number }
   const walls = new Map<string, { a: P2; b: P2; l: number; on: Set[] }>()
   for (const v of venues) {
+    if (v.how === 2) {
+      const a = v.faces!
+      spotOf.set(v.sign, [
+        v.at[0] + Math.sin(a) * 1.7,
+        v.at[1] + Math.cos(a) * 1.7,
+        a,
+      ])
+      continue
+    }
     if (v.turn !== undefined) {
       front(v, v.at[0], v.at[1], v.turn, v.wide ?? 8)
       continue
     }
-    let best = 1e9,
-      key = "",
-      hold: { a: P2; b: P2; l: number; s: number } | null = null
-    const [x, z] = v.at
+    const [x, z] = v.at,
+      asked = v.faces !== undefined
+    type Hold = { a: P2; b: P2; l: number; s: number; key: string; far: number }
+    const near: Hold[] = []
     all.forEach((p, i) => {
       if (!p || abs2(p[0][0] - x, p[0][1] - z) > 25000) return
       let area = 0
@@ -385,20 +420,40 @@ export function buildStorefronts(k: Kit, plans: P2[][], extra: P2[][]) {
           far = hypot(x - a[0] - dx * t, z - a[1] - dz * t),
           // Only from the outside.
           out = (x - a[0]) * dz - (z - a[1]) * dx
-        if (out < -0.5 || far >= best) return
-        best = far
-        key = i + ":" + j
-        hold = { a, b, l, s: t }
+        if (out < -0.5 || far > (asked ? 26 : 12)) return
+        // An address looks out on its own street.
+        const turned = asked
+          ? dz * Math.sin(v.faces!) - dx * Math.cos(v.faces!)
+          : 1
+        if (turned < 0.4) return
+        near.push({
+          a,
+          b,
+          l,
+          s: t,
+          key: i + ":" + j,
+          far: far + (1 - turned) * 14,
+        })
       })
     })
-    if (!hold || best > 12) {
+    near.sort((p, q) => p.far - q.far)
+    // The nearest wall with room left on it.
+    const hold = near.find(
+      ({ key, l }) =>
+        !asked || ((walls.get(key)?.on.length ?? 0) + 1) * 4.2 <= l,
+    )
+    if (!hold) {
       missed.push(v.name)
       continue
     }
-    const h = hold as { a: P2; b: P2; l: number; s: number },
-      wall = walls.get(key) ?? { a: h.a, b: h.b, l: h.l, on: [] }
-    wall.on.push({ v, s: h.s, w: min(h.l - 0.6, v.wide ?? 8) })
-    walls.set(key, wall)
+    const wall = walls.get(hold.key) ?? {
+      a: hold.a,
+      b: hold.b,
+      l: hold.l,
+      on: [],
+    }
+    wall.on.push({ v, s: hold.s, w: min(hold.l - 0.6, v.wide ?? 8) })
+    walls.set(hold.key, wall)
   }
   walls.forEach(({ a, b, l, on }) => {
     on.sort((p, q) => p.s - q.s)
@@ -423,9 +478,10 @@ export function buildStorefronts(k: Kit, plans: P2[][], extra: P2[][]) {
     const nx = Math.sin(turn),
       nz = -Math.cos(turn)
     spotOf.set(v.sign, [x + nx * 1.7, z + nz * 1.7, atan2(nx, nz)])
+    const proud = v.how ? 1.5 : 0.2
     k.place(
-      x + nx * 0.2,
-      z + nz * 0.2,
+      x + nx * proud,
+      z + nz * proud,
       turn,
       max(height(x, z), height(x + nx * 2, z + nz * 2)) + 0.1,
     )
@@ -455,7 +511,18 @@ export function buildStorefronts(k: Kit, plans: P2[][], extra: P2[][]) {
       tall = px * 6 + 0.44,
       by = 3.12
     // The wall behind it all, then glass between posts with a door in it.
-    box(0, -1.4, 0.06, w, by + tall + 1.5, 0.4, trim, trim, PLAIN, 0.06)
+    box(
+      0,
+      -1.4,
+      proud / 2 - 0.04,
+      w,
+      by + tall + 1.5,
+      0.2 + proud,
+      trim,
+      trim,
+      PLAIN,
+      0.06,
+    )
     const bays = max(2, round(w / 2.4)),
       bw = (w - 0.5) / bays,
       door = floor(bays / 2)

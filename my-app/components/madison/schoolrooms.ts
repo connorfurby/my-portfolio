@@ -22,11 +22,11 @@ const BOOKS = [
   0x8a3a34, 0x3a5a7a, 0xc8a04a, 0x4a6a4a, 0x6a4a7a, 0xd8ccb4, 0x2f4a5a,
   0xa8643a,
 ]
-type On = -1 | 1
+export type On = -1 | 1
 
 // ---------------------------------------------------------------- the pieces
 // Tall glass down a side wall, with what is outside it.
-const panes = (
+export const panes = (
   k: Kit,
   w: number,
   on: On,
@@ -59,7 +59,7 @@ const panes = (
   }
 }
 // The far wall, all glass.
-const front = (
+export const front = (
   k: Kit,
   w: number,
   l: number,
@@ -91,7 +91,13 @@ const front = (
   }
 }
 // Bookcases back to back. `long` runs along z.
-const stack = (k: Kit, x: number, z: number, long: number, tall = 2.5) => {
+export const stack = (
+  k: Kit,
+  x: number,
+  z: number,
+  long: number,
+  tall = 2.5,
+) => {
   k.add(
     [x, 0, z, 0.9, tall, long, 0x5a3a2a],
     [x, tall, z, 1, 0.1, long + 0.1, 0x6a4632],
@@ -116,7 +122,7 @@ const stack = (k: Kit, x: number, z: number, long: number, tall = 2.5) => {
   k.solid(x, z, 1.1, long + 0.1)
 }
 // A long reading table with green lamps and chairs down both sides.
-const reading = (
+export const reading = (
   k: Kit,
   x: number,
   z: number,
@@ -151,7 +157,7 @@ const reading = (
   k.solid(x, z, long, 3)
 }
 // Rows of folding seats facing the far end, with an aisle up the middle.
-const seats = (
+export const seats = (
   k: Kit,
   w: number,
   from: number,
@@ -183,7 +189,7 @@ const seats = (
     }
 }
 // A balcony round the room on pillars, to look up at.
-const gallery = (
+export const gallery = (
   k: Kit,
   w: number,
   l: number,
@@ -207,7 +213,7 @@ const gallery = (
   }
 }
 // Glass in the roof.
-const skylight = (
+export const skylight = (
   k: Kit,
   x: number,
   z: number,
@@ -220,12 +226,18 @@ const skylight = (
     k.add([x, h - 0.2, z - b / 2 + i * 1.6, a, 0.1, 0.12, 0x5a5868])
 }
 // Bright strips overhead, for rooms where people work.
-const strips = (k: Kit, xs: number[], zs: number[], h: number, long = 3) => {
+export const strips = (
+  k: Kit,
+  xs: number[],
+  zs: number[],
+  h: number,
+  long = 3,
+) => {
   for (const x of xs)
     for (const z of zs) k.add([x, h - 0.16, z, 0.5, 0.08, long, 0xfffaf0, 1])
 }
 // A bench of glassware with a sink, stools and shelves over it.
-const lab = (k: Kit, x: number, z: number, long: number) => {
+export const lab = (k: Kit, x: number, z: number, long: number) => {
   k.add(
     [x, 0, z, long, 1.16, 1.5, 0xd8d0c8],
     [x, 1.16, z, long + 0.1, 0.1, 1.7, 0x24222c, 0.05],
@@ -251,7 +263,7 @@ const lab = (k: Kit, x: number, z: number, long: number) => {
   k.solid(x, z, long + 0.2, 1.9)
 }
 // A soft chair, or a run of them.
-const sofa = (
+export const sofa = (
   k: Kit,
   x: number,
   z: number,
@@ -406,7 +418,7 @@ const hoop = (k: Kit, x: number, z: number, s: On, on: "x" | "z" = "z") => {
       [x, 3.9, z - s * 0.3, 0.1, 0.1, 0.8, steel],
     )
 }
-const treadmill = (k: Kit, x: number, z: number) => {
+export const treadmill = (k: Kit, x: number, z: number) => {
   k.add(
     [x, 0, z, 0.9, 0.24, 2, 0x2a2834],
     [x, 0.24, z - 0.1, 0.7, 0.03, 1.7, 0x14121a],
@@ -416,7 +428,7 @@ const treadmill = (k: Kit, x: number, z: number) => {
   )
   k.solid(x, z, 1, 2.2)
 }
-const person = (
+export const person = (
   k: Kit,
   list: [number, number, number, boolean?][],
   seed: number,
@@ -426,8 +438,8 @@ const person = (
   )
 
 // ----------------------------------------------------------------- the rooms
-type Lay = Omit<Plan, "door" | "out" | "label"> & { label?: string }
-const room = (id: string, p: Lay) => (): Plan => {
+export type Lay = Omit<Plan, "door" | "out" | "label"> & { label?: string }
+export const room = (id: string, p: Lay) => (): Plan => {
   const [x, z, out] = sills[id]
   return { label: "Go into " + p.name, ...p, door: [x, z], out }
 }
@@ -1832,7 +1844,7 @@ export const schools: Record<string, () => Plan> = {
   }),
 }
 // What every dorm lobby has: a desk, sofas round a screen, mail and machines.
-function dorm(k: Kit, w: number, l: number, h: number, c: number) {
+export function dorm(k: Kit, w: number, l: number, h: number, c: number) {
   k.add(
     [-6, 0, -6, 6, 1.3, 1.2, honey],
     [-6, 1.3, -6, 6.2, 0.1, 1.4, white],

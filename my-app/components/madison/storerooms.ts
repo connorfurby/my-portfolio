@@ -649,10 +649,10 @@ export const stores: Record<string, () => Plan> = {
       )
     },
   }),
-  HOTELRED: room("HOTELRED", {
-    name: "HotelRED",
+  "STADIUM LOFTS": room("STADIUM LOFTS", {
+    name: "Stadium Lofts",
     line: "The lobby at Monroe and Regent, looking at the stadium.",
-    words: "Forty-eight rooms. On football Saturdays, none.",
+    words: "It was HotelRED until 2020. Now fifty people get this view every Saturday.",
     size: [18, 22, 5.6],
     wall: 0xa8a4a4,
     dado: 0x3a3840,

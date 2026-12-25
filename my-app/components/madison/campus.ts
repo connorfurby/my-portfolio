@@ -1969,22 +1969,67 @@ export function buildCampus(
   shell(e0, e1, flat(27.8), flat(33), flat(36.4), 0xc2a58e, PLAIN, 0.6, true)
   around("CAMP RANDALL STADIUM", tau, 27.6, 34.7, 0.36, 0x8c1f30)
   shell(e0, e1, flat(36), flat(-3), flat(34), plaster, PLAIN, 0.34)
-  for (const y of [7, 15.6, 24.6])
-    for (let i = 1; i < 26; i++) {
-      if (i % 5 === 0) continue
-      const a = e0 + ((e1 - e0) * i) / 26
-      shell(
-        a,
-        a + 0.03,
-        flat(36.1),
-        flat(y),
-        flat(y + 1.5),
-        i % 4 ? 0x3f4a70 : 0xffc49d,
-        LIGHT,
-        0.6,
-      )
+  // The outside is blank above, with the concourses open behind two long
+  // rows of pale trusses below.
+  for (const y of [5.4, 13.2]) {
+    const bays = 36,
+      step = (e1 - e0) / bays
+    shell(e0, e1, flat(36.1), flat(y), flat(y + 4.6), 0x28243c, PLAIN, 0.16)
+    for (let i = 0; i < bays; i++) {
+      const a = e0 + step * i,
+        t = rand()
+      if (t < 0.6)
+        shell(
+          a + step * 0.12,
+          a + step * 0.9,
+          flat(36.2),
+          flat(y + 0.4),
+          flat(y + 2.7),
+          t < 0.34 ? 0xffc49d : 0x4f6a92,
+          LIGHT,
+          t < 0.34 ? 0.7 : 0.4,
+        )
+      for (const [h0, h1] of [
+        [2.9, 3.2],
+        [4.4, 4.75],
+      ])
+        shell(a, a + step, flat(36.35), flat(y + h0), flat(y + h1), 0xb8bcb4)
+      // Up and down between the chords, in short steps.
+      for (let q = 0; q < 6; q++) {
+        const up = q < 3 ? q : 5 - q,
+          h = y + 3.2 + up * 0.42
+        shell(
+          a + (step * q) / 6,
+          a + (step * (q + 1)) / 6,
+          flat(36.35),
+          flat(h),
+          flat(h + 0.42),
+          0xb8bcb4,
+        )
+      }
+      const [x, z] = lap(36.2, a)
+      box(x, y, z, 0.34, 4.4, 0.34, 0xb8bcb4, 0xb8bcb4, PLAIN, 0.3)
     }
-  shell(e0, e1, flat(36.1), flat(20.6), flat(21), 0x7f7280, PLAIN, 0.3)
+  }
+  // Square lights near the top at the north end, and vents.
+  for (let i = 0; i < 8; i++)
+    shell(
+      e0 + 0.3 + i * 0.05,
+      e0 + 0.315 + i * 0.05,
+      flat(36.1),
+      flat(29),
+      flat(30.4),
+      0x6f8fb4,
+      LIGHT,
+      0.5,
+    )
+  for (let i = 0; i < 9; i++) {
+    const a = e0 + 0.5 + i * 0.22,
+      y = i % 2 ? 20.6 : 25
+    shell(a, a + 0.022, flat(36.1), flat(y), flat(y + 2.2), 0x8fa0b0)
+  }
+  for (const y of [24, 29.4])
+    shell(e0, e1, flat(36.05), flat(y), flat(y + 0.14), 0x857a86, PLAIN, 0.3)
   lid(e0, e1, flat(28), flat(36), 34, 0x2a2350, 0.24)
   for (const a of [e0, e1]) {
     const [x, z] = lap(28, a),
@@ -1993,11 +2038,11 @@ export function buildCampus(
     quad([u, -3, v], [x, -3, z], [x, 34, z], [u, 34, v], plaster, PLAIN, 0.34)
   }
   // Square stair towers break up the outside wall.
-  for (const a of [e0 + 0.42, tau, e1 - 0.3]) {
+  for (const a of [e0 + 0.24, e0 + 0.78, tau + 0.12, e1 - 0.62, e1 - 0.16]) {
     const [x, z] = lap(36, a)
-    box(x, -3, z, 7, 39, 9, 0x8a7d8a, 0x2a2350, PLAIN, 0.34)
-    for (let y = 3; y < 32; y += 5.4)
-      box(x + 3.5, y, z, 0.3, 2.6, 1.3, 0xffc49d, 0xffc49d, LIGHT, 0.7)
+    box(x, -3, z, 7, 43, 9, 0xa09498, 0x2a2350, PLAIN, 0.36)
+    for (let y = 5; y < 36; y += 5.4)
+      box(x + 3.5, y, z, 0.3, 1.2, 1.2, 0x9fc4e8, 0x9fc4e8, LIGHT, 0.7)
   }
 
   // West: the upper deck, a crescent carried on ribs above the lower seats.

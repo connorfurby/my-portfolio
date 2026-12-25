@@ -1,0 +1,130 @@
+# street | number | sign | name | trade | board | ink | picture
+# From the downtown map and guide, the Monroe Street merchants' list, the 2026
+# patio list and delivery listings. Checked against later news of closings.
+University Ave|540|POKE IT UP|Poke It Up|food|2f8a7a|W|fish
+University Ave|@-976,156,0=604|DAGU NOODLE|Madison Dagu Rice Noodle|food|a8282c|G|noodles
+University Ave|@-980,156,0=606|HAIR FORUM|Hair Forum|salon|3a3a5a|W|
+University Ave|@-984,156,0=608|A8 CHINA|A8 China|food|c8303a|G|noodles
+University Ave|@-988.2,156,0=610|SUSHI EXPRESS|Sushi Express|food|2a2434|W|sushi
+University Ave|@-992.4,156,0=614|MOMS BAR|Mom’s Bar|bar|7a2f4a|W|tumbler
+University Ave|@-996.6,156,0=616|ESTACION INKA|Estación Inka|food|c87a1e|W|drum
+University Ave|@-1033,154.6,0=624|LIQUID|Liquid|bar|18163c|C|record
+University Ave|@-1052,154,0=626|THE VINEYARD|The Vineyard Liquor|grocery|5a1f34|G|wine
+University Ave|638|CANDY CLOUD|Candy Cloud|sweet|f08ab0|W|bar
+University Ave|634=640|ASSOCIATED BANK|Associated Bank|bank|2f5a3c|W|
+University Ave|703|FRESH MADISON|Fresh Madison Market|grocery|3f8a3c|W|basket
+University Ave|711|BUFFALO WINGS|Buffalo Wild Wings|food|f0b81e|K|drum
+University Ave|@-1118,186,3.14=777|LUCKY|Lucky Apartments|hotel|2f7a5a|W|clover
+University Ave|750|CHAZEN CAFE|Chazen Café|coffee|4a4650|W|cup
+University Ave|1401|QQ EXPRESS|QQ Express|food|c8303a|G|noodles
+University Ave|1405|SUBWAY|Subway|food|2f7a3c|Y|sub
+W Johnson St|301|CLEOPATRA INK|Cleopatra Ink|gifts|18163c|G|ink
+W Johnson St|305|TURNSTYLE|Turnstyle|gym|e0584a|W|
+W Johnson St|@-507.8,44.8,-2.38=309|OVATION|Ovation 309|hotel|3a4458|W|
+W Johnson St|326+|SCULPT|Turnstyle Sculpt|gym|2f6a8a|W|
+W Johnson St|334+|GM BANH MI|GM Banh Mi|food|2f7a5a|Y|sub
+W Johnson St|460=440|HAMPTON INN|Hampton Inn & Suites|hotel|2f4a8a|W|
+W Johnson St|444|BRUNCH CLUB|Bassett Street Brunch Club|food|e08a2e|W|pan
+W Johnson St|1022|JAVA DEN|Java Den|coffee|4a2c24|G|cup
+W Dayton St|1|CONCOURSE HOTEL|The Madison Concourse Hotel|hotel|5a2430|G|
+W Dayton St|11|CIRC|CIRC|food|2a3440|W|wine
+W Dayton St|344|CAPITOL CENTRE|Capitol Centre Court|hotel|4a5a6a|W|
+W Mifflin St|10|ELOURA|Eloura|food|4a5a4a|G|wine
+W Mifflin St|14|RARE|Rare Steakhouse|food|2a1c1e|G|wine
+W Mifflin St|330|SENIOR CENTER|Madison Senior Center|office|3f6a7a|W|
+W Washington Ave|115|UNION FEDERAL|Union Federal Savings and Loan|bank|2f4a6a|W|
+W Washington Ave|122|HOVDE|Hovde Properties|office|3a4a5a|W|
+W Washington Ave|131|THE LORAINE|The Loraine|hotel|5a3a34|G|
+W Washington Ave|316|RED|RED|food|b81f2e|W|sushi
+W Washington Ave|333|HYATT PLACE|Hyatt Place|hotel|3a3440|W|
+W Washington Ave|380|MAHARANI|Maharani|food|8c2f1e|G|curry
+W Washington Ave|640|BANDIT|Bandit Tacos & Coffee|food|e0a030|K|taco
+W Washington Ave|656|PANERA|Panera|food|4a6a34|W|toast
+W Main St|1|BMO|BMO Bank|bank|2f6ab0|W|
+W Main St|19|SUBWAY SUBS|Subway|food|2f7a3c|Y|sub
+W Main St|25|OLD NATIONAL|Old National Bank|bank|2f5a8a|W|
+W Main St|123|LICHTE LAW|Lichte Law Offices|office|4a4038|G|
+W Main St|554+|ECHO TAP|Echo Tap & Grill|bar|2f5a3c|Y|pint
+W Main St|627|MAIN DEPOT|Main Depot|bar|7a2f2c|G|pint
+E Main St|1|SQUARE WINE|Square Wine Company|grocery|5a1f34|G|wine
+E Main St|7|ORANGE SHOE|Orange Shoe Personal Fitness|gym|e8781e|W|shoe
+E Main St|121|SENOR MACHETES|Señor Machetes|food|c8461e|W|taco
+E Mifflin St|2|ALLEGRA|Allegra Marketing Print Mail|office|3a5a9a|W|pencil
+E Mifflin St|22|CHASE|Chase|bank|2f5aa8|W|
+E Mifflin St|44|UW CREDIT UNION|UW Credit Union|bank|b8283a|W|
+E Mifflin St|120|CO LEIGH CO|Co Leigh Co. Salon Studio|salon|8a5f7a|W|hanger
+N Pinckney St|7|HORIZON|Horizon Coworking|office|3a6a7a|W|sun
+N Pinckney St|15|ESPN RADIO|ESPN Radio|office|b8283a|W|
+N Pinckney St|21|HARVEST|Harvest|food|7a5a2c|W|apple
+N Pinckney St|25|ETHER WELLNESS|Ether Wellness|gym|5a7a8a|W|
+S Pinckney St|1|US BANK|U.S. Bank|bank|2f3f8a|W|
+S Pinckney St|5|LETOILE|L’Etoile|food|3a2a34|G|star
+S Pinckney St|9|GOOSEBERRY|Gooseberry on the Square|coffee|6a8a3a|W|cup
+S Pinckney St|202|BICYCLE CENTER|Madison Bicycle Center|gifts|2f6a8a|W|ring
+S Pinckney St|216|NOVO|NoVo|hotel|3a4a4a|W|
+S Pinckney St|244|LA MARIE|La Marie Beauty|salon|b87a8a|W|
+S Carroll St|10|SEPTI FITNESS|Septi Fitness|gym|2a2434|Y|
+S Carroll St|24|THE POST|The Post|food|3a3a34|G|tumbler
+S Hamilton St|113|HOOK AND FADE|Hook & Fade|salon|2a2434|G|
+S Hamilton St|117|THE PRESSMAN|The Pressman|hotel|4a3a34|G|
+S Hamilton St|121|BASKERVILLE|The Baskerville|hotel|6a4a34|W|
+S Webster St|106|DINOTTO|Dinotto|food|2f5a4a|G|olive
+King St|102|TIPSY COW|The Tipsy Cow|bar|2a2434|W|pint
+King St|106|MORRIS RAMEN|Morris Ramen|food|b8283a|W|noodles
+King St|111|CORPUS|Corpus|salon|4a4458|W|
+King St|119|MADISONS|Madison’s|bar|3a2434|G|tumbler
+King St|211|NATT SPIL|Natt Spil|bar|5a2a1e|G|pizza
+King St|221|CARNELIAN|Carnelian Art Gallery|gifts|b8462e|W|gem
+King St|225|MISHQUI|Mishqui Peruvian Bistro|food|c87a1e|W|pepper
+E Wilson St|9|THE AUDREY|The Audrey Kitchen & Bar|food|2f4a5a|G|wine
+E Wilson St|15|HILTON|Hilton Madison Monona Terrace|hotel|2f3f6a|W|
+E Wilson St|123|ONE SOCIAL|One Social Food Hall|food|c8461e|W|city
+E Wilson St|124|TEMPEST|Tempest Oyster Bar|food|2f4a6a|W|fish
+E Wilson St|132|MADISON MARK|The Madison Mark|hotel|4a4a5a|W|
+W Gorham St|201|MAD SEAFOOD|Mad Seafood Boiler and Sushi|food|b8382e|W|fish
+W Gorham St|203|PHO CHILL|Pho Chill|food|3f7a5a|W|noodles
+W Gorham St|209|ART SUPPLY|Artist & Craftsman Supply|gifts|e0a030|K|pencil
+W Gorham St|402|RILEYS WINES|Riley’s Wines of the World|grocery|5a1f34|G|bottle
+W Gorham St|409|DOMINOS|Domino’s|food|2f5a9a|W|pizza
+W Gorham St|@-779.2,129.2,-2.45=432|THE JAMES|The James|hotel|2a3440|G|
+W Gilman St|240|SIDE DOOR|The Side Door Grill & Tap|bar|6a3a2c|G|pint
+W Gilman St|256|JINJI JING CHA|Jinji Jing Cha|coffee|4a6a4a|W|tea
+W Gilman St|414|PAULS PELMENI|Paul’s Pel’meni|food|c8a03a|K|pot
+W Gilman St|426|FACIAL COLLECTIVE|Facial Collective|salon|a87a8a|W|
+W Gilman St|430|HAVEN|Haven|coffee|3a5a6a|W|cup
+W Gilman St|447|MAGICO BARBER|Magico Barber|salon|2f4a8a|W|
+W Gilman St|457|ALTERATIONS|Campus Alteration Specialists|gifts|6a5a7a|W|hanger
+N Frances St|223|CLUCK|Cluck|food|f0b83a|K|drum
+N Frances St|314|FLUNO CENTER|The Fluno Center|hotel|7a2430|W|
+N Frances St|406|JAYS|Jay’s|bar|7a3a24|G|pint
+N Frances St|425|PORTA BELLA|Porta Bella|food|6a2a2c|G|wine
+N Frances St|433|FRANK AND ANDREA|Frank & Andrea|food|2f6a44|W|pizza
+N Frances St|437|HUB|Hub Madison|hotel|2a2a34|Y|
+N Frances St|435|KAMPS FITNESS|Kamps Fitness|gym|18163c|W|
+N Frances St|502|THE TOWERS|The Towers on State|hotel|5a4a5a|W|
+N Frances St|@-906,-38,-1.57=505|STATESIDER|The Statesider|hotel|4a5a6a|W|
+N Henry St|214|HARVEST CHURCH|Harvest Church|office|5a4a3a|W|
+N Henry St|303|SOTTO|Sotto|bar|18163c|C|record
+N Henry St|309|THE GLOBE|The Globe|food|3a6a4a|G|globe
+N Henry St|317|PLASMA CENTER|Interstate Blood & Plasma|office|8c2f34|W|
+N Broom St|15|A LA BRASA|A La Brasa|food|c8641e|W|drum
+N Broom St|111|TACOS EL PECHU|Tacos El Pechu|food|2f8a5a|W|taco
+N Bassett St|372=317|MADISTAN|Madistan|food|2f6a3c|G|curry
+N Bedford St|102|CAFE SOCIAL|Cafe Social|coffee|6a4a34|W|cup
+N Lake St|441|POST OFFICE|University Station Post Office|office|2f4a8a|W|bird
+N Lake St|513|FUTURE ELEVATION|Future Elevation|gifts|5a3f7a|W|fern
+N Park St|1|COUSINS|Cousins Subs|food|2f6a3c|Y|sub
+Langdon St|611|ADAMAH|Adamah Neighborhood Table|food|2f5a7a|W|pita
+Regent St|750|ATMOSPHERE|Atmosphere Madison|hotel|3a4a5a|W|
+Regent St|770|HILTON GARDEN|Hilton Garden Inn|hotel|2f5a4a|W|
+Regent St|902|ASIAN NOODLE|Asian Noodle|food|b8382e|G|noodles
+Regent St|910|SWEET HOME|Sweet Home Wisconsin|food|8c2f2c|W|cheese
+Regent St|1102|MCDONALDS|McDonald’s|food|c8281e|Y|burger
+Regent St|1234|WINGSTOP|Wingstop|food|1f5a3c|W|drum
+Regent St|1368|TOPPERS|Toppers Pizza|food|c8281e|W|pizza
+Regent St|1403|CHOPSTICKS|Chopsticks|food|a8282c|G|noodles
+N Randall Ave|1|JIMMY JOHNS|Jimmy John’s|food|18163c|W|sub
+Monroe|1435|UWCU|UW Credit Union|bank|b8283a|W|
+Monroe|1503|CAMP CANTINA|Camp Cantina|food|e0782e|W|taco
+Monroe|1515|FADED CLUB|Faded Club Barbershop|salon|2a2434|W|
+Monroe|1517|STADIUM TAKEOUT|Stadium Take Out|food|c8303a|W|drum
