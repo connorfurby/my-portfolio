@@ -1,3 +1,4 @@
+import { edge as rough, saw, twisted } from "./ladder"
 import type { Bit, Free, Prop } from "./engine"
 import { stance } from "./figures"
 import {
@@ -260,7 +261,7 @@ export function angling(w: World): Craft {
   let yaw = spot.yaw,
     phase: Phase = "aim",
     t = 0,
-    left = free ? 0 : 180,
+    left = free ? 0 : 180 - rough(60),
     power = 0,
     // The float: where it is and how it got there.
     fx = 0,
@@ -323,6 +324,7 @@ export function angling(w: World): Craft {
         was = log[f.id] ?? 0,
         fresh = weight > was
       caught++
+      saw(true, 2)
       const got = round((20 + weight ** 0.75 * 30 + f.fight * 60) / 5) * 5
       score += got
       w.paid?.(round(got / 12), `${f.name}, ${lb} lb`)
@@ -358,6 +360,7 @@ export function angling(w: World): Craft {
     to("show")
   }
   const lose = (why: string) => {
+    saw(false)
     on = null
     w.sfx("gasp")
     w.shout(why)
@@ -488,7 +491,7 @@ export function angling(w: World): Craft {
                 w.sfx("horn")
                 to("fight")
               }
-            } else if (t > real + 1.15 + (on ? 0 : 0.4)) {
+            } else if (t > real + 1.25 - rough(0.65) + (on ? 0 : 0.4)) {
               w.shout("It let go")
               due = any(2, 5)
               on = null
@@ -505,7 +508,11 @@ export function angling(w: World): Craft {
           veerFor = any(0.7, 2.2) / f.wild
           veer = random() < 0.25 ? 0 : any(-1, 1)
         }
-        const heft = f.fight * (0.75 + 0.5 * clamp(weight / f.high)),
+        const heft =
+            f.fight *
+            (1 + rough(0.35)) *
+            (twisted("heavy") ? 1.2 : 1) *
+            (0.75 + 0.5 * clamp(weight / f.high)),
           run = tire * heft * (0.55 + 0.45 * sin(now * 1.7 * f.wild + weight)),
           // Leaning against the way it is going takes the strain off.
           against = clamp(-k.x * veer, -1, 1),

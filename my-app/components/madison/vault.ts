@@ -1,3 +1,4 @@
+import { edge, twisted } from "./ladder"
 import type { Bit, Prop } from "./engine"
 import {
   aim,
@@ -333,7 +334,7 @@ export function freerun(w: Field): Sport {
     base = 0,
     under: number[] = [],
     got = new Set<number>(),
-    left = 45,
+    left = twisted("quick") ? 30 : 45 - edge(12),
     score = 0,
     picked = 0,
     best = 0,
@@ -709,7 +710,7 @@ export function freerun(w: Field): Sport {
       plan.gates.forEach((g, i) => {
         if (i > gate && a > g[0] - 0.8 && ground && on) {
           gate = i
-          left = min(75, left + max(4, 12 - n * 1.2))
+          left = min(75, left + max(3.4, 12 - (n + edge(6)) * 1.2))
           if (i === plan.gates.length - 1) {
             done = dt
             const fast = max(0, floor(70 - clock) * 2)
@@ -729,7 +730,7 @@ export function freerun(w: Field): Sport {
       if (done) {
         done += dt
         if (done > 2.6) {
-          left = min(75, left + max(6, 20 - n * 2))
+          left = min(75, left + max(5, 20 - (n + edge(6)) * 2))
           open()
         }
       }

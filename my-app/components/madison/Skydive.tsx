@@ -1,4 +1,6 @@
 "use client"
+import { edge, grade, off, saw, step, twisted, type Graded } from "./ladder"
+import { Outcome } from "./Levels"
 import { useRef, useState } from "react"
 import type { Bit, Prop } from "./engine"
 import { count } from "./count"
@@ -129,6 +131,7 @@ export default function Skydive({
     [high, meter] = useState(UP),
     [score, tally] = useState(0),
     [end, tell] = useState({
+      g: null as Graded | null,
       off: 0,
       rings: 0,
       total: 0,
@@ -236,6 +239,7 @@ export default function Skydive({
         yaw: number,
         pitch: number,
       ) => {
+        r *= (1 - edge(0.38)) * (twisted("small") ? 0.82 : 1)
         const prop = engine.make(hoop(r, 0x8f6bd8, 0.7), "bright"),
           lit = engine.make(hoop(r, 0xffd04a, 1), "bright")
         prop.at(x, y, z, yaw, pitch)
@@ -257,7 +261,7 @@ export default function Skydive({
           twist = random() * PI * 2
         for (let i = 0; i < FALL; i++) {
           const k = i / (FALL - 1),
-            sway = sin(k * PI) * 34,
+            sway = sin(k * PI) * (30 + edge(26)),
             q = twist + k * PI * 2.3
           add(
             sx + (ex - sx) * k + cos(q) * sway,
@@ -296,9 +300,11 @@ export default function Skydive({
       }
       function reset() {
         on = turn.current
+        step("dive")
         place()
         const a = random() * PI * 2,
-          w = 1.5 + random() * 3
+          w =
+            (1.5 + random() * 3) * (1 + edge(1.1)) * (twisted("wind") ? 1.4 : 1)
         wind.x = sin(a) * w
         wind.z = cos(a) * w
         blow(w)
@@ -360,6 +366,7 @@ export default function Skydive({
           next++
           if (r.got === 1) {
             streak++
+            saw(true)
             const n = 100 * min(5, streak)
             win(n)
             cry(streak > 1 ? `${streak} in a row, +${n}` : `+${n}`)
@@ -379,6 +386,7 @@ export default function Skydive({
             }
           } else {
             streak = 0
+            saw(false)
             flight.sfx("gasp")
           }
         }
@@ -504,8 +512,10 @@ export default function Skydive({
                   was = Number(localStorage.getItem(slot())) || 0
                   if (total > was) localStorage.setItem(slot(), String(total))
                 } catch {}
-                finished("dive", total, "Skydive", total > was && was > 0)
+                const g = grade("dive", total)
+                finished("dive", total, "Skydive", total > was && was > 0, g)
                 tell({
+                  g,
                   off: far,
                   rings: hits,
                   total,
@@ -657,6 +667,7 @@ export default function Skydive({
           }
         },
         stop() {
+          off()
           clearTimeout(said)
           clear()
           ;[plane, silk, float, pillar, ...marks].forEach((p) => p.drop())
@@ -737,6 +748,7 @@ export default function Skydive({
             {end.fresh ? "Your best yet. " : ""}
             {ranks.find(([far]) => end.off < far)![1]}
           </p>
+          <Outcome g={end.g} next={() => again((n) => n + 1)} />
           <ol>
             <li>
               Rings{" "}

@@ -1,4 +1,6 @@
 "use client"
+import { grade, off, step, type Graded } from "./ladder"
+import { Outcome, Pips } from "./Levels"
 import { useEffect, useRef, useState } from "react"
 import type { Craft, CraftId, End, World } from "./vessel"
 import { flying, jetting } from "./air"
@@ -72,9 +74,9 @@ export default function CraftStage({
     [tops, map] = useState<Tops | null>(null),
     [call, shout] = useState<{ text: string; n: number } | null>(null),
     [note, say] = useState(""),
-    [end, finish] = useState<(End & { best: number; fresh: boolean }) | null>(
-      null,
-    )
+    [end, finish] = useState<
+      (End & { best: number; fresh: boolean; g: Graded | null }) | null
+    >(null)
   const big = useRef<HTMLElement>(null),
     rows = useRef<HTMLSpanElement>(null),
     bar = useRef<HTMLElement>(null),
@@ -124,6 +126,7 @@ export default function CraftStage({
       const build = () => {
         craft?.drop()
         const p = parts.current
+        step("craft-" + p.id + (p.mode ? "-" + p.mode : ""))
         craft = make[p.id]({
           engine: kit.engine,
           tops: p.tops,
@@ -269,14 +272,22 @@ export default function CraftStage({
               best = won(id_, done.score)
             won("craft-" + p.id, done.score)
             count("/craft/" + p.id)
-            finished(id_, done.score, s.name, done.score > before && before > 0)
+            const g = grade(id_, done.score)
+            finished(
+              id_,
+              done.score,
+              s.name,
+              done.score > before && before > 0,
+              g,
+            )
             setTimeout(
-              () => finish({ ...done, best, fresh: done.score > before }),
+              () => finish({ ...done, g, best, fresh: done.score > before }),
               900,
             )
           }
         },
         stop() {
+          off()
           craft?.drop()
         },
       }
@@ -292,6 +303,7 @@ export default function CraftStage({
       again((n) => n + 1)
       go(false)
     },
+    own = "craft-" + id + (mode ? "-" + mode : ""),
     replay = () => {
       finish(null)
       again((n) => n + 1)
@@ -405,6 +417,7 @@ export default function CraftStage({
                 ))}
             </div>
           )}
+          <Pips id={own} pick={() => again((n) => n + 1)} />
           <button className="main" autoFocus onClick={() => go(true)}>
             Start
           </button>
@@ -435,6 +448,7 @@ export default function CraftStage({
               ? "That’s your best yet."
               : `Your best is ${end.best.toLocaleString("en-US")}.`}
           </p>
+          <Outcome g={end.g} next={replay} />
           {end.rows && (
             <ol>
               {end.rows.map(([a, b]) => (

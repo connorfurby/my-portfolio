@@ -9,9 +9,7 @@ export default function Credits() {
           Map © OpenStreetMap contributors
         </a>
         <a href="https://open-meteo.com/">Weather by Open-Meteo</a>
-        <a href="https://github.com/remvze/moodist">
-          City sounds from Moodist
-        </a>
+        <a href="https://github.com/remvze/moodist">City sounds from Moodist</a>
         <a href="#home">
           Back to top <ArrowUp size={16} />
         </a>

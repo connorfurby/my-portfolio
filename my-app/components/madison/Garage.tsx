@@ -1,4 +1,14 @@
 "use client"
+import {
+  edge,
+  grade,
+  off as offLevel,
+  step as startLevel,
+  twisted,
+  type Graded,
+} from "./ladder"
+import { Outcome, Pips } from "./Levels"
+import { starred } from "./purse"
 import { useEffect, useRef, useState } from "react"
 import { pois, way } from "./atlas"
 import { won } from "./best"
@@ -94,6 +104,12 @@ const best = (id: string): Run | null => {
 }
 // What it is going to be: a race, a shift, or a show.
 type Job = "race" | "curds" | "stunt"
+const gameId = (job: Job, c: Course | null) =>
+  job === "race"
+    ? "race-" + (c?.id ?? "")
+    : job === "stunt"
+      ? "stunts"
+      : "curds"
 // What was picked for each last time.
 const PICKED = "madison-picked",
   picked = (): Record<string, Ride> => {
@@ -154,6 +170,7 @@ export default function Drive({
     [at, pass] = useState(0),
     [call, shout] = useState(""),
     [end, finish] = useState<{
+      g: Graded | null
       time: number
       was: number
       place: number
@@ -164,12 +181,18 @@ export default function Drive({
     [place, rank] = useState(0),
     [tip_, nag] = useState(""),
     [order, tell] = useState<{ to: string; full: boolean } | null>(null),
-    [tally, sum] = useState<{ n: number; cash: number; best: number } | null>(
-      null,
-    ),
-    [bow, clap] = useState<{ score: number; top: string; best: number } | null>(
-      null,
-    ),
+    [tally, sum] = useState<{
+      n: number
+      cash: number
+      best: number
+      g: Graded | null
+    } | null>(null),
+    [bow, clap] = useState<{
+      score: number
+      top: string
+      best: number
+      g: Graded | null
+    } | null>(null),
     [stars, want_] = useState(0),
     [ticket, write] = useState<(Ticket & { paid: number }) | null>(null),
     [look, see] = useState(savedLook),
@@ -533,8 +556,9 @@ export default function Drive({
         clap(null)
         shout("")
         post("")
+        startLevel(gameId(job, c))
         if (job === "curds") {
-          left = LONG
+          left = LONG - edge(22) - (twisted("quick") ? 10 : 0)
           cash = dropped = streak = 0
           load = false
           put(-452, stateLine(-452), -PI / 2)
@@ -545,7 +569,7 @@ export default function Drive({
           if (on) put(x, z, atan2(on[0] - x, on[2] - z))
           engine.thin(
             {
-              share: 0.4,
+              share: twisted("crowd") ? 0.8 : 0.4,
               near: (u, w) => (hypot(u - x, w - z) < 130 ? 1 : 0),
             },
             true,
@@ -553,7 +577,7 @@ export default function Drive({
           return
         }
         if (job === "stunt") {
-          left = SHOW
+          left = SHOW - edge(20)
           score = most = 0
           named = ""
           put(SHOWN[0] + 20, stateLine(SHOWN[0] + 20), -PI / 2)
@@ -588,7 +612,8 @@ export default function Drive({
         const quick =
           garage[parts.current.ride].top *
           (spec_().kind === "paddle" ? 0.86 : 1)
-        pace_ = quick
+        // Slower than you at the bottom, quicker at the top.
+        pace_ = quick * (0.84 + edge(0.27))
         bots = rivals.map((r, i): Bot => {
           const side =
             (i % 2 ? 1 : -1) * (c.wide > 15 ? 5 : 2.1) * (i > 1 ? 0.55 : 1)
@@ -830,7 +855,8 @@ export default function Drive({
             if (say !== said_) nag((said_ = say))
             let ahead = 0
             bots.forEach((b) => {
-              const top = pace_ * b.fast,
+              const sharp_ = edge(1),
+                top = pace_ * b.fast,
                 k = min(line.length - 3, max(0, floor(b.d / 2))),
                 [ax, ay, az] = line[k],
                 [bx, by, bz] = line[k + 1],
@@ -846,15 +872,35 @@ export default function Drive({
                 ),
                 // Never out of sight, never impossible.
                 gap = b.d - got * 2,
-                pull = max(-0.16, min(0.16, -gap * 0.005))
+                // They wait for you less, and chase you harder, the higher it goes.
+                pull = max(
+                  -0.16 * (1 - sharp_ * 0.7),
+                  min(0.13 + sharp_ * 0.09, -gap * 0.005),
+                )
               const go =
                 t < 0 || b.home
                   ? 0
-                  : top * (1 + pull) * (1 - min(0.45, bend * 0.6))
+                  : top *
+                    (1 + pull) *
+                    (1 - min(0.45, bend * (0.68 - sharp_ * 0.24)))
               b.v += (go - b.v) * min(1, dt * (go > b.v ? 0.9 : 2.2))
               b.d = min((line.length - 2) * 2, b.d + b.v * dt)
               if (b.d >= (line.length - 3) * 2 && !b.home) b.home = t
-              if (Math.random() < dt * 0.4)
+              // Just ahead of you, a good one covers the way past.
+              if (
+                sharp_ > 0.3 &&
+                gap > 2 &&
+                gap < 16 &&
+                !done &&
+                Math.random() < dt * sharp_ * 2.4
+              ) {
+                const lx = bx - ax,
+                  lz = bz - az,
+                  ll = hypot(lx, lz) || 1,
+                  mine_ = (-(x - ax) * lz + (z - az) * lx) / ll,
+                  wide_ = c.wide > 15 ? 9 : 2.8
+                b.want = max(-wide_, min(wide_, mine_))
+              } else if (Math.random() < dt * 0.4)
                 b.want =
                   b.side + (Math.random() - 0.5) * (c.wide > 15 ? 8 : 2.4)
               b.push += (b.want - b.push) * min(1, dt * 0.9)
@@ -972,9 +1018,10 @@ export default function Drive({
               line = []
               tell(null)
               flight.sfx("horn")
-              sum({ n: dropped, cash, best: won("curds", cash) })
+              const g = grade("curds", cash)
+              sum({ n: dropped, cash, g, best: won("curds", cash) })
               count("/curds")
-              if (cash) earn("curds", cash * 1.2, "Curd run")
+              if (cash) earn("curds", cash * 1.2, "Curd run", starred(g))
             }
           }
           if (job === "stunt" && !halt) {
@@ -983,9 +1030,16 @@ export default function Drive({
               flight.sfx("horn")
               // Whatever was still going counts.
               score += m.dial.points
-              clap({ score, top: named, best: won("stunts", score) })
+              const g = grade("stunts", score)
+              clap({ score, g, top: named, best: won("stunts", score) })
               count("/stunts")
-              if (score) earn("stunt-run", min(110, score / 130), "Trick show")
+              if (score)
+                earn(
+                  "stunt-run",
+                  min(110, score / 130),
+                  "Trick show",
+                  starred(g),
+                )
             }
           }
           if (purse.current) {
@@ -1066,8 +1120,14 @@ export default function Drive({
                 took = t
                 rank(1 + bots.filter((b) => b.home && b.home < t).length)
                 last.current = path
-                const was = best(book_(c))
+                const was = best(book_(c)),
+                  spot = 1 + bots.filter((b) => b.home && b.home < t).length,
+                  g = grade(
+                    "race-" + c.id,
+                    [0, 100, 70, 40, 20, 10][spot] ?? 10,
+                  )
                 finish({
+                  g,
                   time: t,
                   was: was?.time ?? 0,
                   place: 1 + bots.filter((b) => b.home && b.home < t).length,
@@ -1085,6 +1145,7 @@ export default function Drive({
                     [0, 120, 90, 70, 50, 40][place] ?? 40,
                     `${c.name}, ${nth(place)}`,
                     {
+                      ...starred(g),
                       races: 1,
                       ...(place < 4 ? { podium: 1 } : {}),
                       ...(was && t < was.time ? { best: 1 } : {}),
@@ -1148,6 +1209,7 @@ export default function Drive({
           }
         },
         stop() {
+          offLevel()
           removeEventListener(EVENT, redo)
           removeEventListener(TUNED, redo)
           tidy()
@@ -1351,6 +1413,7 @@ export default function Drive({
           </div>
           <p className="forKeys">{lessons[kind][0]}</p>
           <p className="forThumbs">{lessons[kind][1]}</p>
+          <Pips id={gameId(job, course)} />
           <button className="main" autoFocus onClick={go}>
             Start
           </button>
@@ -1396,6 +1459,7 @@ export default function Drive({
                 ? `Your best is ${bow.best.toLocaleString("en-US")}.`
                 : ""}
           </p>
+          <Outcome g={bow.g} next={go} />
           <div className="resultKeys">
             <button className="main" onClick={go}>
               Again
@@ -1417,6 +1481,7 @@ export default function Drive({
                 ? `Your best night is $${tally.best}.`
                 : ""}
           </p>
+          <Outcome g={tally.g} next={go} />
           <div className="resultKeys">
             <button className="main" onClick={go}>
               Work another shift
@@ -1446,6 +1511,7 @@ export default function Drive({
                 ? `Your best, by ${(end.was - end.time).toFixed(1)} seconds.`
                 : `${(end.time - end.was).toFixed(1)} seconds off your best.`}
           </p>
+          <Outcome g={end.g} next={go} />
           {board.length > 0 && ride === course.ride && (
             <ol>
               {board.slice(0, 5).map((r, i) => (

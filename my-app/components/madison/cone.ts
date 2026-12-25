@@ -1,3 +1,4 @@
+import { edge, saw, twisted } from "./ladder"
 import type { Bit } from "./engine"
 import { outfit, person } from "./figures"
 import {
@@ -86,7 +87,7 @@ export function scooping(w: Field): Sport {
   type Who = { body: number; x: number; z: number; out: number }
   let line: Who[] = [],
     leaving: (Who & { happy: boolean })[] = [],
-    now = order(0),
+    now = order(floor(edge(24))),
     left = now.wait,
     have: number[] = [],
     at = 1,
@@ -134,7 +135,7 @@ export function scooping(w: Field): Sport {
     leaving.push({ ...line[0], happy })
     line = line.slice(1)
     join()
-    now = order(served)
+    now = order(served + floor(edge(24)))
     left = now.wait
     have = []
   }
@@ -164,7 +165,7 @@ export function scooping(w: Field): Sport {
           } else w.shout("That’s plenty", true)
         }
         const there = line[0].z > 6.8
-        if (there) left -= dt
+        if (there) left -= dt * (twisted("quick") ? 1.3 : 1)
         if (k.hits2 && have.length) {
           const right =
             have.length === now.want.length &&
@@ -176,6 +177,7 @@ export function scooping(w: Field): Sport {
             const got = now.want.length * 4 + (fast ? 4 : 0) + min(6, run)
             score += got
             served++
+            saw(true)
             w.shout(`${fast ? "Quick! " : ""}+${got}`)
             w.sound(run % 5 ? "coin" : "found")
             cheer(bits, X, Y + 2.6, Z + 8, 16)
@@ -192,6 +194,7 @@ export function scooping(w: Field): Sport {
         if (left <= 0) {
           run = 0
           lost++
+          saw(false)
           w.shout("They left", true)
           w.sound("gasp")
           away(false)

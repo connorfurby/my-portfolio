@@ -1,0 +1,396 @@
+/* Levels, stars and the report card. */
+.eggBook .stars,
+.stars {
+  display: inline-flex;
+  gap: 2px;
+  vertical-align: middle;
+}
+.stars svg {
+  fill: #4b3f78;
+}
+.stars svg[data-on="true"] {
+  fill: #ffd04a;
+}
+.pips {
+  margin: 12px 0;
+  padding: 10px 12px 12px;
+  background: #241c40;
+}
+.pipTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.pipTop b {
+  color: #ffcf8a;
+  font-size: 20px;
+  font-weight: 400;
+}
+.explore .pipTop button {
+  min-height: 36px;
+  padding: 3px 12px 6px;
+  background: #34295c;
+  font-size: 16px;
+}
+.explore .pipTop button[aria-pressed="true"] {
+  background: #ffd04a;
+  color: #17102d;
+}
+.pipRow {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 4px;
+}
+.explore .pipRow button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 2px 0 4px;
+  background: #3a2f66;
+  font-size: 17px;
+  line-height: 1;
+}
+.explore .pipRow button:disabled {
+  background: #1d1636;
+  color: #6f649a;
+  opacity: 1;
+}
+.explore .pipRow button[aria-pressed="true"] {
+  background: #fff4e0;
+  color: #17102d;
+}
+.pipRow button[data-twist="true"] {
+  box-shadow: inset 0 3px #ff7a9a;
+}
+.pipRow button > i {
+  display: flex;
+  gap: 2px;
+}
+.pipRow button > i > i {
+  width: 5px;
+  height: 5px;
+  background: #0004;
+}
+.pipRow button > i > i[data-on="true"] {
+  background: #ffb020;
+}
+.pips .pipGoals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 10px 0 0;
+  color: #e8dff8;
+}
+.pips .pipTwist {
+  margin: 8px 0 0;
+  color: #ffc2d0;
+}
+.pipTwist span {
+  display: block;
+}
+.pipTwist b {
+  color: #ff8aa4;
+  font-weight: 400;
+}
+.outcome {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  background: #241c40;
+}
+.outcome > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.outcome > div:first-child b {
+  display: block;
+  color: #ffcf8a;
+  font-weight: 400;
+}
+.rating {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rating em {
+  min-width: 32px;
+  color: #ffd04a;
+  font:
+    400 24px/1 var(--font-shore),
+    monospace;
+}
+.rating > span {
+  display: flex;
+  flex: 1;
+  height: 12px;
+  background: #120c26;
+}
+.rating > span i {
+  background: #8f7ae0;
+}
+.rating > span u {
+  background: #7ce0a0;
+}
+.rating small {
+  min-width: 66px;
+  color: #cbbfe4;
+  text-align: right;
+}
+.explore .nextUp {
+  min-height: 48px;
+  background: #7ce0a0;
+  color: #10241a;
+}
+.roam .spLevel {
+  position: absolute;
+  top: calc(66px + env(safe-area-inset-top));
+  right: calc(16px + env(safe-area-inset-right));
+  min-height: 40px;
+  padding: 4px 14px 7px;
+}
+.spPick {
+  z-index: 6;
+}
+.spHint .spAim {
+  display: block;
+  margin-top: 4px;
+  color: #cbbfe4;
+}
+/* The report card. */
+.gradeTop {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.gradeTop > div {
+  padding: 12px 14px;
+  background: #241c40;
+}
+.gradeTop b {
+  display: block;
+  color: #ffd04a;
+  font:
+    400 34px/1.1 var(--font-shore),
+    monospace;
+}
+.eggBook .gradeTop span {
+  color: #cbbfe4;
+  font-size: 16px;
+  line-height: 1.25;
+}
+.gradePlan {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.gradeBox .gradePlan button {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 2px;
+  padding: 10px 12px 12px;
+  background: #46397c;
+  text-align: left;
+}
+.eggBook .gradePlan small {
+  color: #ffb0c4;
+}
+.eggBook .gradePlan b {
+  font-size: 18px;
+  font-weight: 400;
+}
+.eggBook .gradePlan span {
+  color: #cbbfe4;
+}
+.gradeDepts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.gradeBox .gradeDepts button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 10px;
+  padding: 8px 12px 12px;
+  background: #241c40;
+  text-align: left;
+}
+.gradeBox .gradeDepts button[aria-pressed="true"] {
+  background: #3a2f66;
+  box-shadow: inset 4px 0 var(--ink);
+}
+.gradeDepts b {
+  font-weight: 400;
+}
+.gradeDepts em {
+  color: var(--ink);
+  font-style: normal;
+}
+.gradeDepts i {
+  grid-column: 1 / -1;
+  height: 8px;
+  background: #120c26;
+}
+.gradeDepts i > i {
+  display: block;
+  background: var(--ink);
+}
+.gradeList h3 i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+}
+.gradeList ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.eggBook .gradeList li {
+  display: block;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.gradeBox .gradeList button {
+  display: grid;
+  grid-template-columns: 38px 1fr auto 104px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 6px 12px 8px;
+  background: #241c40;
+  text-align: left;
+}
+.gradeBox .gradeList button[data-new="true"] {
+  background: #1c1534;
+}
+.gradeBox .gradeList button:is(:hover, :focus-visible):not(:disabled) {
+  background: #3a2f66;
+}
+.gradeList button > em {
+  font:
+    400 22px/1 var(--font-shore),
+    monospace;
+}
+@media (max-width: 620px) {
+  .gradeAt small {
+    white-space: nowrap;
+  }
+}
+.eggBook .gradeList b {
+  display: block;
+  font-size: 18px;
+  font-weight: 400;
+}
+.eggBook .gradeList small {
+  color: #cbbfe4;
+  font-size: 15px;
+}
+.eggBook .gradeDepts small {
+  display: block;
+  color: #a99fce;
+  font-size: 14px;
+}
+.eggBook .gradeAt {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+/* On the front desk. */
+.deskCard > :is(a, button) {
+  position: relative;
+}
+.deskGrade {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 1px 8px 4px;
+  background: #17102de6;
+  color: #cbbfe4;
+  font-size: 15px;
+  text-decoration: none;
+}
+.eggBook .deskCard .deskGrade b {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  color: #ffd04a;
+  font-size: 15px;
+}
+.eggBook .deskCredit {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  margin: 0 0 14px;
+  padding: 10px 16px 13px;
+  background: #1f3a30;
+  text-align: left;
+}
+.deskCredit em {
+  color: #7ce0a0;
+  font:
+    400 32px/1 var(--font-shore),
+    monospace;
+}
+.eggBook .deskCredit span {
+  color: #cfe8da;
+}
+.eggBook .deskCredit b {
+  display: block;
+  color: #fff4e0;
+  font-weight: 400;
+}
+.deskGrid[hidden] {
+  display: none;
+}
+.deskHead {
+  margin: 22px 0 10px;
+}
+@media (max-width: 620px) {
+  .explore .pipRow {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .explore .pipRow button {
+    min-height: 44px;
+  }
+  .gradeTop {
+    grid-template-columns: 1fr 1fr;
+  }
+  .gradeTop > div:last-child {
+    grid-column: 1 / -1;
+  }
+  .gradePlan {
+    grid-template-columns: 1fr;
+  }
+  .gradeBox .gradeList button {
+    grid-template-columns: 32px 1fr 88px;
+    gap: 10px;
+  }
+  .gradeBox .gradeLine {
+    display: none;
+  }
+}
+@media (max-height: 560px) {
+  .pips {
+    margin: 8px 0;
+    padding: 6px 10px 8px;
+  }
+  .explore .pipRow {
+    grid-template-columns: repeat(10, 1fr);
+  }
+  .explore .pipRow button {
+    min-height: 40px;
+  }
+}

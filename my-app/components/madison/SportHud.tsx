@@ -1,4 +1,13 @@
 "use client"
+import {
+  gameOf,
+  goalsAt,
+  playing,
+  twistAt,
+  twists,
+  type Graded,
+} from "./ladder"
+import { Outcome, Pips } from "./Levels"
 import { useEffect, useRef, useState } from "react"
 import { X } from "./icons"
 import type { Spec } from "./pastimes"
@@ -14,7 +23,12 @@ export type Shown = {
   bad: boolean
   calls: number
 }
-export type Ended = Result & { best: number; fresh: boolean; paid: number }
+export type Ended = Result & {
+  best: number
+  fresh: boolean
+  paid: number
+  g: Graded | null
+}
 export default function SportHud({
   spec,
   shown,
@@ -132,7 +146,11 @@ export default function SportHud({
     },
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
   })
-  const sides = spec.pads === "sides"
+  const sides = spec.pads === "sides",
+    game = spec.loose ? undefined : gameOf("" + spec.id),
+    // Picking another level stops the clock and starts over.
+    [picking, choose] = useState(false),
+    now = game ? playing() : 0
   return (
     <div className="spHud" data-pads={spec.pads} data-over={!!end}>
       <div className="spScore">
@@ -142,6 +160,29 @@ export default function SportHud({
       <button className="spStop" onClick={stop}>
         <X size={18} /> {spec.loose ? "Done" : "Stop"}
       </button>
+      {game && !end && (
+        <button className="spLevel" onClick={() => choose((v) => !v)}>
+          Level {now}
+        </button>
+      )}
+      {game && picking && !end && (
+        <div className="finale spPick" role="dialog" aria-label="Level">
+          <b>{spec.name}</b>
+          <Pips id={game.id} />
+          <div className="resultKeys">
+            <button
+              className="main"
+              onClick={() => {
+                choose(false)
+                again()
+              }}
+            >
+              Start over at this level
+            </button>
+            <button onClick={() => choose(false)}>Back</button>
+          </div>
+        </div>
+      )}
       <p className="spCall" ref={word} aria-live="polite" />
       {!end && (
         <>
@@ -163,6 +204,14 @@ export default function SportHud({
           {hint && (
             <p className="roamHint spHint">
               <b>{spec.goal}</b>
+              {game && (
+                <span className="spAim">
+                  {twistAt(game, now)
+                    .map((t) => twists[t][0] + ". ")
+                    .join("")}
+                  Stars at {goalsAt(game, now).join(", ")}
+                </span>
+              )}
               <span className="forKeys">{spec.keys}</span>
               <span className="forThumbs">{spec.thumbs}</span>
             </p>
@@ -173,6 +222,7 @@ export default function SportHud({
         <div className="finale spEnd" role="dialog" aria-label="How it went">
           <b>{end.score}</b>
           <p>{end.text}</p>
+          <Outcome g={end.g} next={again} />
           <ol>
             {end.rows.map(([k, v]) => (
               <li key={k}>

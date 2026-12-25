@@ -1,3 +1,4 @@
+import { edge as rough, saw } from "./ladder"
 import type { Free } from "./engine"
 import { stance } from "./figures"
 import { board, inked, towboat } from "./hulls"
@@ -78,7 +79,7 @@ export function wakesurfing(w: World): Craft {
     lean = 0,
     pumped = 9,
     since = 0,
-    t = free ? 0 : 100,
+    t = free ? 0 : 100 - rough(25),
     score = 0,
     pocket = 0,
     longest = 0,
@@ -97,6 +98,7 @@ export function wakesurfing(w: World): Craft {
     score += got
     best = max(best, got)
     landed++
+    saw(true)
     chain++
     run = min(4, 1 + chain * 0.25)
     w.shout(`${name} ${got}`)
@@ -104,6 +106,7 @@ export function wakesurfing(w: World): Craft {
   }
   const crash = (why: string) => {
     if (fall) return
+    saw(false)
     fall = 0.001
     air = null
     slide = 0
@@ -253,7 +256,7 @@ export function wakesurfing(w: World): Craft {
               any(0.2, 0.4),
               0.6,
             )
-          if (off > 0.85) crash("Didn’t get round")
+          if (off > 0.92 - rough(0.38)) crash("Didn’t get round")
           else {
             spun = base = halves % 2 ? base + PI : base
             const name = [

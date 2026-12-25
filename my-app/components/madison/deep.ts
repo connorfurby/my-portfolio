@@ -1,3 +1,4 @@
+import { edge as rough, twisted } from "./ladder"
 import type { Bit, Free, Prop } from "./engine"
 import {
   any,
@@ -412,7 +413,7 @@ export function diving(w: World): Craft {
     roll = 0,
     kick = 0,
     air = 1,
-    t = free ? 0 : 300,
+    t = free ? 0 : 300 - rough(110),
     carried = 0,
     banked = 0,
     things = 0,
@@ -470,7 +471,12 @@ export function diving(w: World): Craft {
         surfaced = y > TOP - 1.1,
         home = near < 9 && y > TOP - 4.5
       if (!free && !over) {
-        air = clamp(air - dt / (boost ? 62 : 105))
+        air = clamp(
+          air -
+            (dt / (boost ? 62 : 105)) *
+              (1 + rough(0.6)) *
+              (twisted("heavy") ? 1.3 : 1),
+        )
         if (surfaced || home) air = clamp(air + dt * 0.5)
         for (const v of vents)
           if (hypot(x - v[0], z - v[1]) < 3.4 && y < y0(...v) + 12)

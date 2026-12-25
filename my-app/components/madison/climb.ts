@@ -1,3 +1,4 @@
+import { edge, saw, twisted } from "./ladder"
 import { scarp, tall } from "./bakke"
 import {
   aim,
@@ -38,7 +39,7 @@ export type Hold = {
 // A way up that can always be climbed, with a few holds beside it that may not
 // be worth the trouble. Kinds: ordinary, a jug to rest on, and one that is loose.
 export function set(n: number): Hold[] {
-  const [a, b] = sides[n % 2],
+  const [a, b] = sides[floor(n) % 2],
     hard = 1 - exp(-n / 5),
     all: Hold[] = [],
     put = (x: number, y: number, kind: 0 | 1 | 2) =>
@@ -110,6 +111,7 @@ export function mendota(w: Field): Sport {
   let phase: "climb" | "fall" | "top" | "over" = "climb",
     t = 0,
     route = 0,
+    base = 0,
     tops = 0,
     feet = 0,
     high = 0,
@@ -142,7 +144,8 @@ export function mendota(w: Field): Sport {
     high = at.y
   }
   const next = () => {
-    holds = set(route)
+    base = edge(9)
+    holds = set(route + base)
     start()
     const last = holds.filter((h) => h.y >= TOP - 0.11)[0]
     bell.at(last.x, last.y + 0.75, last.z)
@@ -169,6 +172,7 @@ export function mendota(w: Field): Sport {
       phase = "top"
       t = 0
       tops++
+      saw(true, 4)
       const got = 25 + min(6, route) * 5
       bonus += got
       w.shout(`Topped out +${got}`)
@@ -181,9 +185,11 @@ export function mendota(w: Field): Sport {
     t = 0
     vy = 0
     falls++
+    saw(false, 1.5)
     w.shout(why, true)
     w.sound("gasp")
   }
+  const most = twisted("one") ? 1 : 3
   const total = () => floor(feet + bonus)
   return {
     frame(dt, time) {
@@ -224,7 +230,11 @@ export function mendota(w: Field): Sport {
         }
       }
       if (phase === "climb" && at !== holds[0]) {
-        grip -= dt * (0.14 + 0.36 * (1 - exp(-route / 5))) * hold
+        grip -=
+          dt *
+          (0.14 + 0.36 * (1 - exp(-(route + edge(12)) / 5))) *
+          hold *
+          (twisted("heavy") ? 1.25 : 1)
         if (at.kind === 2) {
           at.at = min(1, at.at + dt / 1.7)
           if (at.at >= 1) drop("It came off")
@@ -239,7 +249,7 @@ export function mendota(w: Field): Sport {
         } else y = ease(y, FOOT, 1.6, dt)
         if (y < FOOT) y = FOOT
         if (t > 2.1) {
-          if (falls >= 3) {
+          if (falls >= most) {
             phase = "over"
             t = 0
             w.done({
@@ -339,7 +349,10 @@ export function mendota(w: Field): Sport {
         })
       })
       const slim = k.aspect < 1,
-        mid = (sides[route % 2][0] + sides[route % 2][1]) / 2
+        mid =
+          (sides[floor(route + base) % 2][0] +
+            sides[floor(route + base) % 2][1]) /
+          2
       aim(
         f,
         mix(mid, x, 0.55),
@@ -351,7 +364,7 @@ export function mendota(w: Field): Sport {
         1 - exp(-dt * 5),
       )
       f.big = String(total())
-      f.small = `Route ${route + 1} · ${"●".repeat(max(0, 3 - falls))}${"○".repeat(min(3, falls))}${flow > 1 ? ` · Flow ${flow}` : ""}`
+      f.small = `Route ${route + 1} · ${"●".repeat(max(0, most - falls))}${"○".repeat(min(most, falls))}${flow > 1 ? ` · Flow ${flow}` : ""}`
       f.bar = phase === "climb" ? clamp(grip) : -1
       f.lo = 0.3
       f.hi = 1

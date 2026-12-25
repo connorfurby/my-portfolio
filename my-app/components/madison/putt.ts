@@ -1,3 +1,4 @@
+import { edge, twisted } from "./ladder"
 import type { Bit, Prop } from "./engine"
 import {
   aim,
@@ -348,9 +349,9 @@ export function roll(
     }
   const rough = (h.sand ?? []).some((r) => inRect(r, b.x, b.z))
       ? 5.5
-      : h.slick
+      : h.slick || twisted("slick")
         ? 0.34
-        : 1.25,
+        : 1.25 - edge(0.5),
     slow = max(
       0,
       1 - ((rough + v * (h.slick ? 0.06 : 0.22)) * dt) / max(v, 0.01),

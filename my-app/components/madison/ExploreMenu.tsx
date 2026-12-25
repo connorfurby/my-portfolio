@@ -1,4 +1,5 @@
 "use client"
+import { gameOf, games, letter, markOf, reached, report } from "./ladder"
 import Image from "next/image"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { kinds, pois, type Kind } from "./atlas"
@@ -181,26 +182,6 @@ const play: Shelf[] = [
     ],
   },
   {
-    name: "Step inside",
-    short: "Inside",
-    items: [
-      door("in-nick", "The Nick", "Eight courts and a pool behind glass."),
-      door("in-collegelibrary", "College Library", "A lake in every window."),
-      door("in-chamberlin", "Physics museum", "You may touch everything."),
-      door("in-gordon", "Gordon Avenue Market", "Twelve stations. One tray."),
-      door("in-chemistry", "Chemistry", "The table of elements, wall sized."),
-      door("in-vilas", "Cinematheque", "Free movies, up in Vilas Hall."),
-      door("in-birge", "Greenhouses", "Desert to jungle in thirty steps."),
-      door("in-law", "Law Library", "Read under a mural from 1942."),
-      door("in-centers", "Engineering Centers", "Circuits set in the floor."),
-      door("in-nancy", "Design gallery", "Quilts, chairs and good light."),
-      door("bar-mickies", "Mickies Dairy Bar", "Red stools since 1946."),
-      door("bar-leopolds", "Leopold’s", "Books on one side, bar on the other."),
-      door("bar-great-dane", "The Great Dane", "A brewpub in an 1850s hotel."),
-      door("bar-used-bicycles", "Used bicycles", "And a very tall one."),
-    ],
-  },
-  {
     name: "Sports",
     items: Object.values(pastimes)
       .filter((p) => !p.tucked)
@@ -213,6 +194,23 @@ const play: Shelf[] = [
       .filter((p) => p.tucked)
       .map((p) => out(p.id, p.name, p.line)),
   },
+]
+// Rooms worth walking into, with a picture of each.
+const insides: Item[] = [
+  door("in-nick", "The Nick", "Eight courts and a pool behind glass."),
+  door("in-collegelibrary", "College Library", "A lake in every window."),
+  door("in-chamberlin", "Physics museum", "You may touch everything."),
+  door("in-gordon", "Gordon Avenue Market", "Twelve stations. One tray."),
+  door("in-chemistry", "Chemistry", "The table of elements, wall sized."),
+  door("in-vilas", "Cinematheque", "Free movies, up in Vilas Hall."),
+  door("in-birge", "Greenhouses", "Desert to jungle in thirty steps."),
+  door("in-law", "Law Library", "Read under a mural from 1942."),
+  door("in-centers", "Engineering Centers", "Circuits set in the floor."),
+  door("in-nancy", "Design gallery", "Quilts, chairs and good light."),
+  door("bar-mickies", "Mickies Dairy Bar", "Red stools since 1946."),
+  door("bar-leopolds", "Leopold’s", "Books on one side, bar on the other."),
+  door("bar-great-dane", "The Great Dane", "A brewpub in an 1850s hotel."),
+  door("bar-used-bicycles", "Used bicycles", "And a very tall one."),
 ]
 const shelves: Shelf[] = [
   {
@@ -420,6 +418,21 @@ const Shot = ({ id }: { id: string }) => (
     alt=""
   />
 )
+// The game a card is graded as, if it is one.
+const gradedAs = (id: string): string | null => {
+  const [kind, which] = id.split(":"),
+    v =
+      kind === "craft"
+        ? games.find((g) => g.id.startsWith("craft-" + which))?.id
+        : kind === "race"
+          ? "race-" + which
+          : kind === "out"
+            ? which
+            : id === "stunt"
+              ? "stunts"
+              : id
+  return v && gameOf(v) ? v : null
+}
 // Nine by nine, for the keys along the bottom of a phone.
 const signs: [string, string][] = [
   ["Play", "M1 2h7v1h1v4H7V6H2v1H0V3h1zM2 4h1v1H2zM6 4h1v1H6z"],
@@ -479,7 +492,7 @@ export default function ExploreMenu({
     page.current?.scrollTo({ top: 0 })
   }
   const everything = useMemo(
-      () => [...play, ...shelves].flatMap((s) => s.items),
+      () => [...[...play, ...shelves].flatMap((s) => s.items), ...insides],
       [],
     ),
     prizes = useMemo(() => trophies(sheet), [sheet]),
@@ -494,6 +507,8 @@ export default function ExploreMenu({
     out = live.fleet.length,
     others = town.others.length,
     note = today(),
+    report_ = useMemo(report, []),
+    [kind, only] = useState<Kind | "all">("all"),
     open = (it: Item) => {
       try {
         localStorage.setItem(
@@ -522,6 +537,16 @@ export default function ExploreMenu({
   )
     .map((id) => everything.find((i) => i.id === id))
     .filter((v): v is Item => !!v)
+  // What they do, which level is open and how they rate at it.
+  const badge = (it: Item) => {
+    const id = gradedAs(it.id),
+      m = id ? markOf(id) : null
+    return id && m?.n ? (
+      <u className="deskGrade">
+        <b>{letter(m.r)}</b> Level {reached(id)}
+      </u>
+    ) : null
+  }
   const card = (it: Item) => {
     const off =
         !can && !/^(game:.*|mural|radio|juke|ask|job|built)$/.test(it.id),
@@ -529,6 +554,7 @@ export default function ExploreMenu({
       inside = (
         <>
           <Shot id={it.shot ?? it.id} />
+          {badge(it)}
           <b>{it.name}</b>
           <span>{it.line}</span>
           {got && <em>{got}</em>}
@@ -756,6 +782,15 @@ export default function ExploreMenu({
                     ))}
                   </div>
                 </section>
+                <button className="deskCredit" onClick={() => start("grades")}>
+                  <em>{report_.taken ? report_.gpa.toFixed(2) : "–"}</em>
+                  <span>
+                    <b>Report card</b>
+                    {report_.taken
+                      ? `${report_.taken} of ${games.length} games graded, ${report_.stars} stars`
+                      : `${games.length} games, ten levels each. See how good you are`}
+                  </span>
+                </button>
                 {can && (
                   <button
                     className="deskNote"
@@ -841,7 +876,38 @@ export default function ExploreMenu({
             )}
             {tabs[tab] === "Places" && (
               <>
-                <div className="deskGrid small">
+                <nav className="deskJump" aria-label="Show only">
+                  {(
+                    [
+                      ["all", "Everything"],
+                      ...(Object.keys(kinds) as Kind[])
+                        .filter((k) => all.some((p) => p.kind === k))
+                        .map((k) => [k, kinds[k].name]),
+                    ] as [typeof kind, string][]
+                  ).map(([k, name]) => (
+                    <button
+                      key={k}
+                      data-here={kind === k}
+                      aria-pressed={kind === k}
+                      onClick={() => {
+                        only(k)
+                        page.current?.scrollTo({ top: 0 })
+                      }}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </nav>
+                {(kind === "all" || kind === "inside") && (
+                  <section className="deskShelf">
+                    <h3>
+                      Step inside <small>{insides.length}</small>
+                    </h3>
+                    <div className="deskGrid shelf">{insides.map(card)}</div>
+                  </section>
+                )}
+                {kind === "all" && <h3 className="deskHead">Landmarks</h3>}
+                <div className="deskGrid small" hidden={kind !== "all"}>
                   {famous.map((id) => {
                     const p = all.find((p) => p.id === id)
                     return (
@@ -860,7 +926,9 @@ export default function ExploreMenu({
                     )
                   })}
                 </div>
-                {placeRows(all)}
+                {placeRows(
+                  kind === "all" ? all : all.filter((p) => p.kind === kind),
+                )}
               </>
             )}
             {tabs[tab] === "You" && (

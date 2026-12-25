@@ -1,3 +1,4 @@
+import type { Graded } from "./ladder"
 import { read } from "./best"
 import { tally, trophies } from "./records"
 import { racked } from "./prices"
@@ -159,6 +160,14 @@ export function earn(
     extra: string[] = []
   let pay = max(0, round(curds)),
     xp = pay
+  // Stars are paid for once, along with whatever they came with.
+  if (did.starPay) {
+    pay += did.starPay
+    xp += did.starPay
+    extra.push(
+      `${did.stars} new ${did.stars === 1 ? "star" : "stars"}, +${did.starPay}`,
+    )
+  }
   p.did = { ...p.did }
   for (const k of Object.keys(did)) p.did[k] = (p.did[k] ?? 0) + did[k]
   const tick = (k: string) => (p.did[k] = (p.did[k] ?? 0) + 1)
@@ -258,16 +267,23 @@ const pars: Record<string, number> = {
   "craft-train-short": 2500,
   "craft-sail": 1200,
 }
+export const starred = (g: Graded | null): Record<string, number> =>
+  g?.fresh ? { stars: g.fresh, starPay: g.pay } : {}
 export function finished(
   mode: string,
   score: number,
   why: string,
   fresh = false,
+  // Stars they had not had before pay on top.
+  graded: Graded | null = null,
 ) {
   if (score <= 0) return 0
   const par = pars[mode] ?? max(1, read("madison-best-" + mode) * 0.8 || score),
     pay = 12 + 33 * min(2.4, score / par) + (fresh ? 20 : 0)
-  return earn(mode, pay, why, fresh ? { best: 1 } : {})
+  return earn(mode, pay, why, {
+    ...(fresh ? { best: 1 } : {}),
+    ...starred(graded),
+  })
 }
 // ----------------------------------------------------------------- spending
 export const owns = (id: string) => purse().own.includes(id)

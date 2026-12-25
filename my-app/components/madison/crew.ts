@@ -1,3 +1,4 @@
+import { edge, saw, twisted } from "./ladder"
 import type { Bit } from "./engine"
 import { outfit, person } from "./figures"
 import {
@@ -235,7 +236,7 @@ export function eights(w: Field): Sport {
           v += 1.42 * q * (0.86 + rate * 0.24) * (0.55 + wind * 0.45)
           wind = clamp(
             wind -
-              0.012 -
+              0.012 * (twisted("heavy") ? 2.2 : 1) -
               max(0, rate - 0.45) * 0.075 +
               (rate < 0.3 ? 0.03 : 0),
           )
@@ -274,7 +275,7 @@ export function eights(w: Field): Sport {
         others.forEach((o, i) => {
           const lead = o.d - d,
             want =
-              rivalV(heat, i) *
+              rivalV(heat + edge(4.5), i) *
               (1 + sin(race * 0.4 + i * 2) * 0.03 - clamp(lead / 50, -0.1, 0.1))
           o.v = ease(o.v, race < 8 ? want * 1.03 : want, 0.8, dt)
           o.d += o.v * dt
@@ -291,6 +292,7 @@ export function eights(w: Field): Sport {
           score += got
           quick = min(quick, race)
           if (!place) wins++
+          saw(!place, 3)
           w.shout(`${["First", "Second", "Third"][place]} +${got}`, place > 0)
           w.sound(place ? "coin" : "roar")
           if (!place) cheer(foam, START + d, 3, Z + off, 60)

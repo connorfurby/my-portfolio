@@ -1,3 +1,4 @@
+import { edge } from "./ladder"
 import type { Bit } from "./engine"
 import { outfit, person } from "./figures"
 import {
@@ -161,7 +162,7 @@ export function hill(w: Field): Sport {
   let phase: "ready" | "ride" | "stop" | "lift" | "over" = "ready",
     board = false,
     t = 0,
-    left = 120,
+    left = 120 - edge(35),
     run = 0,
     x = TOP[0],
     z = TOP[1],
@@ -192,10 +193,10 @@ export function hill(w: Field): Sport {
     park: Park[] = []
   const build = () => {
     gates.length = park.length = 0
-    const wide = max(2.2, 4 - run * 0.3)
+    const wide = max(1.9, 4 - (run + edge(6)) * 0.3)
     for (let i = 0; i < 8; i++) {
       const gx = TOP[0] + 20 + i * 18,
-        gz = MID + sin(i * 1.9 + run * 1.3) * min(15, 8 + run * 1.5)
+        gz = MID + sin(i * 1.9 + run * 1.3) * min(16, 8 + (run + edge(6)) * 1.5)
       gates.push({ x: gx, z: gz, half: wide, done: 0 })
       flags[i].forEach((q, j) => {
         const u = gz + (j ? wide : -wide)

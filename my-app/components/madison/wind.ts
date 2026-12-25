@@ -1,3 +1,4 @@
+import { edge as rough, twisted } from "./ladder"
 import type { Free } from "./engine"
 import { stance } from "./figures"
 import {
@@ -141,7 +142,7 @@ export function sailing(w: World): Craft {
   const { engine: e } = w,
     kit = props(e),
     from = -PI / 2 + any(-0.25, 0.25),
-    air = weather(from, 10.6),
+    air = weather(from, (10.6 + rough(2.4)) * (twisted("wind") ? 1.16 : 1)),
     marks = marksOf(from),
     pins = marks.slice(1).map((m, i) => {
       const p = kit.make(tetra(i === 4 ? 0x3f8a5a : 0xf9772f))
@@ -536,7 +537,7 @@ export function surfing(w: World): Craft {
   const { engine: e } = w,
     kit = props(e),
     from = 0.1 + any(-0.15, 0.15),
-    air = weather(from, 11),
+    air = weather(from, (11 + rough(2.5)) * (twisted("wind") ? 1.16 : 1)),
     // Back and forth across the wind, down a ladder of buoys.
     zig: P2[] = Array.from({ length: 11 }, (_, i) => [
       -1230 + (i === 0 ? 0 : i % 2 ? 112 : -112) * cos(from),

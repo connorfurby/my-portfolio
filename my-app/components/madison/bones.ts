@@ -1,3 +1,4 @@
+import { edge, saw } from "./ladder"
 import {
   aim,
   any,
@@ -80,7 +81,7 @@ export function digging(w: Field): Sport {
     rock: boolean[] = [],
     tint: number[] = [],
     which = 0,
-    left = 60,
+    left = 60 - edge(15),
     score = 0,
     dug = 0,
     care = 3,
@@ -103,7 +104,7 @@ export function digging(w: Field): Sport {
       for (let i = 0; i < N; i++) {
         bone.push(art[j - v]?.[i - u] === "#")
         deep.push(Math.random() < 0.55 ? 2 : 1)
-        rock.push(Math.random() < 0.1 + min(0.14, dug * 0.025))
+        rock.push(Math.random() < 0.1 + min(0.24, (dug + edge(6)) * 0.025))
         tint.push(floor(any(0, 3)))
       }
   }
@@ -124,6 +125,7 @@ export function digging(w: Field): Sport {
   }
   const crack = () => {
     care--
+    saw(false)
     score = max(0, score - 3)
     w.shout(care > 0 ? "That was bone" : "That was the last clean piece", true)
     w.sound("crash")
@@ -184,7 +186,8 @@ export function digging(w: Field): Sport {
           score += got
           dug++
           done = 2
-          left = min(75, left + 18)
+          left = min(75, left + 18 - edge(9))
+          saw(true, 4)
           w.shout(`It’s ${finds[which][0]}. +${got}`)
           w.sound("found")
           cheer(puff, CX, Y + 0.6, CZ, 36)

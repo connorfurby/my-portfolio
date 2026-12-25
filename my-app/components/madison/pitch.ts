@@ -1,3 +1,4 @@
+import { edge, saw, twisted } from "./ladder"
 import { outfit, person } from "./figures"
 import {
   aim,
@@ -170,7 +171,8 @@ export function spotKicks(w: Field): Sport {
     mates = [61, 72, 83, 95].map((s) =>
       kit.figure(person({ ...outfit(s), coat: 0xc5203a, trim: 0xfff6ec })),
     )
-  const p = posed(0.9),
+  const most = twisted("one") ? 1 : 3,
+    p = posed(0.9),
     b: Ball = { u: 0, h: R, d: 11, vu: 0, vh: 0, vd: 0 },
     look: Ball = { ...b },
     mind = memory()
@@ -178,6 +180,7 @@ export function spotKicks(w: Field): Sport {
     t = 0,
     n = 0,
     misses = 0,
+    gust = 0,
     score = 0,
     goals = 0,
     run = 0,
@@ -224,7 +227,9 @@ export function spotKicks(w: Field): Sport {
   function place() {
     phase = "aim"
     t = 0
-    best = keeperOf(n)
+    best = keeperOf(n + edge(40))
+    // Gusts push it one way or the other once it is on its way.
+    gust = twisted("wind") ? any(-0.75, 0.75) : 0
     free = n % 3 === 2
     traffic = n > 3 && n % 3 === 1
     if (free) {
@@ -288,6 +293,7 @@ export function spotKicks(w: Field): Sport {
     t = 0
     past = true
     n++
+    saw(good)
     if (good) {
       goals++
       run++
@@ -462,7 +468,7 @@ export function spotKicks(w: Field): Sport {
   }
   function step(dt: number) {
     const was = b.d
-    fly(b, past ? 0 : curl, dt)
+    fly(b, past ? 0 : curl + gust, dt)
     if (b.h < R) {
       b.h = R
       b.vh = abs(b.vh) * 0.55
@@ -638,7 +644,7 @@ export function spotKicks(w: Field): Sport {
       if (phase === "after" && t > 1.15 * slow + 0.45) {
         mind.saw(clamp(au, -3, 3), ah)
         slow = 1
-        if (misses >= 3) finish()
+        if (misses >= most) finish()
         else place()
       }
       keep(dt, time)
@@ -758,7 +764,7 @@ export function spotKicks(w: Field): Sport {
       f.small =
         phase === "over"
           ? said
-          : `${free ? `Free kick, ${floor(d0)} m` : traffic ? "Mind the traffic" : "Penalty"} · ${"●".repeat(max(0, 3 - misses))}${"○".repeat(misses)}`
+          : `${free ? `Free kick, ${floor(d0)} m` : traffic ? "Mind the traffic" : "Penalty"} · ${"●".repeat(max(0, most - misses))}${"○".repeat(misses)}`
       f.bar = phase === "power" ? power : -1
       f.lo = LO
       f.hi = HI

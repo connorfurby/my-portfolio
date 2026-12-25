@@ -1,3 +1,4 @@
+import { edge, saw, twisted } from "./ladder"
 import { outfit, person } from "./figures"
 import { fly, GOAL, strike, type Ball } from "./pitch"
 import {
@@ -108,12 +109,17 @@ export function keeping(w: Field): Sport {
     slow = 1,
     cross = 0,
     said = ""
+  const most = twisted("one") ? 1 : 3
   const next = () => {
     phase = "wait"
     t = 0
-    kind = menu(n)
-    const l = level(n)
-    pace = l.slow * (kind === "chip" ? 1.25 : kind === "drive" ? 1.05 : 1)
+    const m = n + edge(42)
+    kind = menu(Math.floor(m))
+    const l = level(m)
+    pace =
+      (twisted("quick") ? 0.82 : 1) *
+      l.slow *
+      (kind === "chip" ? 1.25 : kind === "drive" ? 1.05 : 1)
     d0 =
       kind === "penalty"
         ? 11
@@ -148,6 +154,7 @@ export function keeping(w: Field): Sport {
     phase = "after"
     t = 0
     n++
+    saw(good)
     said = text
     if (good) {
       saved++
@@ -303,7 +310,7 @@ export function keeping(w: Field): Sport {
         }
       }
       if (phase === "after" && t > 1.25 * slow + 0.4) {
-        if (lost >= 3) {
+        if (lost >= most) {
           phase = "over"
           w.done({
             score,
@@ -430,7 +437,7 @@ export function keeping(w: Field): Sport {
         1 - exp(-real * 5),
       )
       f.big = String(score)
-      f.small = `${names[kind]} · ${"●".repeat(max(0, 3 - lost))}${"○".repeat(lost)}`
+      f.small = `${names[kind]} · ${"●".repeat(max(0, most - lost))}${"○".repeat(lost)}`
       f.main = live ? "Dive" : ""
       return f
     },

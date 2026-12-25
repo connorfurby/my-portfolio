@@ -1,3 +1,4 @@
+import { edge, saw, twisted } from "./ladder"
 import { outfit, person } from "./figures"
 import {
   aim,
@@ -154,8 +155,12 @@ export function pickup(w: Field): Sport {
     // How the last one was let go, for the bar.
     shown = 0,
     was = 0
-  const hard = () => (phase === "play" ? clamp(1 - left / PLAY) : 0)
-  const good = (off: number) => Math.sign(off) * max(0, abs(off) - 0.035)
+  const hard = () =>
+    phase === "play" ? (1 - left / PLAY) * (0.8 - edge(0.2)) + edge(1.15) : 0
+  // How far off still counts as perfect.
+  const good = (off: number) =>
+    Math.sign(off) *
+    max(0, abs(off) - (twisted("small") ? 0.012 : 0.035 - edge(0.015)))
   function check(text?: string) {
     has = "me"
     live = false
@@ -240,6 +245,7 @@ export function pickup(w: Field): Sport {
   function made() {
     makes++
     streak++
+    saw(true)
     longest = max(longest, streak)
     const more = min(phase === "racks" ? 3 : 5, max(0, streak - 2)),
       got = worth + more
@@ -399,6 +405,7 @@ export function pickup(w: Field): Sport {
         wait = 0.9
         w.sound("grab")
         w.shout("Picked your pocket", true)
+        saw(false)
       }
     }
   }
@@ -413,7 +420,7 @@ export function pickup(w: Field): Sport {
       w.sound("whistle")
     } else if (phase === "play") {
       phase = "racks"
-      left = RACKS
+      left = twisted("quick") ? RACKS * 0.78 : RACKS - edge(4)
       rack = shot = 0
       has = "me"
       jump = -1

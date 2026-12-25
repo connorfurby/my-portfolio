@@ -1,3 +1,4 @@
+import { edge, twisted } from "./ladder"
 import type { Bit, Engine, Figure, Prop } from "./engine"
 import { bodyOf, goose, stance } from "./figures"
 import { carts } from "./mall"
@@ -107,7 +108,7 @@ function geese(w: Way): Outing {
       body: e.figure(goose),
     }
   })
-  let left = 120,
+  let left = 120 - edge(50),
     over = false,
     honk = 0
   w.say(
@@ -161,7 +162,10 @@ function geese(w: Way): Outing {
           ax += sin(time * 0.4 + o.whim) * 1.3
           az += cos(time * 0.33 + o.whim * 2) * 1.3
         }
-        const most = 1 + scare * 8.5,
+        const most =
+            1 +
+            edge(1.4) +
+            scare * (8.5 + edge(3)) * (twisted("quick") ? 1.25 : 1),
           k = Math.exp(-dt * 2.4)
         o.vx = o.vx * k + ax * dt
         o.vz = o.vz * k + az * dt
@@ -283,7 +287,7 @@ function papers(w: Way): Outing {
       got: 0,
     }
   })
-  let left = 70,
+  let left = 70 - edge(28),
     over = false,
     gust = 3,
     way = any(0, 6),
@@ -298,7 +302,7 @@ function papers(w: Way): Outing {
         // Blows one way for a bit, then thinks again.
         gust = any(2.4, 5)
         way += any(-1.6, 1.6)
-        blow = any(2.4, 7.4)
+        blow = any(2.4, 7.4) * (1 + edge(0.5)) * (twisted("wind") ? 1.4 : 1)
         w.sound("swish")
       }
       let n = 0,
@@ -408,7 +412,7 @@ function lunch(w: Way): Outing {
   }
   let guests: Guest[] = [],
     tray: { dish: number; prop: Prop }[] = [],
-    left = 110,
+    left = 110 - edge(35),
     over = false,
     tips = 0,
     fed = 0,
@@ -797,7 +801,7 @@ function sprint(w: Way): Outing {
         w.sound("whistle")
       }
       if (going && !over) t += dt
-      if (!over && near(at[n], me) < 3.1) {
+      if (!over && near(at[n], me) < 3.1 - edge(1)) {
         posts[n].show(false)
         n++
         w.sound(n < at.length ? "coin" : "roar")

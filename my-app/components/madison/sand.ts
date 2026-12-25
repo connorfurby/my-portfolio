@@ -1,3 +1,4 @@
+import { edge, twisted } from "./ladder"
 import { outfit, person } from "./figures"
 import {
   aim,
@@ -115,7 +116,19 @@ export function volley(w: Field): Sport {
     lv = 0,
     power = 0,
     press = 9
-  const foe = () => pairs[min(pairs.length - 1, level)]
+  const foe = () => {
+    // Between two of them, for the levels in between.
+    const at = min(pairs.length - 1, level + edge(5)),
+      a = pairs[Math.floor(at)],
+      b = pairs[min(pairs.length - 1, Math.floor(at) + 1)],
+      q = at - Math.floor(at)
+    return {
+      name: a.name,
+      get: mix(a.get, b.get, q),
+      hit: mix(a.hit, b.hit, q),
+      pace: mix(a.pace, b.pace, q) * (twisted("quick") ? 1.2 : 1),
+    }
+  }
   const plan = (h: number) => {
     // Seconds until the ball is falling through a height, and where that is.
     const d = bvh * bvh + 2 * G * (bh - h)

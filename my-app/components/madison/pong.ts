@@ -1,3 +1,4 @@
+import { edge, twisted } from "./ladder"
 import type { Bit } from "./engine"
 import { outfit, person } from "./figures"
 import {
@@ -38,11 +39,11 @@ export const foe = (n: number) => ({
     "The treasurer",
     "Two-time house champ",
     "A guy named Lin",
-  ][min(4, n)],
+  ][min(4, Math.floor(n))],
   // How often it comes back, how fast, and how close to the edges.
-  get: [0.76, 0.85, 0.91, 0.95, 0.975][min(4, n)],
+  get: 1 - 0.24 * exp(-n * 0.55),
   pace: 1 + min(1.1, n * 0.15),
-  wide: 0.5 + min(4, n) * 0.09,
+  wide: 0.5 + min(5.5, n) * 0.09,
 })
 const bat = (ink: number): Bit[] => [
   [0, 0, 0, 0.05, 0.16, 0.05, 0xc89a60],
@@ -87,7 +88,11 @@ export function pingPong(w: Field): Sport {
     // Whether he is getting this one.
     will = true,
     said = ""
-  let rival = foe(0)
+  const nextUp = () => {
+    const r = foe(level + edge(5.5))
+    return { ...r, pace: r.pace * (twisted("quick") ? 1.18 : 1) }
+  }
+  let rival = foe(edge(5.5))
   // From here to a spot on the other side, over the net, in so many seconds.
   const send = (tu: number, tv: number, long: number, sp: number) => {
     vu = (tu - u) / long
@@ -295,7 +300,7 @@ export function pingPong(w: Field): Sport {
             w.sound("roar")
             cheer(bits, X, Y + 1, Z, 40)
             level++
-            rival = foe(level)
+            rival = nextUp()
             a = b = 0
             serving = false
             serve()

@@ -1,3 +1,4 @@
+import { edge } from "./ladder"
 import type { Bit, Engine, Limb } from "./engine"
 import { posed, stride } from "./play"
 import type { SoundName } from "./sound"
@@ -162,8 +163,8 @@ export function discs(
         [px, pz] = h.pin,
         py = floor(px, pz) ?? 0
       if (phase === "line")
-        a = line() + sin(t * 1.7) * (toPin() < 14 ? 0.2 : 0.3)
-      if (phase === "power") power = 0.5 - 0.5 * cos(t * 2.5)
+        a = line() + sin(t * (1.7 + edge(1.5))) * (toPin() < 14 ? 0.2 : 0.3)
+      if (phase === "power") power = 0.5 - 0.5 * cos(t * (2.5 + edge(1.9)))
       if (phase === "fly") {
         for (let k = 0; k < 4; k++) {
           const s = dt / 4,

@@ -1,3 +1,4 @@
+import { edge, saw, twisted } from "./ladder"
 import type { Bit } from "./engine"
 import { outfit, person } from "./figures"
 import { LIFT } from "./ground"
@@ -58,7 +59,7 @@ export const rivalOf = (n: number): Rival => {
       "Varsity",
       "Coach",
       "Ranked",
-    ][min(5, n)],
+    ][min(5, Math.floor(n))],
     pace: mix(3, 7.4, k) + n * 0.32,
     wild: mix(0.17, 0.015, k),
     nerve: mix(1, 0.22, k),
@@ -117,7 +118,7 @@ export function rally(w: Field): Sport {
     toss = 0,
     t = 0,
     level = 0,
-    foe = rivalOf(0),
+    foe = rivalOf(edge(7)),
     won = 0,
     lost = 0,
     score = 0,
@@ -207,6 +208,7 @@ export function rally(w: Field): Sport {
     t = 0
     live = false
     longest = max(longest, hits)
+    saw(good)
     if (good) {
       won++
       mine_++
@@ -218,7 +220,7 @@ export function rally(w: Field): Sport {
       if (mine_ >= 4 && mine_ - his_ >= 2) {
         // Game. Somebody better walks on.
         level++
-        foe = rivalOf(level)
+        foe = rivalOf(level + edge(7))
         score += 25
         mine_ = his_ = 0
         fresh = true
@@ -288,7 +290,7 @@ export function rally(w: Field): Sport {
       send(
         side * any(foe.wide * 0.45, foe.wide),
         Math.random() < 0.12 + level * 0.02 ? any(-4.5, -3) : any(-10.6, -7.5),
-        foe.time * any(0.92, 1.1),
+        foe.time * any(0.92, 1.1) * (twisted("quick") ? 0.86 : 1),
       )
     }
     w.sound("toss")

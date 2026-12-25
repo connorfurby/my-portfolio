@@ -1,4 +1,14 @@
 "use client"
+import {
+  edge,
+  grade,
+  off,
+  saw,
+  step as startLevel,
+  type Graded,
+} from "./ladder"
+import { Outcome, Pips } from "./Levels"
+import { starred } from "./purse"
 import { useRef, useState } from "react"
 import type { Bit, Figure, Prop } from "./engine"
 import { count } from "./count"
@@ -79,12 +89,15 @@ const regulars = [
   "Nils",
   "Rosa",
 ]
-const levels = {
-  easy: { name: "Friendly", miss: 0.13, wait: 1.5, lead: 0.3, dodge: 0.15 },
-  fair: { name: "Fair", miss: 0.07, wait: 1, lead: 0.75, dodge: 0.45 },
-  hard: { name: "Finals week", miss: 0.035, wait: 0.7, lead: 1, dodge: 0.8 },
-}
-type Level = keyof typeof levels
+// How well the other side throws, and how well they get out of the way.
+const able = (h: number) => ({
+  miss: 0.15 * (1 - h) + 0.02,
+  wait: 1.65 - h * 1.1,
+  lead: 0.2 + h * 0.85,
+  dodge: 0.1 + h * 0.8,
+})
+// Your own side is always about this good.
+const friends = able(0.42)
 type Player = {
   id: string
   name: string
@@ -223,7 +236,11 @@ export default function Fight({ leave }: { leave: () => void }) {
     [online, live] = useState(false),
     [big, shout] = useState(""),
     [feed, news] = useState<{ id: number; text: string; team: Team }[]>([]),
-    [end, finish] = useState<{ score: number[]; list: Tally[] } | null>(null),
+    [end, finish] = useState<{
+      score: number[]
+      list: Tally[]
+      g: Graded | null
+    } | null>(null),
     [state_, hud] = useState({
       hp: HP,
       ammo: AMMO,
@@ -235,7 +252,7 @@ export default function Fight({ leave }: { leave: () => void }) {
     }),
     [ducked, lower] = useState(false),
     press = useRef<(down: boolean) => void>(() => {}),
-    begin = useRef<(online: boolean, level: Level) => void>(() => {}),
+    begin = useRef<(online: boolean) => void>(() => {}),
     jump = useRef(() => {}),
     duck = useRef(false),
     radar = useRef<HTMLCanvasElement>(null),
@@ -399,7 +416,6 @@ export default function Fight({ leave }: { leave: () => void }) {
         hut = engine.make([])
       hut.show(false)
       let now: Phase = "pick",
-        level: Level = "fair",
         net = false,
         t = 0,
         time = LONG,
@@ -819,6 +835,8 @@ export default function Fight({ leave }: { leave: () => void }) {
               : `${b.name} got ${p.name}`,
           b.team,
         )
+        if (p.me) saw(false)
+        else if (b.by?.me) saw(true, 2)
         if (p.me) {
           took[b.key] = (took[b.key] ?? 0) + 1
           flight.sfx("thud")
@@ -838,7 +856,14 @@ export default function Fight({ leave }: { leave: () => void }) {
         const s = total(),
           won = s[me.team] > s[1 - me.team]
         flight.sfx(won ? "roar" : "horn")
+        const mine_ = s[me.team],
+          lead = mine_ - s[1 - me.team],
+          // A win is ten and whatever it was won by. A loss is what they got.
+          g = net
+            ? null
+            : grade("fight", won ? 9 + lead : min(8, floor(mine_ * 0.6)))
         finish({
+          g,
           score: s,
           list: players
             .map(({ name, team, hits, outs, me }) => ({
@@ -856,6 +881,7 @@ export default function Fight({ leave }: { leave: () => void }) {
           "fight",
           (won ? 70 : 25) + me.hits * 3,
           won ? "Held the hill" : "Snowball fight",
+          starred(g),
         )
       }
       function reset() {
@@ -878,8 +904,9 @@ export default function Fight({ leave }: { leave: () => void }) {
         finish(null)
         news([])
       }
-      begin.current = (on, hard) => {
-        level = hard
+      begin.current = (on) => {
+        if (on) off()
+        else startLevel("fight")
         net = on
         live(on)
         players.filter((p) => !p.bot && !p.me).forEach(remove)
@@ -893,7 +920,7 @@ export default function Fight({ leave }: { leave: () => void }) {
         clearTimeout(timer)
         round = -1
         if (on) void beat()
-        count("/snowball/" + (on ? "together" : hard))
+        count("/snowball/" + (on ? "together" : "level"))
       }
       pick.current = () => {
         now = "pick"
@@ -996,7 +1023,8 @@ export default function Fight({ leave }: { leave: () => void }) {
       }
       // ------------------------------------------------------------ the regulars
       const think = (p: Player, dt: number, clockNow: number) => {
-        const l = levels[level],
+        const l =
+            net || p.team === me.team ? friends : able(min(1.15, edge(1))),
           dir = home(p.team)
         p.think -= dt
         p.wait -= dt
@@ -1748,18 +1776,13 @@ export default function Fight({ leave }: { leave: () => void }) {
             Five a side on Bascom Hill. Three hits puts somebody out, and the
             first side to {WIN} takes it.
           </p>
+          <Pips id="fight" />
           <div className="lobbyKeys">
-            {(Object.keys(levels) as Level[]).map((l) => (
-              <button
-                key={l}
-                className={l === "fair" ? "main" : undefined}
-                onClick={() => begin.current(false, l)}
-              >
-                {levels[l].name}
-              </button>
-            ))}
+            <button className="main" onClick={() => begin.current(false)}>
+              Start
+            </button>
           </div>
-          <button onClick={() => begin.current(true, "fair")}>
+          <button onClick={() => begin.current(true)}>
             Join whoever else is here
           </button>
           <dl className="forKeys keyList">
@@ -1791,6 +1814,7 @@ export default function Fight({ leave }: { leave: () => void }) {
                 ? "Your side holds the hill."
                 : `${team ? "Red" : "Blue"} takes the hill.`}
           </p>
+          <Outcome g={end.g} next={() => begin.current(false)} />
           <table className="ranks">
             <thead>
               <tr>

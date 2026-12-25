@@ -1,3 +1,4 @@
+import { edge as rough, twisted } from "./ladder"
 import type { Free } from "./engine"
 import { seated } from "./wardrobe"
 import {
@@ -59,7 +60,7 @@ export function skiing(w: World): Craft {
             [x, z] = line[k],
             yaw = facing(line[k - 1], line[k + 1]),
             ramp = i % 4 === 2,
-            wide = ramp ? 4.4 : 8 - i * 0.16,
+            wide = (ramp ? 4.4 : 8 - i * 0.16) * (1 - rough(0.38)),
             [ax, az] = aside(yaw, wide),
             left = kit.make(buoy(0xc5203a)),
             right = kit.make(buoy(0x3f8a5a))
@@ -290,7 +291,7 @@ export function skiing(w: World): Craft {
           off = abs(dx * cos(g.yaw) - dz * sin(g.yaw))
         if (past > 0 && past < 26 && off < 60) {
           if (off < g.wide) {
-            const mid = off < g.wide * 0.3
+            const mid = off < max(1.2, g.wide * 0.3)
             score += mid ? 150 : 100
             w.sfx(mid ? "found" : "coin")
             if (mid) w.shout("Center line")
@@ -557,7 +558,7 @@ export function paddling(w: World): Craft {
     dip = 0,
     rhythm = 0,
     heel = 0,
-    t = 210,
+    t = 210 - rough(70),
     score = 0,
     found = 0,
     over: End | null = null,
@@ -672,7 +673,10 @@ export function paddling(w: World): Craft {
         )
         if (h.seen || over) continue
         // Quiet gets you close. A splash or a rush does not.
-        const loud = noise * 1.5 + v * 0.2
+        const loud =
+          (noise * 1.5 + v * 0.2) *
+          (1 + rough(0.45)) *
+          (twisted("quick") ? 1.25 : 1)
         if (d < 15) h.fear += (loud * (1 - d / 24) - 0.34) * dt
         h.fear = max(0, h.fear)
         if (h.fear > 1) {

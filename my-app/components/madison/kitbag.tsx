@@ -4,6 +4,7 @@
 const art: Record<string, [string, string]> = {
   map: ["#7fe0c0", "M0 1h3v1h3V1h3v7H6V7H3v1H0zM3 3v3h1V3zM5 3v3h1V3z"],
   progress: ["#ffd04a", "M0 5h2v4H0zM3 3h2v6H3zM6 0h2v9H6zM8 7h1v2H8z"],
+  grades: ["#7ce0a0", "M1 0h7v9H1zM3 2v1h3V2zM3 4v1h3V4zM3 6v1h2V6z"],
   wear: ["#ff9ab0", "M3 1h1v1h1V1h1v1h2v1h1v2H7v3H2V5H0V3h1V2h2z"],
   shop: ["#ffcf5a", "M2 2h5v1h1v1h1v3H8v1H6V7H3v1H1V7H0V4h1V3h1zM3 3v1h3V3z"],
   arms: ["#8fd3ff", "M0 3h7V2h1v1h1v2H7v1H5v1H4v2H2V6H0z"],
@@ -37,6 +38,7 @@ export const Mark = ({ id, size = 27 }: { id: string; size?: number }) => {
 export const gear: { id: string; name: string; line: string }[] = [
   { id: "map", name: "Map", line: "Go anywhere" },
   { id: "progress", name: "Progress", line: "What’s left to find" },
+  { id: "grades", name: "Report card", line: "How good you are" },
   { id: "store", name: "Store", line: "Outfits, pets, moves" },
   { id: "museum", name: "Museum", line: "48 things to find" },
   { id: "wear", name: "Outfits", line: "What you have on" },

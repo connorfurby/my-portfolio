@@ -1,3 +1,4 @@
+import { edge, twisted } from "./ladder"
 import type { Bit } from "./engine"
 import { outfit, person } from "./figures"
 import {
@@ -329,7 +330,7 @@ export function eightBall(w: Field): Sport {
     plan = choose(balls, me ? mine : theirs())
     if (me) a = plan.a + (wins < 1 ? 0 : any(-0.12, 0.12))
     else {
-      const wild = [0.06, 0.036, 0.02, 0.01, 0.005][min(4, level)]
+      const wild = 0.06 * exp(-(level + edge(6)) * 0.58)
       plan.a += (Math.random() + Math.random() - 1) * wild * 1.6
       plan.v *= any(0.92, 1.1)
     }
@@ -339,7 +340,7 @@ export function eightBall(w: Field): Sport {
     mine = 0
     me = true
     run = 0
-    w.shout(foes[min(4, level)])
+    w.shout(foes[min(4, Math.floor(level + edge(4)))])
     next()
     plan = { a: 0, v: HARD }
     if (me) a = 0
@@ -567,7 +568,7 @@ export function eightBall(w: Field): Sport {
           gx = c.x + ux * far,
           gz = c.z + uz * far
         if (!me) return
-        for (let i = 1; i < 26; i++) {
+        for (let i = 1; i < (twisted("dark") ? 6 : 26); i++) {
           const d = i * 0.13 + ((time * 0.2) % 0.13)
           if (d > far) break
           put(X + c.x + ux * d, Y + 0.02, Z + c.z + uz * d, 0.024, 0xffffff, 1)
@@ -584,7 +585,9 @@ export function eightBall(w: Field): Sport {
         if (hit) {
           const l = hypot(hit.x - gx, hit.z - gz) || 1,
             // Less said about it the better you get.
-            long = [1.3, 0.8, 0.5][min(2, wins)],
+            long = twisted("dark")
+              ? 0
+              : [1.3, 0.8, 0.5][min(2, wins)] * (1 - edge(0.7)),
             wrong =
               !!mine && kindOf(hit.n) !== mine && !(hit.n === 8 && !left(mine))
           for (let i = 1; i < long / 0.09; i++)
@@ -643,7 +646,7 @@ export function eightBall(w: Field): Sport {
           1 - exp(-dt * 6),
         )
       f.big = `${wins}`
-      f.small = `${me ? "You" : foes[min(4, level)]}${mine ? ` · ${mine === 1 ? "Solids" : "Stripes"}, ${left(mine)} left` : " · Open table"}`
+      f.small = `${me ? "You" : foes[min(4, Math.floor(level + edge(4)))]}${mine ? ` · ${mine === 1 ? "Solids" : "Stripes"}, ${left(mine)} left` : " · Open table"}`
       f.bar = phase === "pull" ? power : -1
       f.lo = 0.3
       f.hi = 0.7

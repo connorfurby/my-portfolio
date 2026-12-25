@@ -1,3 +1,4 @@
+import { edge as rough, saw } from "./ladder"
 import type { Free } from "./engine"
 import { stance } from "./figures"
 import {
@@ -115,8 +116,8 @@ export function towing(w: World, slalom: boolean): Craft {
     }
   let s = slalom ? 0 : 10,
     speed = 0,
-    rope = slalom ? 18.25 : 17,
-    cruise = slalom ? 14.2 : 10.6,
+    rope = slalom ? ([18.25, 16, 14.25][floor(rough(2.9))] ?? 14.25) : 17,
+    cruise = slalom ? 13.6 + rough(2.4) : 10.6 + rough(1.6),
     // Sideways from straight behind the boat, and how fast.
     u = 0,
     v = 0,
@@ -139,7 +140,7 @@ export function towing(w: World, slalom: boolean): Craft {
     grind = 0,
     fall = 0,
     base = 0,
-    t = slalom || free ? 0 : 100,
+    t = slalom || free ? 0 : 100 - rough(25),
     score = 0,
     chain = 0,
     best = 0,
@@ -156,6 +157,7 @@ export function towing(w: World, slalom: boolean): Craft {
   const ropes = [18.25, 16, 14.25, 13, 12]
   const crash = (why: string) => {
     if (fall) return
+    saw(false)
     fall = 0.001
     chain = 0
     load = grind = 0
@@ -180,7 +182,7 @@ export function towing(w: World, slalom: boolean): Craft {
       over_ = round(flip / (PI * 2)),
       offS = abs(turned - halves * PI),
       offF = abs(flip - over_ * PI * 2)
-    if (offS > 0.92 || offF > 1.05)
+    if (offS > 0.98 - rough(0.4) || offF > 1.1 - rough(0.4))
       return crash(offF > 1.05 ? "Face first" : "Caught an edge")
     const deg = abs(halves) * 180,
       name = [
@@ -211,6 +213,7 @@ export function towing(w: World, slalom: boolean): Craft {
         (seen > 2 ? 0.35 : seen > 1 ? 0.7 : 1)
     chain++
     landed++
+    saw(true)
     const got = round((pay * (1 + min(5, chain - 1) * 0.2)) / 10) * 10
     score += got
     best = max(best, got)

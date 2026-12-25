@@ -1,3 +1,4 @@
+import { edge as hard } from "./ladder"
 import type { Bit, Free, Prop } from "./engine"
 import { bodyOf, stance } from "./figures"
 import {
@@ -401,7 +402,9 @@ export function driving(w: World): Craft {
         max(0, abs(acc - was) / max(dt, 0.004) - 9) * 0.004 +
         max(0, side - 4.6) * 0.04 +
         max(0, abs(acc) - 3) * 0.08
-      comfort = clamp(comfort - rough * dt + (rough ? 0 : dt * 0.012))
+      comfort = clamp(
+        comfort - rough * (1 + hard(1)) * dt + (rough ? 0 : dt * 0.012),
+      )
       sway = ease(
         sway,
         clamp(side * 0.018, 0, 0.2) *
@@ -426,9 +429,9 @@ export function driving(w: World): Craft {
         }
         if (abs(rest) < 7 && v < 0.12 && lever <= 0.05) {
           const off = abs(rest),
-            stopScore = round(max(0, 1 - off / 7) * 400),
+            stopScore = round(max(0, 1 - off / (7 - hard(3.5))) * 400),
             slack = due - t,
-            timely = slack >= -3
+            timely = slack >= -3 + hard(5)
           score += stopScore + (timely ? 200 : 0) + round(comfort * 200)
           if (off < 1) perfect++
           w.shout(

@@ -1,3 +1,4 @@
+import { edge as rough, saw, twisted } from "./ladder"
 import type { Bit, Free } from "./engine"
 import { stance } from "./figures"
 import {
@@ -75,7 +76,7 @@ export function flying(w: World): Craft {
     top = over(w),
     mail = w.mode === "mail",
     free = w.mode === "free",
-    limit = free ? 1e9 : mail ? 270 : 0,
+    limit = free ? 1e9 : mail ? 270 - rough(90) : 0,
     me = kit.make([
       ...inked(floatplane, w.ink),
       ...seated(w.look, 0, 1.95, 1.2),
@@ -89,7 +90,10 @@ export function flying(w: World): Craft {
               b = tour[min(tour.length - 1, i + 1)],
               yaw = atan2(b[0] - a[0], b[2] - a[2]),
               h = max(y, top(x, z) + 16),
-              r = i === 0 || i === tour.length - 1 ? 13 : 10.5,
+              r =
+                (i === 0 || i === tour.length - 1 ? 13 : 10.5) *
+                (1 - rough(0.34)) *
+                (twisted("small") ? 0.85 : 1),
               p = kit.make(ring(r, 0xfff1e2, 0.4)),
               lit = kit.make(ring(r, 0xffd04a, 1))
             p.at(x, h, z, yaw)
@@ -122,6 +126,10 @@ export function flying(w: World): Craft {
       tour.map((p): P2 => [p[0], p[2]]),
       8,
     )
+  // What the wind does to a falling sack.
+  const blown = Math.random() * PI * 2,
+    gust = mail && !free ? rough(5) + (twisted("wind") ? 3 : 0) : 0,
+    gale: P2 = [sin(blown) * gust, cos(blown) * gust]
   let x = -1700,
     y = 0.4,
     z = -760,
@@ -394,9 +402,9 @@ export function flying(w: World): Craft {
           s.vy = max(-13, s.vy - 9.8 * dt)
           s.vx *= exp(-dt * 0.42)
           s.vz *= exp(-dt * 0.42)
-          s.x += s.vx * dt
+          s.x += (s.vx + gale[0]) * dt
           s.y += s.vy * dt
-          s.z += s.vz * dt
+          s.z += (s.vz + gale[1]) * dt
           s.p.at(s.x, s.y, s.z, now, sin(now * 3) * 0.2)
           if (s.y > top(s.x, s.z)) continue
           let best: (typeof spots)[number] | null = null,
@@ -408,7 +416,7 @@ export function flying(w: World): Craft {
               best = q
             }
           }
-          if (best && d < 32 && !best.got) {
+          if (best && d < 32 - rough(12) && !best.got) {
             best.got = 1
             best.a.show(false)
             best.b.show(false)
@@ -719,7 +727,7 @@ export function jetting(w: World): Craft {
     beat = 0,
     burn = 0,
     next = 0,
-    t = free ? 0 : 70,
+    t = free ? 0 : 70 - rough(18),
     score = 0,
     picked = 0,
     dazed = 0,
@@ -742,7 +750,7 @@ export function jetting(w: World): Craft {
       // standing on something.
       fuel = clamp(
         fuel +
-          (want ? -dt / 4.4 : 0) +
+          (want ? -dt / (4.4 - rough(0.9) - (twisted("heavy") ? 0.5 : 0)) : 0) +
           (dash ? -dt / 3.4 : 0) +
           (on ? dt * 1.1 : want || dash ? 0 : dt * 0.1),
       )
@@ -858,7 +866,8 @@ export function jetting(w: World): Craft {
         const soft = hypot(p.at[0] - x, p.at[1] - z) < 1.8
         next++
         score += soft ? 300 : 200
-        t += 15
+        t += 15 - rough(5)
+        saw(true)
         w.sfx("found")
         w.shout(soft ? "Dead center" : "Delivered")
         p.mark.show(false)

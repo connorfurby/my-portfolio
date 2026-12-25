@@ -1,3 +1,4 @@
+import { edge, twisted } from "./ladder"
 import type { Bit, Limb } from "./engine"
 import {
   aim,
@@ -182,7 +183,7 @@ export function birding(w: Field): Sport {
       call: 0,
       got: 0,
     }))
-  let left = 80,
+  let left = 80 - edge(20),
     yaw = HOME,
     pitch = 0,
     glass = 0,
@@ -215,7 +216,11 @@ export function birding(w: Field): Sport {
     b.ay = q.y + 8
     b.az = q.z + cos(a) * 16
     b.focus = 0
-    b.stay = b.kind.sits * mix(1.25, 0.6, clamp(seen / 20)) * any(0.85, 1.2)
+    b.stay =
+      b.kind.sits *
+      mix(1.25, 0.6, clamp((seen + edge(26)) / 20)) *
+      any(0.85, 1.2) *
+      (twisted("quick") ? 0.78 : 1)
     b.call = any(0.2, 0.9)
   }
   function leave(b: Bird) {

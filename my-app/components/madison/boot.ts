@@ -1,3 +1,4 @@
+import { edge, saw, twisted } from "./ladder"
 import { outfit, person } from "./figures"
 import {
   aim,
@@ -70,11 +71,13 @@ export function kicking(w: Field): Sport {
     ),
     p = posed(0.92)
   e.empty([CX - 24, CX + 24, CZ - 58, CZ + 30])
+  const most = twisted("one") ? 1 : 3
   let phase: "aim" | "power" | "curl" | "run" | "fly" | "after" | "over" =
       "aim",
     t = 0,
     n = 0,
-    lives = 3,
+    lives = most,
+    far = 22,
     made = 0,
     far_ = 0,
     score = 0,
@@ -98,10 +101,15 @@ export function kicking(w: Field): Sport {
   const place = () => {
     phase = "aim"
     t = 0
-    const d = yards(n) * 0.914
+    far = min(66, yards(n) + floor(edge(24)))
+    const d = far * 0.914
     x = CX + spots[n % spots.length]
     z = POSTS + d
-    wind = n < 2 ? any(-1, 1) : any(-1, 1) * min(7.5, 2 + n * 0.45)
+    wind =
+      (n + edge(12) < 2
+        ? any(-1, 1)
+        : any(-1, 1) * min(7.5, 2 + (n + edge(12)) * 0.45)) *
+      (twisted("wind") ? 1.6 : 1)
     au = power = hook = 0
     bx = x
     by = 0.16
@@ -115,11 +123,12 @@ export function kicking(w: Field): Sport {
     judged = true
     phase = "after"
     t = 0
+    saw(good)
     if (good) {
       made++
       run++
-      far_ = max(far_, yards(n))
-      const got = 3 + floor(yards(n) / 10) * 2 + more + min(9, run - 1)
+      far_ = max(far_, far)
+      const got = 3 + floor(far / 10) * 2 + more + min(9, run - 1)
       score += got
       w.shout(`${text} +${got}`)
       w.sound("roar")
@@ -237,7 +246,7 @@ export function kicking(w: Field): Sport {
             else if (off < HALF)
               settle(
                 true,
-                off < 0.7 ? "Dead center" : `Good from ${yards(n)}`,
+                off < 0.7 ? "Dead center" : `Good from ${far}`,
                 off < 0.7 ? 3 : 0,
               )
             else settle(false, bx > CX ? "Wide right" : "Wide left")
@@ -388,7 +397,7 @@ export function kicking(w: Field): Sport {
         1 - exp(-real * 4.5),
       )
       f.big = String(score)
-      f.small = `${phase === "after" ? "" : yards(n) + " yards · "}${abs(wind) < 0.6 ? "Still air" : `Wind ${Math.round(abs(wind) * 2.2)} ${wind > 0 ? "→" : "←"}`} · ${"●".repeat(max(0, lives))}${"○".repeat(3 - lives)}`
+      f.small = `${phase === "after" ? "" : far + " yards · "}${abs(wind) < 0.6 ? "Still air" : `Wind ${Math.round(abs(wind) * 2.2)} ${wind > 0 ? "→" : "←"}`} · ${"●".repeat(max(0, lives))}${"○".repeat(most - lives)}`
       f.bar = phase === "power" ? power : -1
       f.lo = clamp(0.36 + (z - POSTS - 20) * 0.0132, 0.3, 0.84)
       f.hi = 0.9

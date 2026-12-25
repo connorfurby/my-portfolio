@@ -1,3 +1,4 @@
+import { edge, saw, twisted } from "./ladder"
 import type { Bit } from "./engine"
 import { outfit, person } from "./figures"
 import {
@@ -139,7 +140,7 @@ export function lakeSwim(w: Field): Sport {
     all.forEach((s, i) => {
       s.d = s.v = s.in = 0
       s.right = s.left = 0
-      s.pace = i ? rivalPace(heat, i - 1) : 0
+      s.pace = i ? rivalPace(heat + edge(8), i - 1) : 0
     })
     hand = ""
     since = 9
@@ -168,7 +169,7 @@ export function lakeSwim(w: Field): Sport {
       )
   }
   function stroke(which: "left" | "right") {
-    const want = beatOf(heat, long - mine.d),
+    const want = beatOf(heat + edge(5), long - mine.d),
       same = which === hand
     let q = hand === "" ? 0.9 : worth(since, want)
     if (same) q = 0.1
@@ -203,6 +204,7 @@ export function lakeSwim(w: Field): Sport {
       quick = max(0, floor((long / 1.55 - race) * 2))
     score += got + quick + 10
     if (!ahead) wins++
+    saw(ahead < 2, 3)
     w.shout(
       `${["First", "Second", "Third", "Last"][ahead]} +${got + quick + 10}`,
       ahead > 1,
@@ -240,7 +242,13 @@ export function lakeSwim(w: Field): Sport {
         if (k.hitsL) stroke("left")
         if (k.hits) stroke("right")
         // Air goes whether or not anything is happening.
-        air = max(0, air - dt * (0.066 + heat * 0.003))
+        air = max(
+          0,
+          air -
+            dt *
+              (0.066 + heat * 0.003 + edge(0.012)) *
+              (twisted("heavy") ? 1.3 : 1),
+        )
         breath = max(0, breath - dt)
         chop -= dt
         if (chop < 0) {

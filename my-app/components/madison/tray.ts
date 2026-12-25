@@ -1,3 +1,4 @@
+import { edge, saw } from "./ladder"
 import type { Bit } from "./engine"
 import { outfit, person } from "./figures"
 import {
@@ -143,9 +144,9 @@ export function traying(w: Field): Sport {
     combo = 0
     gone = 0
     gates.forEach((q, i) => {
-      q.half = halfOf(run)
+      q.half = halfOf(run + edge(6))
       q.z = TOP[1] - 17 - i * 11.4
-      q.x = clear(lineAt(q.z, run, seed), q.z, q.half + 0.9)
+      q.x = clear(lineAt(q.z, run + edge(6), seed), q.z, q.half + 0.9)
       q.done = 0
       reds[i].forEach((r, j) => {
         const u = q.x + (j ? q.half : -q.half)
@@ -163,6 +164,7 @@ export function traying(w: Field): Sport {
   function wipe(text: string) {
     if (crash) return
     crash = 0.01
+    saw(false, 2)
     lives--
     combo = 0
     vx *= -0.25
@@ -365,7 +367,8 @@ export function traying(w: Field): Sport {
       w.sound("swish")
     }
     near = close
-    if (abs(x - lineAt(z, run, seed)) > EDGE) return wipe("Off the hill")
+    if (abs(x - lineAt(z, run + edge(6), seed)) > EDGE)
+      return wipe("Off the hill")
     for (const q of gates) {
       if (q.done || z > q.z) continue
       if (abs(x - q.x) < q.half) {

@@ -1,3 +1,4 @@
+import { edge, saw } from "./ladder"
 import type { Bit, Prop } from "./engine"
 import { outfit, person, stance } from "./figures"
 import {
@@ -256,6 +257,7 @@ const table =
       games++
       if (how && mine) {
         wins++
+        saw(true, 4)
         const got = 100 + max(0, 60 - turns)
         score += got
         w.shout(`You win. +${got}`)
@@ -350,7 +352,16 @@ const table =
         if (on && k.hits2) from = -1
         if (!mine && !end && !out && slide >= 1) {
           wait -= dt
-          if (wait <= 0) go(think(d.rules, s, ...d.mind(wins), 8000), false)
+          if (wait <= 0)
+            go(
+              think(
+                d.rules,
+                s,
+                ...d.mind(wins + Math.floor(edge(6))),
+                8000 + edge(16000),
+              ),
+              false,
+            )
         }
         // ---------------------------------------------------------- drawing
         for (const n in used) used[n] = 0
@@ -525,7 +536,10 @@ export const chessTable = table<Chess>({
   board: checker,
   piece: pieces(men(ivory, 0xe0a848), men(plum, 0xff9ac0)),
   where: flat,
-  mind: (n) => [min(3, 1 + floor((n + 1) / 2)), [0.9, 0.35, 0.15][n] ?? 0.04],
+  mind: (n) => [
+    min(4, 1 + floor((n + 1) / 2)),
+    [0.9, 0.35, 0.15][n] ?? (n > 5 ? 0 : 0.04),
+  ],
   call: (s, m) => (inCheck(s) ? "Check" : m.as ? "A new queen" : ""),
   lines: {
     won: "Marcus has asked for the board to be put away for a while.",
@@ -541,7 +555,7 @@ export const checkerTable = table<Checkers>({
     [[], disc(coal, 0x6a5a98), disc(coal, 0x6a5a98, true)],
   ),
   where: flat,
-  mind: (n) => [min(7, 2 + n), [0.8, 0.4, 0.2][n] ?? 0],
+  mind: (n) => [min(9, 2 + n), [0.8, 0.4, 0.2][n] ?? 0],
   call: (_, m) =>
     (m.take?.length ?? 0) > 1
       ? `${["", "", "Double", "Triple"][min(3, m.take!.length)]} jump`
@@ -566,7 +580,7 @@ export const fourTable = table<Four>({
     ],
   },
   where: (i) => [-((i % 7) - 3) * C, floor(i / 7) * C + 0.05, 0],
-  mind: (n) => [min(7, 2 + n), [0.5, 0.25, 0.1][n] ?? 0],
+  mind: (n) => [min(9, 2 + n), [0.5, 0.25, 0.1][n] ?? 0],
   call: () => "",
   columns: true,
   lines: {

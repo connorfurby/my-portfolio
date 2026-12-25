@@ -1,3 +1,4 @@
+import { edge as rough, saw, twisted } from "./ladder"
 import { FLOOR, RINK } from "./bakke"
 import type { Bit } from "./engine"
 import { outfit, person } from "./figures"
@@ -135,7 +136,12 @@ export function skate(w: Field): Sport {
         Math.random()
       if (v > most) {
         most = v
-        best = { x: gx, z: gz, a: a + any(-0.4, 0.4), half: gapOf(gates) }
+        best = {
+          x: gx,
+          z: gz,
+          a: a + any(-0.4, 0.4),
+          half: gapOf(gates + rough(40)) * (twisted("small") ? 0.84 : 1),
+        }
       }
     }
     return best
@@ -145,6 +151,7 @@ export function skate(w: Field): Sport {
   function fall(text: string) {
     if (down > 0) return
     down = 1.25
+    saw(false)
     air = false
     crouch = 0
     combo = 1
@@ -406,7 +413,7 @@ export function skate(w: Field): Sport {
           gates++
           const got = 8 + min(12, combo) * 2
           score += got
-          left = min(40, left + grace(gates))
+          left = min(40, left + grace(gates + rough(36)))
           w.sound(combo % 5 ? "coin" : "found")
           if (combo > 1 && combo % 5 === 0) w.shout(`${combo} in a row`)
           for (const q of [-1, 1])

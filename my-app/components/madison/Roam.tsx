@@ -1,4 +1,10 @@
 "use client"
+import {
+  grade,
+  off as offLevel,
+  step as startLevel,
+  type Graded,
+} from "./ladder"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { Bit, Engine, Figure, Pose, Prop, Swarm } from "./engine"
 import { poiOf, pois, stations, way, type Poi } from "./atlas"
@@ -168,6 +174,10 @@ type Talk = {
 }
 type Near = { key: string; label: string; act: () => void }
 type V3_ = [number, number, number]
+const starry = (g: Graded | null) =>
+  !g
+    ? ""
+    : ` Level ${g.level}, ${g.stars || "no"} ${g.stars === 1 ? "star" : "stars"}.${g.opened ? ` Level ${g.opened} is open.` : ""}`
 export default function Roam({
   on,
   start = "",
@@ -680,6 +690,7 @@ export default function Roam({
       stow()
       const e = engine
       outId = id
+      startLevel(id)
       chin = 0.9
       flight.sfx("whistle")
       count("/out/" + id)
@@ -692,7 +703,9 @@ export default function Roam({
         say: (text) => toast(text),
         done: (score, text) => {
           const fresh = keepBest(id, score)
-          paid("out-" + id, score, outings[id].name, fresh)
+          const g = grade(id, score)
+          paid("out-" + id, score, outings[id].name, fresh, g)
+          offLevel()
           find("out-" + id)
           flight.sfx("all")
           wave = 2
@@ -701,7 +714,7 @@ export default function Roam({
           setTimeout(() => {
             if (alive && outId === id) quit()
           }, 2600)
-          toast(text + (fresh ? " That’s your best yet." : ""))
+          toast(text + (fresh ? " That’s your best yet." : "") + starry(g))
         },
       })
     }
@@ -783,6 +796,8 @@ export default function Roam({
       shown.current.frame = null
       flight.sfx("whistle")
       count("/out/" + id)
+      if (spec.loose) offLevel()
+      else startLevel(id)
       let clock = 0
       game = {
         press() {},
@@ -836,7 +851,8 @@ export default function Roam({
                 return
               }
               const fresh = keepBest(id, r.score),
-                won = paid("out-" + id, r.score, spec.name, fresh)
+                g = grade(id, r.score),
+                won = paid("out-" + id, r.score, spec.name, fresh, g)
               find("out-" + id)
               count("/out/" + id + "/done")
               // A moment to see how it ended.
@@ -844,7 +860,7 @@ export default function Roam({
                 if (dropped_()) return
                 document.exitPointerLock?.()
                 flight.sfx("all")
-                card({ ...r, fresh, best: outBest(id), paid: won })
+                card({ ...r, g, fresh, best: outBest(id), paid: won })
               }, 1100)
             },
           })
@@ -860,6 +876,7 @@ export default function Roam({
       game?.drop()
       game = null
       match = null
+      offLevel()
       thawed?.()
       thawed = null
       if (document.pointerLockElement) document.exitPointerLock()
@@ -919,6 +936,7 @@ export default function Roam({
       stow()
       lead.current(null)
       count("/out/discs")
+      startLevel("discs")
       const round = discs(
         engine,
         city,
@@ -932,10 +950,12 @@ export default function Roam({
           find("out-discs")
           flight.sfx("all")
           const fresh = keepBest("discs", 40 - over)
-          paid("out-discs", 40 - over, "Disc golf", fresh)
+          const g = grade("discs", 40 - over)
+          offLevel()
+          paid("out-discs", 40 - over, "Disc golf", fresh, g)
           land(at[0], at[1])
           toast(
-            `${over === 0 ? "Even par" : over < 0 ? `${-over} under par` : `${over} over par`} for three holes. ${over < 0 ? "The hill has never been treated like this." : over < 3 ? "A very respectable round." : "The wind was a factor."}${fresh ? " That’s your best yet." : ""}`,
+            `${over === 0 ? "Even par" : over < 0 ? `${-over} under par` : `${over} over par`} for three holes. ${over < 0 ? "The hill has never been treated like this." : over < 3 ? "A very respectable round." : "The wind was a factor."}${fresh ? " That’s your best yet." : ""}${starry(g)}`,
           )
         },
         dressed({ ...outfit, hand: "none" }),

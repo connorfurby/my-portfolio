@@ -1,3 +1,4 @@
+import { edge, saw, twisted } from "./ladder"
 import { FLOOR, RINK } from "./bakke"
 import type { Bit } from "./engine"
 import { outfit, person } from "./figures"
@@ -77,13 +78,9 @@ export function shootout(w: Field): Sport {
     ),
     cage = kit.swarm(260),
     p = posed(0.9)
+  const most = twisted("one") ? 1 : 3
   // Everybody else gets off the ice for this.
-  e.empty([
-    RINK.x - RINK.w,
-    RINK.x + RINK.w,
-    RINK.z - RINK.d,
-    RINK.z + RINK.d,
-  ])
+  e.empty([RINK.x - RINK.w, RINK.x + RINK.w, RINK.z - RINK.d, RINK.z + RINK.d])
   // A net that shows from a long way down the ice.
   {
     let i = 0
@@ -117,7 +114,7 @@ export function shootout(w: Field): Sport {
   let phase: "in" | "shot" | "after" | "over" = "in",
     t = 0,
     n = 0,
-    lives = 3,
+    lives = most,
     goals = 0,
     run = 0,
     longest = 0,
@@ -158,7 +155,7 @@ export function shootout(w: Field): Sport {
     drop_ = 0
     deke = 9
     slow = 1
-    cx = x - max(2.2, 7 - n * 0.35)
+    cx = x - max(1.7, 7 - (n + edge(14)) * 0.35)
     cz = z + any(-4, 4)
   }
   reset()
@@ -167,6 +164,7 @@ export function shootout(w: Field): Sport {
     phase = "after"
     t = 0
     n++
+    saw(good)
     if (good) {
       goals++
       run++
@@ -205,7 +203,8 @@ export function shootout(w: Field): Sport {
       const dt = real * slow
       t += dt
       deke += dt
-      const g = goalieOf(n)
+      const g = goalieOf(n + edge(30))
+      if (twisted("small")) g.wide *= 1.18
       if (phase === "in") {
         vx = ease(vx, 7.4 + k.y * 2.2 - wind * 2.4, 2.2, dt)
         vz = ease(
@@ -455,7 +454,7 @@ export function shootout(w: Field): Sport {
       )
       f.room = true
       f.big = String(score)
-      f.small = `${goals} ${goals === 1 ? "goal" : "goals"} · ${"●".repeat(max(0, lives))}${"○".repeat(3 - lives)}`
+      f.small = `${goals} ${goals === 1 ? "goal" : "goals"} · ${"●".repeat(max(0, lives))}${"○".repeat(most - lives)}`
       f.bar = wind ? min(1, wind / 1.1) : -1
       f.lo = 0.3
       f.hi = 0.72
