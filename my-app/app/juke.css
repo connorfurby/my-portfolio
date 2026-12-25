@@ -174,6 +174,99 @@
   background: #ffcf8a;
   color: #17102d;
 }
+.jukeKeys .deal[aria-pressed="true"] {
+  background: #1f8a72;
+}
+.orderRow {
+  display: flex;
+  gap: 5px;
+  margin: 12px var(--pad) 0;
+}
+.tapeSongs .orderRow {
+  margin-inline: 0;
+}
+.orderRow button {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 4px 8px;
+  background: #241d44;
+  color: #cbbfe4;
+  font: 400 15px/1.1 var(--font-pixel);
+}
+.orderRow button[aria-pressed="true"] {
+  background: #1f8a72;
+  color: #fff;
+}
+.orderRow button:is(:hover, :focus-visible):not([aria-pressed="true"]) {
+  background: #453a78;
+  color: #fff4e0;
+}
+.jukeFind {
+  position: relative;
+  margin: 12px var(--pad) 0;
+}
+.jukeFind input {
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 48px 6px 14px;
+  border: 0;
+  border-radius: 0;
+  background: #0e0b1c;
+  box-shadow: inset 0 -3px #453a78;
+  color: #fff4e0;
+  font: 400 17px var(--font-pixel);
+  appearance: none;
+}
+.jukeFind input::placeholder {
+  color: #a898c8;
+  opacity: 1;
+}
+.jukeFind input::-webkit-search-cancel-button {
+  display: none;
+}
+.jukeFind button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  color: #cbbfe4;
+}
+.eggBook .shelfName {
+  margin: 20px var(--pad) 0;
+  color: #ffcf8a;
+  font: 400 19px/1.2 var(--font-pixel);
+}
+.eggBook .shelfNote {
+  margin: 12px var(--pad) 0;
+  color: #cbbfe4;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.tapeSongs .shelfNote {
+  margin-inline: 0;
+}
+.eggBook .tapeLine {
+  margin: 7px 0 2px;
+  color: #cbbfe4;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.eggBook .songShelf button span small {
+  display: block;
+  overflow: hidden;
+  color: #9fd8d2;
+  font-size: 14px;
+  text-overflow: ellipsis;
+}
+.jukeAgain {
+  color: #7addd6;
+  text-decoration: underline;
+}
 .jukeKeys .eject {
   background: #322944;
 }
@@ -443,18 +536,20 @@
 .eggBook .postShelf {
   grid-template-columns: repeat(5, 1fr);
 }
-.postShelf a {
+.postShelf li > button {
   display: block;
+  width: 100%;
+  text-align: left;
   height: 100%;
   padding: 8px 8px 10px;
   background: #ffe9c8;
   color: #2a1636;
   text-decoration: none;
 }
-.postShelf li:nth-child(even) a {
+.postShelf li:nth-child(even) > button {
   background: #ff97ba;
 }
-.postShelf li:nth-child(3n) a {
+.postShelf li:nth-child(3n) > button {
   background: #7addd6;
 }
 .postShelf canvas {
@@ -462,13 +557,23 @@
   width: 100%;
   image-rendering: pixelated;
 }
-.eggBook .postShelf li a b {
+.eggBook .postShelf li button b {
   display: block;
-  margin-top: 8px;
+  margin-top: 1px;
   overflow: hidden;
   color: inherit;
   font: 400 17px/1.15 var(--font-pixel);
   text-overflow: ellipsis;
+}
+.eggBook .postShelf li[data-on="true"] {
+  outline: 3px solid #fff4e0;
+  outline-offset: 2px;
+}
+.eggBook .postShelf small {
+  display: block;
+  margin-top: 8px;
+  color: inherit;
+  font-size: 14px;
 }
 .eggBook .postShelf span {
   display: flex;
@@ -477,7 +582,7 @@
   color: inherit;
   font-size: 15px;
 }
-.postShelf a:is(:hover, :focus-visible) {
+.postShelf li > button:is(:hover, :focus-visible) {
   translate: 0 -4px;
 }
 /* What stays out while a tape is on. */
@@ -659,6 +764,18 @@ html[data-roam] .jukeMini::after {
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
+  }
+}
+@media (max-width: 640px) {
+  .orderRow {
+    gap: 3px;
+  }
+  .orderRow button {
+    padding-inline: 4px;
+    font-size: 14px;
+  }
+  .orderRow .bitIcon {
+    display: none;
   }
 }
 @media (max-width: 370px) {

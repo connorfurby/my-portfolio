@@ -19,7 +19,7 @@ const { outputText } = ts.transpileModule(source, {
 const track = (c) => "spotify:track:" + c.repeat(22)
 const tick = () => new Promise(setImmediate)
 
-function setup(request, ids = []) {
+function setup(request, ids = [], order = "order") {
   const frames = [],
     children = [],
     timers = new Map()
@@ -108,6 +108,7 @@ function setup(request, ids = []) {
         })
       },
     })
+  exports.setOrder(order)
   exports.plug(slot)
   return {
     ...exports,
@@ -481,4 +482,70 @@ test("playlist pagination appends tracks without restarting playback", async () 
   assert.equal(x.deck().queue.rows.length, 2)
   assert.equal(x.frames.length, 1)
   assert.equal(x.deck().queue.next, null)
+})
+
+const many = async (url) => {
+  const at = Number(url.match(/offset=(\d+)/)?.[1] ?? 0)
+  return {
+    ok: true,
+    json: async () => ({
+      tracks: Array.from({ length: 50 }, (_, i) => ({
+        id: String(1000 + at + i).padStart(22, "0"),
+        song: "Song " + String(at + i).padStart(3, "0"),
+        by: "Artist " + ((at + i) % 7),
+        ms: 1000,
+      })),
+      next: at < 100 ? at + 50 : null,
+    }),
+  }
+}
+const settle = async () => {
+  for (let i = 0; i < 40; i++) await tick()
+}
+test("shuffle deals the whole tape, once each, and never repeats what is playing", async () => {
+  const x = setup(many, longTapes, "shuffle")
+  x.connect()
+  x.pick(0)
+  await settle()
+  const q = x.deck().queue
+  assert.equal(q.next, null)
+  assert.equal(q.rows.length, 150)
+  assert.equal(new Set(q.rows.map((r) => r.id)).size, 150)
+  assert.equal(x.deck().song, q.rows[q.index].song)
+  assert.notDeepEqual(
+    q.rows.map((r) => r.id),
+    q.source.map((r) => r.id),
+  )
+  assert.equal(x.frames.length, 1)
+})
+test("changing the order keeps the song and sorts the rest", async () => {
+  const x = setup(many, longTapes, "shuffle")
+  x.connect()
+  x.pick(0)
+  await settle()
+  const song = x.deck().song
+  for (const [order, first] of [
+    ["order", "Song 000"],
+    ["reverse", "Song 149"],
+    ["artist", "Song 000"],
+  ]) {
+    x.setOrder(order)
+    const q = x.deck().queue
+    assert.equal(q.rows[0].song, first)
+    assert.equal(q.rows[q.index].song, song)
+    assert.equal(x.deck().song, song)
+  }
+  assert.equal(x.frames.length, 1)
+})
+test("a list of songs plays through and comes round again", async () => {
+  const x = setup(catalog, longTapes)
+  x.connect()
+  x.putList(rows, 1, "Top songs")
+  assert.equal(x.deck().tape, -1)
+  assert.equal(x.deck().name, "Top songs")
+  assert.equal(x.frames[0].uri, "spotify:track:" + rows[1].id)
+  x.skip(1)
+  assert.equal(x.deck().uri, "spotify:track:" + x.deck().queue.rows[x.deck().queue.index].id)
+  x.skip(-1)
+  assert.equal(x.deck().song, rows[1].song)
 })

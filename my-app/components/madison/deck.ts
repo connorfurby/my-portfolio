@@ -135,6 +135,9 @@ export type Deck = {
   // What was asked for, and the song that turned out to be on.
   uri: string
   tape: number
+  // What a list that isn't a tape calls itself.
+  name: string
+  order: Order
   track: string
   queue: Queue | null
   song: string
@@ -144,7 +147,12 @@ export type Deck = {
   long: number
   dance: boolean
   live: SpotifyDashboardResponse | null
+  // Every song on every tape, once somebody has opened the lid.
+  songs: Kept[] | null
+  lost: boolean
 }
+// A song, who is on it, and which tapes it is on.
+export type Kept = Entry & { acts: string[]; tapes: number[] }
 let state: Deck = {
   used: false,
   open: false,
@@ -155,6 +163,8 @@ let state: Deck = {
   started: false,
   uri: "",
   tape: 0,
+  name: "",
+  order: "shuffle",
   track: "",
   queue: null,
   song: "",
@@ -164,6 +174,8 @@ let state: Deck = {
   long: 0,
   dance: true,
   live: null,
+  songs: null,
+  lost: false,
 }
 export const deck = () => state
 const ears = new Set<() => void>()
@@ -189,16 +201,33 @@ const blank = { song: "", by: "", art: "" }
 const known = new Map<string, Details>()
 let lookup: AbortController | undefined
 
-type Entry = { id: string; song: string; by: string; ms: number }
+export type Entry = {
+  id: string
+  song: string
+  by: string
+  ms: number
+  art?: string
+}
+// What comes after what. Shuffle, unless they ask for something else.
+export const orders = ["shuffle", "order", "reverse", "artist"] as const
+export type Order = (typeof orders)[number]
 // For these longer playlists the embed often reports only its playlist URI.
 // Choose a concrete track before loading the player. Only the transport uses
 // this URI; the cassette, artwork and outbound link still use the playlist.
 type Queue = {
+  // In the order they will play, and in the order they are on the tape.
   rows: Entry[]
+  source: Entry[]
   index: number
   next: number | null
   loading: boolean
   error: boolean
+}
+try {
+  const was = localStorage.getItem("juke-order") as Order
+  if (orders.indexOf(was) >= 0) state.order = was
+} catch {
+  /* Shuffle it is. */
 }
 const initialTracks: Record<string, Entry[]> = {
   "spotify:playlist:4moPgBwt9bJWz3UgFhJTd3": [
@@ -279,7 +308,154 @@ const initialTracks: Record<string, Entry[]> = {
       ms: 204346,
     },
   ],
+  "spotify:playlist:13rpdI6FfxWz00Tewy3oET": [
+    {
+      id: "0O1n2bo2mTXTLkoo5rxV1W",
+      song: "suave (feat. Jane Remover)",
+      by: "AKRIILA, Jane Remover",
+      ms: 199706,
+    },
+    {
+      id: "1TpSXvJ62Ucq7SWmpx7l4I",
+      song: "Me In Miami",
+      by: "Darcy Baylis, Ninajirachi",
+      ms: 218873,
+    },
+    {
+      id: "0w1z41tugZvJHNLUWUjXkD",
+      song: "Satellites",
+      by: "Frost Children",
+      ms: 211000,
+    },
+    {
+      id: "4gm8rReH16d2OHgIqMMdAX",
+      song: "Love Love (Love Love)",
+      by: "daine",
+      ms: 187118,
+    },
+  ],
+  "spotify:playlist:22ERbOrEj9yqv23bjjvF6d": [
+    {
+      id: "04RiS8xh9ex5LrLnv4JZLN",
+      song: "Move on Up - Single Edit",
+      by: "Curtis Mayfield",
+      ms: 165789,
+    },
+    {
+      id: "4gRA0i5sxx3jAhHaVjPnUN",
+      song: "Use Me",
+      by: "Bill Withers",
+      ms: 228326,
+    },
+    {
+      id: "7FXuCkl1kfxwS5icDjTwbM",
+      song: "Hard to Handle",
+      by: "Otis Redding",
+      ms: 141000,
+    },
+    {
+      id: "687YZan9Gol1UVvbpUSO6Y",
+      song: "I Wish",
+      by: "Stevie Wonder",
+      ms: 252373,
+    },
+  ],
+  "spotify:playlist:3X0sQxZeAuKjAhhbh9ALfS": [
+    { id: "3M1QxosuSy3XPJkoeogqlf", song: "promise", by: "slayr", ms: 167026 },
+    {
+      id: "0ioLsgzZkKyqxeQZNAuP7D",
+      song: "Brain Fog",
+      by: "slayr",
+      ms: 145397,
+    },
+    {
+      id: "3cBq3N0jFZrx0lKMf7d3t8",
+      song: "Cartier",
+      by: "waera, vax",
+      ms: 182780,
+    },
+    {
+      id: "3Qx8jgsz3d9qTwOIq0tctr",
+      song: "buddy buddy",
+      by: "vax",
+      ms: 157808,
+    },
+  ],
+  "spotify:playlist:0SrjhscyqcEnqTtmN3JCO8": [
+    {
+      id: "2MAaiV0bbeq4FpSwPe2rR8",
+      song: "Find a Way",
+      by: "A Tribe Called Quest",
+      ms: 203066,
+    },
+    {
+      id: "40YQDJrYZFIP24QVfUi9Ar",
+      song: "You Know What",
+      by: "N.E.R.D",
+      ms: 270680,
+    },
+    {
+      id: "4Bjwyj8KM85xblkSt5A24j",
+      song: "Run To The Sun",
+      by: "N.E.R.D",
+      ms: 291066,
+    },
+    { id: "4JNTpbntShpUpACDUzwHV5", song: "GO!", by: "Common", ms: 224160 },
+  ],
+  "spotify:playlist:0RX9koMMo64jyG5TiDD0Fa": [
+    {
+      id: "6Ou9glBZtD1KmsuCc2eHhz",
+      song: "My Way",
+      by: "ProdWithFlavor",
+      ms: 164103,
+    },
+    {
+      id: "0zaZV1reuJuKVgTzzKN4Wz",
+      song: "300 Every Sip",
+      by: "ProdWithFlavor",
+      ms: 215813,
+    },
+    {
+      id: "2UhteJgOyrZTQGTfezt0AU",
+      song: "PIMPIN AINT EASY (feat. Lil Yachty)",
+      by: "Concrete Boys, Lil Yachty",
+      ms: 204387,
+    },
+    {
+      id: "4pT4xroPIf2k62kQhsQZ88",
+      song: "Half Pint",
+      by: "ProdWithFlavor",
+      ms: 191746,
+    },
+  ],
+  "spotify:playlist:1JscdfEvSbqcCvfhqPVLza": [
+    {
+      id: "7KwZNVEaqikRSBSpyhXK2j",
+      song: "Hypnotize - 2014 Remaster",
+      by: "The Notorious B.I.G.",
+      ms: 229826,
+    },
+    {
+      id: "3djNBlI7xOggg7pnsOLaNm",
+      song: "California Love - Original Version",
+      by: "2Pac, Roger, Dr. Dre",
+      ms: 284480,
+    },
+    {
+      id: "27AHAtAirQapVldIm4c9ZX",
+      song: "Jump",
+      by: "Kris Kross",
+      ms: 195106,
+    },
+    {
+      id: "1SyQ6t9RdRBK0QUCS6a797",
+      song: "Hip Hop Hooray",
+      by: "Naughty By Nature",
+      ms: 267266,
+    },
+  ],
 }
+// The starters above are only ever a stand-in for the real thing.
 type Page = { rows: Entry[]; next: number | null }
 const pages = new Map<string, { until: number; task: Promise<Page> }>()
 function page(uri: string, offset: number) {
@@ -321,6 +497,51 @@ export function warmTape(uri: string) {
   if (initialTracks[uri]) void page(uri, 0).catch(() => {})
 }
 let selection = 0
+const mix = <T>(list: T[]) => {
+  const a = list.slice()
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+// Puts the tape in order. Whatever is playing keeps playing.
+function arrange(source: Entry[], active?: Entry) {
+  let rows = source.slice()
+  if (state.order === "reverse") rows.reverse()
+  else if (state.order === "artist")
+    rows.sort(
+      (a, b) => a.by.localeCompare(b.by) || a.song.localeCompare(b.song),
+    )
+  else if (state.order === "shuffle") {
+    rows = mix(rows.filter((r) => r !== active))
+    if (active) rows.unshift(active)
+  }
+  return { rows, index: active ? Math.max(0, rows.indexOf(active)) : 0 }
+}
+export function setOrder(order: Order) {
+  if (order === state.order) return
+  try {
+    localStorage.setItem("juke-order", order)
+  } catch {
+    /* It lasts until they leave, then. */
+  }
+  set({ order })
+  const q = state.queue
+  if (!q) return
+  set({ queue: { ...q, ...arrange(q.source, q.rows[q.index]) } })
+  if (order !== "order") void fill()
+}
+// The rest of a long tape, so that a shuffle is of all of it.
+async function fill() {
+  const token = selection
+  for (let i = 0; i < 60; i++) {
+    const q = state.queue
+    if (token !== selection || !q || q.next === null || q.error) return
+    if (q.loading) await new Promise((r) => setTimeout(r, 200))
+    else await moreSongs()
+  }
+}
 function selectedSource() {
   return state.queue ? state.track : state.uri
 }
@@ -334,7 +555,8 @@ function cue(queue: Queue, autoplay = true) {
     track: "spotify:track:" + row.id,
     song: row.song,
     by: row.by,
-    art: "",
+    art: row.art ?? "",
+    ...(state.tape < 0 ? { uri: "spotify:track:" + row.id } : {}),
     playing: false,
     waiting: true,
     started: false,
@@ -359,7 +581,44 @@ async function openQueue(uri: string, token: number, autoplay: boolean) {
     error = true
   }
   if (token !== selection || uri !== state.uri) return
-  cue({ ...first, index: 0, loading: false, error }, autoplay || pendingPlay)
+  const source = first.rows
+  cue(
+    {
+      source,
+      next: first.next,
+      ...arrange(source),
+      loading: false,
+      error,
+    },
+    autoplay || pendingPlay,
+  )
+  if (state.order !== "order") void fill()
+}
+// Songs from anywhere, as if they were a tape of their own.
+export function putList(list: Entry[], first: number, name: string) {
+  const row = list[first]
+  if (!row) return
+  if (
+    state.tape < 0 &&
+    state.name === name &&
+    selectedSource().endsWith(row.id)
+  )
+    return toggle()
+  selection++
+  set({ tape: -1, name })
+  count("/jukebox/play")
+  cue({
+    source: list,
+    ...arrange(list, row),
+    next: null,
+    loading: false,
+    error: false,
+  })
+}
+// The next song or the one before, round and round.
+export function skip(by: number) {
+  const q = state.queue
+  if (q) chooseSong((q.index + by + q.rows.length) % q.rows.length)
 }
 
 export async function moreSongs() {
@@ -376,24 +635,37 @@ export async function moreSongs() {
       // A successful retry can replace the starter list. Keep the playing song.
       const active = current.rows[current.index]
       const index = result.rows.findIndex((row) => row.id === active.id)
+      const source = index < 0 ? [active, ...result.rows] : result.rows
       set({
         queue: {
-          ...result,
-          rows: index < 0 ? [active, ...result.rows] : result.rows,
-          index: Math.max(index, 0),
+          source,
+          next: result.next,
+          ...arrange(source, source[Math.max(index, 0)]),
           loading: false,
           error: false,
         },
       })
-    } else
+    } else {
+      const source = [...current.source, ...result.rows],
+        at = current.index + 1
       set({
         queue: {
           ...current,
-          rows: [...current.rows, ...result.rows],
+          source,
+          // What has been played stays played. The rest is dealt again.
+          ...(state.order === "shuffle"
+            ? {
+                rows: [
+                  ...current.rows.slice(0, at),
+                  ...mix([...current.rows.slice(at), ...result.rows]),
+                ],
+              }
+            : arrange(source, current.rows[current.index])),
           next: result.next,
           loading: false,
         },
       })
+    }
   } catch {
     if (token === selection && state.queue)
       set({ queue: { ...state.queue, loading: false, error: true } })
@@ -658,7 +930,7 @@ function updateSong(data: Update, playing: boolean, buffering: boolean) {
     at: long ? Math.min(long, at) : at,
     long,
   })
-  if (finished && q.rows[q.index + 1]) chooseSong(q.index + 1)
+  if (finished && q.rows.length > 1) skip(1)
 }
 
 function update(data: Update, startedEvent = false) {
@@ -859,6 +1131,7 @@ export function put(
   set({
     uri,
     tape,
+    name: "",
     song,
     by,
     art,
@@ -938,6 +1211,38 @@ export async function catchUp() {
   asked = Date.now()
   try {
     const r = await fetch("/api/spotify/now-playing?limit=10")
-    if (r.ok) set({ live: (await r.json()) as SpotifyDashboardResponse })
-  } catch {}
+    // When my account is signed out it says so, with an empty list.
+    set({ live: (await r.json()) as SpotifyDashboardResponse })
+  } catch {
+    /* The charts don't need it. */
+  }
+}
+
+let reading = false
+export async function readTapes() {
+  if (state.songs || reading) return
+  reading = true
+  try {
+    const r = await fetch("/api/spotify/library")
+    if (!r.ok) throw new Error("No library")
+    const { songs, host } = (await r.json()) as {
+      songs: [string, string, string[], number, string, number[]][]
+      host: string
+    }
+    set({
+      lost: false,
+      songs: songs.map(([id, song, acts, ms, art, on]) => ({
+        id,
+        song,
+        by: acts.join(", "),
+        ms,
+        art: art && host + art,
+        acts,
+        tapes: on,
+      })),
+    })
+  } catch {
+    set({ lost: true })
+  }
+  reading = false
 }
