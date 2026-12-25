@@ -790,12 +790,12 @@ const boating = (base, more) => ({
   flat: true,
   scene(S) {
     S.alone()
-    car(S, "boat", 0, 0, { face: 8, pitch: -0.08 })
+    S.thing(S.k.models.speedboat, 0, 0, { face: 8, pitch: -0.1 })
     wash(S, 0, -1.6, 70, 0.9, 0.7, 7, 0.24)
     if (more) {
-      car(S, "boat", -3.6, -7, { coat: tones[0], look: other(1) })
+      S.thing(S.k.models.speedboat, -3.6, -7, { face: 8, pitch: -0.1 })
       wash(S, -3.6, -8.6, 40, 0.8, 0.6, 5, 0.2)
-      car(S, "boat", 4, -11, { coat: tones[1], look: other(2) })
+      S.thing(S.k.models.speedboat, 4, -11, { face: 8, pitch: -0.1 })
       S.thing(S.k.models.gate(12, true), 0, -20)
     }
   },
