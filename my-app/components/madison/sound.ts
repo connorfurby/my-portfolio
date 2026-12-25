@@ -5,6 +5,7 @@ import { DOOR, ENTRY, inRoom, WINDOW } from "./dorm"
 import { fountain as mallFountain } from "./mall"
 import { HEART, room } from "./morgridge"
 import * as b from "./blasts"
+import * as v from "./volleys"
 import * as s from "./samples"
 import type { Bed, Hit } from "./samples"
 import { FIELD, saturday } from "./saturday"
@@ -470,6 +471,52 @@ export const sounds = {
   alarm: b.alarm,
   click: b.click,
   siren: b.siren,
+  // One for each blaster, and everything around them. See volleys.ts.
+  zapper: v.zapper,
+  confettis: v.confettis,
+  buzzer: v.buzzer,
+  longshot: v.longshot,
+  mortar: v.mortar,
+  blower: v.blower,
+  flinger: v.flinger,
+  fryer: v.fryer,
+  rail: v.rail,
+  honker: v.honker,
+  freezer: v.freezer,
+  coil: v.coil,
+  launcher: v.launcher,
+  brass: v.brass,
+  big: v.big,
+  magOut: v.magOut,
+  magIn: v.magIn,
+  perfect: v.perfect,
+  dry: v.dry,
+  draw: v.draw,
+  hit: v.hit,
+  crit: v.crit,
+  clang: v.clang,
+  shatter: v.shatter,
+  pip: v.pip,
+  burstOut: v.burstOut,
+  wreck: v.wreck,
+  ouch: v.ouch,
+  heart: v.heart,
+  mend: v.mend,
+  shieldUp: v.shieldUp,
+  chitter: v.chitter,
+  growl: v.growl,
+  screech: v.screech,
+  bellow: v.bellow,
+  landing: v.landing,
+  slip: v.slip,
+  dash: v.dash,
+  chest: v.chest,
+  hush: v.hush,
+  canopy: v.canopy,
+  closing: v.closing,
+  fizz: v.fizz,
+  distant: v.distant,
+  won: v.won,
 } satisfies Record<string, Hit>
 export type SoundName = keyof typeof sounds
 

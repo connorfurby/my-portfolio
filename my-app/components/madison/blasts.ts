@@ -4,14 +4,14 @@ import type { Ctx, Hit, Out } from "./samples"
 // job for a recording.
 const { random, exp } = Math
 let hiss: AudioBuffer | null = null
-const noise = (c: Ctx) => {
+export const noise = (c: Ctx) => {
   if (hiss && hiss.sampleRate === c.sampleRate) return hiss
   hiss = c.createBuffer(1, c.sampleRate * 0.6, c.sampleRate)
   const d = hiss.getChannelData(0)
   for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1
   return hiss
 }
-const fade = (c: Ctx, out: Out, at: number, level: number, long: number) => {
+export const fade = (c: Ctx, out: Out, at: number, level: number, long: number) => {
   const g = c.createGain()
   g.gain.setValueAtTime(level * (0.85 + random() * 0.3), at)
   g.gain.exponentialRampToValueAtTime(0.0008, at + long)
@@ -19,7 +19,7 @@ const fade = (c: Ctx, out: Out, at: number, level: number, long: number) => {
   return g
 }
 // A note that slides, square or otherwise.
-const slide = (
+export const slide = (
   c: Ctx,
   out: Out,
   at: number,
@@ -40,7 +40,7 @@ const slide = (
   o.stop(at + long + 0.02)
   o.onended = () => g.disconnect()
 }
-const burst = (
+export const burst = (
   c: Ctx,
   out: Out,
   at: number,

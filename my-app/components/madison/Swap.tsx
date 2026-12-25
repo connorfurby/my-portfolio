@@ -82,6 +82,8 @@ export const rackArt: Record<string, string> = {
   Parts: "M3 0h3v1h2v2h1v3H8v2H6v1H3V8H1V6H0V3h1V1h2zM3 3v3h3V3z",
   Throw: "M4 0h2v1h1v1H5v1h2v1h1v3H7v1H6v1H3V8H2V7H1V4h1V3h2z",
   Wear: "M1 0h2v1h3V0h2v5H7v2H6v1H5v1H4V8H3V7H2V5H1z",
+  Visitors:
+    "M2 0h1v1h3V0h1v1h1v2h1v3H8v1H7v2H6V7H3v2H2V7H1V6H0V3h1V1h1zM2 3v2h2V3zM5 3v2h2V3z",
   Corps: "M4 0h1v2h1v1h3v1H8v1H7v2h1v2H6V8H3v1H1V7h1V5H1V4H0V3h3V2h1z",
 }
 export function Rung({ id, children }: { id: string; children: ReactNode }) {

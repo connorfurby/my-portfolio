@@ -7,7 +7,8 @@ body {
 }
 
 .font-display {
-  font-family: var(--font-display), var(--font-sans), Arial, Helvetica, sans-serif;
+  font-family:
+    var(--font-display), var(--font-sans), Arial, Helvetica, sans-serif;
 }
 
 .font-accent {
@@ -339,10 +340,27 @@ body {
   body {
     @apply bg-background text-foreground antialiased;
     background-image:
-      radial-gradient(circle at 12% 8%, hsl(var(--spotlight) / 0.1), transparent 28%),
-      radial-gradient(circle at 82% 10%, hsl(var(--spotlight-secondary) / 0.08), transparent 26%),
-      radial-gradient(circle at 50% 100%, hsl(var(--primary) / 0.05), transparent 34%),
-      linear-gradient(180deg, hsl(var(--background)) 0%, hsl(var(--background) / 0.98) 52%, hsl(var(--muted) / 0.42) 100%);
+      radial-gradient(
+        circle at 12% 8%,
+        hsl(var(--spotlight) / 0.1),
+        transparent 28%
+      ),
+      radial-gradient(
+        circle at 82% 10%,
+        hsl(var(--spotlight-secondary) / 0.08),
+        transparent 26%
+      ),
+      radial-gradient(
+        circle at 50% 100%,
+        hsl(var(--primary) / 0.05),
+        transparent 34%
+      ),
+      linear-gradient(
+        180deg,
+        hsl(var(--background)) 0%,
+        hsl(var(--background) / 0.98) 52%,
+        hsl(var(--muted) / 0.42) 100%
+      );
     background-attachment: scroll;
     overflow-x: hidden;
   }
@@ -403,7 +421,11 @@ html::-webkit-scrollbar-corner {
 
 .ui-stage {
   background:
-    radial-gradient(circle at 50% 42%, hsl(var(--spotlight) / 0.08), transparent 42%),
+    radial-gradient(
+      circle at 50% 42%,
+      hsl(var(--spotlight) / 0.08),
+      transparent 42%
+    ),
     hsl(var(--background) / 0.55);
 }
 
@@ -427,7 +449,9 @@ html::-webkit-scrollbar-corner {
   font-size: 0.875rem;
   font-weight: 500;
   color: hsl(var(--muted-foreground));
-  transition: background-color 160ms ease, color 160ms ease;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
 }
 
 .ui-segment-item[data-active="true"] {
@@ -437,14 +461,38 @@ html::-webkit-scrollbar-corner {
 
 .banner-gradient {
   background:
-    linear-gradient(90deg, hsl(var(--background) / 0.78) 0%, hsl(var(--background) / 0.42) 42%, hsl(var(--background) / 0.2) 68%, transparent 100%),
-    linear-gradient(to bottom, hsl(var(--background) / 0.35) 0%, transparent 38%, hsl(var(--background) / 0.55) 78%, hsl(var(--background)) 100%);
+    linear-gradient(
+      90deg,
+      hsl(var(--background) / 0.78) 0%,
+      hsl(var(--background) / 0.42) 42%,
+      hsl(var(--background) / 0.2) 68%,
+      transparent 100%
+    ),
+    linear-gradient(
+      to bottom,
+      hsl(var(--background) / 0.35) 0%,
+      transparent 38%,
+      hsl(var(--background) / 0.55) 78%,
+      hsl(var(--background)) 100%
+    );
 }
 
 .dark .banner-gradient {
   background:
-    linear-gradient(90deg, hsl(222 37% 8% / 0.82) 0%, hsl(222 37% 8% / 0.48) 40%, hsl(222 37% 8% / 0.18) 70%, transparent 100%),
-    linear-gradient(to bottom, hsl(222 37% 8% / 0.45) 0%, transparent 36%, hsl(222 37% 8% / 0.62) 76%, hsl(222 37% 8%) 100%);
+    linear-gradient(
+      90deg,
+      hsl(222 37% 8% / 0.82) 0%,
+      hsl(222 37% 8% / 0.48) 40%,
+      hsl(222 37% 8% / 0.18) 70%,
+      transparent 100%
+    ),
+    linear-gradient(
+      to bottom,
+      hsl(222 37% 8% / 0.45) 0%,
+      transparent 36%,
+      hsl(222 37% 8% / 0.62) 76%,
+      hsl(222 37% 8%) 100%
+    );
 }
 
 .portfolio-shell {
@@ -479,7 +527,11 @@ html::-webkit-scrollbar-corner {
   content: "";
   position: absolute;
   inset: -30%;
-  background: radial-gradient(circle, hsl(var(--glass-inner) / 0.14), transparent 34%);
+  background: radial-gradient(
+    circle,
+    hsl(var(--glass-inner) / 0.14),
+    transparent 34%
+  );
   opacity: 0;
   transform: translate3d(var(--spot-x, 0), var(--spot-y, 0), 0);
   transition: opacity 220ms ease;
@@ -499,7 +551,8 @@ html::-webkit-scrollbar-corner {
 
 .section-title {
   @apply text-3xl tracking-tight md:text-5xl;
-  font-family: var(--font-display), var(--font-sans), Arial, Helvetica, sans-serif;
+  font-family:
+    var(--font-display), var(--font-sans), Arial, Helvetica, sans-serif;
   font-weight: 600;
   letter-spacing: -0.045em;
   line-height: 1.05;
@@ -540,7 +593,11 @@ html::-webkit-scrollbar-corner {
   width: 100%;
   transform-origin: left center;
   border-radius: inherit;
-  background: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--spotlight-secondary)));
+  background: linear-gradient(
+    90deg,
+    hsl(var(--primary)),
+    hsl(var(--spotlight-secondary))
+  );
 }
 
 .studio-field {
@@ -548,7 +605,10 @@ html::-webkit-scrollbar-corner {
   background: hsl(var(--background));
   border-radius: 0.75rem;
   color: hsl(var(--foreground));
-  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .studio-field::placeholder {
@@ -603,8 +663,11 @@ html::-webkit-scrollbar-corner {
 }
 
 .progress-fill {
-  background:
-    linear-gradient(90deg, hsl(var(--foreground) / 0.9) 0%, hsl(var(--foreground) / 0.58) 100%);
+  background: linear-gradient(
+    90deg,
+    hsl(var(--foreground) / 0.9) 0%,
+    hsl(var(--foreground) / 0.58) 100%
+  );
   box-shadow:
     0 0 10px hsl(var(--foreground) / 0.08),
     inset 0 1px 0 hsl(var(--glass-inner) / 0.26);
@@ -701,5 +764,9 @@ html::-webkit-scrollbar-corner {
   width: 100%;
   transform: scaleX(0);
   transform-origin: left center;
-  background: linear-gradient(90deg, hsl(var(--spotlight)), hsl(var(--spotlight-secondary)));
+  background: linear-gradient(
+    90deg,
+    hsl(var(--spotlight)),
+    hsl(var(--spotlight-secondary))
+  );
 }

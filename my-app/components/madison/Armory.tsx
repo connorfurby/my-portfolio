@@ -22,6 +22,7 @@ import {
 } from "./arms"
 import { corps } from "./corps"
 import CorpsPage from "./Barracks"
+import Visitors from "./Visitors"
 import { count } from "./count"
 import {
   dressArm,
@@ -61,7 +62,14 @@ import { Balance, Curd, usePurse } from "./Wallet"
 import Turntable from "./Turntable"
 import Swap, { Rung } from "./Swap"
 
-const shelves = ["Blasters", "Parts", "Throw", "Wear", "Corps"] as const
+const shelves = [
+  "Blasters",
+  "Parts",
+  "Throw",
+  "Wear",
+  "Corps",
+  "Visitors",
+] as const
 type Shelf = (typeof shelves)[number]
 // Every blaster there is: which three to carry, and how good to make them.
 const hex = (n: number) => "#" + n.toString(16).padStart(6, "0")
@@ -83,7 +91,13 @@ export default function Armory({
     [kit, set] = useState(carried),
     [coats, dip] = useState(armPaint),
     [bits, model] = useState<Bit[]>([]),
-    [shelf, turn] = useState<Shelf>(first === "corps" ? "Corps" : "Blasters"),
+    [shelf, turn] = useState<Shelf>(
+      first === "corps"
+        ? "Corps"
+        : first === "visitors"
+          ? "Visitors"
+          : "Blasters",
+    ),
     [on, put] = useState(fitted),
     [trying, attempt] = useState<[string, number, number] | null>(null)
   useEffect(() => {
@@ -239,6 +253,7 @@ export default function Armory({
           {shelf === "Throw" && <Throwables level={levelOf(p.xp)} />}
           {shelf === "Wear" && <Wearables />}
           {shelf === "Corps" && <CorpsPage />}
+          {shelf === "Visitors" && <Visitors />}
           {shelf === "Blasters" && mine ? (
             <ul className="shopParts">
               <li>

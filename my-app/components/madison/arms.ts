@@ -89,7 +89,7 @@ export const arms: Arm[] = [
     kick: 0.25,
     fov: 48,
     ink: 0x9fe8f0,
-    sound: "zap",
+    sound: "zapper",
     coat: mint,
     bits: [
       ...grip,
@@ -117,7 +117,7 @@ export const arms: Arm[] = [
     kick: 0.9,
     fov: 52,
     ink: 0xff8ab0,
-    sound: "boom",
+    sound: "confettis",
     coat: 0xf9772f,
     bits: [
       ...grip,
@@ -146,7 +146,7 @@ export const arms: Arm[] = [
     kick: 0.16,
     fov: 50,
     ink: 0xffe07a,
-    sound: "tick",
+    sound: "buzzer",
     coat: red,
     bits: [
       ...grip,
@@ -176,7 +176,7 @@ export const arms: Arm[] = [
     kick: 0.3,
     fov: 38,
     ink: 0xaee8ff,
-    sound: "zap",
+    sound: "longshot",
     coat: 0x3f7fd8,
     bits: [
       ...grip,
@@ -209,7 +209,7 @@ export const arms: Arm[] = [
     kick: 0.9,
     fov: 50,
     ink: 0xfff1e2,
-    sound: "thump",
+    sound: "mortar",
     coat: red,
     bits: [
       ...grip,
@@ -239,7 +239,7 @@ export const arms: Arm[] = [
     kick: 0.12,
     fov: 50,
     ink: 0xffffff,
-    sound: "tick",
+    sound: "blower",
     coat: 0x8fd0f0,
     bits: [
       ...grip,
@@ -269,7 +269,7 @@ export const arms: Arm[] = [
     kick: 0.45,
     fov: 50,
     ink: 0xff9a4a,
-    sound: "swish",
+    sound: "flinger",
     coat: 0x54b86a,
     bits: [
       ...grip,
@@ -298,7 +298,7 @@ export const arms: Arm[] = [
     kick: 0.08,
     fov: 54,
     ink: 0xffc53a,
-    sound: "hiss",
+    sound: "fryer",
     coat: 0xffc53a,
     bits: [
       ...grip,
@@ -328,7 +328,7 @@ export const arms: Arm[] = [
     kick: 1.2,
     fov: 24,
     ink: 0xffe9a0,
-    sound: "toll",
+    sound: "rail",
     coat: 0xb8915a,
     bits: [
       ...grip,
@@ -361,7 +361,7 @@ export const arms: Arm[] = [
     kick: 0.6,
     fov: 50,
     ink: 0xf4f2fc,
-    sound: "honk",
+    sound: "honker",
     coat: 0x5a4a3a,
     bits: [
       ...grip,
@@ -393,7 +393,7 @@ export const arms: Arm[] = [
     kick: 0.03,
     fov: 48,
     ink: 0x8fe8ff,
-    sound: "hum",
+    sound: "freezer",
     coat: 0x4a90e2,
     bits: [
       ...grip,
@@ -430,7 +430,7 @@ export const arms: Arm[] = [
     kick: 0.2,
     fov: 50,
     ink: 0xc49aff,
-    sound: "crackle",
+    sound: "coil",
     coat: 0x6a5ac0,
     bits: [
       ...grip,
@@ -469,7 +469,7 @@ export const arms: Arm[] = [
     kick: 1.3,
     fov: 44,
     ink: 0xff9a4a,
-    sound: "thump",
+    sound: "launcher",
     coat: 0x9a4a3a,
     bits: [
       ...grip,
@@ -499,7 +499,7 @@ export const arms: Arm[] = [
     kick: 0.16,
     fov: 52,
     ink: 0xffe07a,
-    sound: "tick",
+    sound: "brass",
     coat: 0xd8a03a,
     bits: [
       ...grip,
@@ -535,7 +535,7 @@ export const arms: Arm[] = [
     kick: 0.4,
     fov: 42,
     ink: 0xff4a62,
-    sound: "zap",
+    sound: "big",
     coat: red,
     bits: [
       ...grip,

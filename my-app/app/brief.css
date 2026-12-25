@@ -519,3 +519,22 @@
 .starterModes [aria-pressed="true"] small {
   color: #17102d;
 }
+/* Nearly out: the edges of everything go red and beat. */
+.roam:has([data-hp="1"])::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(#0000 52%, #c5203a70 100%);
+  animation: failing 0.9s steps(6) infinite;
+}
+@keyframes failing {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  20% {
+    opacity: 1;
+  }
+}

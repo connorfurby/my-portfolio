@@ -33,7 +33,14 @@ import {
   type Worn,
 } from "./gear"
 import type { Herd } from "./herd"
-import { foes, ship, type Foe, type FoeSpec, type Site } from "./invaders"
+import {
+  foes,
+  ship,
+  type Base,
+  type Foe,
+  type FoeSpec,
+  type Site,
+} from "./invaders"
 import { trained } from "./corps"
 import { lay, R } from "./lay"
 import type { SoundName } from "./sound"
@@ -163,7 +170,11 @@ export const builds = {
 } as const
 export type Built = keyof typeof builds
 export type Enemy = {
-  kind: Foe
+  kind: Base
+  // Which of them it really is. The kind is only how it behaves.
+  sort: Foe
+  // Until it does its own thing again.
+  quirk: number
   s: FoeSpec
   id: number
   x: number
@@ -571,6 +582,9 @@ export function siege(w: {
   upright?(): boolean
   sfx(s: SoundName): void
   shout(text: string, long?: number): void
+  // For the field guide: who turned up, and who somebody zapped.
+  met?(who: Foe): void
+  got?(who: Foe): void
   over(won: boolean): void
 }) {
   const { engine, tops } = w,
@@ -804,6 +818,8 @@ export function siege(w: {
     uz_ = 0,
     beat = 0,
     hp = HP,
+    pulse = 0,
+    mutter = 2,
     armor = 0,
     down = 0,
     sore = 0,
@@ -945,7 +961,8 @@ export function siege(w: {
         (cap ? 3 : 1),
       gy = floorAt(fx, fz, w.ground.low(fx, fz) ?? homeY),
       e: Enemy = spare.pop() ?? ({} as Enemy)
-    e.kind = kind
+    e.kind = s.like ?? (kind as Base)
+    e.sort = kind
     e.s = s
     e.id = ++ids
     e.x = fx
@@ -957,13 +974,14 @@ export function siege(w: {
     e.beat = random() * 6
     e.hurt = e.cold = e.held = e.lift = 0
     e.burn = e.char = e.chill = e.lit = e.dodge = e.side = 0
+    e.quirk = 2 + random() * 3
     e.fall = s.high ? 0 : fall
     e.wait = 1 + random() * 2
     e.mad =
       solo ||
-      (kind === "skitter"
+      (e.kind === "skitter"
         ? random() < 0.55
-        : kind === "gnat" || kind === "ram"
+        : e.kind === "gnat" || e.kind === "ram"
           ? random() < 0.75
           : random() < 0.18)
     e.arm = 0
@@ -979,7 +997,7 @@ export function siege(w: {
     e.ax = fx
     e.az = fz
     e.rage = 0
-    e.bubble = kind === "warden" || cap ? 160 * grown : 0
+    e.bubble = e.kind === "warden" || cap ? 160 * grown : 0
     e.cap = cap
     e.size = size
     e.quick =
@@ -991,9 +1009,10 @@ export function siege(w: {
       (1 + max(0, wave - 12) * 0.008)
     e.gone = false
     list.push(e)
+    w.met?.(kind)
     if (boss) {
       w.shout(s.name, 2200)
-      w.sfx("alarm")
+      w.sfx("bellow")
     }
     return e
   }
@@ -1016,10 +1035,10 @@ export function siege(w: {
       wave > 6 &&
       random() < (node.mod === "elite" ? 0.07 : 0.018) &&
       !list.some((e) => e.cap)
-    if (kind === "gnat" && list.length) {
+    if (/gnat/.test(foes[kind].like ?? kind) && list.length) {
       // Next to the last of them, so they stay a cloud.
       const last = list[list.length - 1]
-      if (last.kind === "gnat")
+      if (last.sort === kind)
         return set(
           kind,
           last.x + random() * 3 - 1.5,
@@ -1168,8 +1187,9 @@ export function siege(w: {
       100,
       hype + (s.cost || 14) * (e.cap ? 3 : 1) * 1.15 * (1 + has("band") * 0.33),
     )
-    w.sfx("pop")
+    w.sfx(big || s.size > 1.4 ? "wreck" : s.tall < 1 ? "pip" : "burstOut")
     if (mine) {
+      w.got?.(e.sort)
       lastOut = clock
       cheer()
       const by = using
@@ -1209,18 +1229,26 @@ export function siege(w: {
     // A Fuse goes off wherever it is stopped, and a Gumdrop comes apart.
     if (e.kind === "fuse")
       blast(e.x, mid(e), e.z, 4, 55 * (1 + wave * 0.05), false)
-    if (e.kind === "gumdrop" && phase === "wave")
+    if (s.habit === "pop")
+      blast(e.x, mid(e), e.z, 2.8, 26 * (1 + wave * 0.04), false, s.ink)
+    // Whatever comes out of an icicle doesn't come apart again.
+    if (
+      (e.kind === "gumdrop" ||
+        (s.habit === "split" && e.size > s.size * 0.8)) &&
+      phase === "wave"
+    )
       for (let i = 0; i < 3 && list.length < MOST; i++) {
         const a = random() * 6.28,
           fx = e.x + sin(a) * 1.2,
           fz = e.z + cos(a) * 1.2,
           c = set(
-            "skitter",
+            s.habit === "split" ? e.sort : "skitter",
             open(fx, fz, e.y) ? fx : e.x,
             open(fx, fz, e.y) ? fz : e.z,
             0,
           )
         c.hp = c.full = c.full * 0.6
+        if (c.sort === e.sort) c.size *= 0.6
       }
     if (random() < (node.mod === "gifts" ? 0.2 : s.tall < 1 ? 0.015 : 0.065))
       lucky(e)
@@ -1318,7 +1346,7 @@ export function siege(w: {
     ) {
       if ((dx * sin(e.yaw) + dz * cos(e.yaw)) / l > 0.25) {
         by *= s.plate
-        if (random() < 0.3) w.sfx("click")
+        if (random() < 0.3) w.sfx("clang")
       }
     }
     if (e.mode === 9) by *= 0.15
@@ -1327,7 +1355,7 @@ export function siege(w: {
       e.bubble -= n * by
       by *= 0.3
       if (e.bubble <= 0) {
-        w.sfx("crash")
+        w.sfx("shatter")
         puff(e.x, mid(e), e.z, 26, 0x9fe8f0, 1.4)
       }
     } else if (l > 0.5 && !ua?.drill)
@@ -1347,6 +1375,7 @@ export function siege(w: {
       }
     e.hp -= n * by
     e.hurt = 0.12
+    if (s.habit === "mend") e.quirk = 2.4
     if (mine) {
       dealt = clock - dealtAt > 0.9 ? n * by : dealt + n * by
       dealtAt = clock
@@ -1354,7 +1383,7 @@ export function siege(w: {
     if (cold && e.kind !== "frost")
       e.cold = max(e.cold, cold * (snowy ? 1.3 : 1))
     if (mine) {
-      if (clock - lastHit > 0.07) w.sfx(weak ? "coin" : "tock")
+      if (clock - lastHit > 0.07) w.sfx(weak ? "crit" : "hit")
       lastHit = clock
       if (has("static") && ++hits % 8 === 0) {
         let left = has("static") + 1
@@ -1422,7 +1451,7 @@ export function siege(w: {
     shake = max(shake, min(0.6, n / 40))
     painFrom = atan2(fx - x, fz - z)
     painAt = clock
-    w.sfx("gasp")
+    w.sfx(armor > 0 ? "clang" : "ouch")
     if (hp <= 0 && !saved) {
       saved = true
       hp = 40
@@ -1513,7 +1542,17 @@ export function siege(w: {
         ? ways(w.seed, n * 5).map((v) => ({
             ...v,
             // One at a time to begin with, then two, then all three.
-            boss: (["chief", "mother", "plow"] as const)
+            boss: (
+              [
+                "chief",
+                "hodag",
+                "mother",
+                "professor",
+                "plow",
+                "bozho",
+                "bigcheese",
+              ] as const
+            )
               .map((_, i, all) => all[(i + n + w.seed) % 3])
               .slice(0, min(3, 1 + floor((n - 1) / 3))),
           }))
@@ -2006,7 +2045,7 @@ export function siege(w: {
         g.crisp = g.ammo
         deed(g, "crisp")
         g.tab.xp += 2
-        w.sfx("coin")
+        w.sfx("perfect")
         w.shout("Perfect", 700)
       } else {
         loading += g.a.load * 0.3
@@ -2016,14 +2055,14 @@ export function siege(w: {
     }
     if (g.ammo >= magOf(g) || down > 0 || eating) return
     if (g.spare <= 0) {
-      w.sfx("tock")
+      w.sfx("dry")
       w.shout("Nothing left for that one", 900)
       return
     }
     loading = g.a.load
     tried = false
     g.crisp = 0
-    w.sfx("click")
+    w.sfx("magOut")
   }
   const load = () => {
     const g = gun(),
@@ -2045,7 +2084,7 @@ export function siege(w: {
     since = 9
     cool = 0
     bloom = 0
-    w.sfx("grab")
+    w.sfx("draw")
   }
   // ---------------------------------------------------------------- building
   const near = (k: Built): boolean => {
@@ -2312,7 +2351,7 @@ export function siege(w: {
     safe = 0.3 + tr.slip * 0.15
     slid = clock + (slide ? 0.4 : 0)
     dashWait += rest_
-    w.sfx("swish")
+    w.sfx(slide ? "slip" : "dash")
     puff(x, y + 0.2, z, 7, snowy ? 0xffffff : 0xd8c8b8, 0.5, 0.18)
   }
   const spend = (cost: number) => {
@@ -2381,7 +2420,7 @@ export function siege(w: {
           reach = min(far + 5, big ? 34 : 22)
         e.ax = e.x + ((tx - e.x) / l) * reach
         e.az = e.z + ((tz - e.z) / l) * reach
-        w.sfx(big ? "horn" : "alarm")
+        w.sfx(big ? "bellow" : "alarm")
       }
       return false
     }
@@ -2609,6 +2648,59 @@ export function siege(w: {
       e.t = 6
     }
   }
+  // What the newer ones do on top of whoever they take after.
+  const habit = (e: Enemy, dt: number, near_: number, home_: number) => {
+    const s = e.s
+    e.quirk -= dt
+    if (s.habit === "mend" && e.hurt <= 0 && e.hp < e.full && e.quirk <= 0)
+      e.hp = min(e.full, e.hp + e.full * 0.045 * dt)
+    else if (s.habit === "grow" && e.quirk <= 0 && e.size < s.size * 1.6) {
+      e.quirk = 5
+      e.size *= 1.1
+      const more = e.full * 0.12
+      e.full += more
+      e.hp += more
+      puff(e.x, mid(e), e.z, 6, s.ink, 0.6, 0.16)
+    } else if (s.habit === "slick" && e.quirk <= 0 && e.pace > 0.4) {
+      e.quirk = 2.6
+      if (patches.length < 14)
+        patches.push({
+          kind: "ice",
+          x: e.x,
+          y: e.y,
+          z: e.z,
+          r: 1.7,
+          life: 7,
+          hp: 1,
+          prop: null,
+        })
+    } else if (
+      s.habit === "blink" &&
+      e.quirk <= 0 &&
+      home_ > 9 &&
+      near_ > 6 &&
+      !under_(e)
+    ) {
+      e.quirk = 3 + random() * 2
+      const far = 5 + random() * 2,
+        u = e.x + sin(e.yaw) * far,
+        v = e.z + cos(e.yaw) * far
+      if (!open(u, v, e.y)) return
+      puff(e.x, mid(e), e.z, 9, s.ink, 0.7, 0.16)
+      e.x = e.wx = u
+      e.z = e.wz = v
+      e.y = floorAt(u, v, e.y)
+      puff(u, mid(e), v, 9, s.ink, 0.7, 0.16)
+    } else if (
+      s.habit === "thorns" &&
+      e.quirk <= 0 &&
+      near_ < s.wide + 1.7 &&
+      abs(y - e.y) < 2
+    ) {
+      e.quirk = 0.9
+      ouch(8, e.x, e.z)
+    }
+  }
   const foe = (e: Enemy, dt: number) => {
     const s = e.s,
       boss = !!s.boss,
@@ -2710,12 +2802,18 @@ export function siege(w: {
       }
       return
     }
+    if (s.habit && slow > 0) habit(e, dt, near_, home_)
     if (slow === 0) {
       e.pace = 0
       if (e.mode === 1 && !boss) e.mode = 0
       return
     }
-    const v = s.speed * slow * e.quick * (boss ? 1 + e.rage * 0.16 : 1)
+    const v =
+      s.speed *
+      slow *
+      e.quick *
+      (s.habit === "panic" ? 1.9 - (0.9 * e.hp) / e.full : 1) *
+      (boss ? 1 + e.rage * 0.16 : 1)
     if (s.high) {
       if (e.kind === "gnat" || e.kind === "moth") {
         // At somebody's head, or at the brightest thing there is.
@@ -3781,8 +3879,30 @@ export function siege(w: {
       y += vy * dt
     }
     if (y <= under || (vy <= 0 && y - under < 0.4)) {
+      if (vy < -7) w.sfx("landing")
       y = under
       vy = 0
+    }
+    // A heart going, faster the worse it gets, and whatever is nearest making
+    // itself known.
+    const share_ = hp / full()
+    pulse -= dt
+    if (pulse <= 0 && share_ < 0.36 && down <= 0 && phase === "wave") {
+      pulse = 0.5 + share_ * 1.5
+      w.sfx("heart")
+    }
+    mutter -= dt
+    if (mutter <= 0 && phase === "wave" && list.length) {
+      mutter = 0.7 + random() * 1.8
+      const e = list[floor(random() * list.length)]
+      if (e && !e.gone && hypot(e.x - x, e.z - z) < 34)
+        w.sfx(
+          e.s.size > 1.4 || e.s.boss
+            ? "growl"
+            : random() < 0.12
+              ? "screech"
+              : "chitter",
+        )
     }
     const step_ = floor(beat / PI),
       air = y > under + 0.12
@@ -3831,7 +3951,7 @@ export function siege(w: {
       loading -= dt * quick()
       if (loading <= 0) {
         load()
-        w.sfx("click")
+        w.sfx("magIn")
       }
     } else if (stand && !g.ammo && phase !== "over") {
       if (g.spare > 0) reload()
@@ -4073,7 +4193,7 @@ export function siege(w: {
   }
   function show(e: Enemy) {
     const s = e.s,
-      slot = slotOf[e.kind],
+      slot = slotOf[e.sort],
       h = (herds[slot] ??= engine.herd(s.limbs, s.boss ? 4 : MOST)),
       i = counts[slot]++,
       f = gait(e.beat, e.pace / 5),
@@ -4101,6 +4221,11 @@ export function siege(w: {
     if (e.mode === 9) roll += sin(clock * 30) * 0.08
     if (e.kind === "fuse" && hypot(e.x - cx, e.z - cz) < 14)
       size *= 1 + max(0, sin(clock * 16)) * 0.12
+    if (s.habit === "faint" && e.hurt <= 0 && e.mode !== 9) {
+      // There, and then not.
+      const d = hypot(e.x - x, e.z - z)
+      if (d > 13 && sin(clock * 3 + e.id) > -0.35) up = -40
+    }
     h.put(
       i,
       e.x,
@@ -4563,7 +4688,11 @@ export function siege(w: {
           const kind = queue.shift()!
           place(kind)
           // Clouds come down whole.
-          while (kind === "gnat" && queue[0] === "gnat" && list.length < MOST)
+          while (
+            /gnat/.test(foes[kind].like ?? kind) &&
+            queue[0] === kind &&
+            list.length < MOST
+          )
             place(queue.shift()!)
         }
         due = max(0.45, 2.4 - wave * 0.12)

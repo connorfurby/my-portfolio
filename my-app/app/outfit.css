@@ -402,7 +402,10 @@
     background: linear-gradient(90deg, transparent 52%, #06051a80);
   }
   dialog.appearance .scenes {
-    grid-template: "top" auto "bar" auto "body" minmax(0, 1fr) "end" auto / minmax(0, 1fr);
+    grid-template: "top" auto "bar" auto "body" minmax(
+        0,
+        1fr
+      ) "end" auto / minmax(0, 1fr);
     height: 100%;
   }
   dialog.appearance .scenes .sheetTop {
@@ -497,6 +500,7 @@
   }
   .wall .sceneGrid button:first-child {
     position: relative;
+    inset: auto;
     width: 100%;
     padding: 0;
     overflow: hidden;
@@ -573,5 +577,142 @@
   }
   .scenes .sheetEnd .sceneStart {
     grid-column: 2 / 4;
+  }
+}
+/* ----------------------------------------------------------- the field guide */
+.guideCard {
+  --tier: #4a3f74;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 12px;
+  background: #1d1735;
+  box-shadow: inset 0 -5px var(--tier);
+}
+:is(.guideCard, .guideGrid button)[data-tier="1"] {
+  --tier: #8f88a0;
+}
+:is(.guideCard, .guideGrid button)[data-tier="2"] {
+  --tier: #d08a4a;
+}
+:is(.guideCard, .guideGrid button)[data-tier="3"] {
+  --tier: #d8e0f4;
+}
+:is(.guideCard, .guideGrid button)[data-tier="4"] {
+  --tier: #ffd04a;
+}
+:is(.guideCard, .guideGrid button)[data-tier="5"] {
+  --tier: #ff7ad0;
+}
+.guideCard > canvas {
+  width: 100%;
+  height: auto;
+  align-self: center;
+}
+.guideCard > div {
+  padding: 14px 16px 18px 0;
+}
+.guideCard p {
+  margin: 0 0 6px;
+  color: #cbbfe4;
+  font-size: 16px;
+}
+.eggBook .guideCard h3 {
+  margin: 0 0 6px;
+  color: #fff4e0;
+  font-size: 24px;
+}
+.guideCard .guideTell {
+  color: #a1f5ec;
+}
+.guideCard ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.eggBook .guideCard li {
+  display: block;
+  margin: 0;
+  padding: 2px 9px 4px;
+  color: #cbbfe4;
+  background: #33285a;
+  font-size: 15px;
+}
+.guideCard .guideCount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+  margin: 8px 0 0;
+}
+.eggBook .guideCount b {
+  color: #fff4e0;
+  font:
+    400 22px/1 var(--font-shore),
+    monospace;
+}
+.guideCount > i {
+  flex: 1;
+  min-width: 60px;
+  height: 10px;
+  background: #0f0b20;
+}
+.guideCount > i > i {
+  display: block;
+  height: 100%;
+  background: var(--tier);
+}
+.guideGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 6px;
+}
+.guideGrid button {
+  --tier: #4a3f74;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: 4px 4px 10px;
+  color: #cbbfe4;
+  background: #1d1735;
+  box-shadow: inset 0 -5px var(--tier);
+  text-align: center;
+}
+.guideGrid button:hover {
+  background: #33285a;
+}
+.guideGrid button[aria-pressed="true"] {
+  background: #5a4a94;
+}
+.eggBook .guideGrid b {
+  color: #fff4e0;
+  font: 400 15px/1.15 var(--font-pixel);
+}
+.eggBook .guideGrid small {
+  margin: 0;
+  color: #ffe2a0;
+  font-size: 15px;
+}
+.guideNote {
+  position: absolute;
+  z-index: 3;
+  top: 31%;
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  padding: 5px 16px 8px;
+  color: #17102d;
+  background: #a1f5ec;
+  font: 400 19px var(--font-pixel);
+  pointer-events: none;
+  animation: starterIn 0.16s steps(4);
+}
+@media (max-width: 560px) {
+  .guideCard {
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 10px;
   }
 }

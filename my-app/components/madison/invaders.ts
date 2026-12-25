@@ -1,9 +1,10 @@
 import type { Bit, Limb } from "./engine"
+import { extras, type Extra, type Habit } from "./menagerie"
 import { empty, zamboni } from "./models"
 
 // Who is coming, and what for: robots, critters and saucers. They want the landmark, and they are made of the
 // same pixels as everything else.
-export type Foe =
+export type Base =
   | "blip"
   | "skitter"
   | "lobber"
@@ -23,7 +24,12 @@ export type Foe =
   | "chief"
   | "mother"
   | "plow"
+export type Foe = Base | Extra
 export type FoeSpec = {
+  // Whose manners it has, when it isn't one of the first ones, and what it does
+  // that they don't.
+  like?: Base
+  habit?: Habit
   name: string
   hp: number
   speed: number
@@ -350,7 +356,7 @@ const machine: Limb[] = [
     ],
   },
 ]
-export const foes: Record<Foe, FoeSpec> = {
+const first: Record<Base, FoeSpec> = {
   blip: {
     name: "Blip",
     hp: 60,
@@ -702,6 +708,7 @@ export const foes: Record<Foe, FoeSpec> = {
     weak: { y: 0.1, ahead: 0, r: 0.7, by: 1.7 },
   },
 }
+export const foes: Record<Foe, FoeSpec> = { ...first, ...extras }
 export const ship: Bit[] = [
   [0, 0, 0, 58, 5, 34, 0x3a3358],
   [0, 0, 0, 34, 5, 58, 0x3a3358],

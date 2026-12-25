@@ -171,7 +171,8 @@ export const mods: Record<ModId, Mod> = {
     gift: "perk",
   },
 }
-export type BossId = "chief" | "mother" | "plow"
+export type BossId =
+  "chief" | "mother" | "plow" | "professor" | "hodag" | "bozho" | "bigcheese"
 export type Node = { mod: ModId; boss?: BossId[]; name?: string; line?: string }
 export type When = "now" | "night" | "snow"
 // A small number maker, so a run can be had again from its seed.
@@ -184,7 +185,15 @@ export const dice = (seed: number) => {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
-const lineup: BossId[] = ["chief", "mother", "plow"]
+const lineup: BossId[] = [
+  "chief",
+  "bozho",
+  "plow",
+  "professor",
+  "mother",
+  "hodag",
+  "bigcheese",
+]
 // ------------------------------------------------------------------ for ever
 // The two or three ways on into any wave of an endless run.
 export function ways(seed: number, wave: number): Node[] {
@@ -192,15 +201,15 @@ export function ways(seed: number, wave: number): Node[] {
   const r = dice(seed * 7919 + wave * 104729)
   if (wave % 5 === 0) {
     const n = wave / 5 - 1,
-      from = floor(dice(seed)() * 3),
-      first = lineup[(n + from) % 3]
+      from = floor(dice(seed)() * lineup.length),
+      first = lineup[(n + from) % lineup.length]
     return [
       {
         mod: "boss",
         // Two at once from the twentieth on, three from the fortieth.
         boss: Array.from(
           { length: min(3, 1 + floor(wave / 20)) },
-          (_, i) => lineup[(lineup.indexOf(first) + i) % 3],
+          (_, i) => lineup[(lineup.indexOf(first) + i * 2) % lineup.length],
         ),
       },
     ]
@@ -254,7 +263,7 @@ export const stories: Record<string, Story> = {
       n("plain", "Group study", "They came with friends"),
       n("flyby", "Pigeons", "Not pigeons"),
       n("swarm", "The food carts", "Something smelled good"),
-      b("plow", "The Runaway Zamboni", "Nobody knows how it got here"),
+      b("professor", "The Dean", "It would like a word about noise"),
       n("rush", "Between classes", "Ten minutes to cross campus"),
       n("dig", "The steam tunnels", "They heard there were tunnels"),
       n("wreck", "Renovation", "They don’t like your turrets"),
@@ -270,12 +279,12 @@ export const stories: Record<string, Story> = {
       n("swarm", "The 9:55", "In a hurry"),
       n("plain", "Office hours", "A few with questions"),
       n("flyby", "The easy way up", "Some of them can fly"),
-      b("chief", "The Chief", "It would like to sit in Abe’s chair"),
+      b("professor", "The Dean", "It has an office up here"),
       n("dig", "Under the hill", "Shortcut"),
       n("heavy", "Heavy reading", "Armored in front"),
       n("elite", "The faculty senate", "Slow and well protected"),
       n("rush", "Finals", "No more time"),
-      b("plow", "The Runaway Zamboni", "Uphill, somehow"),
+      b("hodag", "The Hodag", "All the way from Rhinelander"),
     ],
   },
   sigep: {
@@ -291,7 +300,7 @@ export const stories: Record<string, Story> = {
       n("wreck", "Housework", "Watch your turrets"),
       n("flyby", "Up on the roof", "Nobody goes on the roof"),
       n("heavy", "The movers", "They’ve come for the pool table"),
-      b("mother", "Mother Saucer", "The whole street can see it"),
+      b("bigcheese", "The Big Cheese", "It heard there was a party"),
     ],
   },
   terrace: {
@@ -302,7 +311,7 @@ export const stories: Record<string, Story> = {
       n("flyby", "Over the lake", "Gulls, but wrong"),
       n("swarm", "Mosquitoes", "It is that time of year"),
       n("plain", "Dinner rush", "They want brats"),
-      b("mother", "Mother Saucer", "It came in low over the water"),
+      b("bozho", "Bozho", "The lake monster is real"),
       n("rush", "The band starts", "Everybody runs"),
       n("dig", "Under the pier", "They can swim, too"),
       n("thick", "Second band", "A tougher crowd"),
@@ -367,11 +376,20 @@ export function crew(
     if (f.boss || f.from > wave + (mod.crew?.[k] ? 2 : 0)) continue
     if (f.only && f.only !== when) continue
     // Whoever it is about, with a few regulars and the weather's own.
-    const odds = mod.crew
-      ? (mod.crew[k] ?? (f.only ? 1.6 : starters.includes(k) ? 0.5 : 0))
-      : f.odds
+    const about = mod.crew && (mod.crew[k] ?? (f.like && mod.crew[f.like])),
+      odds = mod.crew
+        ? (about ?? (f.only ? 1.6 : starters.includes(k) ? 0.5 : 0)) *
+          (f.like && !f.only ? 0.6 : 1)
+        : f.odds
     if (odds) pool.push([k, odds])
   }
+  // A few of them at a time, so each wave has a face of its own.
+  const cast = pool.filter(([k]) => starters.includes(k) || foes[k].only),
+    rest = pool.filter((p) => !cast.includes(p)),
+    room = wave < 5 ? 4 : wave < 12 ? 6 : 8
+  while (cast.length - 4 < room && rest.length)
+    cast.push(rest.splice(floor(roll() * rest.length), 1)[0])
+  pool.splice(0, pool.length, ...cast)
   const all = pool.reduce((s, p) => s + p[1], 0),
     out: Foe[] = []
   let left = budget(wave) * mod.many * many
@@ -379,7 +397,7 @@ export function crew(
     let q = roll() * all
     const k = pool.find((p) => (q -= p[1]) < 0)?.[0] ?? "blip"
     // Gnats never come alone.
-    const lot = k === "gnat" ? 5 : 1
+    const lot = (foes[k].like ?? k) === "gnat" ? 5 : 1
     for (let i = 0; i < lot; i++) out.push(k)
     left -= foes[k].cost * lot
   }

@@ -13,6 +13,7 @@ import {
   type SnackId,
   type TossId,
 } from "./gear"
+import { entry } from "./fieldbook"
 import { foes, type Foe } from "./invaders"
 import { Scrap } from "./HoldIcons"
 import { armOf, modelOf } from "./arms"
@@ -298,9 +299,16 @@ export function Lineup() {
   return (
     <div className="holdLineup">
       <div className="holdFoe">
-        <Turntable bits={bits} wide={150} high={130} spin label={f.name} />
+        <Turntable
+          bits={bits}
+          wide={150}
+          high={130}
+          spin
+          dark={!entry(who).n && !entry(who).met}
+          label={f.name}
+        />
         <p>
-          <b>{f.name}</b>
+          <b>{entry(who).n || entry(who).met ? f.name : "Not met yet"}</b>
           {f.role}. {f.tell}.
           {f.only && (
             <small>{f.only === "night" ? "Night only" : "Snow only"}</small>
@@ -310,7 +318,7 @@ export function Lineup() {
       <div className="holdFoes">
         {(Object.keys(foes) as Foe[]).map((k) => (
           <button key={k} aria-pressed={k === who} onClick={() => meet(k)}>
-            {foes[k].name}
+            {entry(k).n || entry(k).met ? foes[k].name : "?"}
           </button>
         ))}
       </div>

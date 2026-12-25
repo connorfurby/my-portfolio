@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { armOf, armPaint, arms, carried, modelOf, rarity } from "./arms"
 import { read, won } from "./best"
 import { count } from "./count"
+import { bagged, flush, meet } from "./fieldbook"
 import { flight } from "./flight"
 import {
   asked,
@@ -19,7 +20,7 @@ import {
 } from "./gear"
 import { Scrap, Star } from "./HoldIcons"
 import { Cart, KitWheel, Lineup } from "./HoldParts"
-import { sites, type Site } from "./invaders"
+import { foes, sites, type Site } from "./invaders"
 import { gameOf, grade, levelNow, twistAt, type Graded } from "./ladder"
 import { Outcome, Pips } from "./Levels"
 import {
@@ -176,6 +177,7 @@ export default function Defend({
     [round, again] = useState(0),
     [t, tell] = useState<Told | null>(null),
     [big, shout] = useState(""),
+    [note, tellAll] = useState(""),
     [auto, trigger] = useState(() => kept("madison-autofire") !== "off"),
     [first, view] = useState(() => kept("madison-view") === "first"),
     [cart, open] = useState(false),
@@ -302,6 +304,12 @@ export default function Defend({
       corps: paper,
     }
   }
+  const fades = useRef(0)
+  const news = (text: string) => {
+    tellAll(text)
+    clearTimeout(fades.current)
+    fades.current = window.setTimeout(() => tellAll(""), 2600)
+  }
   const state = useStage(
     !!world,
     (stage) => {
@@ -364,8 +372,15 @@ export default function Defend({
             clearTimeout(loud)
             loud = window.setTimeout(() => shout(""), long)
           },
+          met: (who) => {
+            if (meet(who) && !foes[who].boss) news("New: " + foes[who].name)
+          },
+          got: (who) => {
+            bagged(who)
+          },
           over: (held) => {
             if (document.pointerLockElement) document.exitPointerLock()
+            flush()
             const own = g!,
               s = own.told(),
               waves = held ? s.wave : s.wave - 1
@@ -876,6 +891,11 @@ export default function Defend({
             </p>
           )}
           {t.down > 0 && <p className="callout small">Back up in {t.down}</p>}
+          {note && !cart && (
+            <p className="guideNote" key={note} role="status">
+              {note}
+            </p>
+          )}
           {big && t.down <= 0 && !cart && (
             <p
               className={big.length > 9 ? "callout small" : "callout medium"}

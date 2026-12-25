@@ -862,7 +862,7 @@ export function tag(w: {
       painAt = clock
       painFrom = atan2(by.x - f.x, by.z - f.z)
       shake = max(shake, min(0.5, n / 50))
-      w.sfx("gasp")
+      w.sfx("ouch")
     } else if (!f.see && random() < 0.7) {
       // Somebody who has been hit looks to see where from.
       f.see = by
@@ -871,7 +871,7 @@ export function tag(w: {
     if (by.me) {
       lastHit = clock
       if (weak) lastWeak = clock
-      w.sfx(weak ? "coin" : "tock")
+      w.sfx(weak ? "crit" : "hit")
       const g = gun()
       if (weak && g.a.feed) g.ammo = min(g.a.mag, g.ammo + g.a.feed)
     }
@@ -1215,7 +1215,7 @@ export function tag(w: {
     loading = g.a.load
     tried = false
     g.crisp = 0
-    w.sfx("click")
+    w.sfx("magOut")
   }
   const hold = (i: number) => {
     if (i === arm || !kit[i]) return
@@ -1646,7 +1646,7 @@ export function tag(w: {
       loading -= dt * (1 + tr.hands * 0.06)
       if (loading <= 0) {
         g.ammo = g.a.mag
-        w.sfx("click")
+        w.sfx("magIn")
       }
     } else if (stand && !g.ammo) reload()
     if (firing && g.a.wind) spin = min(1, spin + dt / g.a.wind)
