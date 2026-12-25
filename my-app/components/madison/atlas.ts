@@ -589,6 +589,18 @@ const titles: Record<string, [string, string]> = {
   tools: ["Live tools", "On the monitor in room 201."],
   skills: ["Skills", "On the climbing wall."],
 }
+// Anywhere at all, for a finger on an empty part of the map.
+export const here = (x: number, z: number): Poi => ({
+  id: `xy_${Math.round(x)}_${Math.round(z)}`,
+  name: "Right here",
+  kind: "see",
+  at: [Math.round(x), Math.round(z)],
+  line: "Set yourself down on this spot, on land or in the lake.",
+})
+export const poiOf = (id: string): Poi | undefined => {
+  const m = /^xy_(-?\d+)_(-?\d+)$/.exec(id)
+  return m ? here(Number(m[1]), Number(m[2])) : pois().find((p) => p.id === id)
+}
 let made: Poi[] | null = null
 export const pois = (): Poi[] =>
   (made ??= [

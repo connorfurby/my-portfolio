@@ -1,7 +1,7 @@
 "use client"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { Bit, Engine, Figure, Pose, Prop, Swarm } from "./engine"
-import { pois, stations, way, type Poi } from "./atlas"
+import { poiOf, pois, stations, way, type Poi } from "./atlas"
 import { bowl } from "./bowl"
 import { discs, TEE } from "./discs"
 import { flyers } from "./flyers"
@@ -14,8 +14,14 @@ import {
   type Outing,
   type OutingId,
 } from "./outings"
-import { isSport, pastimes, type SportId } from "./pastimes"
-import { hands as idle, signpost, type Hands, type Sport } from "./play"
+import { isSport, pastimes, specOf, type Handy, type Playing } from "./pastimes"
+import {
+  hands as idle,
+  signpost,
+  type From,
+  type Hands,
+  type Sport,
+} from "./play"
 import SportHud, { type Ended, type Shown } from "./SportHud"
 import { current, setTheme } from "./themes"
 import CityMap, { type Told } from "./CityMap"
@@ -192,7 +198,7 @@ export default function Roam({
     [word, cry] = useState(""),
     [inside_, indoors] = useState(false),
     [task, order] = useState(""),
-    [playing, field] = useState<SportId | null>(null),
+    [playing, field] = useState<Playing | null>(null),
     [ended, card] = useState<Ended | null>(null)
   const pad = useRef<HTMLDivElement>(null),
     knob = useRef<HTMLElement>(null),
@@ -221,6 +227,7 @@ export default function Roam({
       pick(r: Ride): void
       view(): void
       honk(): void
+      handy(what: Handy): void
       held: Set<string>
     } | null>(null),
     gauge = useRef<(d: Dial) => void>(() => {}),
@@ -359,7 +366,9 @@ export default function Roam({
         drop(): void
       } | null = null,
       // The sport being played, and what both hands are doing.
-      match: { id: SportId; sport: Sport | null; hands: Hands } | null = null,
+      after: ((to?: { x: number; z: number; yaw: number }) => void) | null =
+        null,
+      match: { id: Playing; sport: Sport | null; hands: Hands } | null = null,
       // Something going on around them while they walk.
       outing: Outing | null = null,
       outId: OutingId | null = null,
@@ -457,8 +466,8 @@ export default function Roam({
         toast(
           ride === "swim"
             ? touch()
-              ? "Swim with the pad. Swim back to the bank to get out."
-              : "W to swim, Shift for a sprint, Space to duck under. Swim to the bank to get out."
+              ? "Swim with the pad. Dive goes under. Swim back to the bank to get out."
+              : "W to swim, Shift for a sprint, X to dive. Swim to the bank to get out."
             : lessons[garage[ride].kind][touch() ? 1 : 0],
         )
       return done
@@ -490,6 +499,21 @@ export default function Roam({
       quit()
       stow()
       if (room) enter(null)
+      if (p.id.startsWith("xy_")) {
+        const [x, z] = p.at
+        if (
+          ground &&
+          engine &&
+          ground.low(x, z) === null &&
+          engine.height(x, z) < -0.25
+        ) {
+          me.x = x
+          me.z = z
+          open(false)
+          bring("swim", true)
+        } else if (land(x, z)) open(false)
+        return
+      }
       const place = doorOf(p.id)
           ? undefined
           : places.find((q) => q.name === p.name),
@@ -684,10 +708,10 @@ export default function Roam({
     // A sport, played where it is played. It has the camera and both thumbs
     // until it is over, and whoever it was is still standing where they were.
     let thawed: (() => void) | null = null
-    const kick = (id: SportId) => {
+    const kick = (id: Playing) => {
       if (!engine || !city || game) return
       // Some are played in a room of their own.
-      const { room: hall, spot } = pastimes[id]
+      const { room: hall, spot } = specOf(id)
       if (room && room.id !== hall) enter(null)
       if (hall && room?.id !== hall) {
         const door = doorOf(hall)
@@ -695,15 +719,49 @@ export default function Roam({
         enter(door.room())
       }
       quit()
-      lead.current(null)
-      if (errand) {
-        errand = null
-        brief()
+      // Whatever they were on is what they get back on.
+      const loose = !!specOf(id).loose,
+        ship = steed?.on && steed.on.ride !== "swim" ? steed.on.ride : null,
+        from: From = {
+          x: me.x,
+          y: me.y,
+          z: me.z,
+          yaw: riding && steed?.on ? steed.on.me.yaw : atan2(me.dx, me.dz),
+          boat: !!ship,
+        }
+      if (!loose) {
+        lead.current(null)
+        if (errand) {
+          errand = null
+          brief()
+        }
       }
+      after = loose
+        ? (to) => {
+            const wet = (x: number, z: number) =>
+              engine!.height(x, z) < -0.25 && g.low(x, z) === null
+            // Up beside the boat is back in it.
+            if (ship && (!to || hypot(to.x - from.x, to.z - from.z) < 24)) {
+              me.x = from.x
+              me.z = from.z
+              me.dx = sin(from.yaw)
+              me.dz = cos(from.yaw)
+              return void bring(ship, true)
+            }
+            const at = to ?? from
+            me.dx = sin(at.yaw)
+            me.dz = cos(at.yaw)
+            if (wet(at.x, at.z)) {
+              me.x = at.x
+              me.z = at.z
+              bring("swim", true)
+            }
+          }
+        : null
       stow()
       const e = engine,
         g = city,
-        spec = pastimes[id],
+        spec = specOf(id),
         mine_: NonNullable<typeof match> = { id, sport: null, hands: idle() }
       match = mine_
       // Nobody swims in February. The lake thaws for as long as this lasts.
@@ -755,6 +813,7 @@ export default function Roam({
             ground: g,
             body: dressed({ ...outfit, hand: "none" }),
             hands: mine_.hands,
+            from,
             at: spot && [
               PLACE[0] + spot[0],
               PLACE[1] + spot[1],
@@ -767,6 +826,15 @@ export default function Roam({
               shown.current.calls++
             },
             done: (r) => {
+              if (spec.loose) {
+                // Between frames, so nothing is taken away while it is drawn.
+                setTimeout(() => {
+                  if (dropped_()) return
+                  leaveSport(r.to)
+                  if (r.text) toast(r.text)
+                })
+                return
+              }
               const fresh = keepBest(id, r.score),
                 won = paid("out-" + id, r.score, spec.name, fresh)
               find("out-" + id)
@@ -787,7 +855,7 @@ export default function Roam({
           toast("That one didn’t load. Try again in a minute.")
         })
     }
-    const leaveSport = () => {
+    const leaveSport = (to?: { x: number; z: number; yaw: number }) => {
       if (!match) return
       game?.drop()
       game = null
@@ -800,8 +868,11 @@ export default function Roam({
       held.clear()
       stick.x = stick.y = 0
       boom = 3
+      const then = after
+      after = null
+      then?.(to)
     }
-    sit.current = leaveSport
+    sit.current = () => leaveSport()
     again.current = () => {
       const id = match?.id
       if (!id) return
@@ -826,7 +897,7 @@ export default function Roam({
     }
     // Keys while one is on: which hand they belong to.
     const handOf = (k: string) => {
-      const both = match && pastimes[match.id].pads === "sides"
+      const both = match && specOf(match.id).pads === "sides"
       if (both)
         return k === "a" || k === "arrowleft"
           ? "left"
@@ -1087,7 +1158,7 @@ export default function Roam({
           // "ride" is whatever they had last, and "ride-boat" is that.
           fetch_(to.slice(5))
         } else if (to.startsWith("at-")) {
-          const p = pois().find((p) => p.id === to.slice(3))
+          const p = poiOf(to.slice(3))
           if (p) jump.current(p)
         }
       }
@@ -1897,6 +1968,17 @@ export default function Roam({
                 },
               })
           })
+        // Any bank, pier or seawall with water in front of it.
+        if (!riding && me.pace < 1.5) {
+          const u = me.x + me.dx * 4.5,
+            w = me.z + me.dz * 4.5
+          if (e.height(u, w) < -0.3 && city!.low(u, w) === null)
+            offer(1.96, 2, {
+              key: "cast",
+              label: "Fish here",
+              act: () => rideKeys.current?.handy("cast"),
+            })
+        }
         if (abs(me.x - WALL.x) < 9)
           offer(abs(me.z - WALL.z - 3), 7, {
             key: "wall",
@@ -2335,6 +2417,7 @@ export default function Roam({
         x: me.x,
         z: me.z,
         yaw,
+        cops: riding ? engine?.law.law.cops : undefined,
         zoom: riding ? 0.72 : 1.05,
         line: line ? trail : undefined,
         from: along,
@@ -2401,6 +2484,8 @@ export default function Roam({
       if (riding && steed) {
         if (k === "v") return steed.view()
         if (k === "h") return steed.honk()
+        if (steed.on?.spec.wet && (k === "x" || k === "t"))
+          return rideKeys.current?.handy(k === "x" ? "plunge" : "cast")
         if (k === "r") return steed.rescue()
         if (k === " " || k === "c" || k === "shift") {
           if ((e.target as HTMLElement).closest?.("button") && k === " ")
@@ -2484,11 +2569,18 @@ export default function Roam({
       },
       view: () => steed?.view(),
       honk: () => steed?.honk(),
+      handy(what) {
+        if (room || talk.current || game || spill || !city || !engine) return
+        if (what === "plunge" && engine.height(me.x, me.z) > -0.9)
+          return toast("Too shallow. Go out a little.")
+        if (me.pace > 6) return toast("Slow down first.")
+        kick(what)
+      },
     }
     const down = (e: PointerEvent) => {
       if (grip.look >= 0) return
       if (match && e.pointerType === "mouse") {
-        const aims = pastimes[match.id].mouse && !cardUp.current
+        const aims = specOf(match.id).mouse && !cardUp.current
         if (document.pointerLockElement || !aims || !grabs) {
           if (e.button === 0) thumbs.current("main", true)
           else thumbs.current("second", true)
@@ -2733,7 +2825,7 @@ export default function Roam({
       {playing && (
         <SportHud
           key={playing}
-          spec={pastimes[playing]}
+          spec={specOf(playing)}
           shown={shown.current}
           end={ended}
           press={(which, on) => thumbs.current(which, on)}
@@ -2896,6 +2988,7 @@ export default function Roam({
             swap: () => rideKeys.current?.choose(),
             view: () => rideKeys.current?.view(),
             honk: () => rideKeys.current?.honk(),
+            handy: (w) => rideKeys.current?.handy(w),
           }}
         />
       )}

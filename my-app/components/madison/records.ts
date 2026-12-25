@@ -5,6 +5,7 @@ import { errands } from "./story"
 import { quests, stamped } from "./quests"
 import { recall, strays } from "./finds"
 import { doors } from "./interiors"
+import { finished, visited } from "./districts"
 import type { Outfit } from "./wardrobe"
 
 // Everything somebody has managed so far, all of it kept in this browser.
@@ -122,6 +123,8 @@ export function tally() {
     zaps: read("madison-best-zaps"),
     // The collection, straight out of its own notes. See treasures.ts.
     finds: found(),
+    quarters: finished(),
+    parts: visited(),
     held: "capitol,library,bascom,sigep,terrace,kohl,randall"
       .split(",")
       .filter((id) => read("madison-best-defend-" + id) >= 10).length,
@@ -150,6 +153,27 @@ export type Trophy = {
   go: string
 }
 export const trophies = (t: Sheet): Trophy[] => [
+  {
+    name: "Been around",
+    line: "Set foot in all 17 neighborhoods",
+    now: t.parts,
+    goal: 17,
+    go: "progress",
+  },
+  {
+    name: "Cartographer",
+    line: "Finish a neighborhood",
+    now: t.quarters,
+    goal: 1,
+    go: "progress",
+  },
+  {
+    name: "All of Madison",
+    line: "Finish every one of them",
+    now: t.quarters,
+    goal: 17,
+    go: "progress",
+  },
   {
     name: "Local",
     line: "Walk through 10 doors",

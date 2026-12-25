@@ -158,7 +158,7 @@ export function stable(engine: Engine, map: Ground, yard: Yard) {
       const here = on?.spec.wet
       let to = here
         ? launch(height, map, x, z, g.long, g.wide, 60)
-        : launch(height, map, x, z, g.long, g.wide)
+        : launch(height, map, x, z, g.long, g.wide, 26, yaw)
       if (!to && anywhere) {
         const [u, w] = nearestRamp(x, z).at
         to = launch(height, map, u, w, g.long, g.wide, 90)

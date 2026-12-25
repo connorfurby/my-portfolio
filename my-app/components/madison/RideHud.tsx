@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useRef, type MutableRefObject } from "react"
 import type { Dial } from "./motor"
+import type { Handy } from "./pastimes"
 import { garage, type Ride, type Way } from "./rides"
 import { lookNames, type Look } from "./rig"
 
@@ -102,6 +103,7 @@ export default function RideHud({
     swap: () => void
     view: () => void
     honk: () => void
+    handy: (what: Handy) => void
   }
 }) {
   const mph = useRef<HTMLSpanElement>(null),
@@ -235,6 +237,16 @@ export default function RideHud({
         {kind !== "paddle" && (
           <button onClick={act.honk}>
             <kbd>H</kbd> Horn
+          </button>
+        )}
+        {garage[ride].wet && (
+          <button onClick={() => act.handy("plunge")}>
+            <kbd>X</kbd> Dive
+          </button>
+        )}
+        {garage[ride].wet && ride !== "swim" && (
+          <button onClick={() => act.handy("cast")}>
+            <kbd>T</kbd> Fish
           </button>
         )}
       </div>

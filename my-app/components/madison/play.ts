@@ -51,6 +51,8 @@ export type Frame = {
   roll: number
   // Whether there is a roof overhead.
   room: boolean
+  // Leaves the lens alone on an upright screen.
+  away?: boolean
   // The big number, and the line under it.
   big: string
   small: string
@@ -76,7 +78,21 @@ export const frame = (fov = 46): Frame => ({
   main: "",
   second: "",
 })
-export type Result = { score: number; text: string; rows: [string, string][] }
+export type Result = {
+  score: number
+  text: string
+  rows: [string, string][]
+  // Where they came up, for the ones that carry straight on afterwards.
+  to?: { x: number; z: number; yaw: number }
+}
+// Where somebody was standing, or floating, when they started.
+export type From = {
+  x: number
+  y: number
+  z: number
+  yaw: number
+  boat: boolean
+}
 export type Field = {
   engine: Engine
   ground: Ground
@@ -85,6 +101,7 @@ export type Field = {
   hands: Hands
   // Indoors, where in the building it is played.
   at?: V3
+  from?: From
   sound(s: SoundName): void
   // A word in the middle of the screen.
   shout(text: string, bad?: boolean): void

@@ -63,6 +63,8 @@ export function launch(
   long: number,
   wide: number,
   reach = 26,
+  // Which way to point when it's open water all round.
+  way = 0,
 ): Berth | null {
   for (let r = 0; r <= reach; r += 1.5)
     for (let i = 0, n = max(1, Math.round(r * 3)); i < n; i++) {
@@ -75,7 +77,11 @@ export function launch(
         gx = height(u + e, v) - height(u - e, v),
         gz = height(u, v + e) - height(u, v - e),
         out =
-          hypot(gx, gz) > 0.02 ? Math.atan2(-gx, -gz) : Math.atan2(u - x, v - z)
+          hypot(gx, gz) > 0.02
+            ? Math.atan2(-gx, -gz)
+            : r
+              ? Math.atan2(u - x, v - z)
+              : way
       for (const t of [0, 0.5, -0.5, 1, -1, 1.57, -1.57]) {
         const yaw = out + t,
           // Pushed off far enough to be all the way in.

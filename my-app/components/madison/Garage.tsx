@@ -1022,6 +1022,7 @@ export default function Drive({
               x,
               z,
               yaw,
+              cops: engine.law.law.cops,
               zoom: s.wet ? 0.28 : 0.62,
               line: (c && !done) || to ? line : undefined,
               from: got,

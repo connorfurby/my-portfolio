@@ -1,7 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import { X } from "./icons"
-import type { Pastime } from "./pastimes"
+import type { Spec } from "./pastimes"
 import type { Frame, Result } from "./play"
 
 // What goes over the picture during a sport: the score, a bar for the timing,
@@ -23,7 +23,7 @@ export default function SportHud({
   stop,
   again,
 }: {
-  spec: Pastime
+  spec: Spec
   shown: Shown
   end: Ended | null
   press(which: "main" | "second" | "left", down: boolean): void
@@ -40,7 +40,8 @@ export default function SportHud({
     word = useRef<HTMLParagraphElement>(null),
     [hint, tell] = useState(true)
   useEffect(() => {
-    const t = setTimeout(() => tell(false), 11_000)
+    // Once is enough for the ones that come and go.
+    const t = setTimeout(() => tell(false), spec.loose ? 7000 : 11_000)
     return () => clearTimeout(t)
   }, [spec])
   useEffect(() => {
@@ -139,7 +140,7 @@ export default function SportHud({
         <span ref={small}>{spec.name}</span>
       </div>
       <button className="spStop" onClick={stop}>
-        <X size={18} /> Stop
+        <X size={18} /> {spec.loose ? "Done" : "Stop"}
       </button>
       <p className="spCall" ref={word} aria-live="polite" />
       {!end && (

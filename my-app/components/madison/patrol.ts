@@ -150,6 +150,9 @@ export type Law = {
   lost: number
   caught: number
   calm: number
+  // The nearest of them: how far off, and which way round from dead ahead.
+  near: number
+  side: number
   cops: Cop[]
 }
 export type News = {
@@ -408,6 +411,8 @@ export function patrol(
       lost: 0,
       caught: 0,
       calm: 0,
+      near: 1e3,
+      side: 0,
       cops: [],
     },
     // Where they have been, a point every two metres, newest last.
@@ -416,7 +421,8 @@ export function patrol(
     news: News = { stars: 0, what: "", said: "", fine: 0, near: 1e3 },
     corner = -1,
     called = "",
-    quick = 0
+    quick = 0,
+    due_ = 0
   const trace = (n: number, to: P2) => {
       const k = (max(0, n) % 600) * 2
       to[0] = trail[k]
@@ -449,6 +455,32 @@ export function patrol(
     nose: 0,
     side: 0,
   })
+  // The nearest bit of road behind them, for the first car on the scene. It used
+  // to wait until there was a trail to follow, which was sometimes never.
+  function arrive(me: Mine) {
+    const dx = sin(me.yaw),
+      dz = cos(me.yaw)
+    let best: Edge | null = null,
+      at = 0,
+      off = 60
+    for (const e of net.edges)
+      for (let s = e.short[0] + 4; s < e.long - e.short[1] - 4; s += 9) {
+        point(e, s, 0, o)
+        const u = o[0] - me.x,
+          v = o[1] - me.z,
+          back = -(u * dx + v * dz)
+        if (back < 26 || back > 80) continue
+        const d = abs(u * dz - v * dx) + abs(back - 44) * 0.4
+        if (d < off) {
+          off = d
+          best = e
+          at = s
+        }
+      }
+    if (!best) return
+    point(best, at, 0, o)
+    law.cops.push(cop(o[0], o[1], atan2(me.x - o[0], me.z - o[1]), 0))
+  }
   // A car across half the road, a block or so on. The other half is left open.
   function roadblock(me: Mine) {
     const dx = sin(me.yaw),
@@ -526,7 +558,12 @@ export function patrol(
     }
     // More of them for more stars.
     const chasing = law.cops.filter((c) => c.mode === "chase").length
-    if (chasing < min(3, law.stars) && tracks > 34) {
+    if (!chasing && tracks <= 34) {
+      if ((due_ += dt) > 1.2) {
+        due_ = 0
+        arrive(me)
+      }
+    } else if (chasing < min(3, law.stars) && tracks > 34) {
       const back = min(tracks - 1, 38 + chasing * 9),
         n = tracks - 1 - back
       trace(n, a_)
@@ -566,7 +603,10 @@ export function patrol(
         near = min(near, d)
         continue
       }
-      near = min(near, d)
+      if (d < near) {
+        near = d
+        law.side = atan2(-u, -w) - me.yaw
+      }
       if (d < 10.5) close++
       // Down the same road they took, and up beside them at the end of it. The
       // first goes for the left, the second for the right, the rest wait behind.
@@ -621,7 +661,7 @@ export function patrol(
       c.side += (seat[2] - c.side) * min(1, dt * 16)
     }
     law.cops = law.cops.filter((c) => hypot(c.x - me.x, c.z - me.z) < 230)
-    news.near = near
+    news.near = law.near = near
     // Boxed in, or stopped of their own accord.
     law.caught = close && abs(me.v) < 2.6 ? law.caught + dt : 0
     if (law.caught > 1.5) {
@@ -919,7 +959,11 @@ export function patrol(
           )
       }
     }
-    // Whoever is after the visitor.
+  }
+  // Whoever is after the visitor. Drawn whatever else is off the road, since
+  // they can still be run into.
+  function hunt(t: number, put: Put, glow: Glow) {
+    const blink = floor(t * 5) % 2
     for (const c of law.cops) {
       const dx = sin(c.yaw),
         dz = cos(c.yaw)
@@ -963,6 +1007,7 @@ export function patrol(
   return {
     step,
     draw,
+    hunt,
     chase,
     offend,
     law,

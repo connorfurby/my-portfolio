@@ -235,8 +235,11 @@ const SPOTS: Record<string, { at: P2; yaw: number; boat?: boolean }> = {
 type Phase = "aim" | "wind" | "fly" | "wait" | "nibble" | "fight" | "show"
 export function angling(w: World): Craft {
   const { engine: e } = w,
-    free = w.mode.endsWith("free"),
-    spot = SPOTS[w.mode.split("-")[0]] ?? SPOTS.pier,
+    here = w.here,
+    free = !!here || w.mode.endsWith("free"),
+    spot = here
+      ? { at: [here.x, here.z] as P2, yaw: here.yaw, boat: here.boat }
+      : (SPOTS[w.mode.split("-")[0]] ?? SPOTS.pier),
     kit = props(e),
     body = e.figure(dressed({ ...w.look, hand: "none" })),
     bob = kit.make(float_),
@@ -248,10 +251,12 @@ export function angling(w: World): Craft {
   const X = spot.at[0]
   let Z = spot.at[1]
   // The pier's end has to be over water, wherever the shore turns out to be.
-  if (!spot.boat)
+  if (!spot.boat && !here)
     for (let i = 0; i < 40 && e.height(X, Z - 3) > -0.6; i++) Z -= 3
   const stand = kit.make(spot.boat ? rowboat : pier),
-    HIGH = spot.boat ? 0.05 : 0.66
+    HIGH = spot.boat ? 0.05 : here ? here.y : 0.66
+  // They brought their own ground to stand on.
+  stand.show(!here || !!spot.boat)
   let yaw = spot.yaw,
     phase: Phase = "aim",
     t = 0,
@@ -320,6 +325,7 @@ export function angling(w: World): Craft {
       caught++
       const got = round((20 + weight ** 0.75 * 30 + f.fight * 60) / 5) * 5
       score += got
+      w.paid?.(round(got / 12), `${f.name}, ${lb} lb`)
       if (weight > biggest) {
         biggest = weight
         bigName = f.name

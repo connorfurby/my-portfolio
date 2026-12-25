@@ -24,6 +24,10 @@ export type World = {
   mode: string
   // The paint they picked for it, if they did.
   ink?: number
+  // Right here, instead of one of the usual places.
+  here?: { x: number; y: number; z: number; yaw: number; boat: boolean }
+  // What a catch is worth, as it happens.
+  paid?(curds: number, what: string): void
   sfx(s: SoundName): void
   // A word in the middle of the screen, and something longer underneath it.
   shout(text: string): void

@@ -1104,6 +1104,26 @@
   flex: 1 0 100%;
   font: 400 19px/1.3 var(--font-pixel);
 }
+.wanted em {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  background: #14102ce0;
+  color: #a9ccff;
+  font: 400 19px/1.2 var(--font-pixel);
+}
+.wanted em[hidden] {
+  display: none;
+}
+.wanted em span {
+  flex: none;
+  min-width: 118px;
+  text-align: left;
+}
+.wanted svg {
+  fill: #ff5a6a;
+}
 @keyframes wantedOn {
   from {
     scale: 1.9;

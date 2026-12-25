@@ -3301,6 +3301,7 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
     sparks_ = 0
     if (fleet.visible && !closed && !alone)
       streets.beat.draw(t, at, to, lean, put, glow, close_)
+    if (!closed) streets.beat.hunt(t, put, glow)
     crowded = 0
     if (!alone && !uniforms.uYear.value.x)
       events.draw(t, eye_, uniforms.uSnow.value > 0.5, reach, tools)
@@ -3347,8 +3348,9 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
     for (const a of standing)
       if (abs(a.at[0] - x) < MIND && abs(a.at[2] - z) < MIND)
         polite.add(-1, a.at[0], a.at[1], a.at[2], 0, 0, false)
-    if (!closed)
+    if (!closed && fleet.visible)
       for (let i = 0; i < RIDES + buses.length; i++) {
+        if (goneCars[i]) continue
         if (abs(at[i * 3] - x) > MIND || abs(at[i * 3 + 2] - z) > MIND) continue
         const big = i >= RIDES || streets.rides[i].bus
         rolling.push({
@@ -3925,6 +3927,8 @@ void main(){
   let tilt = 0
   function aim(cam: PerspectiveCamera, flip: boolean, sx: number, sy: number) {
     if (tilt) cam.rotateZ(flip ? -tilt : tilt)
+    // Under the lake nobody can see far, and the city is a long way down.
+    cam.far = cam.position.x > 16000 ? 320 : 12000
     cam.updateProjectionMatrix()
     // An off-centre frustum leaves room for type without moving the shot.
     cam.projectionMatrix.elements[8] = sx
@@ -4464,7 +4468,8 @@ void main(){
     uniforms.uSplit.value = xray.layer ? xray.split : 2
     gl.render(backdrop, flatCam)
     if (!asked) raw.beginQuery(raw.ANY_SAMPLES_PASSED, asking)
-    gl.render(wet, lens)
+    // From under it there is no top to look at, only light.
+    if (x < 16000) gl.render(wet, lens)
     if (!asked) raw.endQuery(raw.ANY_SAMPLES_PASSED)
     asked = true
     gl.render(sparks, lens)
@@ -4734,7 +4739,8 @@ void main(){
         way = rideTurn.array,
         list: Wheels[] = []
       if (closed) return list
-      for (let i = 0; i < RIDES + buses.length; i++) {
+      // None of them in a scene that has sent the traffic home.
+      for (let i = 0; fleet.visible && i < RIDES + buses.length; i++) {
         const u = at[i * 3] - x,
           v = at[i * 3 + 2] - z
         if (u > r || u < -r || v > r || v < -r || goneCars[i]) continue
@@ -4791,7 +4797,7 @@ void main(){
     struck(x: number, z: number, room = 0.4) {
       const at = ridePlace.array,
         way = rideTurn.array
-      if (closed) return false
+      if (closed || !fleet.visible) return false
       for (let i = 0; i < RIDES + buses.length; i++) {
         const u = x - at[i * 3],
           v = z - at[i * 3 + 2]

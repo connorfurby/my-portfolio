@@ -58,6 +58,8 @@ export type Pastime = {
   spot?: V3
   // One of several in the same room, so the map only needs the door.
   tucked?: boolean
+  // Starts and stops without a card.
+  loose?: boolean
   begin(): Promise<(w: Field) => Sport>
 }
 const HOUSE = at237(0, 7)
@@ -458,4 +460,42 @@ export const pastimes: Record<SportId, Pastime> = {
     begin: () => import("./tables").then((m) => m.fourTable),
   },
 }
+// Two that need no sign and no start: under the water, or a line in it, from
+// wherever somebody happens to be. They end by carrying on from there.
+export type Handy = "plunge" | "cast"
+export type Playing = SportId | Handy
+export type Spec = Omit<Pastime, "id"> & { id: Playing }
+const loose = { start: [0, 0] as P2, see: [0, 0] as P2, sign: "", loose: true }
+const handy: Record<Handy, Spec> = {
+  plunge: {
+    ...loose,
+    id: "plunge",
+    name: "Under",
+    line: "Anywhere there is lake.",
+    label: "Dive",
+    goal: "Bring something up before your breath runs out.",
+    keys: "W swims, A and D turn, Space goes up, E goes down. Hold still beside something to dig it out. Come up anywhere.",
+    thumbs:
+      "The pad swims and turns. Up and Down do what they say. Hold still beside something to dig it out. Come up anywhere.",
+    pads: "stick",
+    wet: true,
+    begin: () => import("./plunge").then((m) => m.plunge),
+  },
+  cast: {
+    ...loose,
+    id: "cast",
+    name: "Fishing",
+    line: "From any bank, pier or boat.",
+    label: "Fish here",
+    goal: "Hold to wind up, let go to cast, and strike when the float goes under.",
+    keys: "A and D aim. Hold Space and let go to cast. Tap Space when the float goes right under, then hold it to reel and ease off when the bar gets high.",
+    thumbs:
+      "The pad aims. Hold Cast and let go. Tap it when the float goes right under, then hold it to reel and ease off when the bar gets high.",
+    pads: "stick",
+    wet: true,
+    begin: () => import("./cast").then((m) => m.cast),
+  },
+}
+export const specOf = (id: Playing): Spec =>
+  id === "plunge" || id === "cast" ? handy[id] : pastimes[id]
 export const isSport = (id: string): id is SportId => id in pastimes

@@ -30,6 +30,8 @@ const Roam = dynamic(() => import("./Roam"), { ssr: false }),
   MapRoom = dynamic(() => import("./MapRoom"), { ssr: false }),
   Store = dynamic(() => import("./Store"), { ssr: false }),
   Collection = dynamic(() => import("./Collection"), { ssr: false }),
+  Quarters = dynamic(() => import("./Quarters"), { ssr: false }),
+  Arrivals = dynamic(() => import("./Arrivals"), { ssr: false }),
   Payday = dynamic(() => import("./Wallet"), { ssr: false }),
   Telescope = dynamic(() => import("./Telescope"), { ssr: false }),
   TimeMachine = dynamic(() => import("./TimeMachine"), { ssr: false }),
@@ -148,6 +150,7 @@ export default function Explore() {
     [chart, unfold] = useState(false),
     [buying, browse] = useState<string | null>(null),
     [looking, look] = useState(false),
+    [counting, tot] = useState(false),
     [seen, want] = useState(false),
     [what, detail] = useState(""),
     [sky, setSky] = useState(false),
@@ -181,11 +184,12 @@ export default function Explore() {
     const start = (e: Event) => {
       const [what, which] = halves(String((e as CustomEvent).detail))
       if (what === "menu") return open()
-      if (/^(wear|shop|arms|pack|map|store|museum)$/.test(what)) {
+      if (/^(wear|shop|arms|pack|map|store|museum|progress)$/.test(what)) {
         allow(riding())
         if (what === "pack") carry(which ?? "")
         else if (what === "store") browse(which ?? "")
         else if (what === "museum") look(true)
+        else if (what === "progress") tot(true)
         else if (what === "map") {
           if (!riding()) return open()
           if (now.current === "roam" && !town.indoors)
@@ -296,6 +300,7 @@ export default function Explore() {
       if (mode === "wear") return robe(true)
       if (mode === "store") return browse(which ?? "")
       if (mode === "museum") return look(true)
+      if (mode === "progress") return tot(true)
       if (mode === "shop") return lift(which ?? "")
       if (mode === "arms") return arm(true)
       if (/^(menu|map|pack)$/.test(mode))
@@ -378,6 +383,10 @@ export default function Explore() {
       )}
       <Jukebox />
       {(seen || mode) && <Payday />}
+      {mode && <Arrivals on={!/^(tour|time|xray)$/.test(mode)} />}
+      {counting && (
+        <Quarters can={can} start={start} close={() => tot(false)} />
+      )}
       {bag !== null && (
         <Pack can={can} first={bag} start={start} close={() => carry(null)} />
       )}

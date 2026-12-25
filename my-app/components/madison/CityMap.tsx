@@ -1,6 +1,8 @@
 "use client"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { borders, veil } from "./borders"
 import {
+  here,
   kinds,
   paint,
   pois,
@@ -79,8 +81,9 @@ export default function CityMap({
     [pick, choose] = useState<Poi | null>(target),
     [tab, turn] = useState<"map" | "list" | "more">("map"),
     [seek, find] = useState(""),
-    now = useRef({ hide, pick })
-  now.current = { hide, pick }
+    [town, tint] = useState(false),
+    now = useRef({ hide, pick, town })
+  now.current = { hide, pick, town }
   const lens = useRef({
       x: 0,
       z: 0,
@@ -166,7 +169,9 @@ export default function CityMap({
         k * Math.min(ratio, 2) * 0.8,
         again,
       )
+      if (now.current.town) veil(c)
       c.restore()
+      if (now.current.town) borders(c, k, X, Y, getComputedStyle(el).fontFamily)
       const t = told()
       if (t.way) {
         c.lineJoin = "round"
@@ -403,7 +408,13 @@ export default function CityMap({
           best = p
         }
       }
-      choose(best)
+      // Nothing there: wherever that is, then, once it's close enough to mean it.
+      choose(
+        best ??
+          (now.current.pick || l.k < 0.3
+            ? null
+            : here(l.x + (was[0] - W / 2) / l.k, l.z + (was[1] - H / 2) / l.k)),
+      )
     }
     const wheel = (e: WheelEvent) => {
       e.preventDefault()
@@ -507,6 +518,16 @@ export default function CityMap({
                 </button>
               ))}
             </div>
+            <button
+              className="atlasTown"
+              aria-pressed={town}
+              onClick={() => {
+                tint(!town)
+                nudge.current()
+              }}
+            >
+              Neighborhoods
+            </button>
             <div className="atlasZoom">
               <button onClick={() => zoom(1.6)} aria-label="Zoom in">
                 +
@@ -529,8 +550,8 @@ export default function CityMap({
             </div>
             {!pick && (
               <p className="atlasNote">
-                The bright part is open to walk, and the lake is open to swim.
-                Pick a mark to go there.
+                Everything here is open, the lake included. Pick a mark, or tap
+                any empty spot to go there.
               </p>
             )}
           </>

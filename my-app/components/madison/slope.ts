@@ -27,7 +27,7 @@ export const TOP: P2 = [-1552, -73],
 const MID = -73,
   EDGE = 21,
   G = 9.8,
-  ROPE = -98
+  ROPE = -47
 type Park = {
   x: number
   z: number
@@ -60,6 +60,79 @@ const deck: Bit[] = [
   [0, 0.03, 0.84, 0.3, 0.06, 0.28, 0xffd04a, 0.4],
   [0, 0.03, -0.84, 0.3, 0.06, 0.28, 0xffd04a, 0.4],
 ]
+// The tow: two rows of steel posts, a rope going up at hand height, and the
+// same rope coming back down over everyone's heads.
+const HOLD = 1.3,
+  BACK = 3.5,
+  SPAN = 176,
+  BARS = 14
+function tow(H: (x: number, z: number) => number): Bit[] {
+  const list: Bit[] = [],
+    base = H(TOP[0], ROPE),
+    y = (q: number) => H(TOP[0] + q, ROPE) - base,
+    RED = 0xc5203a,
+    STEEL = 0x4a5470
+  for (let q = 0; q < SPAN; q += 4) {
+    const rise = Math.atan((y(q) - y(q + 4)) / 4)
+    for (const [z, up, ink] of [
+      [0, HOLD, 0xf2c14a],
+      [1.1, BACK, 0x2a2440],
+    ])
+      list.push([
+        q + 2,
+        (y(q) + y(q + 4)) / 2 + up,
+        z,
+        0.09,
+        0.09,
+        4.06,
+        ink,
+        0.35,
+        PI / 2,
+        rise,
+      ])
+  }
+  for (let q = 0; q <= SPAN; q += 22) {
+    const h = y(q)
+    list.push(
+      [q, h - 0.8, 1.7, 0.34, 5, 0.34, RED, 0.15],
+      [q, h - 0.1, 1.7, 0.7, 0.4, 0.7, 0x8d879a],
+      [q, h + 3.9, 1.2, 0.26, 0.26, 1.5, RED, 0.15],
+      [q, h + 3.42, 1.1, 0.9, 0.16, 0.2, STEEL, 0.1],
+      [q, h + 1.02, 0.9, 0.2, 0.2, 1.6, RED, 0.15],
+      [q, h + 1.1, 0, 0.7, 0.16, 0.24, STEEL, 0.1],
+      [q, h + 4.2, 1.7, 0.4, 0.12, 0.4, 0xfff6ec, 0.4],
+    )
+  }
+  // A hut with the motor in it at the bottom, and a big wheel at each end.
+  const low = y(SPAN + 5)
+  list.push(
+    [SPAN + 6, low - 0.4, 1, 3.4, 3.2, 3.6, 0x8a5a3c],
+    [SPAN + 6, low + 2.8, 1, 4.2, 0.3, 4.4, 0xfff6ec, 0.2],
+    [SPAN + 4.25, low + 1.1, 1, 0.1, 1.1, 1.7, 0xffcf6a, 0.9],
+  )
+  for (const [q, z] of [
+    [-1, 0.5],
+    [SPAN + 1.6, 0.5],
+  ])
+    for (let i = 0; i < 4; i++)
+      list.push([
+        q,
+        y(max(0, q)) + 1.6,
+        z,
+        0.24,
+        1.9,
+        0.5,
+        i % 2 ? 0xffd04a : STEEL,
+        0.25,
+        0,
+        (i * PI) / 4,
+      ])
+  return list
+}
+const grip: Bit[] = [
+  [0, -0.06, 0, 0.16, 0.2, 0.3, 0x2a2440, 0.1],
+  [0, -0.05, -0.42, 0.12, 0.12, 0.62, 0xf9772f, 0.5],
+]
 export function hill(w: Field): Sport {
   const { engine: e, hands: k } = w,
     kit = bag(e),
@@ -74,15 +147,17 @@ export function hill(w: Field): Sport {
       body: kit.figure(person(outfit(s))),
       off: i * 0.31 + 0.1,
     })),
+    pull = kit.make(tow(H)),
+    grips = Array.from({ length: BARS }, () => kit.make(grip)),
     fans = [5, 28, 66, 91].map((s) => kit.figure(person(outfit(s)))),
     flags = Array.from({ length: 8 }, () => [
       kit.make(flag(0xc5203a)),
       kit.make(flag(0x2f74c0)),
     ]),
     bits = [jump, jump, jump, rail, rail, box].map((b) => kit.make(b))
-  e.empty([-1600, -1330, -118, -30])
+  e.empty([-1600, -1330, -118, -34])
   // Trees anywhere on the run stay home for the day.
-  e.fell((x, _y, z) => x > -1590 && x < -1340 && z > -112 && z < -34)
+  e.fell((x, _y, z) => x > -1590 && x < -1340 && z > -112 && z < -38)
   let phase: "ready" | "ride" | "stop" | "lift" | "over" = "ready",
     board = false,
     t = 0,
@@ -111,7 +186,8 @@ export function hill(w: Field): Sport {
     tricks = 0,
     best = 0,
     top = 0,
-    told = false
+    told = false,
+    haul = 0
   const gates: { x: number; z: number; half: number; done: number }[] = [],
     park: Park[] = []
   const build = () => {
@@ -424,11 +500,11 @@ export function hill(w: Field): Sport {
         }
       } else if (phase === "stop") {
         vx *= exp(-dt * 2.6)
-        vz = ease(vz, -5, 2, dt)
+        vz = ease(vz, 5, 2, dt)
         x += vx * dt
         z += vz * dt
         y = H(x, z)
-        yaw = ease(yaw, PI, 3, dt)
+        yaw = ease(yaw, 0, 3, dt)
         if (t > 1.3) {
           phase = "lift"
           t = 0
@@ -436,11 +512,24 @@ export function hill(w: Field): Sport {
         }
       } else if (phase === "lift") {
         // Hold on. It's faster than it looks.
-        z = ease(z, ROPE + 0.9, 3, dt)
-        x -= dt * min(19, 5 + t * 5)
+        z = ease(z, ROPE - 0.9, 3, dt)
+        const go = dt * min(17, 3 + t * 4)
+        x -= go
+        haul += go
         y = H(x, z)
         yaw = -PI / 2
-        if (x < TOP[0] + 2) {
+        if (t > 0.8 && k.hits && left > 0) {
+          // Let go half way. The gates above don't count, for or against.
+          phase = "ride"
+          air = spun = flip = crouch = 0
+          vx = 3
+          vz = -5
+          z = MID + EDGE - 0.2
+          yaw = PI / 2
+          build()
+          for (const q of gates) if (q.x < x + 6) q.done = 2
+          w.sound("whistle")
+        } else if (x < TOP[0] + 2) {
           if (left > 0) start()
           else phase = "over"
         }
@@ -512,11 +601,14 @@ export function hill(w: Field): Sport {
       me.pose(p)
       // The rope, going round, with a few people on it.
       riders.forEach((r, i) => {
-        const q = (time * 0.045 + r.off) % 1,
-          rx = mix(FOOT, TOP[0], q)
+        const q = (((haul + r.off * SPAN) % SPAN) + SPAN) % SPAN,
+          rx = FOOT - q,
+          // Room for whoever is playing.
+          near = phase === "lift" && abs(rx - x) < 7
+        r.body.show(!near)
         stride(p, 0, 0, time + i)
         p.x = rx
-        p.z = ROPE + 0.7
+        p.z = ROPE - 0.75
         p.y = H(rx, p.z)
         p.yaw = -PI / 2
         p.floor = p.y
@@ -534,31 +626,29 @@ export function hill(w: Field): Sport {
           p.swing[2] = p.swing[3] = 2.8 + sin(time * 8 + i) * 0.2
         q.pose(p)
       })
+      if (phase !== "lift") haul += dt * 6
+      pull.at(TOP[0], H(TOP[0], ROPE), ROPE, 0, 0, 0, 1)
+      grips.forEach((g, i) => {
+        const gap = SPAN / BARS,
+          // Somebody's hands are on one of them.
+          held = phase === "lift" ? (FOOT - x) % gap : haul % gap,
+          gx = FOOT - i * gap - held
+        g.show(gx > TOP[0])
+        g.at(gx, H(gx, ROPE) + HOLD, ROPE, 0, 0, 0, 1)
+      })
       powder.draw(dt, -1e9, (put) => {
-        for (let i = 0; i <= 90; i++) {
-          const q = i / 90,
-            rx = mix(TOP[0], FOOT, q)
-          put(
-            rx,
-            H(rx, ROPE) + 1.25 + sin(q * 50 + time * 3) * 0.05,
-            ROPE,
+        if (phase === "lift" && Math.random() < 0.5)
+          powder.add(
+            x + 0.8,
+            y,
+            z,
+            2,
+            any(0.3, 1),
+            any(-0.6, 0.6),
+            0xfff6ec,
             0.12,
-            (i + floor(time * 8)) % 6 ? 0x3a3450 : 0xffd04a,
-            0.6,
+            0.5,
           )
-        }
-        for (let i = 0; i < 9; i++) {
-          const rx = mix(TOP[0], FOOT, i / 8)
-          for (let j = 0; j < 5; j++)
-            put(
-              rx,
-              H(rx, ROPE - 0.4) + j * 0.36,
-              ROPE - 0.4,
-              0.2,
-              0x6a4434,
-              0.1,
-            )
-        }
         // Which gate is next.
         const g = gates.find((q) => !q.done)
         if (g && phase === "ride")
@@ -568,19 +658,22 @@ export function hill(w: Field): Sport {
           }
       })
       const tall = k.aspect < 1,
-        back = phase === "lift" ? -7 : tall ? 8.6 : 7,
-        dirX = phase === "ready" || phase === "lift" ? 1 : vx / max(1, v),
-        dirZ = phase === "ready" || phase === "lift" ? 0 : vz / max(1, v),
+        // Behind them on the way up, off to the side, with the rope, the posts
+        // and the top of the hill all in the picture.
+        lift = phase === "lift",
+        back = lift ? (tall ? 8.4 : 6.2) : tall ? 8.6 : 7,
+        dirX = lift ? -1 : phase === "ready" ? 1 : vx / max(1, v),
+        dirZ = lift || phase === "ready" ? 0 : vz / max(1, v),
         ex = x - dirX * back,
-        ez = z - dirZ * back * 0.7 + (phase === "lift" ? 5 : 0)
+        ez = z - dirZ * back * 0.7 + (lift ? -3.6 : 0)
       aim(
         f,
         ex,
-        max(H(ex, ez) + 1.4, y + 3.1),
+        lift ? max(H(ex, ez) + 1.6, y + 1.7) : max(H(ex, ez) + 1.4, y + 3.1),
         ez,
         x + dirX * 7,
-        y + (phase === "lift" ? 1.4 : -0.6),
-        z + dirZ * 6,
+        lift ? H(x - 7, z) + 1.2 : y - 0.6,
+        z + dirZ * 6 + (lift ? -0.4 : 0),
         1 - exp(-dt * 5.5),
       )
       f.fov = 52 + min(10, v * 0.35)
@@ -591,11 +684,13 @@ export function hill(w: Field): Sport {
       f.lo = 0.6
       f.hi = 1
       f.main =
-        phase === "over" || phase === "lift"
+        phase === "over"
           ? ""
-          : phase === "ready"
-            ? "Go"
-            : "Jump"
+          : phase === "lift"
+            ? "Let go"
+            : phase === "ready"
+              ? "Go"
+              : "Jump"
       f.second =
         phase === "ready"
           ? board

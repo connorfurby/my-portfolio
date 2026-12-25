@@ -27,63 +27,14 @@ const CELL = 0.5,
   Z0 = -960,
   W = 7168,
   H = 3584,
-  REACH = 125,
   // How high somebody steps, and how much room they need above that.
   STEP = 0.62,
   HEAD = 2.4
-// Only near the rides. Beyond that the town is a sketch.
-const inside = new Uint8Array(W * H),
-  R = Math.round(REACH / CELL)
+const inside = new Uint8Array(W * H)
 {
-  const small = 8,
-    seen = new Set()
-  const stamp = (x, z, r) => {
-    const cx = Math.round((x - X0) / CELL),
-      cz = Math.round((z - Z0) / CELL)
-    for (let j = Math.max(0, cz - r); j <= Math.min(H - 1, cz + r); j++) {
-      const half = Math.floor(Math.sqrt(r * r - (j - cz) ** 2)),
-        from = Math.max(0, cx - half),
-        to = Math.min(W, cx + half + 1)
-      if (to > from) inside.fill(1, j * W + from, j * W + to)
-    }
-  }
-  // And these, whether or not a ride goes there: the Capitol square, the middle
-  // of campus, and the blocks down to the Kohl Center.
-  for (const [a, b, c, d] of [
-    [-190, -190, 190, 190],
-    [-2960, -330, -850, 300],
-    [-1330, 300, -830, 690],
-    [-900, -260, -160, 130],
-    // The lakeshore, from the Kronshage houses past the boathouse to the Union.
-    [-2700, -470, -2080, -330],
-    [-2080, -440, -1300, -300],
-    // The rest of downtown, and the streets south of campus.
-    [-900, -540, 200, 250],
-    [-1330, 300, 150, 690],
-    [-2010, 300, -1330, 690],
-    // Regent Street and its bars, and King Street off the Square.
-    [-2380, 300, -2010, 800],
-    [-2010, 690, -1330, 800],
-    [190, -210, 330, 200],
-  ])
-    for (let z = b; z <= d; z += 30)
-      for (let x = a; x <= c; x += 30) stamp(x, z, Math.round(24 / CELL))
-  for (const leg of ["work", "skills"]) {
-    const { keys } = takes[leg]
-    keys.forEach(({ pos: [x, y, z] }, i) => {
-      if (y > 95) return
-      const n = keys[i + 1]?.pos ?? [x, y, z],
-        steps = Math.ceil(Math.hypot(n[0] - x, n[2] - z) / small) || 1
-      for (let s = 0; s < steps; s++) {
-        const u = x + ((n[0] - x) * s) / steps,
-          v = z + ((n[2] - z) * s) / steps,
-          k = Math.round(u / small) + ":" + Math.round(v / small)
-        if (seen.has(k)) continue
-        seen.add(k)
-        stamp(u, v, R)
-      }
-    })
-  }
+  // All of it, up to a strip along the edge. It used to be the streets round the
+  // rides, and the seams between those were walls nobody could see.
+  for (let j = 12; j < H - 12; j++) inside.fill(1, j * W + 12, (j + 1) * W - 6)
 }
 const ground = new Float32Array(W * H).fill(-9)
 let area = 0
@@ -103,11 +54,7 @@ for (let j = 0; j < H; j++)
       )
       area++
     }
-console.log(
-  "near the rides",
-  ((area * CELL * CELL) / 1e4).toFixed(0),
-  "hectares",
-)
+console.log("open", ((area * CELL * CELL) / 1e4).toFixed(0), "hectares")
 
 // ------------------------------------------------------------------ the spans
 let room = 1 << 24,

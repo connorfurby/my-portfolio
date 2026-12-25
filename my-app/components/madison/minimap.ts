@@ -18,6 +18,8 @@ export type Mini = {
   // Anybody else worth showing, and where they're all headed.
   dots?: { x: number; z: number; ink: string }[]
   to?: P2 | null
+  // The police, who stay on the rim when they are off the map.
+  cops?: { x: number; z: number }[]
 }
 export function drawMini(el: HTMLCanvasElement, m: Mini) {
   const c = el.getContext("2d")!,
@@ -79,6 +81,16 @@ export function drawMini(el: HTMLCanvasElement, m: Mini) {
     c.fillRect(u - 5, v - 5, 10, 10)
     c.fillStyle = d.ink
     c.fillRect(u - 3, v - 3, 6, 6)
+  })
+  const blue = Math.floor(performance.now() / 200) % 2
+  m.cops?.forEach((d, i) => {
+    let [u, v] = on(d.x, d.z)
+    u = max(8, min(size - 8, u))
+    v = max(8, min(size - 8, v))
+    c.fillStyle = "#fff6ec"
+    c.fillRect(u - 7, v - 7, 14, 14)
+    c.fillStyle = (blue + i) % 2 ? "#4a86ff" : "#ff3a4a"
+    c.fillRect(u - 5, v - 5, 10, 10)
   })
   // Wherever they're headed stays on the edge when it's off the map.
   if (m.to) {
