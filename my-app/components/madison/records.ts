@@ -1,7 +1,11 @@
+import { arms } from "./arms"
 import { read } from "./best"
 import { crafts } from "./fleet"
 import { flyers } from "./flyers"
 import { errands } from "./story"
+import { armRank } from "./mastery"
+import { logOf } from "./miles"
+import { rides } from "./rides"
 import { quests, stamped } from "./quests"
 import { recall, strays } from "./finds"
 import { doors } from "./interiors"
@@ -51,6 +55,10 @@ const found = () => {
     return 0
   }
 }
+// The best rank any blaster has reached, and the most any vehicle has been driven.
+const ranked = () => Math.max(1, ...arms.map((a) => armRank(a.id)))
+const driven = () =>
+  Math.floor(Math.max(0, ...rides.map((r) => logOf(r).far ?? 0)) / 1000)
 export function tally() {
   const seen = recall(),
     list = (key: string) => {
@@ -88,6 +96,13 @@ export function tally() {
     medals: laps.filter((l) => l.place && l.place < 4).length,
     golds: laps.filter((l) => l.place === 1).length,
     kick: read("madison-best-out-boot"),
+    homers: read("madison-best-out-bat"),
+    bags: read("madison-best-out-bags"),
+    pins: read("madison-best-out-lanes"),
+    drives: read("madison-best-out-drill"),
+    beat: read("madison-best-out-jump"),
+    ranked: ranked(),
+    miles: driven(),
     sail: read("madison-best-sail"),
     wall: read("madison-best-out-climb"),
     geese: read("madison-best-out-geese"),
@@ -236,6 +251,55 @@ export const trophies = (t: Sheet): Trophy[] => [
     now: t.curds,
     goal: 60,
     go: "drive:curds",
+  },
+  {
+    name: "Splash hit",
+    line: "Score 90 in the home run derby",
+    now: t.homers,
+    goal: 90,
+    go: "roam:out-bat",
+  },
+  {
+    name: "Two hundred game",
+    line: "Bowl 200 at Union South",
+    now: t.pins,
+    goal: 200,
+    go: "roam:out-lanes",
+  },
+  {
+    name: "Fourth quarter comeback",
+    line: "Score 400 in the two-minute drill",
+    now: t.drives,
+    goal: 400,
+    go: "roam:out-drill",
+  },
+  {
+    name: "Beat his dad",
+    line: "Score 75 at cornhole",
+    now: t.bags,
+    goal: 75,
+    go: "roam:out-bags",
+  },
+  {
+    name: "Seismic event",
+    line: "Score 700 in Jump Around",
+    now: t.beat,
+    goal: 700,
+    go: "roam:out-jump",
+  },
+  {
+    name: "Solid gold",
+    line: "Take a blaster to rank 25",
+    now: t.ranked,
+    goal: 25,
+    go: "arms",
+  },
+  {
+    name: "Broken in",
+    line: "Drive one vehicle 50 kilometers",
+    now: t.miles,
+    goal: 50,
+    go: "shop",
   },
   {
     name: "Three points",

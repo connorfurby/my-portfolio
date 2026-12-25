@@ -8,7 +8,7 @@ import type { Ground } from "./walk"
 
 // The map in free roam: the painted sheets, everything marked on it, and the way
 // from one place to another. scripts/atlas paints the sheets from the city.
-export const SHEET = { x0: -3280, z0: -1080, wide: 3520, deep: 1920, px: 2 }
+export const SHEET = { x0: -3280, z0: -1080, wide: 3840, deep: 1920, px: 2 }
 const TILE = 320,
   EACH = TILE / SHEET.px
 type P2 = [number, number]
@@ -563,6 +563,15 @@ const sights: Poi[] = [
     at: [-120, 30],
     line: "The only granite dome in the country, and a farmers’ market around it.",
     tell: "284 feet to the top of the statue. The one in Washington is about three feet taller.",
+  },
+  {
+    id: "rooftop",
+    name: "Monona Terrace rooftop",
+    kind: "see",
+    at: [326, 324],
+    y: 20.9,
+    line: "A garden on a roof, with the Capitol on one side and the lake on the other.",
+    tell: "Frank Lloyd Wright drew this in 1938. It opened in 1997, thirty-eight years after he died.",
   },
   {
     id: "picnic",

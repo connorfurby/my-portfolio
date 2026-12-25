@@ -27,6 +27,8 @@ for (let i = 0; i < n; i++) {
     x = wx + (id % across) * 16,
     z = wz + Math.floor(id / across) * 16,
     c = Math.floor((z - Z0) / SIZE) * W + Math.floor((x - X0) / SIZE)
+  // The walk runs a little farther east than the parts of town do.
+  if (x >= X0 + W * SIZE) continue
   let v = 0
   for (let k = 0; k < T * T; k++) {
     v = (v + raw[16 + n * 8 + i * EACH + k]) & 255

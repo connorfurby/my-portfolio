@@ -149,7 +149,17 @@ export const venues: Venue[] = [
   v("SETTLE DOWN", "Settle Down Tavern", 217, 27, 0x3a2420, 0xff8f6a, {
     neon: true,
   }),
-  v("DELMONICOS", "Johnny Delmonico’s", 199, 31, 0x2a2434, GOLD, { wide: 13 }),
+  v("MERCHANT", "Merchant", 229, 38, 0x2a3440, GOLD, {
+    icon: "tumbler",
+    wide: 10,
+  }),
+  v("MARIGOLD", "Marigold Kitchen", 201, 34, 0xe0a030, 0x4a2c24, {
+    icon: "sun",
+    patio: 0xe0a030,
+  }),
+  v("PURE GREEN", "Pure Green", 283, 122, 0x3f8a4c, W, { icon: "juice" }),
+  v("EMBASSY SUITES", "Embassy Suites", 300, 114, 0x2f3f5a, W, { wide: 14 }),
+  v("DELMONICOS", "Johnny Delmonico’s", 206, 42, 0x2a2434, GOLD, { wide: 13 }),
   // West and East Main
   v("GENNAS", "Genna’s Lounge", -22, 213, 0x1f4a3c, GOLD, {
     awning: 0x1f4a3c,
@@ -224,7 +234,77 @@ export const venues: Venue[] = [
     awning: 0x24242e,
     icon: "moon",
   }),
+  // East Wilson, and King Boulevard
+  v("ESCAPE THIS", "Escape This", 329, 135, 0x4a2f6a, 0xffcf8a, { wide: 8 }),
+  v("OSTERIA PAPAVERO", "Osteria Papavero", 341, 124, 0x7a2430, GOLD, {
+    icon: "wine",
+    patio: 0x7a2430,
+    wide: 10,
+  }),
+  v("SO SIMPLE", "So Simple Shop", 365, 100, 0x6a8a7a, W, { icon: "shirt" }),
+  v("MILIOS", "Milio’s Sandwiches", 91, 120, 0xc8303a, W, { icon: "sub" }),
+  v("LAW LIBRARY", "Wisconsin State Law Library", 101, 132, 0x3a4458, W, {
+    wide: 12,
+  }),
+  v("JOHNSON BANK", "Johnson Bank", 161, 140, 0x2f4a6a, W, { wide: 11 }),
+  v("MUNICIPAL BUILDING", "Madison Municipal Building", 212, 186, 0x6a5a48, W, {
+    wide: 15,
+  }),
+  // South Carroll and South Hamilton
+  v("LEOPOLD MENS", "Leopold Men’s Salon", 6, 212, 0x2a2434, GOLD),
+  v("BOULDERS", "Boulders Climbing Gym", 30, 212, 0x2f6a8a, W, { wide: 11 }),
+  v("CANTEEN", "Canteen", 2, 184, 0xc84a2c, W, {
+    icon: "taco",
+    patio: 0xc84a2c,
+    wide: 10,
+  }),
+  v("TORNADO", "Tornado Steak House", -11, 190, 0x5a1f28, GOLD, {
+    neon: true,
+    wide: 9,
+  }),
+  // The Mifflin Street side of the Square
+  v("SOLS", "Sol’s on the Square", 30, -217, 0xe0a030, 0x4a2430, {
+    icon: "noodles",
+  }),
+  v("GOTHAM BAGELS", "Gotham New York Bagels", 14, -192, 0x2f3f7a, W, {
+    icon: "ring",
+  }),
+  v("ENO VINO", "Eno Vino, at the AC Hotel", 86, -248, 0x3a2430, GOLD, {
+    icon: "wine",
+    wide: 11,
+  }),
+  v("TUTTO", "Tutto", -109, -83, 0x9a5f7a, W),
+  v("CENTO", "Cento Ristorante", -250, 52, 0x7a2f2c, GOLD, {
+    icon: "wine",
+    patio: 0x7a2f2c,
+    wide: 10,
+  }),
+  v("THE IVORY ROOM", "The Ivory Room Piano Bar", -240, 42, 0x2a2434, W, {
+    neon: true,
+  }),
   // Regent Street
+  v("BUTTERBIRD", "Butterbird Chicken & Bar", -1716, 752, 0xf0b83a, 0x7a2430, {
+    icon: "sub",
+    wide: 12,
+    patio: 0xf0b83a,
+  }),
+  v("STELLAS BAKERY", "Stella’s Bakery", -1777, 790, 0xb8283a, W, {
+    icon: "bar",
+    wide: 9,
+    patio: 0xb8283a,
+  }),
+  v("INDIE COFFEE", "Indie Coffee", -1788, 789, 0x3f6a5a, GOLD, {
+    icon: "cup",
+    wide: 9,
+  }),
+  v("FABIOLAS", "Fabiola’s Spaghetti House & Deli", -1892, 801, 0x2f6a44, W, {
+    icon: "noodles",
+    wide: 10,
+  }),
+  v("NAMS NOODLE", "Nam’s Noodle", -1912, 766, 0xc8641e, W, {
+    icon: "noodles",
+    wide: 9,
+  }),
   v("GREENBUSH BAKERY", "Greenbush Bakery", -2047, 760, 0x2f8a5c, 0xffd84a, {
     icon: "ring",
     wide: 9,
@@ -265,6 +345,8 @@ export const venues: Venue[] = [
 // Where each one ended up and which way it faces, once the city is built.
 // scripts/sills writes these down for the doors.
 export const spotOf = new Map<string, [number, number, number]>()
+// Any with no wall near enough to hang on.
+export const missed: string[] = []
 
 export function buildStorefronts(k: Kit, plans: P2[][], extra: P2[][]) {
   const { PLAIN, LIGHT, height, quad, box, ring, rand } = k
@@ -309,7 +391,10 @@ export function buildStorefronts(k: Kit, plans: P2[][], extra: P2[][]) {
         hold = { a, b, l, s: t }
       })
     })
-    if (!hold || best > 12) continue
+    if (!hold || best > 12) {
+      missed.push(v.name)
+      continue
+    }
     const h = hold as { a: P2; b: P2; l: number; s: number },
       wall = walls.get(key) ?? { a: h.a, b: h.b, l: h.l, on: [] }
     wall.on.push({ v, s: h.s, w: min(h.l - 0.6, v.wide ?? 8) })

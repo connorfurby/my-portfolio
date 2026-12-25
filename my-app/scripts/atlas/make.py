@@ -7,7 +7,7 @@ It needs node, gcc, numpy and opencv. Writes public/map/atlas/.
 import gzip, os, shutil, struct, subprocess, sys, tempfile
 import cv2, numpy as np
 
-X0, Z0, WIDE, DEEP, S = -3280, -1080, 3520, 1920, 2
+X0, Z0, WIDE, DEEP, S = -3280, -1080, 3840, 1920, 2
 W, H, TILE = WIDE * S, DEEP * S, 320
 app, here = os.getcwd(), os.path.dirname(os.path.abspath(__file__))
 tmp = sys.argv[2] if len(sys.argv) > 2 else tempfile.mkdtemp()

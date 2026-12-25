@@ -1040,7 +1040,9 @@ const bowling = () =>
       [8.4, -9.4, 4.4, 1.8],
       [2.9, -5.6, 1.1, 1.6],
     ],
-    spots: [{ at: [0, -5.6], r: 3, label: "Bowl ten frames", act: "play:lanes" }],
+    spots: [
+      { at: [0, -5.6], r: 3, label: "Bowl ten frames", act: "play:lanes" },
+    ],
     folk: [
       {
         at: [8.4, -10.6],
@@ -1370,14 +1372,14 @@ const asides = [
 const hex = (n: number) => "#" + n.toString(16).padStart(6, "0")
 // Everybody with a sign up off State Street, by what they do.
 const FRONTS: Record<Trade, string> = {
-  food: "FRESHFIN,CHEBA HUT,FUGU,LOS GEMELOS,MIZUNO SUSHI,MAC AND CHEESE,AMISTO,CASETTA,GRAZE,DELMONICOS,DRAPER BROTHERS,HERITAGE,BELAIR CANTINA,OZ BY OZ,JALISCO",
+  food: "FRESHFIN,CHEBA HUT,FUGU,LOS GEMELOS,MIZUNO SUSHI,MAC AND CHEESE,AMISTO,CASETTA,GRAZE,DELMONICOS,DRAPER BROTHERS,HERITAGE,BELAIR CANTINA,OZ BY OZ,JALISCO,MARIGOLD,OSTERIA PAPAVERO,CANTEEN,TORNADO,CENTO,BUTTERBIRD,FABIOLAS,NAMS NOODLE,SOLS,MILIOS",
   coffee:
-    "NEW HERE COFFEE,BARRIQUES,BRADBURYS,COLECTIVO,WONDERSTATE,STARBUCKS,ANCORA,JUICY ORGANICS",
+    "NEW HERE COFFEE,BARRIQUES,BRADBURYS,COLECTIVO,WONDERSTATE,STARBUCKS,ANCORA,JUICY ORGANICS,PURE GREEN,STELLAS BAKERY,INDIE COFFEE,GOTHAM BAGELS",
   wear: "DGX,FONTANA,COMFORT FUEL",
   gifts:
-    "FOUR STAR VIDEO,THE FLOWER SHOPPE,ZODICA,LAKE CITY BOOKS,BROWNHOUSE,BILLS KEY SHOP",
+    "FOUR STAR VIDEO,THE FLOWER SHOPPE,ZODICA,LAKE CITY BOOKS,BROWNHOUSE,BILLS KEY SHOP,SO SIMPLE,TUTTO",
   sweet: "CANDINAS,GOOD NEWS",
-  bar: "CHIN UP,COOPERS TAVERN,SETTLE DOWN,SHAMROCK,GAMMA RAY,MADURO,THE RIGBY,ARGUS,PLAIN SPOKE,YOUNG BLOOD,WOOFS,DVINO,MOON BAR",
+  bar: "CHIN UP,COOPERS TAVERN,SETTLE DOWN,SHAMROCK,GAMMA RAY,MADURO,THE RIGBY,ARGUS,PLAIN SPOKE,YOUNG BLOOD,WOOFS,DVINO,MOON BAR,MERCHANT,ENO VINO,THE IVORY ROOM",
   grocery: "WALGREENS",
 }
 const slug = (sign: string) => sign.toLowerCase().replace(/\s/g, "-")
@@ -1823,6 +1825,7 @@ export const doors = (): Door[] =>
     own(big.kohl, "Center court, and somebody left a ball out."),
     own(big.field, "The Barn, since 1930. Volleyball lives here."),
     own(big.veterans, "Three aircraft hang from the ceiling."),
+    own(big.commons, "A wall of windows, and Lake Monona on the other side."),
     own(big.discovery, "A garden from the age of dinosaurs, indoors."),
     own(maps, "Three hundred thousand maps, and one librarian."),
     own(drill, "The drill hall, as it looked around 1904."),

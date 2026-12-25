@@ -267,6 +267,7 @@ const insides: Item[] = [
   door("in-law", "Law Library", "Read under a mural from 1942."),
   door("in-centers", "Engineering Centers", "Circuits set in the floor."),
   door("in-nancy", "Design gallery", "Quilts, chairs and good light."),
+  door("commons", "Monona Terrace", "Wright’s arches, and the other lake."),
   door("bar-mickies", "Mickies Dairy Bar", "Red stools since 1946."),
   door("bar-leopolds", "Leopold’s", "Books on one side, bar on the other."),
   door("bar-great-dane", "The Great Dane", "A brewpub in an 1850s hotel."),
@@ -394,6 +395,7 @@ const famous = [
   "redgym",
   "liberty",
   "abe",
+  "rooftop",
   "morgridge",
   "randall",
   "garden",
@@ -402,12 +404,12 @@ const famous = [
 ]
 // Three different things to put at the front every day.
 const picks = [
-  ["roam", "craft:plane", "race:state"],
+  ["roam", "out:bat", "race:state"],
   ["tag-teams", "out:geese", "craft:jetski"],
-  ["fight", "stunt", "scope"],
+  ["out:drill", "stunt", "scope"],
   ["craft:train", "rush", "out:discs"],
-  ["dive", "craft:sail", "bucky"],
-  ["craft:wake", "race:karts", "time"],
+  ["dive", "out:jump", "bucky"],
+  ["out:lanes", "race:karts", "tag-flags"],
   ["day", "craft:jet", "out:photos"],
 ]
 const scenery =

@@ -23,6 +23,7 @@ import { sortCells } from "./cells"
 import { across, PANE, STOREY, storeys } from "./panes"
 import { blocks, SPAN } from "./blocks"
 import { buildKohl, onKohl } from "./kohl"
+import { buildMonona, onMonona } from "./monona"
 import { buildBakke, onBakke } from "./bakke"
 import { buildMorgridge, buildOrchard, inMorgridge } from "./morgridge"
 import { buildDetails } from "./details"
@@ -1093,22 +1094,6 @@ export function buildCampus(
   ring(0, 76.5, 0, 4.8, 1, 4, stone, warm, 14, PLAIN, 0.5)
   box(0, 80.5, 0, 1.5, 5.4, 1.5, 0xffce5c, 0xffce5c, LIGHT, 0.95)
   box(1, 84.6, 1.4, 0.7, 0.7, 3, 0xffce5c, 0xffce5c, LIGHT, 0.95)
-
-  // Monona Terrace -----------------------------------------------------------
-  place(338, 336, -PI / 4, 1.6)
-  for (let i = -9; i <= 9; i++) {
-    const a = (i / 9) * 1.5,
-      r = 62
-    const x = sin(a) * r,
-      z = cos(a) * r * 0.62
-    box(x, 0, z - 14, 8, 15, 30, 0xe2dad0, 0xb8b0b4, PLAIN, 0.2, 246.5 / 239)
-    box(x, 4, z + 1.4, 5, 8, 0.8, pale, pale, LIGHT, 0.95)
-  }
-  // John Nolen Drive goes under the edge of it.
-  box(0, 0, -11.5, 124, 5.4, 25, 0xe2dad0, 0xb8b0b4, PLAIN, 0.2, 246.5 / 239)
-  box(0, 5.4, -16, 124, 9.6, 34, 0xe2dad0, 0xb8b0b4, WINDOWS, 0.2, 246.5 / 239)
-  for (const q of [-34, 0, 34])
-    ring(q, 15, 6, 6, 6, 1, 0xf0e8dc, 0xc8c0c4, 18, PLAIN, 0.7)
 
   // Bascom Hall, facing east down the hill ---------------------------------
   const tan = 0xb57272,
@@ -2516,6 +2501,7 @@ export function buildCampus(
   }
   buildHill(kit)
   buildKohl(kit, face, cap)
+  buildMonona(kit)
   buildLangdon(kit)
   buildWest(kit)
   buildDorm(kit)
@@ -2645,6 +2631,7 @@ export function buildCampus(
     if (inRoad.some(([x, z]) => hypot(kept[i] - x, kept[i + 2] - z) < 0.9))
       continue
     if (onTracks(kept[i], kept[i + 2])) continue
+    if (onMonona(kept[i], kept[i + 2])) continue
     for (let k = 0; k < 5; k++) kept[clearOf + k] = kept[i + k]
     clearOf += 5
   }

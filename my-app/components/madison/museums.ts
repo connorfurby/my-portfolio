@@ -1695,3 +1695,168 @@ export const discovery = () =>
       },
     ],
   })
+// --------------------------------------------------------------- Monona Terrace
+// The long lobby behind the arches: aqua glass from the floor up, columns that
+// open like flowers, and a carpet out of one of Wright's own drawings.
+export const commons = () =>
+  fit({
+    id: "commons",
+    name: "Monona Terrace",
+    door: [284, 338.5],
+    label: "Go into Monona Terrace",
+    out: -PI * 0.75,
+    words: "Drawn in 1938. Finished in 1997. The view was worth waiting for.",
+    w: 46,
+    l: 26,
+    h: 11,
+    wall: 0xd9a08c,
+    dado: 0xc48a78,
+    tiles: [0x9a3f4a, 0x8c3844],
+    tile: 2,
+    solids: [
+      ...[-18, -9, 0, 9, 18].map((x): [number, number, number, number] => [
+        x,
+        2,
+        1.4,
+        1.4,
+      ]),
+      [0, -7.6, 9, 2],
+      [-16, -8, 5, 3],
+      [16, -8, 5, 3],
+    ],
+    spots: [
+      {
+        at: [0, 9.6],
+        r: 4,
+        label: "Look at the lake",
+        act: "say:Lake Monona. On a clear morning you can see all the way to where the sun comes from.",
+      },
+      {
+        at: [-16, -5.4],
+        r: 2.6,
+        label: "Read about Wright",
+        act: "say:He drew it eight different ways over twenty-one years, and signed the last one seven weeks before he died.",
+      },
+      {
+        at: [16, -5.4],
+        r: 2.6,
+        label: "Read about Otis Redding",
+        act: "say:His plane went down in this lake on December 10, 1967. There’s a bench for him up in the garden.",
+      },
+    ],
+    folk: [
+      {
+        at: [0, -9.2],
+        face: 0,
+        seed: 73,
+        name: "The front desk",
+        say: [
+          "The garden’s on the roof. Take the bridge from the end of the boulevard and you’ll walk straight out onto it.",
+          "There’s yoga up top in summer. Bring a mat. It’s windy.",
+        ],
+      },
+      { at: [-11, 8], face: 0, seed: 31 },
+      { at: [7, 7.4], face: 0.4, seed: 58, wave: true },
+      { at: [12.4, 5], face: 3, seed: 90 },
+    ],
+    bits: [
+      // The window wall: seven arches, with the lake and the sky behind them.
+      [0, 0, 12.7, 46, 11, 0.2, 0xe9dcc6, 0.2],
+      ...many(7, (i): Bit[] => {
+        const x = -19.7 + i * 6.57
+        return [
+          ...many(12, (j): Bit[] => {
+            const u = -2.75 + j * 0.5,
+              h = 8.4 * Math.sqrt(max(0, 1 - (u / 3.1) ** 2)) + 0.6
+            return [
+              [
+                x + u,
+                0.3,
+                12.55,
+                0.5,
+                2.5,
+                0.1,
+                j % 3 ? 0x2f7fb0 : 0x3a8cbc,
+                0.9,
+              ],
+              [
+                x + u,
+                2.8,
+                12.55,
+                0.5,
+                max(0.1, h - 2.8),
+                0.1,
+                h > 6 ? 0x9fdcec : 0x86cfe4,
+                1,
+              ],
+            ]
+          }),
+          ...[-2, -1, 0, 1, 2].map((u): Bit => [
+            x + u,
+            0.3,
+            12.42,
+            0.08,
+            8.4 * Math.sqrt(max(0, 1 - (u / 3.1) ** 2)) + 0.3,
+            0.08,
+            0xf2fbf8,
+            0.5,
+          ]),
+          [x, 2.8, 12.42, 5.8, 0.1, 0.08, 0xf2fbf8, 0.5],
+          [x, 5.8, 12.42, 4.6, 0.1, 0.08, 0xf2fbf8, 0.5],
+          // A sail, here and there.
+          ...(i % 2
+            ? ([
+                [x - 1, 2.5, 12.48, 0.5, 0.12, 0.04, 0xfff6ec, 0.9],
+                [x - 1, 2.6, 12.48, 0.34, 0.7, 0.04, 0xfff6ec, 0.9],
+              ] as Bit[])
+            : []),
+        ]
+      }),
+      // Columns that open out at the top.
+      ...[-18, -9, 0, 9, 18].flatMap((x): Bit[] => [
+        [x, 0, 2, 0.9, 7.4, 0.9, 0xf2e6cf],
+        [x, 7.2, 2, 1.5, 0.8, 1.5, 0xf2e6cf],
+        [x, 8, 2, 2.5, 0.8, 2.5, 0xf7eedb],
+        [x, 8.8, 2, 4, 0.7, 4, 0xf7eedb],
+        [x, 9.5, 2, 6, 0.5, 6, 0xfff6e8, 0.2],
+        [x, 7.05, 2, 1.7, 0.14, 1.7, 0xffe2a0, 1],
+      ]),
+      // The carpet: circles inside circles.
+      ...[-13.5, -4.5, 4.5, 13.5].flatMap((x, i) => [
+        ...ring(x, 5.6, 2.6, 0xe8b84a),
+        ...ring(x, 5.6, 1.8, i % 2 ? 0x2f6a8a : 0x3f8a6a),
+        ...ring(x, 5.6, 1, 0xf2e6cf),
+      ]),
+      // The desk.
+      [0, 0, -7.6, 9, 1.3, 1.6, oak],
+      [0, 1.3, -7.6, 9.4, 0.16, 2, bone],
+      [0, 0.3, -6.74, 8.4, 0.6, 0.08, 0xffd890, 0.6],
+      // The model, and the bench.
+      [-16, 0, -8, 5, 1, 3, oak],
+      [-16, 1, -8, 4.8, 0.1, 2.8, 0x6fb0d0, 0.2],
+      [-16, 1.1, -8.4, 3.2, 0.34, 1.2, 0xf2e6cf],
+      [-17.8, 1.1, -8.4, 0.7, 0.5, 0.7, 0xf2e6cf],
+      [-14.2, 1.1, -8.4, 0.7, 0.5, 0.7, 0xf2e6cf],
+      [16, 0, -8, 5, 1, 3, oak],
+      [16, 1, -8, 3, 0.7, 0.3, 0x4a4456],
+      [16, 1.7, -8, 2.2, 0.9, 0.12, 0xc9a23a, 0.3],
+      ...plant(-21.4, 10.6, 1.4),
+      ...plant(21.4, 10.6, 1.4),
+      ...plant(-6.4, -8, 1.2),
+      ...plant(6.4, -8, 1.2),
+    ],
+    pictures: [
+      {
+        at: [0, 6.4, -12.7],
+        yaw: 0,
+        wide: 13,
+        high: 2.8,
+        w: 176,
+        h: 38,
+        draw: sheet(176, 38, "#5a2a34", [
+          ["LAKESIDE COMMONS", 14, 13, 13, "#ffe2a0"],
+          ["The garden is upstairs", 14, 28, 8, "#f2d8c8"],
+        ]),
+      },
+    ],
+  })

@@ -25,7 +25,7 @@ const look = process.argv.includes("--look"),
 const CELL = 0.5,
   X0 = -3200,
   Z0 = -960,
-  W = 7168,
+  W = 7424,
   H = 3584,
   // How high somebody steps, and how much room they need above that.
   STEP = 0.62,
