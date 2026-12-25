@@ -879,7 +879,7 @@ void main(){
  if(vFx.x>1.5&&vFx.x<2.5) c=vTint.rgb;
  // A lit window up close: a frame, curtains, and a room with somebody's things
  // in it. See quad in campus.ts for how it comes to know its own size.
- if(vFx.x>1.5&&vFx.x<2.5&&vUvW.x>2.5&&abs(n.y)<.3&&abs(vTint.a-.7686)>.0022){ float px=dist*uPx, near_=1.-smoothstep(.05,.15,px); if(near_>0.){ vec2 size=floor(vUvW*.5)*.25, m=(vUvW-floor(vUvW*.5)*2.)*size; vec3 al=vec3(n.z,0.,-n.x), r_=ray/dist; vec2 o_=floor((vWorld.xz-al.xz*m.x)*2.+.3); float id=hash(mod(o_,83.)+floor((vWorld.y-m.y)*.7)), i2=fract(id*17.), i3=fract(id*41.);
+ if(vFx.x>1.5&&vFx.x<2.5&&vFx.y>249.5&&vFx.y<250.5&&abs(n.y)<.3&&abs(vTint.a-.7686)>.0022){ float px=dist*uPx, near_=1.-smoothstep(.05,.15,px); if(near_>0.){ vec2 size=floor(vUvW*.5)*.25, m=(vUvW-floor(vUvW*.5)*2.)*size; vec3 al=vec3(n.z,0.,-n.x), r_=ray/dist; vec2 o_=floor((vWorld.xz-al.xz*m.x)*2.+.3); float id=hash(mod(o_,83.)+floor((vWorld.y-m.y)*.7)), i2=fract(id*17.), i3=fract(id*41.);
    vec3 rd=vec3(dot(r_,al),r_.y,max(.08,-dot(r_,n))); float wide=size.x+1.4, tx=((rd.x>0.?wide-.7:-.7)-m.x)/(abs(rd.x)<.001?(rd.x>0.?.001:-.001):rd.x), ty=((rd.y>0.?size.y+.25:-.7)-m.y)/(abs(rd.y)<.001?(rd.y>0.?.001:-.001):rd.y), tz=2.8/rd.z, t=min(tx,min(ty,tz)); vec3 h=vec3(m,0.)+rd*t, tone=vTint.rgb, room=tone*(i2<.4?vec3(1.):i2<.7?vec3(.93,.98,1.06):vec3(1.04,.94,.92));
    if(t==ty) room*=rd.y>0.?1.1:.62; else if(t==tx) room*=.84; else { vec2 pic=abs(h.xy-vec2(size.x*(.25+.5*i3),size.y*.62)); if(pic.x<.34&&pic.y<.26) room=tone*(pic.x>.27||pic.y>.19?vec3(.45,.34,.3):vec3(.5,.72,.8)); }
    vec2 f_=m+rd.xy*(1.7/rd.z); if(1.7/rd.z<t){ float mid=size.x*(.2+.6*i2), x_=abs(f_.x-mid); if(i3<.3){ if(x_<.4&&f_.y<size.y*.72) room=tone*(fract(f_.y*2.4)<.16?vec3(.36,.26,.22):vec3(.4)+.55*vec3(hash(vec2(floor(f_.x*8.),floor(f_.y*2.4)+id)),hash(vec2(floor(f_.x*8.),floor(f_.y*2.4)+i2)),.35)); }
@@ -891,7 +891,7 @@ void main(){
    c=mix(c,room,near_*.92); } }
  // Shop windows: shelves along the back wall, with things on them. Told apart by
  // how brightly they are lit. See SHOPLIT in avenue.ts.
- if(vFx.x>1.5&&vFx.x<2.5&&abs(vTint.a-.7686)<.0022&&abs(n.y)<.3&&vUvW.x>2.5){ float px=dist*uPx, near_=1.-smoothstep(.04,.13,px); if(near_>0.){
+ if(vFx.x>1.5&&vFx.x<2.5&&abs(vTint.a-.7686)<.0022&&abs(n.y)<.3&&vFx.y>249.5&&vFx.y<250.5){ float px=dist*uPx, near_=1.-smoothstep(.04,.13,px); if(near_>0.){
    vec2 size=floor(vUvW*.5)*.25, m=(vUvW-floor(vUvW*.5)*2.)*size; vec3 al=vec3(n.z,0.,-n.x), r_=ray/dist; vec2 o_=vWorld.xz-al.xz*m.x; float foot_=vWorld.y-m.y, shop_=hash(floor(o_/9.)+.5), id=hash(mod(floor(o_*2.+.3),83.));
    vec3 rd=vec3(dot(r_,al),r_.y,max(.07,-dot(r_,n))), tone=vTint.rgb, room; float ty=((rd.y>0.?size.y+.2:-.5)-m.y)/(abs(rd.y)<.001?(rd.y>0.?.001:-.001):rd.y), tz=3.6/rd.z, t=min(ty,tz); vec3 h=vec3(m,0.)+rd*t; float run=dot(vWorld.xz,al.xz)-m.x+h.x;
    if(t==ty&&rd.y>0.){ room=tone*.9; vec2 g=abs(fract(vec2(run/2.2,h.z/1.8))-.5); if(max(g.x,g.y)<.13) room=vec3(1.2,1.12,.95); }

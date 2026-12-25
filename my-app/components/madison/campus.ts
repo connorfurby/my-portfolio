@@ -275,6 +275,8 @@ export function buildCampus(
         const u = round(wide * 4) * 2,
           v = round(tall * 4) * 2
         at = [u, v, u + 1, v, u + 1, v + 1, u, v + 1]
+        // Told apart from the boards on the rides, which carry sizes of their own.
+        seed = 250.5 / 239
       }
     }
     face([move(a), move(b), move(c), move(d)], rgb, kind, glow, at, seed)
