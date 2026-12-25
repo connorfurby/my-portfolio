@@ -79,6 +79,7 @@ import { skill } from "./training"
 import { trailing } from "./trails"
 import { drawMini } from "./minimap"
 import { mark } from "./models"
+import { traces, type Traces } from "./traces"
 import { groundOf, placeOf, type Room } from "./rooms"
 import {
   day,
@@ -1219,6 +1220,8 @@ export default function Roam({
     // Looking through the page for an open dialog is slow enough to notice.
     let shut = false,
       wading = 0,
+      prints: Traces | null = null,
+      footed = false,
       // How many looks in a row there has been nothing under their feet.
       astray = 0
     const busy = () => shut || asked.current,
@@ -1604,6 +1607,7 @@ export default function Roam({
           if (flipped && flip > 5 && !spill) cry("Front flip")
           flipped = false
           flip = 0
+          if (fell < -4) prints?.thump(me.x, floor, me.z, -fell)
         }
         me.y = floor
         rise = 0
@@ -1720,8 +1724,15 @@ export default function Roam({
         grounded &&
         me.pace > 1.5 &&
         Math.floor(beat / PI) !== stepped
-      )
+      ) {
+        footed = !footed
         flight.sfx("step")
+        if (!room || room.open) {
+          prints ??= traces(e)
+          prints.foot(me.x, floor, me.z, facing, footed, me.pace)
+        }
+      }
+      prints?.step(dt)
       wave = max(0, wave - dt)
       const airy = !grounded && me.y > floor + 0.12,
         g_ = gait(beat, riding ? 0 : pace),
@@ -2892,6 +2903,7 @@ export default function Roam({
       removeEventListener("roammap", spread)
       removeEventListener("roamride", fetched)
       wake?.drop()
+      prints?.drop()
       along_?.drop()
       badger?.drop()
       town.me = null

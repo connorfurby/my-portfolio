@@ -1015,9 +1015,9 @@ const pointRoom = (): Room => {
   for (let i = 0; i < 40; i++) {
     const u = any(-LONG, 34),
       side = rand() < 0.5 ? -1 : 1,
-      v = side * any(9, edge(u) - 0.8),
+      v = side * any(11, max(12, edge(u) - 0.8)),
       [x, z] = at(u, v)
-    if (hypot(x - fx, z - fz) < 9) continue
+    if (hypot(x - fx, z - fz) < 9 || inView(x, z)) continue
     bits.push(
       ...(rand() < 0.35
         ? pine(x, z, any(1.2, 2), 1.5)
@@ -1062,7 +1062,7 @@ const pointRoom = (): Room => {
         at: [fx, fz],
         r: 5.4,
         label: "Sit by the fire",
-        act: "say:That’s the Capitol, straight across the water. The lights come on one window at a time.",
+        act: "say:That’s the Capitol, through the gap in the trees and across the water. The lights come on one window at a time.",
       },
     ],
     words:
@@ -1121,6 +1121,20 @@ const pointRoom = (): Room => {
     },
     inside: () => true,
   }
+}
+// The gap in the trees, from the fire ring to the Capitol.
+const [FX, FZ] = turned(46, 0),
+  VIEW = Math.atan2(2592 - FX, 1604 - FZ)
+const inView = (x: number, z: number) => {
+  const d = (x - FX) * sin(VIEW) + (z - FZ) * cos(VIEW),
+    off = abs((x - FX) * cos(VIEW) - (z - FZ) * sin(VIEW))
+  return d > 0 && off < 9 + d * 0.22
+}
+// Whether a real tree out there stands where somebody would be walking.
+export const inTheWay = (x: number, z: number) => {
+  const [u, v] = back(x, z)
+  if (inView(x, z) && hypot(x - FX, z - FZ) < 90) return true
+  return abs(u) < LONG + 4 && (abs(v) < 8 || (u > 34 && abs(v) < 15))
 }
 export const outdoors = {
   zoo: {

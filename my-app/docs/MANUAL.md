@@ -155,7 +155,8 @@ Keep it that way: nothing new belongs in the first download.
 | Rooms you can walk into | `rooms.ts`, `interiors.ts` and the room files |
 | Roads and paths | `streets.ts`, `public/map/streets.bin`, `scripts/streets` |
 | Hills | `ground.ts`, `land.ts`, `level.ts` |
-| Light, sky, water, shaders | `engine.ts` |
+| Light, sky, water, shaders | `engine.ts` (`stuff()` guesses what a painted box is made of) |
+| Footprints, tyre marks, kicked-up dust | `traces.ts` |
 | Themes | `themes.ts`, `wonders.ts` |
 | Explore menu | `menu.ts` (what), `ExploreMenu.tsx` (how), `app/hub.css` |
 | Money, levels, unlocks | `purse.ts`, `prices.ts`, `stock.ts`, `ladder.ts` |
@@ -427,7 +428,8 @@ vehicle), `sports/play`, `sports/golf`, `sports/vault`, `sports/football`,
 Before shipping:
 1. Look at it, on a desktop and a phone size. A picture catches what types don't.
 2. If it is a game, have a bot finish it: it can be won, it can be lost, and it ends.
-3. If a shader changed, look at several themes and both rides.
+3. If a shader changed, run `scripts/dev/shaders.py` (does every one still link?) and look at
+   several themes and both rides.
 4. No errors in the console.
 
 There is no graphics card in the usual workspace, so frame rate can't be judged there.

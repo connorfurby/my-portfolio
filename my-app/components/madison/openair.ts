@@ -1,6 +1,6 @@
 import { bodyOf } from "./beasts"
 import type { Bit, Engine, Figure, Prop } from "./engine"
-import { CAROUSEL, track, TRACK } from "./outdoors"
+import { CAROUSEL, inTheWay, track, TRACK } from "./outdoors"
 import { groundOf, placeOf, type Room } from "./rooms"
 import { wildlife, type Walker, type Wildlife } from "./wildlife"
 import { beastOf } from "./wildbook"
@@ -82,6 +82,7 @@ export function openAir(
     // How fast the train goes, when a game is driving it.
     pace = 0,
     far = 30
+  if (room.id === "point") engine.fell((x, _, z) => inTheWay(x - X, z - Z))
   if (room.id === "zoo") {
     cars = [engineBits, ...[1, 2, 3].map((i) => car(reds[i]))].map((b) =>
       keep(engine.make(b)),
@@ -231,6 +232,7 @@ export function openAir(
     drop() {
       if (running === it) running = null
       fauna.drop()
+      if (room.id === "point") engine.fell()
       made.forEach((m) => m.drop())
     },
   }

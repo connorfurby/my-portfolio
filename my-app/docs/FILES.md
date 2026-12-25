@@ -79,7 +79,7 @@ or the city behind it.
 | `Radio.tsx` | 245 | Six stations on a dial, static in between, and a few buttons a student DJ would be told not to press. |
 | `RideHud.tsx` | 295 | What is on the screen while somebody is on something in free roam: the speed, the boost, how a wheelie is going, and a key under each thumb. |
 | `RideStill.tsx` | 96 | Little pictures of vehicles, each drawn once and kept. A few are drawn at a time, so opening the garage never holds up the city. |
-| `Roam.tsx` | 3273 | Off the rides and on foot. The camera follows a pixel person who can go anywhere there is a floor, indoors included. |
+| `Roam.tsx` | 3285 | Off the rides and on foot. The camera follows a pixel person who can go anywhere there is a floor, indoors included. |
 | `SceneRow.tsx` | 47 | Every scene in one row to swipe through, changing the city as they are tapped. |
 | `Scenes.tsx` | 556 | A stage select. The city itself is the preview: it stays in sight above the panel and changes the moment a card is picked. |
 | `Shelves.tsx` | 406 | What stands on the jukebox's shelves besides the tapes: mixes made out of them, charts, posters, and a way to find one song among all of them. |
@@ -166,7 +166,7 @@ or the city behind it.
 | `drive.ts` | 1150 | The two long takes. The first leaves the Capitol, runs the length of State Street, crosses Library Mall, turns left on East Campus Mall, right on University, left on Randall and right through the arch into Camp Randall. The second walks Langdon Street past… |
 | `edifice.ts` | 702 | A building in a few lines: an outline, how tall, how many floors, what the walls are made of and what shape the windows are. Each wall is one painted quad, so a whole hall costs less than one window used to. What stands proud of the wall, like piers,… |
 | `eggs.ts` | 397 | Everything hidden around the city. Each one belongs to a sign on one of the rides and can be tapped while that sign is up. |
-| `engine.ts` | 5350 | Paints the campus in the style of the opening skyline. The scene is drawn at the same pixel scale, roof edges get a one-pixel highlight, haze separates it into flat layers, and every colour snaps to the skyline's own palette. |
+| `engine.ts` | 5366 | Paints the campus in the style of the opening skyline. The scene is drawn at the same pixel scale, roof edges get a one-pixel highlight, haze separates it into flat layers, and every colour snaps to the skyline's own palette. |
 | `entries.ts` | 229 | The front doors of the six buildings that open from museums.ts, so there is something to walk up to. Local z runs back into the wall, and everything here stands a little proud of it. |
 | `extent.ts` | 2 | The corner of the detailed map, and how far it runs, in metres. |
 | `fables.ts` | 399 | The few that aren't shaped like anything else. |
@@ -243,12 +243,12 @@ or the city behind it.
 | `moods.ts` | 196 | Things to do with your arms and legs. Each one is a pose at a moment, laid over however somebody would otherwise be standing. |
 | `morgridge.ts` | 1442 | Morgridge Hall, 1205 University Avenue, outside and in. The outline, the doors and the shape of the atrium follow the architects' floor plans and section, and the materials follow photos: maple panels full of holes that ripple around every floor, a white… |
 | `mosse.ts` | 648 | The Mosse Humanities Building and its footbridge over Park Street, from the county outline, the aerial photo and pictures of every side. Two courts open to the sky, a walkway round them raised over the sidewalk, dark metal fins hung between round columns, a… |
-| `motor.ts` | 1820 | One of anything in the garage, out in the city, with somebody on it. Free roam and the races both drive these, so everything feels the same in both. const m = motor(engine, ground, "jetski", host) m.put(x, z, yaw) set down on the nearest spot that fits const… |
+| `motor.ts` | 1839 | One of anything in the garage, out in the city, with somebody on it. Free roam and the races both drive these, so everything feels the same in both. const m = motor(engine, ground, "jetski", host) m.put(x, z, yaw) set down on the nearest spot that fits const… |
 | `museums.ts` | 1862 | Six more real rooms, from photos and from what each place says about itself: the Geology Museum in Weeks Hall, the Babcock Dairy Store, the Kohl Center, the Field House, the Wisconsin Veterans Museum and the Discovery Building. |
 | `nameplates.ts` | 119 | Street names on the map, set along the middle of each street and turned to run with it, the way a paper map does. Wide streets get theirs first, and a name is left off where it would land on something or go round a corner. |
 | `neighbors.ts` | 481 | Gets the regulars up and walking, remembers what everybody has already told you, and lets them talk to each other when they meet. |
-| `openair.ts` | 239 | Whatever moves in a place without a roof: its animals, the zoo's train and carousel, and a fire that is always going. |
-| `outdoors.ts` | 1177 | Three places past the edge of the walking map, each standing where it really is, so what can be seen from it is what can really be seen from it: Henry Vilas Zoo by Lake Wingra, Curtis Prairie at the Arboretum, and the tip of Picnic Point. They are rooms… |
+| `openair.ts` | 241 | Whatever moves in a place without a roof: its animals, the zoo's train and carousel, and a fire that is always going. |
+| `outdoors.ts` | 1191 | Three places past the edge of the walking map, each standing where it really is, so what can be seen from it is what can really be seen from it: Henry Vilas Zoo by Lake Wingra, Curtis Prairie at the Arboretum, and the tip of Picnic Point. They are rooms… |
 | `outings.ts` | 878 | Things to do out in the city itself, on foot, with everybody else still going past. Each one is told where the walker is every frame and answers with what to show: a line of text, somewhere to point the arrow, and what the button does. Disc golf takes over… |
 | `palette.ts` | 6 | Every ink in the original print. The city is only ever drawn in these, plus whatever a scene brings. |
 | `panes.ts` | 8 | Painted windows sit on a grid. Every wall takes a whole number of them, so none is ever sliced by a corner or a roof. |
@@ -345,6 +345,7 @@ or the city behind it.
 | `tow.ts` | 659 | Everything done on the end of a rope. The boat holds its line and its speed. The rider swings behind it like a weight on a string, and an edge dug in is what moves them from one side to the other. |
 | `towers.ts` | 1413 | The apartment towers around campus, each one on its real outline with the height, massing and colors it has in photographs. Walls are the same painted windows as every plain building, so a tower costs little more than the block it replaces: a few masses, some… |
 | `town.ts` | 102 | Where somebody was standing, and in which room if they were indoors. |
+| `traces.ts` | 172 | What feet and wheels do to the ground: prints and tyre tracks in snow, black marks on the road after a slide, and whatever is lying there kicked up. A mark is a small cube with only its top showing, so all of them together are one thing to draw. |
 | `trades.ts` | 14 | What goes on behind a shop door. |
 | `trails.ts` | 205 | What somebody leaves behind them as they go: snow, leaves, sparks and so on. |
 | `training.ts` | 42 | What practice buys, on foot. Three goes at each, and it counts everywhere they walk. |

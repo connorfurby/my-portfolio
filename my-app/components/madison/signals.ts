@@ -197,8 +197,8 @@ export function signals(net: Network, height: Height): Signals {
 }
 // Same sums as `green` in roads.ts: 26 seconds, 55 percent of them for the main
 // street, and three of yellow.
-export const lampVertex = /* glsl */ `attribute vec4 paint; attribute vec3 aLamp; uniform float uTime; varying vec3 vWorld,vN; varying vec4 vPaint; varying vec2 vU;
-void main(){ vPaint=paint; vU=vec2(0.);
+export const lampVertex = /* glsl */ `attribute vec4 paint; attribute vec3 aLamp; uniform float uTime; varying vec3 vWorld,vN,vP,vM; varying vec4 vPaint; varying vec2 vU;
+void main(){ vPaint=paint; vP=position; vM=normal; vU=vec2(0.);
  if(aLamp.z>.5){ float p=mod(uTime+aLamp.x,26.), a=aLamp.y<1.5?p:p-14.3; bool mine=aLamp.y<1.5?p<14.3:p>=14.3; bool go=mine&&(aLamp.y<1.5?p<11.3:p<23.), slow=mine&&!go;
   vec3 dark=vec3(.13,.11,.2);
   if(aLamp.z<1.5) vPaint=vec4(go?vec3(.36,1.,.62):dark*vec3(.8,1.3,1.),go?1.:0.);

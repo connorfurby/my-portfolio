@@ -1911,15 +1911,27 @@ void main(){ vec3 p=position; if(uYear.x>.5){ vec4 y=textureLod(uYears,(position
   )
 
   // Things that come and go: vehicles, rooms, whatever somebody builds.
-  const toyVertex = /* glsl */ `attribute vec4 paint; varying vec3 vWorld,vN; varying vec4 vPaint; varying vec2 vU;
-void main(){ vPaint=paint; vU=uv; vWorld=(modelMatrix*vec4(position,1.)).xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.); }`,
-    toyHead = `${common} varying vec3 vWorld,vN; varying vec4 vPaint; varying vec2 vU; uniform float uMirror; uniform sampler2D uSheet;
+  const toyVertex = /* glsl */ `attribute vec4 paint; varying vec3 vWorld,vN,vP,vM; varying vec4 vPaint; varying vec2 vU;
+void main(){ vPaint=paint; vP=position; vM=normal; vU=uv; vWorld=(modelMatrix*vec4(position,1.)).xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.); }`,
+    toyHead = `${common} varying vec3 vWorld,vN,vP,vM; varying vec4 vPaint; varying vec2 vU; uniform float uMirror; uniform sampler2D uSheet;
+// What a painted box is made of, guessed from its color: lawn, sand, water,
+// leaves or boards. It goes by the thing's own measure, so it stays put on
+// whatever moves, and it fades out before it can shimmer.
+vec3 stuff(vec3 c,vec3 raw,float d){ float near_=1.-smoothstep(24.,64.,d); if(near_<=0.) return c; bool up=vM.y>.9; vec3 p=mod(vP+400.,97.);
+ if(up){ float fine=hash(floor(p.xz*7.)), wide_=noise(p.xz*.55);
+  if(raw.g>raw.r*1.12&&raw.g>raw.b*1.12){ float blade=hash(floor(p.xz*vec2(9.,5.))); return c*(1.+near_*(.2*wide_-.1+.2*blade-.1))+near_*step(.965,blade)*vec3(.06,.09,.02); }
+  if(raw.b>raw.r*1.8&&raw.b>raw.g*1.1){ vec2 q=floor(p.xz*4.)/4.; float w=noise(q*vec2(1.1,1.7)+vec2(uTime*.35,uTime*.2))+noise(q*vec2(2.3,1.3)-uTime*.3); return c*(.86+.16*w)+near_*(step(1.42,w)*.2+.08*step(1.2,w))*uGain; }
+  if(raw.r>.4&&raw.r>raw.b*1.15) return c*(1.+near_*(.1*wide_-.05+.1*fine-.05-.14*step(.975,hash(floor(p.xz*4.)+3.))));
+  return c*(1.+near_*(.07*fine-.035)); }
+ vec2 s=abs(vM.x)>abs(vM.z)?p.zy:p.xy; if(raw.g>raw.r*1.12&&raw.g>raw.b*1.12){ float leaf=hash(floor(s*3.4)); return c*(1.+near_*(.34*leaf-.17)); }
+ if(raw.r>raw.b*1.25&&raw.r<.75) return c*(1.+near_*(.16*noise(s*vec2(1.6,13.))-.08));
+ return c*(1.+near_*(.06*hash(floor(s*5.))-.03)); }
 `,
     toyInk = material(
       toyVertex,
       toyHead +
         `void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 n=normalize(vN), ray=vWorld-uEye; float lit=.5+.5*dot(n,normalize(vec3(sin(uSun.x+1.1),.9,-cos(uSun.x+1.1))));
- vec3 c=vPaint.rgb*(lit>.72?1.14:lit>.42?.96:.8)*mix(vec3(.72),uGain*.8,.6); c*=mix(vec3(1.),uShadeT,shadeOnce(vWorld+vec3(0.,.3,0.),.8)); c=mix(grade(c),vPaint.rgb,vPaint.a); c+=spill(vWorld,n)*(.14+vPaint.rgb*.9)*(1.-vPaint.a);
+ vec3 c=vPaint.rgb*(lit>.72?1.14:lit>.42?.96:.8)*mix(vec3(.72),uGain*.8,.6); c*=mix(vec3(1.),uShadeT,shadeOnce(vWorld+vec3(0.,.3,0.),.8)); c=grade(c); if(vPaint.a<.3) c=stuff(c,vPaint.rgb,length(ray)); c=mix(c,vPaint.rgb,vPaint.a); c+=spill(vWorld,n)*(.14+vPaint.rgb*.9)*(1.-vPaint.a);
  gl_FragColor=vec4(mix(c*(1.+uFlash*.5),haze(ray),pool(length(ray),vWorld.y)*(1.-vPaint.a*.4)),.6); }`,
       { side: DoubleSide },
     ),
@@ -1935,6 +1947,8 @@ void main(){ vPaint=paint; vU=uv; vWorld=(modelMatrix*vec4(position,1.)).xyz; vN
   // than the town, so whoever is playing never gets lost in it.
   const litFigure = `float lit=.5+.5*dot(n,normalize(vec3(sin(uSun.x+1.1),.9,-cos(uSun.x+1.1))));
  vec3 c=vPaint.rgb*(lit>.72?1.16:lit>.42?1.:.82); c=mix(c*mix(vec3(1.),uGain,.22)*mix(1.,.9,uNight),vPaint.rgb,vPaint.a); c*=mix(vec3(1.),uShadeT,shadeOnce(vWorld+vec3(0.,.3,0.),.8)*.8); c+=spill(vWorld,n)*(.14+vPaint.rgb*.9)*(1.-vPaint.a);
+ // Light slips round the edges, most of all toward the sun.
+ { vec3 r_=normalize(ray); float edge=pow(1.-clamp(-dot(r_,n),0.,1.),3.), into=.35+.65*max(0.,dot(r_,uShadeL)); c+=mix(uHazeC,uGlowC,into)*edge*into*(.3-.16*uNight)*(1.-uOver*.5)*(1.-vPaint.a); }
  // The rooms stand by themselves a long way east, and light their own.
  bool indoors=vWorld.x>6000.; if(indoors) c=mix(vPaint.rgb*(n.y>.5?1.02:n.y<-.5?.62:.84+.12*n.x),vPaint.rgb,vPaint.a); if(vWorld.x>16000.) c=under(c,vWorld,n,vPaint.a);`,
     figureVertex = /* glsl */ `attribute vec4 paint; attribute float aLimb; varying vec3 vWorld,vN; varying vec4 vPaint; varying float vUp; uniform vec3 uHang[6]; uniform vec2 uBend[6]; uniform float uPump;
@@ -1955,6 +1969,8 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 n=normalize(vN), ray=vWor
       toyVertex,
       toyHead +
         `void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 n=normalize(vN), ray=vWorld-uEye; ${litFigure}
+ // Paint, glass and metal hold a bit of the sky, and the sun as a spot.
+ if(!indoors){ vec3 r_=normalize(ray); c=mix(c,haze(reflect(ray,n)),(.05+glance(r_,n)*.5)*(1.-vPaint.a)); c+=uGlowC*glint_(r_,n,.26)*.5*(1.-vPaint.a); }
  gl_FragColor=indoors?vec4(c,.8):vec4(mix(c*(1.+uFlash*.5),haze(ray),pool(length(ray),vWorld.y)*(1.-vPaint.a*.4)),.6); }`,
       { side: DoubleSide },
     ),

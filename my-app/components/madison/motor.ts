@@ -1,5 +1,6 @@
 import type { Bit, Engine, Free, Prop } from "./engine"
 import type { Crashes } from "./crash"
+import { traces } from "./traces"
 import { crashes } from "./crash"
 import { empty, speedboat } from "./models"
 import { rig, type Look } from "./rig"
@@ -300,7 +301,9 @@ export function motor(
   const dust = engine.swarm(240),
     specks: number[][] = []
   let mess: Crashes | null = null
-  const road = !wet && !flies
+  const road = !wet && !flies,
+    prints = road ? traces(engine) : null
+  let skid = false
   if (road && crowd) {
     mess = crashes(engine, map)
     mess.onKick(() => host.sound("thud"))
@@ -759,6 +762,8 @@ export function motor(
     // On ice, and on the lake, the hull keeps going the way it was going.
     slip += turned * abs(v) * (wet ? 0.9 : sliding ? 0.72 : 0.12)
     slip *= exp(-dt * grip * (sliding ? 0.3 : 1))
+    // Sideways, or stood on the brakes.
+    skid = (sliding && abs(slip) > 1.4) || (!wet && gas < -0.5 && v > 9)
     if (sliding && abs(slip) > 1.4) {
       const was = charge
       charge = min(3.4, charge + dt * min(1.5, 0.45 + abs(slip) * 0.13))
@@ -1671,6 +1676,19 @@ export function motor(
         )
     }
     dust.draw(n)
+    if (prints) {
+      const far = s.long * 0.66
+      if (!me.air)
+        prints.wheels(
+          me.x - sin(me.yaw) * far,
+          me.z - cos(me.yaw) * far,
+          me.yaw,
+          s.wide,
+          skid,
+          (a, b) => map.floor(a, b, me.y + 0.5),
+        )
+      prints.step(dt)
+    }
   }
   return {
     ride,
@@ -1808,6 +1826,7 @@ export function motor(
       empty_?.drop()
       spinner?.drop()
       dust.drop()
+      prints?.drop()
       mess?.drop()
       if (road) engine.crossing(null)
       if (law) {
