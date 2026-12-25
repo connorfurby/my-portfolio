@@ -1,3 +1,4 @@
+import { STAND } from "./outdoors"
 import { at237 } from "./spots"
 import type { Field, P2, Pads, Sport, V3 } from "./play"
 
@@ -24,6 +25,8 @@ export type SportId =
   | "skate"
   | "tray"
   | "birds"
+  | "safari"
+  | "feed"
   | "climb"
   | "crew"
   | "kohl"
@@ -367,6 +370,42 @@ export const pastimes: Record<SportId, Pastime> = {
     pads: "stick",
     mouse: true,
     begin: () => import("./birds").then((m) => m.birding),
+  },
+  safari: {
+    id: "safari",
+    name: "Photo safari",
+    line: "Twelve pictures on Curtis Prairie, and a picky magazine.",
+    sign: "Film: 12",
+    label: "Start a photo safari",
+    start: [-2600, 790],
+    see: [-2600, 820],
+    goal: "Fill the roll. Big, centered pictures of rare animals are worth most, and so is whatever the magazine wants.",
+    keys: "Mouse or WASD looks. Hold Space or click to zoom in, and let go to take the picture. Green corners mean they’re just the right size.",
+    thumbs:
+      "Drag to look. Hold the button to zoom in, and let go to take the picture. Green corners mean they’re just the right size.",
+    pads: "stick",
+    mouse: true,
+    room: "prairie",
+    spot: STAND,
+    begin: () => import("./safari").then((m) => m.safari),
+  },
+  feed: {
+    id: "feed",
+    name: "The feeding train",
+    line: "Twice round Henry Vilas Zoo with four buckets.",
+    sign: "Hungry animals ahead",
+    label: "Work the feeding train",
+    start: [-2012, 806],
+    see: [-2012, 830],
+    goal: "Throw everybody the food they’re asking for before the train is past.",
+    keys: "Mouse or WASD aims the ring. Space or click throws. 1 to 4 picks the bucket, or E for the next one. The color over their heads is what they want.",
+    thumbs:
+      "Drag or use the pad to aim the ring. Tap a bucket, then Throw. The color over their heads is what they want.",
+    pads: "stick",
+    mouse: true,
+    room: "zoo",
+    spot: [-31, 0, -13],
+    begin: () => import("./feed").then((m) => m.feeding),
   },
   climb: {
     id: "climb",

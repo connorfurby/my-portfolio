@@ -1,3 +1,4 @@
+import type { World } from "./outdoors"
 import type { Bit } from "./engine"
 import type { Ground } from "./walk"
 
@@ -49,6 +50,12 @@ export type Room = {
   words: string
   // Who is in there, and what they have to say.
   folk?: Folk[]
+  // Where it stands, when that isn't with the other rooms, and what goes on in it
+  // when it has no roof. See outdoors.ts.
+  place?: [number, number, number]
+  open?: World
+  // Somewhere there is always a fire going.
+  fires?: [number, number, number][]
   // Where the camera may go, when it isn't one of the four below.
   inside?(x: number, z: number): boolean
 }
@@ -1013,7 +1020,9 @@ function chart(c: CanvasRenderingContext2D) {
 export const rooms: Room[] = [rotunda, rathskeller, orpheum, dome]
 // Where the rooms are kept, and the ground inside one.
 export const PLACE: [number, number, number] = [12000, 600, 0]
+export const placeOf = (room: Room | null) => room?.place ?? PLACE
 export const groundOf = (room: Room): Ground => {
+  const PLACE = placeOf(room)
   const at = (x: number, z: number) => {
     const h = room.floor(x - PLACE[0], z - PLACE[2])
     return h === null ? null : h + PLACE[1]

@@ -40,6 +40,7 @@ const where: Record<string, string> = {
   a: "overhead",
   t: "on tree trunks",
   h: "up on lamp posts",
+  z: "at Henry Vilas Zoo",
 }
 const seasons: Record<string, string> = {
   S: "spring",

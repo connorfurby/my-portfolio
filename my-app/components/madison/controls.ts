@@ -39,6 +39,8 @@ const list: Record<string, string> = {
     "W=Stride|A D=Steer, or spin in the air|S=Stop|Space=Hold, let go to jump|E=Dig in an edge, or backflip",
   tray: "Space=Push off|A D=Lean, or spin in the air|W=Tuck|S=Dig in",
   birds: "Mouse=Look|Space=Hold up the glasses",
+  safari: "Mouse=Look|Space=Hold to zoom in, let go to take the picture",
+  feed: "Mouse=Aim the ring|Space=Throw|1 – 4=Pick a bucket|E=Next bucket",
   climb:
     "W A S D=Lean to pick a hold|Space=Reach for it|E=Chalk up on a green one",
   crew: "Space=Hold on green, let go on green|W=Row harder|A D=Steer",

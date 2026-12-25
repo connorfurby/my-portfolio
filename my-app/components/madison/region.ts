@@ -24,6 +24,14 @@ const roll = (x: number, z: number) =>
   0.16 * sin(x * 0.0039 - z * 0.0031) +
   0.08 * sin(z * 0.0083 + x * 0.0061)
 
+// Left clear for places that are built for themselves. See outdoors.ts.
+const CLEAR = [
+    [-2130, 1800, 90],
+    [-3431, 3780, 110],
+  ],
+  clear = (x: number, z: number) =>
+    CLEAR.some(([u, v, r]) => hypot(x - u, z - v) < r)
+
 export function buildRegion({ pixels, w, h }: MapData) {
   const at = (x: number, z: number, c: number) => {
     const u = min(w - 1.01, max(0, ((x + REACH) / (2 * REACH)) * w - 0.5)),
@@ -130,6 +138,7 @@ export function buildRegion({ pixels, w, h }: MapData) {
       ],
       a = w / 2,
       b = d / 2
+    if (clear(x, z)) return
     quad(
       [p(-a, b, H), p(a, b, H), p(a, -b, H), p(-a, -b, H)],
       [0, 1, 0],
@@ -167,14 +176,11 @@ export function buildRegion({ pixels, w, h }: MapData) {
     const town = at(x, z, 1),
       woods = at(x, z, 2)
     if (trees.length < 2600 * 5 && rand() < 0.22 + woods * 0.7) {
-      const pine = rand() < 0.3
-      trees.push(
-        x,
-        height(x, z) - 0.4,
-        z,
-        13 + rand() * 9,
-        pine ? floor(rand() * 3) : 3 + floor(rand() * 4),
-      )
+      const pine = rand() < 0.3,
+        tall = 13 + rand() * 9,
+        kind = pine ? floor(rand() * 3) : 3 + floor(rand() * 4)
+      if (clear(x, z)) continue
+      trees.push(x, height(x, z) - 0.4, z, tall, kind)
     } else if (rand() < town * 1.1 && position.length < 3400 * 60) {
       // Streets run with the compass out here.
       const big = rand()

@@ -18,9 +18,11 @@ wild.forEach((b) => {
     )
   )
     wrong.push(b.id + " doesn’t build")
-  if (!b.line || !(b.rare > 0) || !(b.size > 0) || /[^lwsorgnath]/.test(b.at))
+  if (!b.line || !(b.rare > 0) || !(b.size > 0) || /[^lwsorgnathz]/.test(b.at))
     wrong.push(b.id + " has a bad row")
 })
 if (WILD !== wild.length)
   wrong.push(`tamed.ts says ${WILD}, the book has ${wild.length}`)
-console.log(wrong.length ? wrong.join("\n") : `${wild.length} animals, all well`)
+console.log(
+  wrong.length ? wrong.join("\n") : `${wild.length} animals, all well`,
+)

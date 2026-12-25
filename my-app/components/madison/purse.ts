@@ -264,6 +264,8 @@ const pars: Record<string, number> = {
   "out-skate": 200,
   "out-tray": 800,
   "out-birds": 250,
+  "out-safari": 420,
+  "out-feed": 700,
   "out-geese": 40,
   "out-papers": 48,
   "out-lunch": 55,

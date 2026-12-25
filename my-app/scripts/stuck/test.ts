@@ -12,7 +12,7 @@ import {
   type Feet,
 } from "../../components/madison/feet"
 import { doors } from "../../components/madison/interiors"
-import { groundOf, PLACE } from "../../components/madison/rooms"
+import { groundOf, placeOf } from "../../components/madison/rooms"
 import { loadGround } from "../../components/madison/walk"
 import { fits, roll, type Rolling } from "../../components/madison/wheels"
 
@@ -113,7 +113,7 @@ const run = async () => {
   for (const d of doors()) {
     const r = d.room(),
       ground = groundOf(r),
-      [X, Y, Z] = PLACE
+      [X, Y, Z] = placeOf(r)
     rooms++
     const at = openSpot(ground, X + r.start[0], Z + r.start[1], Y + 1.2)
     if (!at) {
@@ -131,7 +131,7 @@ const run = async () => {
       open: [number, number, number][] = [[at[0], at[2], at[1]]]
     seen.add(at[0].toFixed(1) + at[2].toFixed(1))
     const reach: [number, number][] = []
-    while (open.length && seen.size < 40000) {
+    while (open.length && seen.size < 200000) {
       const [x, z, y] = open.pop()!
       reach.push([x, z])
       for (const [u, w] of [

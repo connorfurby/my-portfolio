@@ -178,6 +178,8 @@ export const games: Game[] = [
   match("mind", "checkers", "Checkers"),
   match("mind", "four", "Four in a row"),
   sport("mind", "birds", "Birding", [60, 160, 300], ["quick"]),
+  sport("mind", "safari", "Photo safari", [150, 300, 480], ["quick", "small"]),
+  sport("mind", "feed", "The feeding train", [250, 520, 800], ["quick"]),
   sport("mind", "scoop", "Scoop line", [40, 90, 150], ["quick"]),
   sport("mind", "dig", "Bone dig", [18, 34, 52]),
   {
@@ -306,7 +308,7 @@ let on: {
 // The ones that would go on for as long as somebody kept winning. They stop at
 // the level's goal unless they are asked not to.
 const ON =
-  /^(kicks|saves|boot|bags|rally|volley|barn|puck|climb|skate|scoop|swim|tray|pool|pong|chess|checkers|four)$/
+  /^(kicks|saves|boot|bags|rally|volley|barn|puck|climb|skate|scoop|safari|feed|swim|tray|pool|pong|chess|checkers|four)$/
 export const unending = (id: string) => ON.test(id)
 const LONG = "madison-endless"
 const longs = (): string[] => {

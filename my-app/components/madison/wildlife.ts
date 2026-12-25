@@ -2,6 +2,7 @@ import { bodyOf, gaitOf, looks } from "./beasts"
 import type { Bit, Engine, Figure } from "./engine"
 import { ease, turned } from "./figures"
 import type { Near } from "./neighbors"
+import type { Pen, World } from "./outdoors"
 import { current } from "./themes"
 import type { Ground } from "./walk"
 import { called, pages, snap, wild, type Beast } from "./wildbook"
@@ -12,7 +13,7 @@ import { called, pages, snap, wild, type Beast } from "./wildbook"
 const { sin, cos, hypot, atan2, abs, min, max, PI, random, floor } = Math
 type Place = "l" | "w" | "s" | "o" | "r" | "g" | "n" | "a" | "t" | "h"
 type State = "idle" | "go" | "watch" | "flee" | "fly"
-type One = {
+export type One = {
   b: Beast
   body: Figure
   wings: Figure | null
@@ -37,6 +38,9 @@ type One = {
   age: number
   shot: number
   size: number
+  // Whose ground it is on, for the ones at the zoo, and how high that is.
+  pen: Pen | null
+  base: number
 }
 export type Walker = {
   x: number
@@ -80,25 +84,38 @@ export function wildlife(
     sound(s: "click" | "swish" | "all" | "found" | "splash"): void
     flash(): void
   },
+  // Somewhere of its own, out past the map, and where its middle is.
+  world?: World & { at: [number, number, number] },
 ) {
-  const most =
-      typeof innerWidth !== "undefined" && min(innerWidth, innerHeight) < 700
+  const [MX, MY, MZ] = world?.at ?? [0, 0, 0],
+    sea = world?.sea ?? 0,
+    most =
+      world?.most ??
+      (typeof innerWidth !== "undefined" && min(innerWidth, innerHeight) < 700
         ? 8
-        : 12,
+        : 12),
     dust = engine.swarm(120)
-  let here: One[] = [],
+  let room_ = most,
+    here: One[] = [],
     wait = 0,
     // Something put out for them, and how long it will last.
     lure: { x: number; z: number; kind: string; left: number } | null = null,
     hush = 0
   const wet = (x: number, z: number) =>
-      engine.height(x, z) < -0.3 && ground.low(x, z) === null,
+      world
+        ? !!world.kind?.(x - MX, z - MZ).includes("o") &&
+          ground.low(x, z) === null
+        : engine.height(x, z) < -0.3 && ground.low(x, z) === null,
     drop = (o: One) => {
       o.body.drop()
       o.wings?.drop()
     }
   // What sort of place this is, for something that would have to stand in it.
   const places = (x: number, z: number, dark: boolean): Place[] => {
+    if (world)
+      return (world.kind?.(x - MX, z - MZ) ?? "")
+        .split("")
+        .filter((c) => /[oa]/.test(c) || ground.low(x, z) !== null) as Place[]
     if (wet(x, z)) return ["o"]
     const y = ground.low(x, z)
     if (y === null) return []
@@ -141,7 +158,9 @@ export function wildlife(
         continue
       const fits = list.filter((p) => b.at.includes(p))
       if (!fits.length) continue
-      let w = odds[b.rare] * (had[b.id] ? 0.7 : 1.25)
+      const here_ = world?.odds?.(b) ?? 1
+      if (!here_) continue
+      let w = here_ * odds[b.rare] * (had[b.id] ? 0.7 : 1.25)
       if (b.set === "legends") w *= 0.4
       if (/bugs|crawl/.test(b.set)) w *= 0.7
       if (here.some((o) => o.b.id === b.id)) w *= 0.35
@@ -208,6 +227,8 @@ export function wildlife(
         age: 0,
         shot: 0,
         size: b.size * any(0.92, 1.1),
+        pen: null,
+        base: 0,
       }
     if (at === "t" || (at === "h" && gaitOf(b.look) === "bird")) {
       const tree = engine.trees(x, z, 10)[0],
@@ -233,7 +254,7 @@ export function wildlife(
       o.state = "fly"
       o.left = any(20, 50)
       open_(o)
-    } else if (at === "o") o.y = 0
+    } else if (at === "o") o.y = sea
     else o.y = ground.low(x, z) ?? 0
     if (at === "n") o.y += any(1.6, 3)
     here.push(o)
@@ -261,6 +282,14 @@ export function wildlife(
               ? 3.4
               : 4.2 + o.b.rare * 0.7
   const wander = (o: One) => {
+    if (o.pen) {
+      const { x, z, w, d } = o.pen
+      o.tx = MX + x + any(-0.42, 0.42) * w
+      o.tz = MZ + z + any(-0.4, 0.42) * d
+      o.state = "go"
+      o.left = 9
+      return
+    }
     for (let i = 0; i < 6; i++) {
       const a = random() * 6.28,
         r = any(1.2, flutters(o) ? 6 : o.at === "o" ? 9 : 4.5),
@@ -272,7 +301,8 @@ export function wildlife(
         const y = ground.low(x, z)
         if (y === null || abs(y - o.y) > (flutters(o) ? 6 : 1.4)) continue
         // Lawn animals keep to the lawn.
-        if (/[lgw]/.test(o.at) && engine.grass(x, z) === null) continue
+        if (!world && /[lgw]/.test(o.at) && engine.grass(x, z) === null)
+          continue
       }
       o.tx = x
       o.tz = z
@@ -375,7 +405,13 @@ export function wildlife(
       nerve(o) *
       (me.pace < 0.4 ? 0.34 : me.pace < 4.5 ? 1 : 1.9) *
       (lure ? 0.7 : 1)
-    if (o.state !== "fly" && o.state !== "flee") {
+    if (o.pen) {
+      // They look up now and then at whoever is at the rail.
+      if (d < 15 && o.state === "idle" && random() < dt * 0.28) {
+        o.state = "watch"
+        o.left = any(2, 4)
+      }
+    } else if (o.state !== "fly" && o.state !== "flee") {
       if (o.b.id === "hidebehind") {
         // Behind you. Turn round fast enough and there it is.
         const [u, , far] = engine.spot(o.x, o.y + 1.4, o.z, true)
@@ -457,7 +493,10 @@ export function wildlife(
           atan2(o.tx - o.x, o.tz - o.z),
           ease(run ? 12 : 6, dt),
         )
-        if (o.at === "o") {
+        if (o.pen) {
+          o.x = nx
+          o.z = nz
+        } else if (o.at === "o") {
           if (wet(nx, nz)) {
             o.x = nx
             o.z = nz
@@ -475,7 +514,11 @@ export function wildlife(
       }
     } else o.pace += (0 - o.pace) * ease(8, dt)
     // --------------------------------------------------------------- its height
-    const floor_ = o.at === "o" ? 0 : (ground.low(o.x, o.z) ?? o.y)
+    const floor_ = o.pen
+      ? o.base
+      : o.at === "o"
+        ? sea
+        : (ground.low(o.x, o.z) ?? o.y)
     if (o.at === "t" && o.state === "idle") {
       if (o.ty) o.y += (o.ty - o.y) * ease(1.6, dt)
       o.y = max(floor_ + 0.7, min(floor_ + 5, o.y))
@@ -604,6 +647,25 @@ export function wildlife(
     })
     return d
   }
+  // Everybody who lives here for good.
+  world?.pens?.forEach((p) =>
+    p.who.forEach((id) => {
+      const b = wild.find((v) => v.id === id),
+        o =
+          b &&
+          put(
+            b,
+            p.wet ? "o" : "l",
+            MX + p.x + any(-0.4, 0.4) * p.w,
+            MZ + p.z + any(-0.3, 0.4) * p.d,
+          )
+      if (!o) return
+      o.pen = p
+      o.base = o.y = MY + (p.wet ? 0.32 : 0.05)
+      o.gold = false
+    }),
+  )
+  const strays = () => here.filter((o) => !o.pen).length
   return {
     here: () =>
       here.map((o) => ({
@@ -614,6 +676,12 @@ export function wildlife(
         at: o.at,
         state: o.state,
       })),
+    // Everybody who is about, for a game to point at.
+    all: () => here,
+    // How many to have about at once, for a game that wants a crowd.
+    crowd(n: number) {
+      room_ = n
+    },
     // For tests, and for games that want somebody in particular.
     bring(id: string, x: number, z: number) {
       const b = wild.find((v) => v.id === id)
@@ -644,8 +712,8 @@ export function wildlife(
       if (lure && (lure.left -= dt) < 0) lure = null
       hush = max(0, hush - dt)
       wait -= dt
-      if (!still && wait < 0 && here.length < most + (lure ? 3 : 0)) {
-        wait = here.length < 4 ? 0.25 : lure ? 0.7 : 1.6
+      if (!still && wait < 0 && strays() < room_ + (lure ? 3 : 0)) {
+        wait = strays() < 4 ? 0.25 : lure ? 0.7 : 1.6
         arrive(me, facing, night, snow > 0.5)
       }
       let near: One | null = null,
@@ -653,7 +721,10 @@ export function wildlife(
         i = 0
       here = here.filter((o) => {
         const d = move(o, me, dt, time)
-        if (o.age > 900 || d > 58 || (o.age > 80 && d > 30)) {
+        if (
+          !o.pen &&
+          (o.age > 900 || d > (world ? 90 : 58) || (o.age > 80 && d > 30))
+        ) {
           drop(o)
           return false
         }

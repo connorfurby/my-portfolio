@@ -47,7 +47,7 @@ export const gear: { id: string; name: string; line: string }[] = [
   { id: "map", name: "Map", line: "Go anywhere" },
   { id: "progress", name: "Progress", line: "Grades, finds and what’s left" },
   { id: "store", name: "Store", line: "Outfits, pets, moves" },
-  { id: "wild", name: "Wildlife", line: "417 animals to meet" },
+  { id: "wild", name: "Wildlife", line: "434 animals to meet" },
   { id: "fish", name: "Fish", line: "217 kinds to catch" },
   { id: "museum", name: "Museum", line: "48 things to find" },
   { id: "wear", name: "Outfits", line: "What you have on" },

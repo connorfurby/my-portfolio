@@ -630,6 +630,10 @@ const builds: Record<string, Build> = {
   deer: [0.94, 0.48, 0.56, 1.24, 0.56, 0.36, 0.38, 0.46, 0.24, "wide", "flag"],
   moose: [1.2, 0.72, 0.86, 1.7, 0.3, 0.44, 0.5, 0.66, 0.4, "wide", "stub"],
   cow: [0.66, 0.76, 0.76, 1.5, 0.16, 0.5, 0.48, 0.52, 0.2, "wide", "string"],
+  lion: [0.6, 0.62, 0.62, 1.5, 0.2, 0.58, 0.52, 0.46, 0.22, "round", "string"],
+  giraffe: [1.9, 0.62, 0.84, 1.5, 2.1, 0.36, 0.38, 0.5, 0.26, "wide", "string"],
+  vark: [0.4, 0.52, 0.56, 1.16, 0, 0.3, 0.3, 0.42, 0.44, "long", "thin"],
+  goat: [0.46, 0.5, 0.5, 0.94, 0.26, 0.36, 0.38, 0.4, 0.2, "wide", "flag"],
   tusk: [1.1, 1.2, 1.3, 1.9, 0.2, 0.9, 0.96, 0.8, 0, "flap", "string"],
 }
 function beast(kind: string, v: Look): Limb[] {
@@ -842,6 +846,20 @@ function beast(kind: string, v: Look): Limb[] {
       hd * 1.02,
       hue(v.m, ink),
     ])
+  // A mane, all the way round.
+  if (v.M)
+    face.push(
+      [0, hy - 0.16, hz - 0.12, hw * 1.7, hh * 1.7, hd * 0.6, hue(v.M, fur)],
+      [
+        0,
+        hy - 0.26,
+        hz - 0.3,
+        hw * 1.4,
+        hh * 1.5,
+        hd * 0.6,
+        dim(hue(v.M, fur), 0.8),
+      ],
+    )
   // Stripes down the face: a badger's, a skunk's, a chipmunk's.
   if (v.c)
     face.push([

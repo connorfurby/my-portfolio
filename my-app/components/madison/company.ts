@@ -1,4 +1,5 @@
 import { annex } from "./annex"
+import type { OpenAir } from "./openair"
 import { bubbles } from "./bubbles"
 import {
   bob,
@@ -124,20 +125,24 @@ export function company(
     flagged = true
   // Everybody wild is a long list, so it comes along a little later.
   let fauna: Wildlife | null = null,
-    gone = false
+    gone = false,
+    // What moves in a place without a roof, while somebody is there.
+    air: OpenAir | null = null,
+    airing = ""
+  const wilds = {
+    offer: (d: number, r: number, n: Near) => offer(d, r, n),
+    sound: host.sound,
+    flash() {
+      const f = document.createElement("i")
+      f.className = "wildFlash"
+      f.onanimationend = () => f.remove()
+      view.append(f)
+    },
+  }
   import("./wildlife")
     .then((m) => {
       if (gone) return
-      fauna = m.wildlife(engine, city, {
-        offer: (d, r, n) => offer(d, r, n),
-        sound: host.sound,
-        flash() {
-          const f = document.createElement("i")
-          f.className = "wildFlash"
-          f.onanimationend = () => f.remove()
-          view.append(f)
-        },
-      })
+      fauna = m.wildlife(engine, city, wilds)
       if (/^local/.test(location.hostname))
         Object.assign(window, { fauna, wild: m })
       if (petId.startsWith("wild:")) swap()
@@ -336,6 +341,17 @@ export function company(
         host.launch(what.slice(3))
         return true
       }
+      if (what.startsWith("ride:")) {
+        if (!air || air.on) return true
+        air.ride(what.slice(5))
+        host.sound("found")
+        host.toast(
+          what === "ride:train"
+            ? "All aboard. Walk off whenever you like."
+            : "Hold on to the pole. Walk off whenever you like.",
+        )
+        return true
+      }
       if (what !== "sheet") return false
       const n = countOf(got)
       host.speak([
@@ -351,6 +367,19 @@ export function company(
     },
     // Whatever they are doing with their arms and legs just now.
     hold(p: Pose, time: number): Pose {
+      const on = air?.seat()
+      if (on)
+        return {
+          ...p,
+          x: on[0],
+          y: on[1],
+          z: on[2],
+          yaw: on[3],
+          pitch: 0,
+          roll: 0,
+          floor: on[1],
+          ...stance({ beat: 0, pace: 0, seat: 1 }, time),
+        }
       const seat = odd.perch()
       if (seat)
         return {
@@ -376,6 +405,17 @@ export function company(
         swing: q.swing ?? p.swing,
         side: q.side ?? p.side,
       }
+    },
+    // Where they are being carried to, if they are on something. Walking gets
+    // them off it.
+    seat(pace: number): [number, number, number, number] | null {
+      if (!air?.on) return null
+      const at = air.seat()!
+      if (pace > 0.7 && air.rode() > 1.2) {
+        const to = air.off()!
+        return [to[0], at[1] + 0.4, to[1], at[3]]
+      }
+      return at
     },
     bumped(i: number) {
       if (at_) folk.bumped(i, at_)
@@ -454,7 +494,24 @@ export function company(
         flagged = true
         if (room.id === "cabinet") gallery(s, dt, time)
         else closeShow()
+        if (room.open && airing !== room.id) {
+          airing = room.id
+          air?.drop()
+          air = null
+          import("./openair")
+            .then((m) => {
+              if (gone || airing !== room.id) return
+              air = m.openAir(engine, room, wilds)
+              if (/^local/.test(location.hostname))
+                Object.assign(window, { air })
+            })
+            .catch(() => (airing = ""))
+        }
+        air?.frame(me, s.facing, dt, time, s.busy)
       } else {
+        air?.drop()
+        air = null
+        airing = ""
         closeShow()
         town.step(me, dt, time, s.running, s.busy, {
           offer,
@@ -578,6 +635,7 @@ export function company(
     drop() {
       gone = true
       fauna?.drop()
+      air?.drop()
       removeEventListener(PETTED, swap)
       removeEventListener(MOVED, raise)
       removeEventListener(SPENT, raise)

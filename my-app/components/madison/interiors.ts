@@ -1,3 +1,4 @@
+import { outdoors } from "./outdoors"
 import type { Bit } from "./engine"
 import { annex } from "./annex"
 import { barIds, barroom, planOf, schoolIds } from "./barrooms"
@@ -1924,6 +1925,7 @@ export const doors = (): Door[] =>
     own(big.babcock, "About twenty flavors, all made down the hall."),
     own(big.kohl, "Center court, and somebody left a ball out."),
     own(big.field, "The Barn, since 1930. Volleyball lives here."),
+    ...Object.values(outdoors).map((o) => own(o.room, o.line)),
     own(big.veterans, "Three aircraft hang from the ceiling."),
     own(big.commons, "A wall of windows, and Lake Monona on the other side."),
     own(big.discovery, "A garden from the age of dinosaurs, indoors."),

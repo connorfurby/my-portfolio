@@ -283,6 +283,9 @@ const play: Shelf[] = [
 ]
 // Rooms worth walking into, with a picture of each.
 export const insides: Item[] = [
+  door("zoo", "Henry Vilas Zoo", "Bears, badgers, a carousel, a train."),
+  door("prairie", "Curtis Prairie", "Tall grass and shy animals."),
+  door("point", "Picnic Point", "Out to the fire ring at the tip."),
   door("in-nick", "The Nick", "Eight courts and a pool behind glass."),
   door("in-collegelibrary", "College Library", "A lake in every window."),
   door("in-chamberlin", "Physics museum", "You may touch everything."),

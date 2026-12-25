@@ -8,6 +8,7 @@ import {
   mammals,
 } from "./species"
 import "./fables"
+import { residents } from "./zoofolk"
 import { bodyOf } from "./beasts"
 import { adopt } from "./pets"
 import { earn } from "./purse"
@@ -15,7 +16,7 @@ import { earn } from "./purse"
 // The list of everybody wild, and which of them somebody has met. Kept in this
 // browser.
 export type Set_ =
-  "birds" | "mammals" | "cold" | "wings" | "bugs" | "crawl" | "legends"
+  "birds" | "mammals" | "cold" | "wings" | "bugs" | "crawl" | "legends" | "zoo"
 export type Beast = {
   id: string
   name: string
@@ -62,6 +63,7 @@ export const wild: Beast[] = [
   ...read("bugs", bugs),
   ...read("crawl", crawlers),
   ...read("legends", legends),
+  ...read("zoo", residents),
 ]
 export const beastOf = (id: string) => wild.find((b) => b.id === id)
 // In the middle of a sentence: small letters, but not for people and places.
@@ -80,6 +82,7 @@ export const sets: { id: Set_; name: string; ink: string; deep: string }[] = [
   { id: "wings", name: "Butterflies and co.", ink: "#ff9ad0", deep: "#5a2856" },
   { id: "bugs", name: "Bugs", ink: "#ffd04a", deep: "#5a4420" },
   { id: "crawl", name: "Crawlers", ink: "#c8a0ff", deep: "#3e2a6a" },
+  { id: "zoo", name: "At the zoo", ink: "#ffa86a", deep: "#5a3018" },
   { id: "legends", name: "Legends", ink: "#7ef0e0", deep: "#17505a" },
 ]
 export const rares = [

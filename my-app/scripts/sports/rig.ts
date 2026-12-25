@@ -46,6 +46,11 @@ const engine = {
   }),
   height: (x: number, z: number) =>
     x > -1620 && x < -1300 && z > -140 && z < 0 ? bascom(x) : 10.8,
+  mood: () => ({ dark: 0, snow: 0 }),
+  lamps: () => [],
+  trees: () => [],
+  grass: () => null,
+  spot: () => [0.5, 0.5, 5],
   empty() {},
   fell() {},
 }

@@ -79,7 +79,7 @@ import { skill } from "./training"
 import { trailing } from "./trails"
 import { drawMini } from "./minimap"
 import { mark } from "./models"
-import { groundOf, PLACE, type Room } from "./rooms"
+import { groundOf, placeOf, type Room } from "./rooms"
 import {
   day,
   errands,
@@ -905,9 +905,9 @@ export default function Roam({
             turf: turf?.id,
             endless: long,
             at: spot && [
-              PLACE[0] + spot[0],
-              PLACE[1] + spot[1],
-              PLACE[2] + spot[2],
+              placeOf(room)[0] + spot[0],
+              placeOf(room)[1] + spot[1],
+              placeOf(room)[2] + spot[2],
             ],
             sound: (s) => flight.sfx(s),
             shout: (text, bad = false) => {
@@ -1073,9 +1073,9 @@ export default function Roam({
         return
       }
       ground = groundOf(to)
-      const [X, Y, Z] = PLACE
+      const [X, Y, Z] = placeOf(to)
       if (engine) {
-        const shell = engine.make(to.bits, true),
+        const shell = engine.make(to.bits, !to.open),
           e = engine
         shell.at(X, Y, Z)
         furniture.push(shell)
@@ -1611,8 +1611,20 @@ export default function Roam({
       } else grounded = me.y <= floor
       if (me.y > floor + 0.7) grounded = false
       high += (me.y - high) * (1 - exp(-dt * 11))
+      // Sat on something that is going somewhere, until they walk off it.
+      const seat = along_?.seat(me.pace)
+      if (seat) {
+        me.x = seat[0]
+        me.y = high = seat[1]
+        me.z = seat[2]
+        me.pace = 0
+        rise = 0
+        grounded = true
+        astray = 0
+      }
       // The camera backs off as far as the room allows.
-      const inside = !!room || (!riding && roofed(me.x, me.z)),
+      const inside =
+          (!!room && !room.open) || (!riding && !room && roofed(me.x, me.z)),
         fx = sin(yaw) * cos(pitch),
         fy = -sin(pitch),
         fz = cos(yaw) * cos(pitch),
@@ -1620,7 +1632,7 @@ export default function Roam({
         // Something with wheels brings its own camera.
         most = riding
           ? 0
-          : room
+          : room && !room.open
             ? room.id === "rotunda" || room.id === "overture"
               ? 6
               : 4.8
@@ -1681,11 +1693,11 @@ export default function Roam({
         roll: now_?.roll,
         torch: now_?.torch,
         room: now_?.room ?? inside,
-        away: !!room,
+        away: !!room && !room.open,
         on: now_?.fov ? now_.look : [me.x, high + 1.2, me.z],
       }
       if (room) {
-        flight.free.night = 0.5
+        if (!room.open) flight.free.night = 0.5
         if (town.last)
           town.last = {
             ...town.last,
@@ -1808,7 +1820,7 @@ export default function Roam({
       if (room && ++painted % 5 === 0) sheets.forEach((s) => s())
       // Whoever is standing around here, turned toward company.
       const time = performance.now() / 1000,
-        [X, Y, Z] = room ? PLACE : [0, 0, 0]
+        [X, Y, Z] = room ? placeOf(room) : [0, 0, 0]
       town.extra = []
       // Everyone near enough to have a face. The rest stay painted.
       const drawn = new Set<string>()
@@ -1899,13 +1911,14 @@ export default function Roam({
         if (match) return
         const x = X + f.at[0],
           z = Z + f.at[1],
+          under = Y + (room?.floor(f.at[0], f.at[1]) ?? 0),
           near = !f.seat && f.say && hypot(me.x - x, me.z - z) < 6
         b.pose({
           x,
-          y: Y + (f.seat ? -0.12 : 0),
+          y: under + (f.seat ? -0.12 : 0),
           z,
           yaw: near ? atan2(me.x - x, me.z - z) : f.face,
-          floor: Y,
+          floor: under,
           ...stance(
             { beat: 0, pace: 0, seat: f.seat ? 1 : 0, wave: f.wave ? 1 : 0 },
             clock + i * 1.7,
@@ -2859,7 +2872,7 @@ export default function Roam({
               door = was && doorOf(was.id)
             if (was && door) {
               enter(door.room())
-              land(was.x, was.z, PLACE[1] + 1.2)
+              land(was.x, was.z, placeOf(room)[1] + 1.2)
               turn(me.x + sin(was.yaw), me.z + cos(was.yaw))
             }
             return set("ready")

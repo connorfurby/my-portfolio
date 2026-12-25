@@ -320,8 +320,18 @@ open ground outside. `sim.sh scripts/stuck/test.ts` checks that everything in it
 reached. "Step inside" lists it by itself.
 
 ### A place outside the map
-Build it as a `Room` with a big floor, or as its own ground, far from the city. Put the way in
-where somebody would really set off from.
+A `Room` in `outdoors.ts` with `place` (where its middle really is, so the real skyline
+shows) and `open` (no roof: sky, sun, wildlife). The zoo, Curtis Prairie and Picnic Point are
+there to copy.
+- `region.ts` keeps made-up houses and trees off it: add its spot to `CLEAR`.
+- The floor sits above the real ground, with sides that go well down. `floor(x, z)` says where
+  feet can go, and `open.kind(x, z)` what sort of ground the animals think it is.
+- `Bit` yaws turn the other way from everything else. `squared()` puts a finished room right.
+- `open.pens` are animals that live there. They come from `zoofolk.ts` and never turn up in town.
+- What moves (train, carousel, fires, animals) is in `openair.ts`. A game played there gets it
+  with `airNow()`; see `safari.ts` and `feed.ts`.
+- Pictures: `scripts/studio/places.py`. Bots: `sim.sh scripts/sports/zoo.ts`.
+Put the way in where somebody would really set off from.
 
 ### A theme
 Copy an entry in `themes.ts`. Set its colors, sky and `life`. Things only it has go in
@@ -459,8 +469,8 @@ were still waiting to be set in December 2026.
 ## 11. What is left
 
 Ideas agreed with Connor and not built yet, as of December 25, 2026:
-- More places outside the map: Picnic Point, the Arboretum, the zoo, Olbrich.
-- Games about the wildlife: a photo safari, turtle crossing, a moth night.
+- More places outside the map: Olbrich Gardens.
+- Games about the wildlife: turtle crossing, a moth night.
 - More campus interiors, and more houses matched to photos.
 - Lucky's on Regent may have closed. Check before touching it.
 
