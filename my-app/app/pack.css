@@ -174,92 +174,6 @@ dialog.mapRoom {
 }
 
 /* ---------------------------------------- Your things, above the front desk */
-.deskBox[open] {
-  grid-template-rows: auto auto auto 1fr;
-}
-.deskGear {
-  display: flex;
-  gap: 5px;
-  padding: 0 18px 12px;
-  background: #161229;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.deskGear::-webkit-scrollbar {
-  display: none;
-}
-.eggBook .deskGear button {
-  flex: 1 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 2px 14px 5px;
-  background: #2c2350;
-  color: #fff4e0;
-  font: 400 17px/1 var(--font-pixel);
-  white-space: nowrap;
-}
-.eggBook .deskGear button:is(:hover, :focus-visible):not(:disabled) {
-  background: #4a3b80;
-}
-.eggBook .deskGear button:disabled {
-  opacity: 0.45;
-}
-.deskPicks {
-  margin-bottom: 22px;
-}
-.deskPicks > div {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 10px;
-}
-.eggBook .deskPicks button {
-  position: relative;
-  display: block;
-  min-height: 128px;
-  padding: 0;
-  overflow: hidden;
-  text-align: left;
-  color: #fff4e0;
-  background: #17102d;
-  clip-path: var(--notch);
-}
-.eggBook .deskPicks button:first-child {
-  grid-row: span 2;
-}
-.deskPicks img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  image-rendering: pixelated;
-}
-html[data-motion="on"] .deskPicks button:is(:hover, :focus-visible) img {
-  scale: 1.05;
-  transition: scale 0.3s steps(6);
-}
-.deskPicks span {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 34px 16px 14px;
-  background: linear-gradient(transparent, #120d28e6 55%);
-  font: 400 17px/1.25 var(--font-pixel);
-}
-.eggBook .deskPicks span b {
-  display: block;
-  margin-bottom: 2px;
-  color: #ffcf8a;
-  font:
-    400 19px/1.2 var(--font-shore),
-    monospace;
-}
-.eggBook .deskPicks button:first-child b {
-  font-size: 27px;
-}
 .deskScenes {
   margin: 0 0 24px;
 }
@@ -275,7 +189,7 @@ html[data-motion="on"] .deskPicks button:is(:hover, :focus-visible) img {
   overflow-x: auto;
   scrollbar-width: none;
 }
-.eggBook .deskScenes button {
+:is(.eggBook, .hub) .deskScenes button {
   flex: 0 0 148px;
   display: block;
   padding: 0 0 8px;
@@ -290,7 +204,7 @@ html[data-motion="on"] .deskPicks button:is(:hover, :focus-visible) img {
   object-fit: cover;
   image-rendering: pixelated;
 }
-.eggBook .deskScenes b {
+:is(.eggBook, .hub) .deskScenes b {
   display: block;
   padding: 7px 10px 0;
   overflow: hidden;
@@ -298,7 +212,7 @@ html[data-motion="on"] .deskPicks button:is(:hover, :focus-visible) img {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.eggBook .deskScenes button[aria-pressed="true"] {
+:is(.eggBook, .hub) .deskScenes button[aria-pressed="true"] {
   background: #ffcf8a;
   color: #17102d;
 }
@@ -397,42 +311,11 @@ html[data-motion="on"] .deskPicks button:is(:hover, :focus-visible) img {
   .packHow [role="tab"] {
     font-size: 16px;
   }
-  .deskBox[open] {
-    grid-template-rows: auto auto 1fr auto;
-  }
-  .deskGear {
-    padding: 0 12px 9px;
-  }
-  .eggBook .deskGear button {
-    padding-inline: 12px;
-  }
-  .deskPicks > div {
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto;
-  }
-  .eggBook .deskPicks button {
-    min-height: 112px;
-  }
-  .eggBook .deskPicks button:first-child {
-    grid-row: auto;
-    grid-column: span 2;
-    min-height: 186px;
-  }
-  .deskPicks span {
-    padding: 26px 12px 11px;
-    font-size: 16px;
-  }
-  .eggBook .deskPicks button:not(:first-child) span {
-    font-size: 0;
-  }
-  .eggBook .deskPicks button:not(:first-child) b {
-    font-size: 16px;
-  }
   .deskScenes > div {
     margin-inline: -12px;
     padding-inline: 12px;
   }
-  .eggBook .deskScenes button {
+  :is(.eggBook, .hub) .deskScenes button {
     flex-basis: 128px;
   }
   .playStrip {

@@ -308,56 +308,6 @@
   gap: 4px;
 }
 /* On the front desk. */
-.deskCard > :is(a, button) {
-  position: relative;
-}
-.deskGrade {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  padding: 1px 8px 4px;
-  background: #17102de6;
-  color: #cbbfe4;
-  font-size: 15px;
-  text-decoration: none;
-}
-.eggBook .deskCard .deskGrade b {
-  display: inline;
-  margin: 0;
-  padding: 0;
-  color: #ffd04a;
-  font-size: 15px;
-}
-.eggBook .deskCredit {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-  margin: 0 0 14px;
-  padding: 10px 16px 13px;
-  background: #1f3a30;
-  text-align: left;
-}
-.deskCredit em {
-  color: #7ce0a0;
-  font:
-    400 32px/1 var(--font-shore),
-    monospace;
-}
-.eggBook .deskCredit span {
-  color: #cfe8da;
-}
-.eggBook .deskCredit b {
-  display: block;
-  color: #fff4e0;
-  font-weight: 400;
-}
-.deskGrid[hidden] {
-  display: none;
-}
-.deskHead {
-  margin: 22px 0 10px;
-}
 @media (max-width: 620px) {
   .explore .pipRow {
     grid-template-columns: repeat(5, 1fr);
