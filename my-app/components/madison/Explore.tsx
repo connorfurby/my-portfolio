@@ -1,6 +1,7 @@
 "use client"
 import { heats } from "./heats"
 import dynamic from "next/dynamic"
+import { late } from "./late"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { flight, riding, type Track } from "./flight"
 import Here from "./Here"
@@ -16,8 +17,8 @@ import { furnish } from "./yard"
 import { keepSky, skyOn } from "./skyswitch"
 
 const Roam = dynamic(() => import("./Roam"), { ssr: false }),
-  Menu = dynamic(() => import("./ExploreMenu"), { ssr: false }),
-  Wardrobe = dynamic(() => import("./Closet"), { ssr: false }),
+  Menu = late(() => import("./ExploreMenu")),
+  Wardrobe = late(() => import("./Closet")),
   Postcard = dynamic(() => import("./Postcard"), { ssr: false }),
   Passport = dynamic(() => import("./Passport"), { ssr: false }),
   Drive = dynamic(() => import("./Garage"), { ssr: false }),
@@ -27,15 +28,15 @@ const Roam = dynamic(() => import("./Roam"), { ssr: false }),
   TagStage = dynamic(() => import("./Tag"), { ssr: false }),
   LastBus = dynamic(() => import("./LastBus"), { ssr: false }),
   Defend = dynamic(() => import("./Defend"), { ssr: false }),
-  Showroom = dynamic(() => import("./Showroom"), { ssr: false }),
-  Armory = dynamic(() => import("./Armory"), { ssr: false }),
-  Pack = dynamic(() => import("./Pack"), { ssr: false }),
-  MapRoom = dynamic(() => import("./MapRoom"), { ssr: false }),
-  Store = dynamic(() => import("./Store"), { ssr: false }),
-  Collection = dynamic(() => import("./Collection"), { ssr: false }),
-  WildBook = dynamic(() => import("./FaunaBook"), { ssr: false }),
-  FishBook = dynamic(() => import("./FishBook"), { ssr: false }),
-  Ledger = dynamic(() => import("./Ledger"), { ssr: false }),
+  Showroom = late(() => import("./Showroom")),
+  Armory = late(() => import("./Armory")),
+  Pack = late(() => import("./Pack")),
+  MapRoom = late(() => import("./MapRoom")),
+  Store = late(() => import("./Store")),
+  Collection = late(() => import("./Collection")),
+  WildBook = late(() => import("./FaunaBook")),
+  FishBook = late(() => import("./FishBook")),
+  Ledger = late(() => import("./Ledger")),
   Arrivals = dynamic(() => import("./Arrivals"), { ssr: false }),
   Payday = dynamic(() => import("./Wallet"), { ssr: false }),
   Telescope = dynamic(() => import("./Telescope"), { ssr: false }),
@@ -47,7 +48,7 @@ const Roam = dynamic(() => import("./Roam"), { ssr: false }),
   PhotoMode = dynamic(() => import("./PhotoMode"), { ssr: false }),
   Builder = dynamic(() => import("./Builder"), { ssr: false }),
   Ask = dynamic(() => import("./Ask"), { ssr: false }),
-  Jukebox = dynamic(() => import("./Jukebox"), { ssr: false }),
+  Jukebox = late(() => import("./Jukebox")),
   XRay = dynamic(() => import("./XRay"), { ssr: false }),
   TrueSky = dynamic(() => import("./TrueSky"), { ssr: false })
 type Mode = "" | "tour" | "roam" | "card" | "passport" | Trip
@@ -139,6 +140,34 @@ const garaged = (what: string, which = ""): [string, string] =>
       ? ["roam", which ? "ride-" + which : "ride"]
       : [what, which]
 let stocked = false
+// The menus are fetched one at a time once the city is up and nothing else is
+// going on, so the first one opens as fast as the tenth.
+const ahead = [
+  Menu,
+  Pack,
+  MapRoom,
+  Showroom,
+  Wardrobe,
+  Ledger,
+  Store,
+  Armory,
+  WildBook,
+  FishBook,
+  Collection,
+]
+const calm = (then: () => void) =>
+  "requestIdleCallback" in window
+    ? requestIdleCallback(then, { timeout: 4000 })
+    : setTimeout(then, 400)
+const fetchAhead = (i = 0) => {
+  if (i < ahead.length)
+    calm(() => {
+      ahead[i]
+        .ahead()
+        .catch(() => {})
+        .then(() => fetchAhead(i + 1))
+    })
+}
 const token = (
   <svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden>
     <path fill="#cfc8de" d="M7 3h2v6H7z" />
@@ -245,6 +274,7 @@ export default function Explore() {
       if (engine && !stocked) {
         stocked = true
         want(true)
+        setTimeout(fetchAhead, 2500)
         setTimeout(() => furnish(engine), 1200)
       }
       const over = !!document.querySelector(".leg.over")

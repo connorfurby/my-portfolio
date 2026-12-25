@@ -171,3 +171,33 @@
     min-width: 300px;
   }
 }
+
+/* Screens come up in five quick steps, all the same way, and the city goes dark
+   behind them. Rows out of sight aren't laid out until they're scrolled to. */
+.explore dialog[open] {
+  animation: comeUp 0.15s steps(5, jump-end) both;
+}
+.explore dialog[open]::backdrop {
+  animation: goDark 0.15s steps(4) both;
+}
+@keyframes comeUp {
+  from {
+    transform: translateY(22px);
+    opacity: 0;
+  }
+}
+@keyframes goDark {
+  from {
+    opacity: 0;
+  }
+}
+.hub .hubPage > section:nth-of-type(n + 3) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .explore dialog[open],
+  .explore dialog[open]::backdrop {
+    animation: none;
+  }
+}

@@ -126,8 +126,10 @@ back after. `StageFrame.tsx` is the frame around a full-screen mode: title, way 
 thumbsticks. `GameMenu.tsx` is the card before a game, the pause screen and the Tab
 key list. Use them, don't make new ones.
 
-**Things load late.** Modes and dialogs are `dynamic(() => import(...))` in
-`Explore.tsx`. Sports, rooms and wildlife are `import()`ed when somebody gets to them.
+**Things load late.** Modes are `dynamic(() => import(...))` in `Explore.tsx`. Menus use
+`late()` instead and are listed in `ahead`, so they are fetched while nothing else is going
+on and open at once. `Flyover.tsx` stops drawing the city while one opens and draws it a few
+times a second behind it: a new full screen has to be in its `MENUS` list. Sports, rooms and wildlife are `import()`ed when somebody gets to them.
 Keep it that way: nothing new belongs in the first download.
 
 ### Where to look
@@ -336,7 +338,8 @@ to `sums.ts` so progress counts it, and an entry in `gear` in `kitbag.tsx` if it
 screen.
 
 ### A picture for the Explore menu
-Pictures are 832×468 webp in `public/imgs/explore`, posed in the real city by
+Pictures are 832×468 webp in `public/imgs/explore`, with a 416×234 copy in `s/` for the
+small cards, posed in the real city by
 `scripts/studio`. Describe the shot in `shots.js` or `sports.js`, then run `shoot.py`
 (how is at the top of it). The subject should fill a third of the frame, mid-action,
 with the real place behind it.

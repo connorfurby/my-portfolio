@@ -123,7 +123,7 @@ const Bar = ({
 )
 const Pic = ({ id }: { id: string }) => (
   <Image
-    src={"/imgs/explore/" + id + ".webp"}
+    src={"/imgs/explore/s/" + id + ".webp"}
     width={832}
     height={468}
     unoptimized

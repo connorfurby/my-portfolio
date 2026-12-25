@@ -20,7 +20,7 @@ export default function PlayStrip() {
       {ways.map(([shot, name, go]) => (
         <button key={go} onClick={() => send(go)}>
           <Image
-            src={"/imgs/explore/" + shot + ".webp"}
+            src={"/imgs/explore/s/" + shot + ".webp"}
             width={104}
             height={58}
             unoptimized

@@ -60,9 +60,10 @@ import { gear, Mark } from "./kitbag"
 
 // The front desk. Where to go is down the side, what somebody owns is along the
 // bottom, and the big screen at the top shows whatever is being looked at.
-const Shot = ({ id }: { id: string }) => (
+// The big screen gets the big picture. Everything else is drawn from small ones.
+const Shot = ({ id, big }: { id: string; big?: boolean }) => (
   <Image
-    src={"/imgs/explore/" + id + ".webp"}
+    src={"/imgs/explore/" + (big ? "" : "s/") + id + ".webp"}
     width={832}
     height={468}
     unoptimized
@@ -286,7 +287,7 @@ export default function ExploreMenu({
     return (
       <section className="hubStage" style={tint(inkOf(it))}>
         <div className="hubScreen" key={it.id}>
-          <Shot id={it.shot ?? it.id} />
+          <Shot big id={it.shot ?? it.id} />
         </div>
         <div className="hubTold">
           <h3>{it.name}</h3>
@@ -344,7 +345,7 @@ export default function ExploreMenu({
         style={tint(w.ink)}
         onClick={() => go(w.id)}
       >
-        <Shot id={w.shot} />
+        <Shot big id={w.shot} />
         <span>
           <Sign d={w.art} />
           <b>{w.name}</b>

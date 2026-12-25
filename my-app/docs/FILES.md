@@ -30,8 +30,8 @@ or the city behind it.
 | `Demo.tsx` | 162 |  |
 | `Eggs.tsx` | 485 | -------------------------------------------------------------------- effects |
 | `Encore.tsx` | 185 | Closes on a pixel iris, changes the city while nobody can see, and opens at the very top of the page on the new one. |
-| `Explore.tsx` | 499 | Everything here that needs the city drawn. |
-| `ExploreMenu.tsx` | 832 | The front desk. Where to go is down the side, what somebody owns is along the bottom, and the big screen at the top shows whatever is being looked at. |
+| `Explore.tsx` | 529 | Everything here that needs the city drawn. |
+| `ExploreMenu.tsx` | 833 | The front desk. Where to go is down the side, what somebody owns is along the bottom, and the big screen at the top shows whatever is being looked at. The big screen gets the big picture. Everything else is drawn from small ones. |
 | `FaunaBook.tsx` | 354 | The wildlife book: everybody there is to meet, a shelf at a time. The ones who haven't been met yet are only shapes, with a word about where to look. |
 | `FieldGuide.tsx` | 168 | The field guide: everybody who has landed, how many of each have been zapped, and what is worth knowing about them. Nobody is named until they've been met. |
 | `Fight.tsx` | 1852 | Bascom Hill, five a side, first to fifteen. Snowballs go where the crosshair points, walls of snow stop them until they are worn down, and three hits put anybody on their back. The regulars play either way: against one person, or filling in around whoever… |
@@ -39,7 +39,7 @@ or the city behind it.
 | `Fireworks.tsx` | 131 | A short ascent, then ballistic sparks with drag. No idle render loop. |
 | `FishBook.tsx` | 314 | Every fish there is to catch, by the water it belongs in, and the other things down there that don't go on a line. |
 | `Flock.tsx` | 258 | The guestbook. In 1979 a thousand and eight pink flamingos turned up on this hill overnight. These come one at a time, each with a note. |
-| `Flyover.tsx` | 851 | Menus that sit over the city. Music and the scene picker are left out, since watching the city change is the point of those. |
+| `Flyover.tsx` | 866 | Menus that sit over the city. Music and the scene picker are left out, since watching the city change is the point of those. |
 | `GameMenu.tsx` | 362 | What stands between somebody and a game: the card before it starts, the pause screen in the middle, and a list of the keys whenever Tab is held. |
 | `Garage.tsx` | 1612 | Things to do with a set of wheels, or a hull: ten timed courses with the last ten people who ran each one, a shift delivering curds, and ninety seconds of tricks. Just driving about happens in free roam. All of them drive the same way there as here. See… |
 | `Hangar.tsx` | 84 | What to wear and what to hang from, before getting on the bus. |
@@ -55,6 +55,7 @@ or the city behind it.
 | `kitbag.tsx` | 87 | What everybody carries: the way to the map, the clothes, the vehicles and the shops. The same list shows up in the pack, on the front desk and on foot. |
 | `LastBus.tsx` | 1182 | The glass in front of the last game on the 80: health, pockets, the storm and a map with nothing on it but places to land. The game itself is in royale.ts. |
 | `LastTrain.tsx` | 80 | The last bus home, crossing the Monona causeway under the opening skyline. |
+| `late.tsx` | 26 | A screen that is fetched ahead of time and then simply there. next/dynamic waits a third of a second before showing something for the first time even when it already has it, and that is most of what a slow menu feels like. |
 | `Ledger.tsx` | 646 | Everything there is to finish, on one screen: how far along it all is, what every game has been graded, how much of the city has been walked, and the records. The Capitol lights up a block at a time as the number goes up. |
 | `Levels.tsx` | 171 | The ten levels of a game, wherever one is about to start or has just ended. |
 | `Lines.tsx` | 90 | Which course to run, marked the way ski hills mark theirs. |

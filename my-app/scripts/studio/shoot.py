@@ -45,7 +45,7 @@ with sync_playwright() as p:
             I=[cv2.imdecode(np.frombuffer(base64.b64decode(s.split(',')[1]),np.uint8),1) for s in S]
             K=len(j['cams']);pk=j.get('pick',[0,0]);n=min(pk[0]*K+pk[1],len(I)-1)
             if W or j.get('keep'):
-                cv2.imwrite(R+'public/imgs/explore/'+j.get('name',id)+'.webp',cv2.resize(I[n],(832,468),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,84])
+                cv2.imwrite(R+'public/imgs/explore/'+j.get('name',id)+'.webp',cv2.resize(I[n],(832,468),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,84]);cv2.imwrite(R+'public/imgs/explore/s/'+j.get('name',id)+'.webp',cv2.resize(I[n],(416,234),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,82])
             for k,i in enumerate(I):
                 cv2.imwrite('/tmp/shots/%s_%d.jpg'%(id,k),cv2.resize(i,(832,468),interpolation=cv2.INTER_AREA),[1,93])
                 t=cv2.resize(i,(560,315),interpolation=cv2.INTER_AREA);s="%s f%d c%d"%(id,k//K,k%K);cv2.putText(t,s,(6,16),0,.5,(0,0,0),3);cv2.putText(t,s,(6,16),0,.5,(255,255,255),1);rows.append(t)

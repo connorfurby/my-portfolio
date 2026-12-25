@@ -13,7 +13,7 @@ import { reach, watch } from "./progress"
 // watching the city change is the point of those.
 const FULL = ".atlas",
   MENUS =
-    "dialog[open].mapRoom,dialog[open].viewer,dialog[open].eggBook:not(.jukeBox,.soundBox,.radioBox)"
+    "dialog[open]:is(.hub,.ledger,.mapRoom,.viewer,.palette,.eggBook:not(.jukeBox,.soundBox,.radioBox))"
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n))
 const ease = (a: number, b: number, v: number) => {
   const t = clamp((v - a) / (b - a))
@@ -517,7 +517,21 @@ export default function Flyover() {
     // the map, which hides it all, one now and then is plenty.
     let looks = 0,
       rest = 0,
-      drew = 0
+      drew = 0,
+      hush = 0
+    // The city holds still for the third of a second a menu takes to open, so all
+    // of the machine is there for the menu.
+    const opens = (e: Event) => {
+      if (
+        !/^(menu|wear|shop|arms|pack|museum|wild|fish|store|progress|grades)\b/.test(
+          String((e as CustomEvent).detail),
+        )
+      )
+        return
+      hush = performance.now() + 340
+      looks = 0
+    }
+    window.addEventListener("explore", opens)
     const covered = () => {
       if (looks++ % 8 === 0)
         rest = document.querySelector(FULL)
@@ -529,7 +543,7 @@ export default function Flyover() {
     }
     function tick(stamp: number) {
       frame = 0
-      if (engine && covered() && stamp - drew < rest) {
+      if (engine && (stamp < hush || (covered() && stamp - drew < rest))) {
         slow = count = 0
         return request()
       }
@@ -810,6 +824,7 @@ export default function Flyover() {
       flight.free = null
       flight.ready = async () => {}
       resize.disconnect()
+      window.removeEventListener("explore", opens)
       window.removeEventListener("scroll", update)
       window.removeEventListener("resize", update)
       window.removeEventListener("scenechange", update)
