@@ -1,5 +1,6 @@
 import type { SoundName } from "./sound"
 import { decor, decorOf, isOut, putOut } from "./decor"
+import { gliderOf, gliders, gotGlider, keepGlider, myGlider } from "./gliders"
 import { moods } from "./moods"
 import { keepPet, myPet, pets } from "./pets"
 import { priceOf, prized } from "./prices"
@@ -27,6 +28,7 @@ export type Aisle =
   | "trail"
   | "pet"
   | "mood"
+  | "glide"
   | "room"
 export type Ware = {
   // What the purse remembers, like "hat:crown" or "pet:duck".
@@ -59,6 +61,11 @@ export const aisles: { id: Aisle; name: string; line: string }[] = [
     id: "mood",
     name: "Moves",
     line: "They’re under Moves on a walk. Some are catching.",
+  },
+  {
+    id: "glide",
+    name: "Gliders",
+    line: "What you hang from after you jump off the 80.",
   },
   {
     id: "room",
@@ -270,6 +277,15 @@ export const stock = (): Ware[] => [
       line: m.line,
       price: m.price,
     })),
+  ...gliders
+    .filter((g) => g.price > 0 || (g.need && gotGlider(g)))
+    .map((g): Ware => ({
+      id: "glide:" + g.id,
+      aisle: "glide",
+      name: g.name,
+      line: g.line,
+      price: g.price,
+    })),
   ...decor.map((d): Ware => ({
     id: "decor:" + d.id,
     aisle: "room",
@@ -325,12 +341,14 @@ const split = (id: string) => {
   const i = id.indexOf(":")
   return [id.slice(0, i), id.slice(i + 1)]
 }
-export const has = (w: Ware) => owns(w.id)
+export const has = (w: Ware) =>
+  w.aisle === "glide" ? gotGlider(gliderOf(split(w.id)[1])) : owns(w.id)
 export function isOn(w: Ware): boolean {
   const [k, v] = split(w.id),
     look = mine()
   if (k === "pet") return myPet() === v
   if (k === "decor") return isOut(decorOf(v)!)
+  if (k === "glide") return myGlider().id === v
   if (k === "mood") return false
   if (k === "fit")
     return Object.entries(w.look!).every(
@@ -354,6 +372,7 @@ export function use(w: Ware, on = true) {
   const [k, v] = split(w.id)
   if (k === "pet") return keepPet(on ? v : "")
   if (k === "decor") return putOut(decorOf(v)!, on)
+  if (k === "glide") return keepGlider(on ? v : "canopy")
   if (k === "mood") return
   const look = mine()
   if (on) return wear(tried(w, look))

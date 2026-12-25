@@ -393,15 +393,15 @@ export function buildTowers(k: Kit, face: Face, cap: Cap, plans: P2[][]) {
   // 437 North Frances: twelve floors round a courtyard over the shops of the
   // 500 block, tan piers between bands of blue glass, dark at the top.
   {
-    const west = box4(-928, -910, 11, 72),
-      north = box4(-910, -857, 11, 30),
+    const west = box4(-938.4, -918.5, 11.4, 75.6),
+      north = box4(-918.5, -857, 11.4, 30),
       east = plan([
         [-872, 30],
-        [-857, 30],
-        [-845, 42],
-        [-836, 51],
-        [-878, 88],
-        [-890, 74],
+        [-857.4, 30],
+        [-857.4, 33.8],
+        [-840, 52.2],
+        [-876.5, 87.2],
+        [-889, 75],
         [-872, 58],
       ])
     site(west)
@@ -430,15 +430,15 @@ export function buildTowers(k: Kit, face: Face, cap: Cap, plans: P2[][]) {
       })
     }
     // The court between them, up on the second floor, with its pool.
-    mass(box4(-910, -872, 30, 62), 0, 7.6, {
+    mass(box4(-918.5, -872, 30, 62), 0, 7.6, {
       rgb: 0x4a3a38,
       rows: 2,
       roof: 0x7a6e68,
     })
     pool(-893, 46, 7.6, 14, 7)
     // Steel and frosted glass over the sidewalk on Frances, with the sign on it.
-    const a: P2 = [-928, 72],
-      b: P2 = [-928, 11]
+    const a: P2 = [-938.4, 75.6],
+      b: P2 = [-938.4, 11.4]
     lobby(a, b, 26, 8, 0x2c2a34)
     on(a, b, 26)
     for (let i = 0; i < 7; i++)
@@ -458,8 +458,37 @@ export function buildTowers(k: Kit, face: Face, cap: Cap, plans: P2[][]) {
     k.reset()
     name("HUB", a, b, 26, 5.2, 0.42, 0x4a4470, 0xf2ece4, 3.4)
     name("MADISON", a, b, 26, 4.9, 0.14, 0xfff6ec, 0xb8283a, 3.6)
-    plant(-919, 40, 39, 8, 12)
+    plant(-928, 42, 39, 8, 12)
     plant(-884, 20, 39, 14, 7)
+  }
+  // ---------------------------------------------------------------- The Towers
+  // 502 North Frances, from 1969: two pale slabs of nine floors, end on to
+  // State and standing over the shops, with a court between them at the back.
+  for (const [w, e] of [
+    [-958, -946],
+    [-937, -921.4],
+  ]) {
+    const p = box4(w, e, -72, -32.5)
+    site(p)
+    mass(p, 0, 28.6, {
+      rgb: 0xc9bca6,
+      skin: SKIN.concrete,
+      rows: 9,
+      strips: [{ every: 4.2, wide: 0.9, from: 0.2, rgb: 0xe2d8c4, out: 0.3 }],
+      cap: { h: 0.8, out: 0.2, rgb: 0xb0a48e },
+      roof: deck,
+    })
+    plant((w + e) / 2, -52, 28.6, 6, 14)
+    if (e > -930) {
+      // The way in is round the corner from State, under a flat canopy.
+      const a: P2 = [e, -72],
+        b: P2 = [e, -32.5]
+      lobby(a, b, 20, 7, 0x2c2a34)
+      on(a, b, 20)
+      box(0, 3.5, -1.5, 9, 0.35, 3, 0x2c2a34)
+      k.reset()
+      name("THE TOWERS", a, b, 20, 4, 0.16, 0xfff6ec, 0x5a4a5a, 0.4)
+    }
   }
   // ------------------------------------------------------------ The Statesider
   // 505 North Frances: red brick, four floors in front of two offset shafts.

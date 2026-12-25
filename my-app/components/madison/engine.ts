@@ -845,11 +845,15 @@ void main(){
   // far wall and something standing against it.
   if(px<.085&&k<.5&&low>.5&&(skin<4.5||(skin>5.5&&skin<9.5))){ float in_=1.-smoothstep(.05,.085,px); vec3 r_=ray/dist, al=vec3(-n.z,0.,n.x); vec3 rd=vec3(dot(r_,al)*way_,r_.y,max(.06,-dot(r_,n))), ro=vec3(q*pane,0.);
    float tx=((rd.x>0.?3.1:0.)-ro.x)/(abs(rd.x)<.001?(rd.x>0.?.001:-.001):rd.x), ty=((rd.y>0.?3.45:.3)-ro.y)/(abs(rd.y)<.001?(rd.y>0.?.001:-.001):rd.y), tz=3.3/rd.z, tm=min(tx,min(ty,tz)); vec3 h=ro+rd*tm;
-   float h1=fract(id0*13.), h2=fract(id0*29.); vec3 paper=mix(h1<.33?vec3(.95,.86,.74):h1<.66?vec3(.72,.82,.88):vec3(.93,.78,.78),vec3(.88),.35); vec3 room=paper;
+   float h1=fract(id0*13.), h2=fract(id0*29.); float h3=fract(id0*47.); vec3 paper=mix(h1<.17?vec3(.95,.86,.74):h1<.33?vec3(.66,.8,.88):h1<.5?vec3(.93,.72,.72):h1<.67?vec3(.7,.82,.66):h1<.83?vec3(.8,.72,.9):vec3(.96,.9,.62),vec3(.88),.25); vec3 room=paper;
    if(tm==ty) room=rd.y>0.?paper*1.12:mix(vec3(.58,.4,.28),vec3(.5,.46,.52),step(.5,h2))*(.92+.16*step(.5,fract(h.x*2.2)));
    else if(tm==tx) room=paper*.8;
    else { room=paper*(.93+.09*step(.5,fract(h.x*(h2>.6?3.:.01)))); vec2 pic=abs(h.xy-vec2(1.+1.1*h2,2.1)); if(pic.x<.42&&pic.y<.32&&h1>.3) room=pic.x>.35||pic.y>.25?vec3(.3,.2,.16):mix(vec3(.3,.56,.66),vec3(.9,.6,.36),h2); }
    vec3 f_=ro+rd*(2.1/rd.z); if(2.1/rd.z<tm){ float mid=.9+1.3*h1; if(h2<.34){ if(abs(f_.x-mid)<.82&&f_.y<1.12&&(f_.y<.86||abs(f_.x-mid)>.6||f_.y<1.12)) room=mix(vec3(.36,.24,.4),vec3(.2,.38,.4),h1)*(f_.y>.84?1.2:1.); }
+    else if(h2<.44){ // A desk, with somebody's screen on.
+      if(abs(f_.x-mid)<.62&&f_.y>.98&&f_.y<1.07||abs(abs(f_.x-mid)-.56)<.04&&f_.y<1.) room=vec3(.4,.28,.2); else if(abs(f_.x-mid)<.27&&f_.y>1.17&&f_.y<1.55) room=h3<.5?vec3(.5,.78,1.05):h3<.8?vec3(.16,.18,.26):vec3(.9,.6,.95); }
+    else if(h2<.52){ // Bunks.
+      if(abs(f_.x-mid)<.95&&(abs(f_.y-1.95)<.1||abs(f_.y-.85)<.1)) room=mix(vec3(.75,.3,.32),vec3(.3,.42,.66),h3); else if(abs(abs(f_.x-mid)-.95)<.045&&f_.y<2.4) room=vec3(.42,.3,.22); }
     else if(h2<.62){ if(abs(f_.x-mid)<.46&&f_.y<2.4){ room=vec3(.34,.22,.16); vec2 b=vec2(f_.x*7.,f_.y*2.1); if(fract(b.y)>.16) room=.35+.5*vec3(hash(floor(b)+id),hash(floor(b)+id+3.),hash(floor(b)+id+7.)); } }
     else if(h2<.82){ float pot=step(abs(f_.x-mid),.17)*step(f_.y,.72); float lf=step(length((f_.xy-vec2(mid,1.25))*vec2(1.1,.85))+.22*hash(floor(f_.xy*7.)+id),.62); room=mix(room,vec3(.24,.44,.28),lf); room=mix(room,vec3(.62,.34,.24),pot); }
     else { float st=step(abs(f_.x-mid),.03)*step(f_.y,1.75), sh=step(abs(f_.x-mid),.3-.1*(f_.y-1.7))*step(1.62,f_.y)*step(f_.y,2.02); room=mix(room,vec3(.25),st); room=mix(room,vec3(1.35,1.2,.9),sh); } }
@@ -893,21 +897,34 @@ void main(){
  // how brightly they are lit. See SHOPLIT in avenue.ts.
  if(vFx.x>1.5&&vFx.x<2.5&&abs(vTint.a-.7686)<.0022&&abs(n.y)<.3&&vFx.y>249.5&&vFx.y<250.5){ float px=dist*uPx, near_=1.-smoothstep(.04,.13,px); if(near_>0.){
    vec2 size=floor(vUvW*.5)*.25, m=(vUvW-floor(vUvW*.5)*2.)*size; vec3 al=vec3(n.z,0.,-n.x), r_=ray/dist; vec2 o_=vWorld.xz-al.xz*m.x; float foot_=vWorld.y-m.y, shop_=hash(floor(o_/9.)+.5), id=hash(mod(floor(o_*2.+.3),83.));
-   vec3 rd=vec3(dot(r_,al),r_.y,max(.07,-dot(r_,n))), tone=vTint.rgb, room; float ty=((rd.y>0.?size.y+.2:-.5)-m.y)/(abs(rd.y)<.001?(rd.y>0.?.001:-.001):rd.y), tz=3.6/rd.z, t=min(ty,tz); vec3 h=vec3(m,0.)+rd*t; float run=dot(vWorld.xz,al.xz)-m.x+h.x;
-   if(t==ty&&rd.y>0.){ room=tone*.9; vec2 g=abs(fract(vec2(run/2.2,h.z/1.8))-.5); if(max(g.x,g.y)<.13) room=vec3(1.2,1.12,.95); }
-   else if(t==ty) room=tone*mix(vec3(.62,.46,.38),vec3(.6,.58,.62),step(.5,shop_))*(.9+.16*step(.5,fract(run*2.2+floor(h.z*3.)*.5)));
-   else { room=tone*.9; float yy=h.y+.1; vec2 cell=vec2(floor(run/.36),floor(yy/.72)), f=fract(vec2(run/.36,yy/.72)); float u=hash(mod(cell,61.)), u2=hash(mod(cell,61.)+9.), bay=hash(vec2(floor(run/3.4),shop_*9.));
-    if(bay>.34&&yy<2.35){ room=tone*vec3(.6,.5,.45); if(f.y<.09) room=tone*vec3(.36,.24,.2); else if(f.x>.12&&f.y<.2+.6*u&&u>.14) room=mix(u2<.25?vec3(.74,.2,.24):u2<.5?vec3(.2,.44,.56):u2<.72?vec3(.92,.7,.32):vec3(.3,.52,.36),tone,.22)*(f.y>.12+.52*u?1.16:.94); }
-    else if(yy<.9&&bay<.2) room=tone*vec3(.5,.36,.3)*(yy>.8?1.4:1.);
-    else { vec2 b=abs(vec2(fract(run/1.7)-.5,(yy-1.75)/1.7)); if(b.x<.24&&b.y<.2) room=tone*(b.x>.2||b.y>.16?vec3(.4,.28,.24):mix(vec3(.9,.56,.4),vec3(.4,.68,.7),step(.5,hash(vec2(floor(run/1.7),shop_))))); }
-    room*=.94+.06*smoothstep(0.,1.6,yy); }
+   vec3 rd=vec3(dot(r_,al),r_.y,max(.07,-dot(r_,n))), tone=vTint.rgb, room; float ty=((rd.y>0.?size.y+.2:-.5)-m.y)/(abs(rd.y)<.001?(rd.y>0.?.001:-.001):rd.y), tz=(2.6+2.6*fract(shop_*53.))/rd.z, t=min(ty,tz); vec3 h=vec3(m,0.)+rd*t; float run=dot(vWorld.xz,al.xz)-m.x+h.x;
+   // What sort of shop it is, its paint and its floor. Next door is something else.
+   float sort_=floor(shop_*6.99), s2=fract(shop_*31.), s3=fract(shop_*77.); vec3 paint_=tone*(s2<.17?vec3(1.,.93,.84):s2<.34?vec3(.62,.8,.78):s2<.5?vec3(.96,.7,.6):s2<.67?vec3(.58,.6,.78):s2<.84?vec3(.86,.88,.66):vec3(.42,.36,.42));
+   if(t==ty&&rd.y>0.){ room=mix(paint_,tone,.6)*.95; if(s3<.5){ vec2 g=abs(fract(vec2(run/2.2,h.z/1.8))-.5); if(max(g.x,g.y)<.13) room=vec3(1.2,1.12,.95); } else { if(abs(fract(run/1.6)-.5)<.05) room=tone*.42; if(abs(fract(h.z/2.4)-.5)<.04) room=vec3(1.25,1.1,.85); } }
+   else if(t==ty) room=tone*(s3<.3?vec3(.6,.42,.32)*(.86+.2*hash(vec2(floor(run*3.4),floor(h.z*.8+hash(vec2(floor(run*3.4),1.))*3.)))):s3<.6?mix(vec3(.88,.86,.84),vec3(.34,.34,.4),step(.5,fract(.5*(floor(run*1.8)+floor(h.z*1.8))))):s3<.8?vec3(.58,.56,.58):mix(vec3(.5,.22,.26),vec3(.62,.34,.3),step(.8,fract(run*.8))));
+   else { room=paint_; float yy=h.y+.5; vec2 cell=vec2(floor(run/.36),floor(yy/.62)), f=fract(vec2(run/.36,yy/.62)); float u=hash(mod(cell,61.)+shop_*7.), u2=hash(mod(cell,61.)+9.+shop_*5.), bay=hash(vec2(floor(run/2.6),shop_*9.));
+    vec3 goods=.3+.7*vec3(hash(vec2(u2*9.,1.+s2)),hash(vec2(u2*9.,2.+s2)),hash(vec2(u2*9.,3.+s2)));
+    if(sort_<1.){ if(yy<2.9&&bay>.25){ room=tone*vec3(.5,.38,.32); if(f.y<.1) room=tone*vec3(.34,.22,.18); else if(f.x>.1&&f.y<.24+.6*u) room=mix(goods*tone,tone,.12)*(f.y>.16+.52*u?1.15:.94); } }
+    else if(sort_<2.){ // Racks of clothes, two high.
+      float rail=fract(yy/1.55); if(yy<3.1&&bay>.2){ if(abs(rail-.88)<.02) room=tone*.35; else { vec2 g=vec2(floor(run/.17),floor(yy/1.55)); float len=.2+.35*hash(g+shop_*3.); if(rail<.86&&rail>.86-len-.12) room=tone*(.3+.65*vec3(hash(g+1.+shop_),hash(g+2.+shop_),hash(g+4.+shop_)))*(fract(run/.17)<.16?.72:1.); } } }
+    else if(sort_<3.){ // A counter, a menu over it, cups on a shelf.
+      if(yy<1.15) room=tone*(yy>1.06?vec3(.95,.86,.74):vec3(.42,.27,.2)*(.9+.14*step(.5,fract(run*3.)))); else if(yy>2.05&&yy<2.95&&fract(run/1.9)>.08){ room=vec3(.13,.15,.16)*1.2; if(fract(yy*6.5)<.42&&fract(run/1.9)>.2&&hash(vec2(floor(run*7.),floor(yy*6.5)))>.32) room=tone*.8; } else if(yy>1.5&&yy<1.75&&fract(run/.2)>.35) room=tone*vec3(.95,.93,.9); }
+    else if(sort_<4.){ // Bottles, lit from behind.
+      if(yy<1.15) room=tone*(yy>1.06?vec3(.62,.4,.26):vec3(.26,.15,.13)); else if(yy<2.9){ room=vec3(1.05,.72,.36)*mix(.7,1.1,f.y); vec2 b=vec2(fract(run/.15),fract(yy/.5)); if(b.y<.07) room=tone*.26; else if(abs(b.x-.5)<.26*(b.y>.55?.45:1.)&&b.y<.72) room=(.25+.6*vec3(hash(vec2(floor(run/.15),1.)),hash(vec2(floor(run/.15),5.)),hash(vec2(floor(run/.15),8.))*.6)); } }
+    else if(sort_<5.){ // A gallery: pictures hung at eye level, no two the same size.
+      float g=floor(run/1.5), wd=.24+.22*hash(vec2(g,shop_)), ht=.26+.34*hash(vec2(g,shop_+2.)); vec2 b=abs(vec2(run-(g+.5)*1.5,yy-2.05)); if(b.x<wd&&b.y<ht) room=b.x>wd-.05||b.y>ht-.05?tone*.3:tone*mix(.3+.7*vec3(hash(vec2(g,3.)),hash(vec2(g,4.)),hash(vec2(g,6.))),vec3(.9,.86,.78),step(.5,noise(vec2(run*3.+g*7.,yy*3.)))); }
+    else if(sort_<6.){ // Booths along a papered wall.
+      if(yy<1.5){ float g=fract(run/2.1); room=g<.36?tone*(.3+.4*vec3(s2,.2+.4*s3,.3))*(yy>1.4?1.25:1.):yy<.85&&yy>.76?tone*vec3(.9,.8,.68):g>.62&&g<.68&&yy<.8?tone*.3:room*.86; } else room*=.94+.1*step(.5,fract(run*1.3))*step(1.6,yy); if(yy>2.3&&yy<2.75&&abs(fract(run/2.1)-.68)<.09) room=vec3(1.25,1.02,.7); }
+    else { // Mostly plants.
+      if(noise(vec2(run*2.2,yy*2.2)+shop_*9.)>.5-.12*yy*step(yy,2.4)) room=tone*mix(vec3(.2,.4,.24),vec3(.46,.66,.34),hash(floor(vec2(run,yy)*8.))); if(yy<.6&&fract(run/.8)>.2) room=tone*vec3(.72,.42,.3); }
+    room*=.9+.1*smoothstep(0.,1.6,yy); }
    // Nearer the glass: a stand with something on it, a lamp on a cord.
-   float t1=.9/rd.z; if(t1<t){ vec2 q=m+rd.xy*t1; float w_=run-h.x+q.x, k=floor(w_/2.3), mid=(k+.5+.3*(hash(vec2(k,shop_))-.5))*2.3, kind=hash(vec2(k,shop_+3.)), x_=abs(w_-mid);
-    vec3 dye=.35+.6*vec3(hash(vec2(k,1.)),hash(vec2(k,2.)),hash(vec2(k,3.)));
-    if(kind<.3){ if(x_<.42&&q.y<.62) room=tone*vec3(.56,.4,.32)*(q.y>.55?1.3:1.); else if(x_<.24&&q.y<1.02) room=tone*dye; }
-    else if(kind<.56){ if(x_<.2&&q.y>.55&&q.y<1.18||x_<.15&&q.y<=.55&&x_>.03) room=tone*(q.y>.55?dye:vec3(.26,.24,.36)); else if(length(vec2(x_,q.y-1.34))<.13) room=tone*vec3(.86,.72,.62); }
-    else if(kind<.74){ if(length(vec2(x_,(q.y-.82)*.8))+.16*hash(floor(q*8.))<.42) room=tone*vec3(.34,.58,.38); else if(x_<.17&&q.y<.4) room=tone*vec3(.74,.42,.32); }
-    if(kind>.4){ float hang=size.y-.75; if(x_<.015&&q.y>hang) room=tone*.4; else if(x_<.17-.3*max(0.,q.y-hang+.14)&&abs(q.y-hang)<.11) room=vec3(1.25,1.1,.82); } }
+   float t1=(.7+.5*s2)/rd.z; if(t1<t){ vec2 q=m+rd.xy*t1; float w_=run-h.x+q.x, gap_=1.7+1.6*s3, k=floor(w_/gap_), mid=(k+.5+.4*(hash(vec2(k,shop_))-.5))*gap_, kind=hash(vec2(k,shop_+3.)), x_=abs(w_-mid);
+    vec3 dye=.35+.6*vec3(hash(vec2(k,1.+shop_)),hash(vec2(k,2.+shop_)),hash(vec2(k,3.+shop_)));
+    if(sort_<1.5&&kind<.42){ if(x_<.2&&q.y>.3&&q.y<1.02||x_<.15&&q.y<=.3&&x_>.03) room=tone*(q.y>.3?dye:vec3(.26,.24,.36)); else if(length(vec2(x_,q.y-1.18))<.13) room=tone*vec3(.86,.72,.62); }
+    else if(sort_>1.5&&sort_<6.&&kind<.5){ if(x_<.44&&q.y>.2&&q.y<.27) room=tone*vec3(.86,.68,.5); else if(x_<.04&&q.y<.2) room=tone*.3; else if(abs(x_-.62)<.13&&q.y<.02) room=tone*dye*.8; else if(x_<.07&&q.y<.42&&q.y>.27) room=tone*vec3(.95,.92,.88); }
+    else if(kind<.7){ if(length(vec2(x_,(q.y-.6)*.8))+.16*hash(floor(q*8.)+k)<.3+.18*s2) room=tone*mix(vec3(.24,.46,.3),vec3(.5,.66,.34),hash(vec2(k,9.))); else if(x_<.15&&q.y<.24) room=tone*mix(vec3(.74,.42,.32),dye,.5); }
+    if(kind>.35){ float hang=size.y-.55-.4*s3, wd=.1+.1*s2; if(x_<.015&&q.y>hang) room=tone*.4; else if(x_<wd-.3*max(0.,q.y-hang+.1)&&abs(q.y-hang)<.05+.09*s2) room=vec3(1.25,1.1,.82); } }
    vec3 up_=reflect(r_,n); room=mix(room,haze(up_),.12+.5*pow(1.-rd.z,4.));
    float edge=min(min(m.x,size.x-m.x),min(m.y,size.y-m.y)); if(edge<max(.05,px*.8)) room=tone*.32;
    c=mix(c,room,near_*.94); } }
@@ -3608,8 +3625,10 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
           abs(seat[0] - x) < MIND &&
           abs(seat[2] - z) < MIND
         ) {
+          // Up on a balcony or a roof there is an edge to be pushed off.
+          const aloft = seat[1] - world.height(seat[0], seat[2]) > 1.5
           polite.add(
-            i,
+            aloft ? -1 : i,
             seat[0],
             seat[1],
             seat[2],
@@ -3619,7 +3638,7 @@ void main(){ vec3 q=position; float s=fract(q.x*97.3), near=q.y<.25?1.:0.; vec3 
             k === K.bike || k === K.bike + 1 ? 1.35 : 1,
             abs(seat[1] - world.height(seat[0], seat[2])) < 1.5,
           )
-          minded.push(i)
+          if (!aloft) minded.push(i)
         }
       }
     }

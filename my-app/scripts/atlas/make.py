@@ -7,8 +7,8 @@ It needs node, gcc, numpy and opencv. Writes public/map/atlas/.
 import gzip, os, shutil, struct, subprocess, sys, tempfile
 import cv2, numpy as np
 
-X0, Z0, WIDE, DEEP, S = -3280, -1080, 3840, 1920, 2
-W, H, TILE = WIDE * S, DEEP * S, 320
+X0, Z0, WIDE, DEEP, S = -3280, -1080, 3840, 1920, 3
+W, H, TILE = WIDE * S, DEEP * S, 160 * S
 app, here = os.getcwd(), os.path.dirname(os.path.abspath(__file__))
 tmp = sys.argv[2] if len(sys.argv) > 2 else tempfile.mkdtemp()
 os.makedirs(tmp, exist_ok=True)
@@ -100,14 +100,16 @@ T, EACH = 32, 32 * 32 + 128
 ids = np.frombuffer(raw, "<i4", n * 2, 16)[::2]
 cells = np.frombuffer(raw, np.uint8, n * EACH, 16 + n * 8).reshape(n, EACH)[:, : T * T]
 cells = np.cumsum(cells, 1, dtype=np.uint8)
-open_ = np.zeros((H, W), np.uint8)
+# Half-metre squares, whatever the picture is drawn at.
+open_ = np.zeros((DEEP * 2, WIDE * 2), np.uint8)
 for i in range(n):
     x, z = (ids[i] % across) * 16 + wx, (ids[i] // across) * 16 + wz
-    a, b = (x - X0) * S, (z - Z0) * S
+    a, b = (x - X0) * 2, (z - Z0) * 2
     t = (cells[i].reshape(T, T) > 1).astype(np.uint8)
     y0, x0 = max(0, b), max(0, a)
-    y1, x1 = min(H, b + 32), min(W, a + 32)
+    y1, x1 = min(DEEP * 2, b + 32), min(WIDE * 2, a + 32)
     if y1 > y0 and x1 > x0: open_[y0:y1, x0:x1] |= t[y0 - b : y1 - b, x0 - a : x1 - a]
+open_ = cv2.resize(open_, (W, H), interpolation=cv2.INTER_NEAREST)
 np.save(tmp + "/open.npy", open_)
 # Buildings inside count as part of it, but not the lake.
 small = cv2.resize(open_ * 255, (W // 4, H // 4), interpolation=cv2.INTER_AREA)

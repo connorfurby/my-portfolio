@@ -37,8 +37,7 @@ export const Mark = ({ id, size = 27 }: { id: string; size?: number }) => {
 }
 export const gear: { id: string; name: string; line: string }[] = [
   { id: "map", name: "Map", line: "Go anywhere" },
-  { id: "progress", name: "Progress", line: "What’s left to find" },
-  { id: "grades", name: "Report card", line: "How good you are" },
+  { id: "progress", name: "Progress", line: "Grades, finds and what’s left" },
   { id: "store", name: "Store", line: "Outfits, pets, moves" },
   { id: "museum", name: "Museum", line: "48 things to find" },
   { id: "wear", name: "Outfits", line: "What you have on" },

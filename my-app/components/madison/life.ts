@@ -1140,8 +1140,8 @@ export function cast(
       const [x, z] = at237(-3 + (i % 5) * 0.9, 4.9 - floor(i / 3) * 0.8)
       still(K.walk + (i % 3) * 4, 3, x, z, base + 0.4 + floor(i / 3) * 0.6)
     }
-    for (let i = 0; i < 13; i++) {
-      const [x, z] = at237(-6.2 + i * 0.76, 1.9)
+    for (let i = 0; i < 8; i++) {
+      const [x, z] = at237(-5.9 + i * 1.3, i % 2 ? 1.25 : 1.75)
       dance(x, z, base + 6.1 * 1.3, i % 3 ? K.cheer : K.fan)
     }
     const [x, z] = at237(13, 2.9)

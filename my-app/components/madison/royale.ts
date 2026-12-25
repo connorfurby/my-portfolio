@@ -11,6 +11,7 @@ import {
   type Fitted,
   type Reticle,
 } from "./gear"
+import { gliders, myGlider } from "./gliders"
 import {
   aHeal,
   anArm,
@@ -2389,7 +2390,10 @@ export function royale(w: {
     f.gun = f.silk = null
     f.held = ""
   }
-  const silk: Bit[] = m.canopy.slice(0, -5)
+  const silk: Bit[] = m.canopy.slice(0, -5),
+    mine_ = myGlider(),
+    // Whatever everybody else turned up with.
+    wingOf = (f: Who) => (f.me ? mine_ : gliders[(f.id * 7) % gliders.length])
   const pose = (f: Who) => {
     if (f.at === "out" || f.at === "bus") {
       if (f.body) undress(f)
@@ -2414,7 +2418,7 @@ export function royale(w: {
     body.show(true)
     const air = f.at === "air",
       open = mine_ ? air && glide : air && f.drop > 0.35
-    if (open && !f.silk) f.silk = engine.make(silk, "bright")
+    if (open && !f.silk) f.silk = engine.make(wingOf(f).bits, "bright")
     f.silk?.show(open)
     const p = f.pace / 5,
       { lean, bob } = gait(f.beat, p),

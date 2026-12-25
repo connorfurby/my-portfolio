@@ -196,6 +196,16 @@ export function tools(k: Kit) {
   const lamp = (share: number, dark: number, glow = 0.12): Cell =>
     rand() < share ? [pick(LAMPS), LIGHT, 0.85] : [dark, PLAIN, glow]
   const up = (x: number, z: number) => height(x, z) / LIFT
+  // The edge of anything laid higher than the ground: a kerb down into it, so
+  // nobody can see underneath. Runs with the paving on its left.
+  const skirt = (a: V, b: V, lift: number, rgb: number) => {
+    const low = lift + 0.4,
+      c =
+        (((rgb >> 16) * 0.72) << 16) |
+        ((((rgb >> 8) & 255) * 0.72) << 8) |
+        ((rgb & 255) * 0.72)
+    quad([a[0], a[1] - low, a[2]], [b[0], b[1] - low, b[2]], b, a, c, PLAIN)
+  }
   // Paving that follows the ground. Call it with the origin reset.
   const lay = (
     x0: number,
@@ -222,6 +232,11 @@ export function tools(k: Kit) {
           z + line(x),
         ]
         quad(p(a, d), p(b, d), p(b, c), p(a, c), rgb, kind, glow)
+        if (lift < 0.2 || x1 - x0 < 2.4 || z1 - z0 < 2.4) continue
+        if (j === m - 1) skirt(p(a, d), p(b, d), lift, rgb)
+        if (!j) skirt(p(b, c), p(a, c), lift, rgb)
+        if (!i) skirt(p(a, c), p(a, d), lift, rgb)
+        if (i === n - 1) skirt(p(b, d), p(b, c), lift, rgb)
       }
   }
   // The same between any two points, w metres either side of the line.
@@ -253,6 +268,11 @@ export function tools(k: Kit) {
         kind,
         glow,
       )
+      if (lift < 0.2 || w < 1.2) continue
+      skirt(p(i / n, 1), p((i + 1) / n, 1), lift, rgb)
+      skirt(p((i + 1) / n, -1), p(i / n, -1), lift, rgb)
+      if (!i) skirt(p(0, -1), p(0, 1), lift, rgb)
+      if (i === n - 1) skirt(p(1, 1), p(1, -1), lift, rgb)
     }
   }
   // One band along a whole line. Neighbouring pieces share their corners, so a
@@ -297,6 +317,14 @@ export function tools(k: Kit) {
         kind,
         glow,
       )
+    if (lift < 0.2 || w < 1.2) return
+    const last = sides[sides.length - 1]
+    for (let i = 1; i < sides.length; i++) {
+      skirt(sides[i - 1][0], sides[i][0], lift, rgb)
+      skirt(sides[i][1], sides[i - 1][1], lift, rgb)
+    }
+    skirt(sides[0][1], sides[0][0], lift, rgb)
+    skirt(last[0], last[1], lift, rgb)
   }
   // Flat lettering. dir runs along the wall the way the words read.
   const sign = (

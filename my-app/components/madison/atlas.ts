@@ -9,8 +9,8 @@ import type { Ground } from "./walk"
 
 // The map in free roam: the painted sheets, everything marked on it, and the way
 // from one place to another. scripts/atlas paints the sheets from the city.
-export const SHEET = { x0: -3280, z0: -1080, wide: 3840, deep: 1920, px: 2 }
-const TILE = 320,
+export const SHEET = { x0: -3280, z0: -1080, wide: 3840, deep: 1920, px: 3 }
+const TILE = 480,
   EACH = TILE / SHEET.px
 type P2 = [number, number]
 export type Kind =
@@ -711,7 +711,8 @@ type Sheet = {
   waiting: (() => void)[]
 }
 const got = new Map<string, Sheet>(),
-  MOST = 90
+  // Each is close to a megabyte unpacked, and a phone has less room for them.
+  MOST = typeof innerWidth !== "undefined" && innerWidth < 700 ? 40 : 80
 let whole: Sheet | null = null
 function fetchSheet(name: string): Sheet {
   const s: Sheet = { pic: null, waiting: [] },
@@ -720,12 +721,17 @@ function fetchSheet(name: string): Sheet {
       s.pic = pic
       s.waiting.splice(0).forEach((f) => f())
     },
-    plain = () => {
+    // One that fails is asked for again, a little later each time. Without that
+    // its square of the map would stay a blur for good.
+    again = (tries: number) => {
+      if (tries < 6) setTimeout(() => plain(tries + 1), 400 * 2 ** tries)
+    },
+    plain = (tries = 0) => {
       const i = new Image()
-      i.src = src
+      i.src = src + (tries ? "?" + tries : "")
       i.decode().then(
         () => done(i),
-        () => {},
+        () => again(tries),
       )
     }
   if (typeof createImageBitmap === "undefined") plain()
@@ -733,7 +739,7 @@ function fetchSheet(name: string): Sheet {
     fetch(src)
       .then((r) => (r.ok ? r.blob() : Promise.reject()))
       .then((b) => createImageBitmap(b))
-      .then(done, plain)
+      .then(done, () => plain())
   return s
 }
 const ask = (s: Sheet, then: () => void) => {
@@ -753,7 +759,7 @@ export function paint(
   fresh: () => void,
 ) {
   const { x0: X, z0: Z, wide, deep } = SHEET,
-    close = zoom >= 0.62,
+    close = zoom >= 0.8,
     i0 = Math.max(0, Math.floor((x0 - X) / EACH)),
     i1 = Math.min(cols - 1, Math.floor((x1 - X) / EACH)),
     j0 = Math.max(0, Math.floor((z0 - Z) / EACH)),
@@ -787,8 +793,10 @@ export function paint(
   // A hair over, so no seams show between them.
   for (const [pic, i, j] of tiles)
     c.drawImage(pic, X + i * EACH, Z + j * EACH, EACH + 0.12, EACH + 0.12)
-  if (got.size > MOST)
-    for (const k of Array.from(got.keys()).slice(0, got.size - MOST)) {
+  // Never fewer than are on the screen, or they would push each other out.
+  const keep = Math.max(MOST, (i1 - i0 + 1) * (j1 - j0 + 1) + 12)
+  if (got.size > keep)
+    for (const k of Array.from(got.keys()).slice(0, got.size - keep)) {
       const old = got.get(k)!
       if (!old.pic) continue
       if ("close" in old.pic) old.pic.close()

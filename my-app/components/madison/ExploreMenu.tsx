@@ -52,6 +52,7 @@ import Mirror from "./Mirror"
 import { doneOf, todays } from "./purse"
 import { tally, trophies } from "./records"
 import SceneRow from "./SceneRow"
+import { ledger } from "./sums"
 import { town } from "./town"
 import { Balance, Curd, Level, usePurse } from "./Wallet"
 import { EVENT, mine } from "./wardrobe"
@@ -157,6 +158,7 @@ export default function ExploreMenu({
     have = prizes.filter((v) => v.now >= v.goal).length,
     all = useMemo(() => pois().filter((v) => v.kind !== "bike"), []),
     marks = useMemo(report, []),
+    whole = useMemo(() => ledger().all, []),
     hit = word.trim().toLowerCase(),
     is = (v: { name: string; line: string }) =>
       (v.name + " " + v.line).toLowerCase().includes(hit),
@@ -557,10 +559,10 @@ export default function ExploreMenu({
               </li>
             ))}
           </ul>
-          <button className="hubGrades" onClick={() => start("grades")}>
-            <em>{marks.taken ? marks.gpa.toFixed(2) : "–"}</em>
+          <button className="hubGrades" onClick={() => start("progress")}>
+            <em>{whole}%</em>
             <span>
-              <b>Report card</b>
+              <b>Your progress</b>
               {marks.taken
                 ? `${marks.taken} of ${games.length} games, ${marks.stars} stars`
                 : `${games.length} games, ten levels each`}

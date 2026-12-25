@@ -6,6 +6,7 @@ import { shownOf } from "./decor"
 import type { Limb } from "./engine"
 import { stance } from "./figures"
 import { flight } from "./flight"
+import { gliderOf } from "./gliders"
 import { X } from "./icons"
 import Mirror from "./Mirror"
 import Swap, { Rung, rank } from "./Swap"
@@ -158,6 +159,8 @@ function Picture({ w, look }: { w: Ware; look: Look }) {
     return <Acting look={look} mood={tail(w.id)} wide={96} high={104} still />
   if (w.aisle === "room")
     return <Turntable bits={shownOf(tail(w.id))} wide={96} high={104} />
+  if (w.aisle === "glide")
+    return <Turntable bits={gliderOf(tail(w.id)).bits} wide={96} high={104} />
   if (w.aisle === "trail")
     return (
       <i className="closetDust" aria-hidden>
@@ -193,6 +196,7 @@ const nouns: Record<Aisle, [string, string, string]> = {
   trail: ["Turn it on", "Turn it off", "It’s on"],
   pet: ["Bring them along", "Leave them home", "They’re with you"],
   mood: ["", "", "Yours, under Moves on a walk"],
+  glide: ["Fly this one", "Back to the old faithful", "This is yours"],
   room: ["Put it out", "Put it away", "It’s out"],
 }
 export default function Store({
@@ -292,10 +296,14 @@ export default function Store({
             high={250}
             label={w.name}
           />
-        ) : w.aisle === "room" ? (
+        ) : w.aisle === "room" || w.aisle === "glide" ? (
           <Turntable
             key={w.id}
-            bits={shownOf(tail(w.id))}
+            bits={
+              w.aisle === "room"
+                ? shownOf(tail(w.id))
+                : gliderOf(tail(w.id)).bits
+            }
             wide={260}
             high={250}
             spin
@@ -320,7 +328,7 @@ export default function Store({
                   of {w.parts.length} pieces would be new to you.
                 </span>
               )}
-              {seen !== look && w.aisle !== "room" && (
+              {seen !== look && !/room|glide/.test(w.aisle) && (
                 <span>Shown on a person. It won’t show on you as you are.</span>
               )}
             </>

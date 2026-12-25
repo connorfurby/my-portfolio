@@ -1,0 +1,615 @@
+/* Everything there is to finish, on one screen. */
+.explore dialog.ledger {
+  width: min(96vw, 1180px);
+  max-width: none;
+  height: min(92svh, 860px);
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  outline: none;
+  color: #cbbfe4;
+  background: #161229;
+  font: 400 16px/1.35 var(--font-pixel);
+  box-shadow:
+    0 -4px #75669a,
+    0 4px #75669a,
+    -4px 0 #75669a,
+    4px 0 #75669a;
+}
+.ledger[open] {
+  display: flex;
+  flex-direction: column;
+}
+.ledger::backdrop {
+  background: #0b0b1cb8;
+}
+.ledger :is(b, em, small, i) {
+  font-weight: 400;
+  font-style: normal;
+}
+.ledger button {
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-align: left;
+}
+.ledger button:disabled {
+  cursor: default;
+}
+.ledger :is(h2, h3, h4, p, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+.ledger ul {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+.ledger li {
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+.ledger :is(h2, h3, h4) {
+  color: #fff4e0;
+  font:
+    400 20px/1.2 var(--font-shore),
+    monospace;
+  letter-spacing: 0;
+}
+.ledger > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 14px;
+}
+.ledger h2 {
+  font-size: 25px;
+}
+.ledger nav {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+}
+.ledger :is(nav, .lgSort) button {
+  min-height: 44px;
+  padding: 6px 16px 9px;
+  background: #241d44;
+  color: #fff4e0;
+}
+.ledger :is(nav, .lgSort) button[aria-pressed="true"] {
+  background: #ffcf8a;
+  color: #17102d;
+}
+.lgShut {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+}
+.ledger .lgShut {
+  background: #33285a;
+  color: #fff4e0;
+}
+.lgPage {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px clamp(12px, 2vw, 22px) 26px;
+  background: #221a42;
+  scrollbar-color: #75669a #161229;
+}
+.lgBar {
+  position: relative;
+  display: block;
+  height: 10px;
+  overflow: hidden;
+  background: #0e0b1c;
+}
+.lgBar i {
+  display: block;
+  height: 100%;
+}
+.lgBar em {
+  position: absolute;
+  inset: 0 auto;
+  width: 2px;
+  background: #161229;
+}
+/* ----------------------------------------------------------------- overview */
+.lgHero {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 0.8fr) minmax(300px, 1.1fr);
+  align-items: center;
+  gap: 26px;
+  margin-bottom: 18px;
+}
+.lgDome {
+  display: block;
+  width: 100%;
+  padding: 12px 10px 0;
+  background: #120c26;
+  box-shadow: inset 0 -8px #3a5a44;
+  padding-bottom: 8px;
+}
+.lgAll {
+  display: block;
+  color: #ffd04a;
+  font: 400 clamp(64px, 8vw, 104px)/0.95 var(--font-shore);
+}
+.lgAll i {
+  margin-left: 6px;
+  font: 400 0.5em/1 var(--font-pixel);
+}
+.ledger .lgHero h3 {
+  margin: 8px 0 6px;
+  font-size: 23px;
+}
+.lgNext {
+  display: grid;
+  align-self: stretch;
+  align-content: start;
+  gap: 5px;
+}
+.ledger .lgNext h4 {
+  margin-bottom: 3px;
+  font-size: 17px;
+}
+.lgNext button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 46px;
+  padding: 6px 12px 9px;
+}
+.ledger .lgNext button {
+  background: #2f2658;
+}
+.lgNext b {
+  display: block;
+  color: #fff4e0;
+}
+.lgNext small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+}
+.lgNext em {
+  color: #ffd04a;
+}
+.lgNext button .lgBar {
+  grid-column: 1 / -1;
+  height: 6px;
+}
+.lgNext button svg {
+  display: none;
+}
+.ledger
+  :is(.lgNext, .lgHoods, .lgMarks, .lgGames)
+  button:is(:hover, :focus-visible):not(:disabled) {
+  background: #46397c;
+}
+.lgTracks {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.ledger .lgTracks button {
+  position: relative;
+  display: grid;
+  align-content: end;
+  gap: 7px;
+  width: 100%;
+  height: 100%;
+  min-height: 168px;
+  padding: 58px 12px 12px;
+  overflow: hidden;
+  background: #161229;
+}
+.lgTracks img {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 96px;
+  object-fit: cover;
+  image-rendering: pixelated;
+  opacity: 0.55;
+  mask-image: linear-gradient(#000 30%, transparent);
+}
+html[data-motion="on"] .lgTracks button:is(:hover, :focus-visible) img {
+  opacity: 0.9;
+}
+.lgTracks button:is(:hover, :focus-visible):not(:disabled) {
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+.lgTracks span:not(.lgBar) {
+  position: relative;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lgTracks b {
+  color: #fff4e0;
+  font:
+    400 19px/1.1 var(--font-shore),
+    monospace;
+  text-shadow: 2px 2px #120c26;
+}
+.lgTracks em {
+  color: var(--ink);
+  font-size: 19px;
+  line-height: 1;
+}
+.lgTracks small {
+  min-height: 2.6em;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.lgTracks button[data-done="true"] {
+  box-shadow: inset 0 0 0 3px #7ce0a0;
+}
+/* -------------------------------------------------------------------- games */
+.lgDepts {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+.ledger .lgDepts button {
+  --ink: #ffd04a;
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 10px;
+  background: #161229;
+  box-shadow: inset 0 4px var(--ink);
+}
+.lgDepts button[style] {
+  --ink: inherit;
+}
+.lgDepts em {
+  color: var(--ink);
+  font: 400 26px/1.1 var(--font-shore);
+}
+.lgDepts b {
+  color: #fff4e0;
+  line-height: 1.15;
+}
+.lgDepts small {
+  font-size: 14px;
+}
+.ledger .lgDepts button:is([aria-pressed="true"], :hover, :focus-visible) {
+  background: #3a2f66;
+}
+.lgSort {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 4px;
+}
+.ledger section h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 8px;
+}
+.ledger section h3 i {
+  width: 12px;
+  height: 12px;
+  background: var(--ink);
+}
+.lgGames {
+  grid-template-columns: repeat(auto-fill, minmax(206px, 1fr));
+}
+.ledger .lgGames button {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 0 0 10px;
+  background: #161229;
+}
+.lgPic {
+  position: relative;
+  display: block;
+  aspect-ratio: 16/8;
+  overflow: hidden;
+}
+.lgPic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+.lgGames button[data-new="true"] .lgPic img {
+  filter: saturate(0.35) brightness(0.62);
+}
+.lgPic em {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  min-width: 40px;
+  padding: 3px 10px 5px;
+  background: var(--ink);
+  color: #17102d;
+  font: 400 21px/1.1 var(--font-shore);
+  text-align: center;
+}
+.lgGames button[data-new="true"] .lgPic em {
+  background: #17102de0;
+  color: #fff4e0;
+  font: 400 16px/1.2 var(--font-pixel);
+}
+.lgSay {
+  display: block;
+  padding: 0 11px;
+}
+.lgSay b {
+  display: block;
+  margin-bottom: 2px;
+  color: #fff4e0;
+  font-size: 18px;
+  line-height: 1.15;
+}
+.lgSay small {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.lgLevels {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+  padding: 0 11px;
+}
+.lgLevels i {
+  height: 10px;
+  background: #0e0b1c;
+}
+.lgLevels i[data-open="true"] {
+  background: #453a78;
+}
+.lgLevels i[data-n="1"] {
+  background: linear-gradient(#453a78 66%, var(--ink) 66%);
+}
+.lgLevels i[data-n="2"] {
+  background: linear-gradient(#453a78 33%, var(--ink) 33%);
+}
+.lgLevels i[data-n="3"] {
+  background: var(--ink);
+}
+.lgStars {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px;
+  font-size: 15px;
+}
+.lgStars svg {
+  width: 14px;
+  height: 14px;
+  fill: #453a78;
+}
+.lgStars svg[data-on="true"] {
+  fill: #ffd04a;
+}
+/* --------------------------------------------------------------------- city */
+.lgMap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+.lgMap canvas {
+  width: 100%;
+  aspect-ratio: 2;
+  background: #0e0b1c;
+  box-shadow: 0 0 0 3px #453a78;
+  cursor: pointer;
+  image-rendering: pixelated;
+}
+.lgPick h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.ledger .lgPick h3 {
+  color: var(--ink);
+}
+.lgPick h3 b {
+  font-family: var(--font-pixel);
+}
+.ledger .lgPick p {
+  margin: 10px 0 6px;
+  color: #e4daf4;
+}
+.lgPick dl div {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  box-shadow: 0 2px #352b60;
+}
+.lgPick dd {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #fff4e0;
+}
+.lgPick dd svg {
+  color: #7ce0a0;
+}
+.lgGo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+.ledger .lgGo button {
+  min-height: 56px;
+  padding: 8px 12px 11px;
+  background: #ffcf8a;
+  box-shadow: inset 0 -4px #00000030;
+  color: #17102d;
+  line-height: 1.2;
+}
+.ledger .lgGo button + button {
+  background: #46397c;
+  color: #fff4e0;
+}
+.ledger .lgGo button:is(:hover, :focus-visible) {
+  background: #7addd6;
+  color: #17102d;
+}
+.lgGo small {
+  display: block;
+  font-size: 14px;
+  opacity: 0.85;
+}
+.ledger .lgHoods {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  margin-top: 20px;
+}
+.ledger .lgHoods button {
+  width: 100%;
+  padding: 9px 11px 11px;
+  background: #161229;
+  color: #fff4e0;
+}
+.lgHoods button > span:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.lgHoods b {
+  color: #ffcf8a;
+}
+.ledger .lgHoods button[aria-pressed="true"] {
+  background: #46397c;
+}
+/* ------------------------------------------------------------------ records */
+.lgMarks {
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+}
+.ledger .lgMarks button {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+  height: 100%;
+  padding: 10px 12px 12px;
+  background: #161229;
+}
+.lgMarks button > i {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: #2f2658;
+}
+.lgMarks button[data-done="true"] > i {
+  background: #7ce0a0;
+  color: #17102d;
+}
+.lgMarks b {
+  display: block;
+  color: #fff4e0;
+  font-size: 18px;
+  line-height: 1.15;
+}
+.lgMarks small {
+  font-size: 15px;
+}
+.lgMarks em {
+  color: #ffcf8a;
+}
+.lgMarks .lgBar {
+  grid-column: 1 / -1;
+}
+.ledger :is(.lgNote, .lgNone) {
+  margin-top: 16px;
+}
+@media (max-width: 960px) {
+  .lgHero {
+    grid-template-columns: 190px minmax(0, 1fr);
+  }
+  .lgNext {
+    grid-column: 1 / -1;
+  }
+  .lgTracks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .lgDepts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .explore dialog.ledger {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+  }
+  .ledger > header {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+  }
+  .ledger h2 {
+    flex: 1;
+    font-size: 22px;
+  }
+  .ledger nav {
+    order: 3;
+    flex: 1 0 100%;
+    gap: 4px;
+  }
+  .ledger nav button {
+    flex: 1 1 auto;
+    padding: 6px 8px 9px;
+    text-align: center;
+  }
+  .lgPage {
+    padding: 14px 12px calc(24px + env(safe-area-inset-bottom));
+  }
+  .lgHero {
+    grid-template-columns: 128px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .ledger .lgHero h3 {
+    font-size: 19px;
+  }
+  .lgTracks,
+  .lgGames,
+  .lgDepts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ledger .lgTracks button {
+    min-height: 150px;
+    padding: 46px 10px 10px;
+  }
+  .lgTracks b {
+    font-size: 17px;
+  }
+  .lgMap,
+  .ledger .lgHoods,
+  .lgMarks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ledger .lgMarks button {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  .lgMarks em {
+    grid-column: 2;
+  }
+}

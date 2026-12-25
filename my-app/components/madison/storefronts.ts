@@ -74,7 +74,7 @@ export const venues: Venue[] = [
   v("LOS GEMELOS", "Los Gemelos", -648, -131, 0x2f7a4a, W, { icon: "taco" }),
   v("MIZUNO SUSHI", "Mizuno Sushi", -657, -121, 0x2a2434, W, { icon: "sushi" }),
   // North Frances
-  v("COMFORT FUEL", "Comfort Fuel", -944, 57, 0xc8641e, W),
+  v("COMFORT FUEL", "Comfort Fuel", -941, 33, 0xc8641e, W),
   v("MAC AND CHEESE", "Custom Mac & Cheese Bar", -954, 58, 0xe0a526, 0x4a2430, {
     icon: "noodles",
   }),
