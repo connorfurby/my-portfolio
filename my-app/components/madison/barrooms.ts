@@ -1,6 +1,8 @@
 import type { Bit } from "./engine"
 import { fit, sheet } from "./interiors"
 import type { Folk, Picture, Room, Spot } from "./rooms"
+import { schools } from "./schoolrooms"
+import { stores } from "./storerooms"
 import { stoops } from "./taverns"
 
 // The insides of the bars, restaurants and shops people know by sight, each set
@@ -639,8 +641,8 @@ const tint = (c: number, f: number) =>
   (min(255, ((c >> 8) & 255) * f) << 8) |
   min(255, (c & 255) * f)
 const dark = (c: number) => tint(c, 0.6)
-type Kit = ReturnType<typeof fitter>
-type Plan = {
+export type Kit = ReturnType<typeof fitter>
+export type Plan = {
   name: string
   label: string
   line: string
@@ -1186,7 +1188,7 @@ export const plans: Record<string, () => Plan> = {
     label: "Go into Mondays",
     line: "Christmas lights, all year.",
     words: "The lights went up one December. Nobody took them down.",
-    door: [-836.6, 8.6],
+    door: [-850.5, -9.5],
     out: PI,
     size: [11, 18, 4.6],
     wall: 0x1f5a44,
@@ -2800,8 +2802,11 @@ export const plans: Record<string, () => Plan> = {
   }),
 }
 export const barIds = Object.keys(plans)
+export const schoolIds = Object.keys(schools)
+const every: Record<string, () => Plan> = { ...plans, ...schools, ...stores }
+export const planOf = (id: string) => every[id]()
 export const barroom = (id: string): Room => {
-  const p = plans[id](),
+  const p = every[id](),
     [w, l, h] = p.size,
     k = fitter(w, l, h)
   p.fill(k, w, l, h)

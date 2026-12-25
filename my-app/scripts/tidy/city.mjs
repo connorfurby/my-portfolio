@@ -30,6 +30,7 @@ export { paintGround, readPaved, readStreets, replant } from "./components/madis
 export { takes } from "./components/madison/drive"
 export { boards } from "./components/madison/spots"
 export { shops, FRONT } from "./components/madison/street"
+export { spotOf } from "./components/madison/storefronts"
 export { places } from "./components/madison/spawns"
 export * as story from "./components/madison/story"
 export { stateLine as line } from "./components/madison/mall"`,

@@ -1,6 +1,6 @@
 import type { Bit } from "./engine"
 import { annex } from "./annex"
-import { barIds, barroom, plans } from "./barrooms"
+import { barIds, barroom, planOf, schoolIds } from "./barrooms"
 import { stateLine } from "./mall"
 import {
   rooms as first,
@@ -11,7 +11,10 @@ import {
 } from "./rooms"
 import { drill, maps, shannon } from "./landmarks"
 import * as big from "./museums"
+import { sills } from "./sills"
 import { at237 } from "./spots"
+import { stores } from "./storerooms"
+import { venues } from "./storefronts"
 import { shops } from "./street"
 
 // Everywhere with a door. The first four rooms are in rooms.ts, the big ones here
@@ -1365,6 +1368,40 @@ const asides = [
   "Tell your friends. Tell your enemies too, we’re not picky.",
 ]
 const hex = (n: number) => "#" + n.toString(16).padStart(6, "0")
+// Everybody with a sign up off State Street, by what they do.
+const FRONTS: Record<Trade, string> = {
+  food: "FRESHFIN,CHEBA HUT,FUGU,LOS GEMELOS,MIZUNO SUSHI,MAC AND CHEESE,AMISTO,CASETTA,GRAZE,DELMONICOS,DRAPER BROTHERS,HERITAGE,BELAIR CANTINA,OZ BY OZ,JALISCO",
+  coffee:
+    "NEW HERE COFFEE,BARRIQUES,BRADBURYS,COLECTIVO,WONDERSTATE,STARBUCKS,ANCORA,JUICY ORGANICS",
+  wear: "DGX,FONTANA,COMFORT FUEL",
+  gifts:
+    "FOUR STAR VIDEO,THE FLOWER SHOPPE,ZODICA,LAKE CITY BOOKS,BROWNHOUSE,BILLS KEY SHOP",
+  sweet: "CANDINAS,GOOD NEWS",
+  bar: "CHIN UP,COOPERS TAVERN,SETTLE DOWN,SHAMROCK,GAMMA RAY,MADURO,THE RIGBY,ARGUS,PLAIN SPOKE,YOUNG BLOOD,WOOFS,DVINO,MOON BAR",
+  grocery: "WALGREENS",
+}
+const slug = (sign: string) => sign.toLowerCase().replace(/\s/g, "-")
+const fronts = (Object.keys(FRONTS) as Trade[]).flatMap((t) =>
+  FRONTS[t].split(",").map((sign) => ({ sign, t })),
+)
+const frontRoom = (sign: string, t: Trade, i: number): Room => {
+  const v = venues.find((v) => v.sign === sign)!,
+    [x, z, out] = sills[sign]
+  return storeRoom(
+    {
+      id: "front-" + slug(sign),
+      name: v.name,
+      sign,
+      band: v.band,
+      ink: v.ink ?? 0xfff6e6,
+      t,
+      door: [x, z],
+      out,
+      wide: (v.wide ?? 8) > 12,
+    },
+    i,
+  )
+}
 const served: Record<string, Trade> = {
   "bar-michelangelos": "coffee",
   "bar-ians-pizza": "food",
@@ -1373,6 +1410,7 @@ const served: Record<string, Trade> = {
 }
 export const tradeOf = (id: string): Trade =>
   served[id] ??
+  fronts.find((f) => id === "front-" + slug(f.sign))?.t ??
   (id.startsWith("bar-") ? "bar" : null) ??
   trades[id.slice(5).replace(/-/g, " ")] ??
   "food"
@@ -1385,13 +1423,39 @@ function counter(z: number, w: number, tone: number, front = honey): Bit[] {
     [w * 0.32, 2, z - 0.32, 0.6, 0.3, 0.06, 0x7addd6, 0.9],
   ]
 }
-function shopRoom(i: number): Room {
+type Store = {
+  id: string
+  name: string
+  // What its sign says, and its colors.
+  sign: string
+  band: number
+  ink: number
+  t: Trade
+  door: [number, number]
+  out: number
+  wide?: boolean
+}
+const shopRoom = (i: number): Room => {
   const s = shops[i],
-    id = "shop-" + s.name.toLowerCase().replace(/\s/g, "-"),
-    t = trades[s.name] ?? "food",
-    name = called(s.name),
-    x = (s.from + s.to) / 2,
-    big = t === "grocery" || abs(s.to - s.from) > 24,
+    x = (s.from + s.to) / 2
+  return storeRoom(
+    {
+      id: "shop-" + s.name.toLowerCase().replace(/\s/g, "-"),
+      name: called(s.name),
+      sign: s.name,
+      band: s.band,
+      ink: s.ink,
+      t: trades[s.name] ?? "food",
+      door: [x, stateLine(x) + s.side * 9],
+      out: s.side < 0 ? 0 : PI,
+      wide: abs(s.to - s.from) > 24,
+    },
+    i,
+  )
+}
+function storeRoom(s: Store, i: number): Room {
+  const { id, name, t } = s,
+    big = t === "grocery" || !!s.wide,
     w = big ? 18 : 13,
     l = big ? 22 : 17,
     h = 5.6,
@@ -1589,9 +1653,9 @@ function shopRoom(i: number): Room {
   return fit({
     id,
     name,
-    door: [x, stateLine(x) + s.side * 9],
+    door: s.door,
     label: "",
-    out: s.side < 0 ? 0 : PI,
+    out: s.out,
     words: lines[t][i % lines[t].length],
     w,
     l,
@@ -1658,11 +1722,13 @@ function shopRoom(i: number): Room {
           c.fillRect(0, 0, 112, 40)
           c.fillStyle = hex(s.ink)
           c.textBaseline = "top"
-          const text = s.name,
+          const text = s.sign,
             size = Math.min(15, floor(100 / (text.length * 0.62)))
           c.font = `bold ${size}px monospace`
           c.fillText(text, max(4, 56 - text.length * size * 0.301), 5)
           c.font = "8px monospace"
+          // Real prices belong to the people who set them.
+          if (id.startsWith("front-")) return
           menus[t].forEach(([n, p], k) =>
             c.fillText(n + " " + p, 4 + (k % 2) * 58, 22 + floor(k / 2) * 9),
           )
@@ -1723,7 +1789,7 @@ const inside: Record<string, string> = {
   COMEDY: "comedy",
 }
 const pub = (id: string, as = "bar-" + id): Door => {
-  const { name, door, label, line } = plans[id]()
+  const { name, door, label, line } = planOf(id)
   return {
     id: as,
     name,
@@ -1739,6 +1805,10 @@ export const doors = (): Door[] =>
     ...barIds
       .filter((id) => !Object.values(inside).includes(id))
       .map((id) => pub(id)),
+    ...schoolIds.filter((id) => sills[id]).map((id) => pub(id, "in-" + id)),
+    ...Object.keys(stores)
+      .filter((sign) => sills[sign])
+      .map((sign) => pub(sign, "bar-" + slug(sign))),
     by("rotunda", "Stand under the dome and look straight up."),
     own(overture, "The lobby, with my honors on the bill tonight."),
     by("orpheum", "Now showing: every place I’ve interned."),
@@ -1790,5 +1860,20 @@ export const doors = (): Door[] =>
         room: () => shopRoom(i),
       }
     }),
+    ...fronts
+      .filter(({ sign }) => sills[sign])
+      .map(({ sign, t }, i): Door => {
+        const { name } = venues.find((v) => v.sign === sign)!,
+          [x, z] = sills[sign]
+        return {
+          id: "front-" + slug(sign),
+          name,
+          door: [x, z],
+          label: "Go into " + name.replace(/^The /, "the "),
+          line: lines[t][i % 3],
+          shop: true,
+          room: () => frontRoom(sign, t, i + 90),
+        }
+      }),
   ])
 export const doorOf = (id: string) => doors().find((d) => d.id === id)

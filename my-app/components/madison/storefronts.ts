@@ -189,6 +189,12 @@ export const venues: Venue[] = [
   }),
   v("ANCORA", "Ancora Coffee & Tea", 238, 13, 0x3a3440, W, { icon: "cup" }),
   v("OZ BY OZ", "Oz by Oz", 246, 13, 0x2f5a5a, GOLD, { wide: 6 }),
+  v("MAJESTIC", "The Majestic Theatre", 257, 13, 0x7a1f2c, GOLD, {
+    neon: true,
+    wide: 10,
+    trim: 0x5a1f2c,
+    awning: 0x7a1f2c,
+  }),
   v("GOOD NEWS", "Good News Ice Cream", 268, 13, 0xf0a0b0, 0x4a2430, {
     icon: "cone",
     wide: 6,
@@ -223,9 +229,42 @@ export const venues: Venue[] = [
     icon: "ring",
     wide: 9,
   }),
+  v("LEOPOLDS", "Leopold’s Books Bar Caffè", -1905, 802, 0x2f4a4a, GOLD, {
+    icon: "pencil",
+    wide: 11,
+    patio: 0x2f4a4a,
+  }),
+  v("BUDGET BICYCLE", "Budget Bicycle Center", -1792, 765, 0x2f4a9a, W, {
+    icon: "ring",
+    wide: 12,
+  }),
+  v("BUDGET SERVICE", "Budget Bicycle, repairs", -1656, 755, 0x2f4a9a, W, {
+    wide: 11,
+  }),
+  v(
+    "USED BICYCLES",
+    "Budget Bicycle, used and vintage",
+    -1406,
+    772,
+    0x2f4a9a,
+    GOLD,
+    {
+      wide: 11,
+    },
+  ),
+  v("GREENBUSH BAR", "Greenbush Bar", -1386, 772, 0x7a2f2c, GOLD, {
+    icon: "pizza",
+    wide: 8,
+  }),
+  v("HOTELRED", "HotelRED", -2312, 778.4, 0xb8243a, W, { wide: 13, turn: 0 }),
+  v("MICKIES", "Mickies Dairy Bar", -2359.5, 805, 0xd88a8a, 0x7a1f2c, {
+    wide: 10,
+    trim: 0xd8a098,
+  }),
 ]
-// Filled in while the city is built, for the doors.
-export const spotOf = new Map<string, P2>()
+// Where each one ended up and which way it faces, once the city is built.
+// scripts/sills writes these down for the doors.
+export const spotOf = new Map<string, [number, number, number]>()
 
 export function buildStorefronts(k: Kit, plans: P2[][], extra: P2[][]) {
   const { PLAIN, LIGHT, height, quad, box, ring, rand } = k
@@ -298,7 +337,7 @@ export function buildStorefronts(k: Kit, plans: P2[][], extra: P2[][]) {
   function front(v: Venue, x: number, z: number, turn: number, w: number) {
     const nx = Math.sin(turn),
       nz = -Math.cos(turn)
-    spotOf.set(v.sign, [x + nx * 1.6, z + nz * 1.6])
+    spotOf.set(v.sign, [x + nx * 1.7, z + nz * 1.7, atan2(nx, nz)])
     k.place(
       x + nx * 0.2,
       z + nz * 0.2,

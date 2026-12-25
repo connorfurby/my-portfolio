@@ -35,7 +35,7 @@ export const districts: District[] = [
     name: "Capitol Square",
     line: "The dome, the market and eight streets that all point at it.",
     ink: "#fff0b8",
-    edge: box(-190, -190, 190, 190),
+    edge: box(-190, -190, EAST, 190),
     at: [0, 0],
   },
   {

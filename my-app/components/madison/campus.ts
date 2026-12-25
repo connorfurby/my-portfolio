@@ -41,6 +41,7 @@ import { buildFields, fieldHalls, trueHeights } from "./fields"
 import { buildWest, onWest } from "./west"
 import { buildLangdon, onLangdon, replaced } from "./langdon"
 import { buildMall, onRoute } from "./mall"
+import { buildVerge, onPromenade } from "./verge"
 import { buildRandall, onRandall } from "./randall"
 import { buildStreet } from "./street"
 import { buildStorefronts } from "./storefronts"
@@ -2455,7 +2456,7 @@ export function buildCampus(
       continue
     if (onRoute(x, z) || onRandall(x, z) || inAirway(x, z)) continue
     if (onLangdon(x, z) || onWest(x, z) || onBakke(x, z)) continue
-    if (onDorm(x, z) || inYard(x, z)) continue
+    if (onDorm(x, z) || inYard(x, z) || onPromenade(x, z, 1)) continue
     if (inMorgridge(x, z) || (x > -1970 && x < -1760 && z > 235 && z < 292))
       continue
     if (clear.some(([a, b, r]) => hypot(x - a, z - b) < r)) continue
@@ -2534,6 +2535,7 @@ export function buildCampus(
   buildMosse(kit, works)
   buildAcademy(works)
   buildCamp(kit, works, ground)
+  buildVerge(kit)
   // Drop whatever a neighbor hides, and brick up the windows it cuts through.
   // A list made for another version of the city is left alone.
   if (tidy && tidy[0] === corners) {

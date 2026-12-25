@@ -30,7 +30,7 @@ JOINS = [((a, b), (c, d)) for a, b, c, d in [
 # Pieces that are walks, or the same street drawn twice: a spot on each.
 DROPS = [
     (-1480,-77, 8), (-1480,-28, 8), (-1357,-45, 9), (-1604,-60, 6), (-1364,-25, 9),         # the walks round Bascom Hill
-    (-1144,55), (-1209,100), (-1212,230), (-1216,350),             # East Campus Mall, on foot only
+    (-1144,55), (-1209,100), (-1212,230), (-1216,350), (-1218.5,470), (-1223.5,740),   # East Campus Mall, on foot only: see verge.ts
     (-2066,-20, 6), (-2579.5,-107.6, 1.5), (-1074,-75, 8), (-1072,-170, 5), (-1077,20, 6), (-1765,50), (-3585,-700),
 ]
 # Half widths where the curbs mislead.

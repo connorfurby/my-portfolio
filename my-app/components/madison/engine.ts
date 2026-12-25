@@ -920,9 +920,12 @@ void main(){
  if(road<.5&&lot<.5) c*=1.+near_*(.05*step(.93,speck)-.05*step(speck,.06));
  float clear_=max(road,max(lot*.9,walk*.8));
  c=mix(c,uSnowC*(.86+.14*speck)*shaded,uSnow*(1.-clear_*.82)*step(.06,hash(floor(w/max(1.7,px*2.)))));
- // Riprap along the water: rocks of every size, dark in the gaps, wet at the edge.
- { float edge=1.-step(4.6+1.6*noise(w*.3),m.g*255.); if(edge>0.){ vec2 q=w*.82, k0=floor(q), f0=fract(q); float a_=9., b_=9., id_=0.; for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 o=vec2(float(i),float(j)); float h=hash(k0+o); vec2 r_=o+vec2(h,hash(k0+o+17.))-f0; float d=dot(r_,r_); if(d<a_){ b_=a_; a_=d; id_=h; } else if(d<b_) b_=d; }
-  float gap=sqrt(b_)-sqrt(a_), detail=1.-smoothstep(.12,.4,px); vec3 rock=mix(hex(163.,103.,110.),slab*mix(.98,.72+.5*id_,detail),day.x); rock*=1.-detail*.42*step(gap,.13)+detail*.1*step(.5,gap); rock*=.72+.28*smoothstep(.4,2.4,m.g*255.); c=mix(c,rock,.92*edge); } }
+ // The bank: grass thinning out into gravel, small stones in it, and dark where
+ // the water has been. The rocks themselves are built. See verge.ts.
+ { float sd=m.g*255., rim=2.1+1.7*noise(w*.19)+.7*noise(w*.9); if(sd<rim+.6&&lot<.5&&foot>-.02&&road<.5){ float k_=step(hash(floor(w*4.)),1.-smoothstep(rim-.7,rim+.5,sd)), detail=1.-smoothstep(.05,.16,px);
+  vec3 rock=mix(hex(150.,104.,112.),mix(slab*1.02,uEarth*1.1,.5),day.x); vec2 q=floor(w*5.5); float h=hash(q); rock*=1.+detail*(.2*step(.8,h)-.17*step(h,.2));
+  vec2 big_=w*1.5, k0=floor(big_), f0=fract(big_)-.5; float id_=hash(k0+7.), r_=length((f0-vec2(hash(k0+3.)-.5,hash(k0+5.)-.5)*.4)*vec2(1.,1.3)); if(id_>.45){ float s_=.16+.22*(id_-.45); rock=mix(rock,mix(rock*.62,slab*(.82+.4*id_),step(r_,s_*.86)),step(r_,s_)*detail); }
+  rock*=mix(.6,1.,smoothstep(.2,1.5,sd)); c=mix(c,mix(rock,uSnowC*.9,uSnow*.55*step(1.2,sd)),k_); } }
  c+=c*max(0.,exp(-dot(vWorld-uStadium,vWorld-uStadium)/52000.))*uNight;
  c=grade(c)*(1.+uFlash*.6);
  // Streetlights: beside the kerb, always about a pixel wide.
