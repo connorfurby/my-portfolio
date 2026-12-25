@@ -97,6 +97,25 @@ export const rewards = (a: Arm): { rank: number; name: string }[] =>
     { rank: 19, name: "Pop loads" },
     { rank: GOLD, name: "Solid gold" },
   ].sort((p, q) => p.rank - q.rank)
+// Patterns for it, each won with the blaster that wears it. The last one takes
+// all of the others.
+export const skins: { deed: Deed; goal: number }[] = [
+  { deed: "aimed", goal: 60 },
+  { deed: "hip", goal: 60 },
+  { deed: "far", goal: 40 },
+  { deed: "near", goal: 60 },
+  { deed: "waves", goal: 15 },
+  { deed: "crisp", goal: 25 },
+  { deed: "air", goal: 25 },
+  { deed: "streak", goal: 40 },
+  { deed: "flying", goal: 60 },
+]
+export const hasSkin = (id: string, i: number): boolean =>
+  i < skins.length
+    ? did(id, skins[i].deed) >= skins[i].goal
+    : skins.every((s) => did(id, s.deed) >= s.goal)
+export const skinsOf = (id: string) =>
+  skins.filter((_, i) => hasSkin(id, i)).length
 // ------------------------------------------------------------------ earning it
 export type Tab = { xp: number; d: Partial<Record<Deed, number>> }
 export type Rise = {

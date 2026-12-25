@@ -35,10 +35,13 @@ import {
 import { earn, finished, levelOf, starred } from "./purse"
 import {
   builds,
-  CRISP,
+  crispAt,
   loose_,
+  quirks,
+  quirksOn,
   R,
   siege,
+  specials,
   still,
   toughAt,
   WAVES,
@@ -47,6 +50,8 @@ import {
   type Siege,
   type Told,
 } from "./siege"
+import { corps, report, trained, type Report } from "./corps"
+import { dayNo } from "./planks"
 import { useStage } from "./stage"
 import Stage from "./StageFrame"
 import { current, setTheme } from "./themes"
@@ -89,6 +94,16 @@ export const rules: { id: Rule; name: string; line: string }[] = [
     line: "Pick your way through as many as you can",
   },
   {
+    id: "raid",
+    name: "Raid of the day",
+    line: "One landmark and two odd rules, the same for everybody until midnight",
+  },
+  {
+    id: "draft",
+    name: "From scratch",
+    line: "Start with a pocket zapper. Every wave held, take a blaster, a part or a perk",
+  },
+  {
     id: "bosses",
     name: "Boss parade",
     line: "Nothing but bosses, and then two at once",
@@ -114,6 +129,8 @@ export const rules: { id: Rule; name: string; line: string }[] = [
     line: "No landmark, no turrets, no second chance",
   },
 ]
+// Where today's raid is.
+const ofDay = () => sites[dayNo() % sites.length]
 const ruleOf = (id: string) => rules.find((r) => r.id === id)
 // What it is graded as.
 const gradeAs = (r: Rule) => (r === "story" || r === "endless" ? "defend" : r)
@@ -128,6 +145,7 @@ type End = {
   pay: number
   stars: number
   fresh: number
+  corps: Report
 }
 export default function Defend({
   start,
@@ -139,8 +157,10 @@ export default function Defend({
   const [world, land] = useState<{ ground: Ground; tops: Tops | null } | null>(
       null,
     ),
-    [site, pick] = useState<Site>(
-      () => sites.find((s) => s.id === start) ?? sites[ruleOf(start) ? 2 : 0],
+    [site, pick] = useState<Site>(() =>
+      start === "raid"
+        ? ofDay()
+        : (sites.find((s) => s.id === start) ?? sites[ruleOf(start) ? 2 : 0]),
     ),
     [rule, play] = useState<Rule>(
       () =>
@@ -149,6 +169,7 @@ export default function Defend({
         "story",
     ),
     story = rule === "story",
+    raid = rule === "raid",
     solo = loose_(rule),
     [when, during] = useState<When>("now"),
     [on, go] = useState(false),
@@ -169,6 +190,7 @@ export default function Defend({
     at = useRef(1),
     sights = useRef<HTMLDivElement>(null),
     pain = useRef<HTMLDivElement>(null),
+    tot = useRef<HTMLElement>(null),
     parts = useRef({
       site,
       level: 1,
@@ -205,7 +227,9 @@ export default function Defend({
     const q = parts.current,
       score = g.score(held),
       graded = grade(gradeAs(q.rule), score, q.level),
-      rises = bank(g.tabs(), asked)
+      tabs = g.tabs(),
+      rises = bank(tabs, asked),
+      paper = report(tabs, rises, { won: held, specials: g.specials() })
     if (loose_(q.rule)) {
       const mode = "defend-" + q.rule,
         before = read("madison-best-" + mode),
@@ -227,20 +251,21 @@ export default function Defend({
         stars: 0,
         fresh: Math.max(0, score - before),
         zaps: s.zaps,
+        corps: paper,
       }
     }
     const story = q.rule === "story",
       s = g.told(),
       id = q.site.id,
       mode = "defend-" + id,
-      bosses = q.rule === "bosses",
+      bosses = /bosses|draft|raid/.test(q.rule),
       before = bosses
-        ? read("madison-best-bosses")
+        ? read("madison-best-" + q.rule)
         : story
           ? heldAt(id)
           : furthest(id),
       best = bosses
-        ? won("bosses", waves)
+        ? won(q.rule, waves)
         : story
           ? won(mode, waves)
           : (won(mode, waves), won("endless-" + id, waves)),
@@ -252,7 +277,7 @@ export default function Defend({
     if (stars) won("stars-" + id, stars)
     const pay = earn(
       mode,
-      (waves * (bosses ? 45 : 16) +
+      (waves * (q.rule === "bosses" ? 45 : bosses ? 22 : 16) +
         s.zaps * 0.4 +
         (held ? 120 : 0) +
         fresh * 50) *
@@ -265,7 +290,17 @@ export default function Defend({
         ...(before && waves > before ? { best: 1 } : {}),
       },
     )
-    return { g: graded, rises, score, best, pay, stars, fresh, zaps: s.zaps }
+    return {
+      g: graded,
+      rises,
+      score,
+      best,
+      pay,
+      stars,
+      fresh,
+      zaps: s.zaps,
+      corps: paper,
+    }
   }
   const state = useStage(
     !!world,
@@ -311,7 +346,8 @@ export default function Defend({
           hurry: twist.includes("quick"),
           packed: twist.includes("crowd"),
           when: when === "now" && current.theme.snow > 0.4 ? "snow" : when,
-          seed: Math.floor(Math.random() * 1e6) + 1,
+          seed: rule === "raid" ? dayNo() : Math.floor(Math.random() * 1e6) + 1,
+          quirks: rule === "raid" ? quirksOn(dayNo()) : [],
           kit:
             rule === "show"
               ? [...arms].sort((a, b) => a.price - b.price).map((a) => a.id)
@@ -373,6 +409,7 @@ export default function Defend({
           else if (k === "f") g.melee()
           else if (k === "c") g.dash()
           else if (k === "j") g.jumpAround()
+          else if (k === "4") g.special()
           else if (k === " ") g.jump()
           else if (k === "n") g.skip()
           else if (k === "y") flip()
@@ -429,6 +466,9 @@ export default function Defend({
             el.dataset.weak = String(m.weak)
             el.dataset.out = String(m.out)
             el.dataset.ads = String(m.ads > 0.6)
+            const sum = m.dealt ? String(m.dealt) : ""
+            if (tot.current && tot.current.textContent !== sum)
+              tot.current.textContent = sum
             el.style.setProperty(
               "--gap",
               Math.min(46, 5 + m.wide * innerHeight * 0.9).toFixed(1) + "px",
@@ -514,17 +554,26 @@ export default function Defend({
   const playing = on && !end && t && t.phase !== "pick" && t.phase !== "over",
     g = game.current,
     a = t ? armOf(t.kit[t.arm] ?? "zapper") : null,
+    // From scratch, what they carry changes as they go.
+    inHand = on && rule === "draft" && t ? t.kit.join() : kitKey,
+    bolted = on && rule === "draft" && t ? JSON.stringify(t.fits) : "",
     models = useMemo(
       () =>
-        kitKey.split(",").map((id) => {
+        inHand.split(",").map((id) => {
           const coat = armPaint()[id]
-          return dressArm(id, modelOf(armOf(id), coat), fitted()[id])
+          return dressArm(
+            id,
+            modelOf(armOf(id), coat),
+            (bolted ? JSON.parse(bolted) : fitted())[id],
+          )
         }),
       // Anything bought changes the balance.
       // eslint-disable-next-line react-hooks/exhaustive-deps
-      [kitKey, p.curds, round],
+      [inHand, bolted, p.curds, round],
     ),
-    tale = stories[site.id]
+    tale = stories[site.id],
+    [green, late] = crispAt(trained().crisp),
+    odd = quirksOn(dayNo())
   return (
     <Stage
       title={state === "ready" ? "Hold the line" : "Sounding the alarm"}
@@ -640,12 +689,13 @@ export default function Defend({
             <i />
             <b />
             <span />
+            <em ref={tot} />
           </div>
           <div className="snapBar" ref={snap} hidden aria-hidden>
             <em
               style={{
-                left: CRISP[0] * 100 + "%",
-                right: (1 - CRISP[1]) * 100 + "%",
+                left: green * 100 + "%",
+                right: (1 - late) * 100 + "%",
               }}
             />
             <i />
@@ -681,6 +731,19 @@ export default function Defend({
               <i style={{ width: t.hype + "%" }} />
               <span>
                 Jump Around <kbd>J</kbd>
+              </span>
+            </button>
+            <button
+              className="holdSpecial"
+              data-full={t.special >= 100 || undefined}
+              data-going={t.going > 0 || undefined}
+              disabled={t.special < 100 || t.going > 0}
+              onClick={() => g?.special()}
+            >
+              <i style={{ width: (t.going ? 100 : t.special) + "%" }} />
+              <span>
+                {a && specials[a.kind].name}
+                {t.going > 0 ? ` ${t.going}` : ""} <kbd>4</kbd>
               </span>
             </button>
             {t.combo > 2 && <em>{t.combo} in a row</em>}
@@ -835,6 +898,7 @@ export default function Defend({
                 aria-pressed={rule === r.id}
                 onClick={() => {
                   play(r.id)
+                  if (r.id === "raid") pick(ofDay())
                   keep("madison-hold-mode", r.id)
                 }}
               >
@@ -845,12 +909,21 @@ export default function Defend({
           <p className="holdLine">
             <b>{ruleOf(rule)!.line}.</b>
           </p>
+          {raid && (
+            <div className="quirks">
+              {odd.map((q) => (
+                <p key={q}>
+                  <b>{quirks[q][0]}</b> {quirks[q][1]}.
+                </p>
+              ))}
+            </div>
+          )}
           <Pips id={gradeAs(rule)} />
           <div className="holdSites" role="group" aria-label="Landmark">
-            {sites.map((s) => (
+            {(raid ? [ofDay()] : sites).map((s) => (
               <button
                 key={s.id}
-                aria-pressed={s.id === site.id}
+                aria-pressed={raid || s.id === site.id}
                 onClick={() => pick(s)}
               >
                 <b>{s.name}</b>
@@ -880,6 +953,7 @@ export default function Defend({
               site.line
             )}
           </p>
+          <Badge />
           <div className="holdKit" key={kitKey + p.curds}>
             {kit.map((id, i) => (
               <div
@@ -927,7 +1001,10 @@ export default function Defend({
             </p>
             <dl className="forKeys keyList">
               <dt>WASD</dt>
-              <dd>run, Shift to sprint, Space to jump</dd>
+              <dd>
+                run, Shift to sprint, Space to jump. Run or jump at something
+                chest high and you’ll climb it
+              </dd>
               <dt>C</dt>
               <dd>
                 dash, or slide if you’re sprinting. Nothing hits you for a
@@ -948,6 +1025,11 @@ export default function Defend({
               <dd>turret, wall, fog, mend everything</dd>
               <dt>E</dt>
               <dd>hold beside a post, turret or wall to mend it</dd>
+              <dt>4</dt>
+              <dd>
+                your blaster’s special, once zaps have filled the bar. Every
+                kind has its own
+              </dd>
               <dt>J</dt>
               <dd>Jump Around, when the bar is full</dd>
               <dt>Y</dt>
@@ -990,6 +1072,7 @@ export default function Defend({
                   : "That was quick. Try staying near the shield, and put a turret up first."}
           </p>
           <Outcome g={end.g} next={replay} />
+          <Paper r={end.corps} />
           <Rises list={end.rises} />
           <ol>
             <li>
@@ -1031,6 +1114,74 @@ const said = (r: Rule, e: End) =>
       : r === "lone"
         ? "That was the one life. It was a good one."
         : `${e.zaps} of them, in two and a half minutes.`
+// How far along they are in the Corps, wherever that is worth knowing.
+export function Badge() {
+  const c = corps()
+  return (
+    <button
+      className="corpsBadge"
+      onClick={() =>
+        dispatchEvent(new CustomEvent("explore", { detail: "arms:corps" }))
+      }
+    >
+      <b>
+        {c.rank}
+        {c.stars > 0 && <small>{"★".repeat(Math.min(3, c.stars))}</small>}
+      </b>
+      <span>
+        {c.title}
+        <i aria-hidden>
+          <i
+            style={{
+              width:
+                Math.min(100, ((c.xp - c.from) / (c.to - c.from)) * 100) + "%",
+            }}
+          />
+        </i>
+      </span>
+      {c.points > 0 && (
+        <em>
+          {c.points} {c.points === 1 ? "point" : "points"} to spend
+        </em>
+      )}
+    </button>
+  )
+}
+export function Paper({ r }: { r: Report }) {
+  const c = corps()
+  return (
+    <div className="corpsPaper">
+      <p>
+        <b>
+          {r.to > r.from
+            ? `Corps rank ${r.to}. ${c.title}`
+            : `Corps rank ${r.to}`}
+        </b>
+        <span>+{r.xp.toLocaleString("en-US")}</span>
+      </p>
+      <i aria-hidden>
+        <i
+          style={{
+            width:
+              Math.min(100, ((c.xp - c.from) / (c.to - c.from)) * 100) + "%",
+          }}
+        />
+      </i>
+      {r.to > r.from && (
+        <p>
+          {r.to - r.from === 1 ? "A point" : `${r.to - r.from} points`} to spend
+          in the Armory, under Corps.
+        </p>
+      )}
+      {r.orders.map((o) => (
+        <p key={o}>Order done: {o}</p>
+      ))}
+      {r.feats.slice(0, 3).map((o) => (
+        <p key={o}>In the manual: {o}</p>
+      ))}
+    </div>
+  )
+}
 // What each blaster learned from that.
 export function Rises({ list }: { list: Rise[] }) {
   if (!list.length) return null

@@ -13,11 +13,15 @@ import {
   collection,
   golden,
   modelOf,
+  PATTERN,
+  patterns,
   paintArm,
   punch,
   rarity,
   sharp,
 } from "./arms"
+import { corps } from "./corps"
+import CorpsPage from "./Barracks"
 import { count } from "./count"
 import {
   dressArm,
@@ -41,7 +45,10 @@ import {
   nextSharp,
   RANKS,
   recordOf,
+  hasSkin,
   rewards,
+  skins,
+  skinsOf,
   sharpest,
   xpAt,
 } from "./mastery"
@@ -53,7 +60,7 @@ import { paints } from "./tuning"
 import { Balance, Curd, usePurse } from "./Wallet"
 import Turntable from "./Turntable"
 
-const shelves = ["Blasters", "Parts", "Throw", "Wear"] as const
+const shelves = ["Blasters", "Parts", "Throw", "Wear", "Corps"] as const
 type Shelf = (typeof shelves)[number]
 // Every blaster there is: which three to carry, and how good to make them.
 const hex = (n: number) => "#" + n.toString(16).padStart(6, "0")
@@ -61,7 +68,10 @@ export default function Armory({
   can,
   close,
   defend,
+  first,
 }: {
+  // "corps" opens on that page.
+  first?: string
   can: boolean
   close: () => void
   defend: () => void
@@ -72,7 +82,7 @@ export default function Armory({
     [kit, set] = useState(carried),
     [coats, dip] = useState(armPaint),
     [bits, model] = useState<Bit[]>([]),
-    [shelf, turn] = useState<Shelf>("Blasters"),
+    [shelf, turn] = useState<Shelf>(first === "corps" ? "Corps" : "Blasters"),
     [on, put] = useState(fitted),
     [trying, attempt] = useState<[string, number, number] | null>(null)
   useEffect(() => {
@@ -201,6 +211,9 @@ export default function Armory({
               }}
             >
               {s}
+              {s === "Corps" && corps().points > 0 && (
+                <i className="armDot">{corps().points}</i>
+              )}
             </button>
           ))}
         </div>
@@ -219,6 +232,7 @@ export default function Armory({
           )}
           {shelf === "Throw" && <Throwables level={levelOf(p.xp)} />}
           {shelf === "Wear" && <Wearables />}
+          {shelf === "Corps" && <CorpsPage />}
           {shelf === "Blasters" && mine ? (
             <ul className="shopParts">
               <li>
@@ -314,6 +328,63 @@ export default function Armory({
               )
             })}
           </div>
+          {mine && shelf === "Blasters" && (
+            <section>
+              <h3>
+                Patterns{" "}
+                <small>
+                  {skinsOf(id)} of {patterns.length - 1} won with this one
+                </small>
+              </h3>
+              <div className="armSkins">
+                {patterns.map((q, i) => {
+                  const have = hasSkin(id, i),
+                    s = skins[i],
+                    now = s ? Math.min(s.goal, did(id, s.deed)) : skinsOf(id),
+                    goal = s ? s.goal : skins.length
+                  return (
+                    <button
+                      key={q.name}
+                      aria-pressed={coat === PATTERN + i}
+                      aria-disabled={!have}
+                      data-have={have}
+                      onClick={() => {
+                        if (!have) return
+                        attempt(null)
+                        paintArm(id, PATTERN + i)
+                        dip(armPaint())
+                        flight.sfx("found")
+                      }}
+                    >
+                      <span aria-hidden>
+                        {Array.from({ length: 16 }, (_, k) => (
+                          <i
+                            key={k}
+                            style={{
+                              background: hex(
+                                q.inks[
+                                  q.at(k % 8, k < 8 ? 0 : 1) % q.inks.length
+                                ],
+                              ),
+                            }}
+                          />
+                        ))}
+                      </span>
+                      <b>{q.name}</b>
+                      {!have && (
+                        <small>
+                          {s ? deeds[s.deed](s.goal) : "Win all nine others"}
+                          <i aria-hidden>
+                            <i style={{ width: (now / goal) * 100 + "%" }} />
+                          </i>
+                        </small>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+          )}
           {mine && shelf === "Blasters" && (
             <section>
               <h3>Paint</h3>
@@ -441,7 +512,7 @@ function Parts({
     <>
       <p className="shopNote">
         Nothing here is for sale. Each part is won by doing something with this
-        blaster, in any of the seven ways to play.
+        blaster, in any mode.
       </p>
       {slots.map((s) => (
         <section key={s.id} className="armParts">

@@ -8,7 +8,7 @@ import type { SnackId, TossId, Worn } from "../../components/madison/gear"
 import { sites } from "../../components/madison/invaders"
 import { topsOf } from "../../components/madison/tops"
 import { loadGround } from "../../components/madison/walk"
-import type { Rule } from "../../components/madison/siege"
+import type { Quirk, Rule } from "../../components/madison/siege"
 import type { When } from "../../components/madison/waves"
 import zlib from "node:zlib"
 
@@ -21,7 +21,21 @@ g_.fetch = async () => {
       b.buffer.slice(b.byteOffset, b.byteOffset + b.length),
   }
 }
-g_.localStorage = { getItem: () => null, setItem: () => {} }
+// TRAIN=1 plays it with everything the Corps can teach.
+g_.localStorage = {
+  getItem: (k: string) =>
+    k === "madison-corps" && process.env.TRAIN
+      ? JSON.stringify({
+          xp: 200000,
+          sp: Object.fromEntries(
+            "sprint light slide slip double dash hover hands steady draw crisp crit super stow last health scrap regen pockets turret steal second"
+              .split(" ")
+              .map((v) => [v, 3]),
+          ),
+        })
+      : null,
+  setItem: () => {},
+}
 let s = 11
 const rand = () => (s = (s * 16807) % 2147483647) / 2147483647
 Math.random = rand
@@ -45,8 +59,8 @@ const made = () => {
 }
 const wrap = (a: number) => ((((a + PI) % (2 * PI)) + 2 * PI) % (2 * PI)) - PI
 const main = async () => {
-  const { siege, still } = await import("../../components/madison/siege"),
-    { perkOf } = await import("../../components/madison/gear"),
+  const { siege, still, cardOf } =
+      await import("../../components/madison/siege"),
     { arms: all } = await import("../../components/madison/arms")
   const ground = await loadGround(),
     raw = new Uint8Array(
@@ -89,6 +103,8 @@ const main = async () => {
           site,
           level: Number(level),
           rule: mode as Rule,
+          // QUIRKS=glass,moon tries out odd rules.
+          quirks: (process.env.QUIRKS?.split(",") ?? []) as Quirk[],
           when: when as When,
           seed: 100 + r * 17,
           kit: mode === "show" ? all.map((a) => a.id) : arms.split(","),
@@ -184,8 +200,8 @@ const main = async () => {
             const deal = g.told().deal.slice()
             deal.sort(
               (a, b) =>
-                Number(perkOf(b).tag === "Hit harder") -
-                Number(perkOf(a).tag === "Hit harder"),
+                Number(/Hit|New|For/.test(cardOf(b).tag)) -
+                Number(/Hit|New|For/.test(cardOf(a).tag)),
             )
             g.take(deal[0])
           }
@@ -242,6 +258,8 @@ const main = async () => {
                   (k) => (told.tosses[k] ?? 0) > 0,
                 ),
               )
+            if (told.special >= 100 && g.list.length > 5) g.special()
+            if (rand() < 0.004) g.jump()
             if (told.hype >= 100 && g.list.length > 7) g.jumpAround()
             if (
               sharp > 0.4 &&

@@ -2,6 +2,8 @@ import type { Bit } from "./engine"
 import type { SoundName } from "./sound"
 import { owns, purse, upped } from "./purse"
 
+const { max, min, round } = Math
+
 // Everything there is to defend Madison with. None of it hurts anybody: the
 // invaders are made of pixels, and they come apart into them.
 export type Kind =
@@ -579,14 +581,100 @@ export function paintArm(id: string, coat: number) {
     localStorage.setItem(PAINT, JSON.stringify({ ...armPaint(), [id]: coat }))
   } catch {}
 }
+// Patterns, kept in the same place as paint: anything past the last color there
+// is. Won with the blaster that wears them. See skins in mastery.ts.
+export const PATTERN = 0x1000000
+export const patterns: {
+  name: string
+  inks: number[]
+  glow: number
+  // Which ink goes where: how far along, and which side.
+  at: (i: number, side: number) => number
+}[] = [
+  { name: "Game day", inks: [red, cream], glow: 0, at: (i) => i >> 1 },
+  {
+    name: "Old brick",
+    inks: [0xb8623c, 0xd88a5c, 0x8a4a30],
+    glow: 0,
+    at: (i, s) => (i * 7 + s * 3) % 5,
+  },
+  {
+    name: "Frozen lake",
+    inks: [0xe4f6ff, 0x9adcf4, 0x5ab4ff],
+    glow: 0.35,
+    at: (i, s) => i * 2 + s,
+  },
+  {
+    name: "Bonfire",
+    inks: [0xff5a2a, 0xffa03a, 0xffe07a, 0x6a1a1a],
+    glow: 0.8,
+    at: (i, s) => (i * 3 + s * 2) % 7,
+  },
+  {
+    name: "Swiss",
+    inks: [0xffd04a, 0xffd04a, 0xd89a1a],
+    glow: 0.1,
+    at: (i, s) => (i * 5 + s * 4) % 6,
+  },
+  { name: "Finish line", inks: [ink, 0xffffff], glow: 0, at: (i, s) => i + s },
+  {
+    name: "Northern lights",
+    inks: [0x2affb0, 0x24c8d8, 0x7a5aff, 0x1a2a5a],
+    glow: 0.9,
+    at: (i, s) => (i + s) >> 1,
+  },
+  {
+    name: "Neon sign",
+    inks: [0xff3ad0, 0x18e0ff, 0x1a1433],
+    glow: 1,
+    at: (i) => i,
+  },
+  {
+    name: "Clear night",
+    inks: [0x141a4a, 0x1c2460, 0x141a4a, 0xfff4c0],
+    glow: 0.7,
+    at: (i, s) => (i * 11 + s * 5) % 9,
+  },
+  {
+    name: "Badger stripes",
+    inks: [0x16141c, 0xf4f2fc, 0x16141c, red],
+    glow: 0.15,
+    at: (i) => i >> 1,
+  },
+]
+const worked = (b: Bit, n: number): Bit[] => {
+  const { inks, glow, at } = patterns[n] ?? patterns[0],
+    [x, y, z, w, h, d] = b,
+    turned = b.length > 8 && !!(b[8] || b[9]),
+    // Along whichever way it is longest, and two across if there is room.
+    many = turned ? 1 : max(1, min(14, round(d / 0.075))),
+    wide = turned || w < 0.14 ? 1 : 2,
+    out: Bit[] = []
+  for (let i = 0; i < many; i++)
+    for (let q = 0; q < wide; q++) {
+      const c = inks[at(i, q) % inks.length],
+        k = [...b] as unknown as Bit
+      k[0] = x + ((q + 0.5) / wide - 0.5) * w
+      k[1] = y
+      k[2] = z - d / 2 + ((i + 0.5) * d) / many
+      k[3] = w / wide
+      k[4] = h
+      k[5] = d / many
+      k[6] = c
+      k[7] = c === ink || c === 0x16141c ? 0 : glow
+      out.push(k)
+    }
+  return out
+}
 export const modelOf = (a: Arm, coat = armPaint()[a.id]): Bit[] =>
   coat === undefined
     ? a.bits
-    : a.bits.map((b): Bit => {
-        if (b[6] !== a.coat) return b
+    : a.bits.flatMap((b): Bit[] => {
+        if (b[6] !== a.coat) return [b]
+        if (coat >= PATTERN) return worked(b, coat - PATTERN)
         const k = [...b] as unknown as Bit
         k[6] = coat
-        return k
+        return [k]
       })
 // The three they carry.
 export function carried(): string[] {

@@ -18,9 +18,10 @@ import {
   type Reticle,
 } from "./gear"
 import type { Site } from "./invaders"
+import { trained } from "./corps"
 import { lay, R } from "./lay"
 import { hasLearned, type Deed, type Tab } from "./mastery"
-import { CRISP, type Hands } from "./siege"
+import { crispAt, type Hands } from "./siege"
 import type { SoundName } from "./sound"
 import type { Tops } from "./tops"
 import type { Ground } from "./walk"
@@ -201,6 +202,7 @@ export type Told = {
   left: number
   score: [number, number]
   hp: number
+  full: number
   down: number
   ammo: number
   mag: number
@@ -246,6 +248,9 @@ export function tag(w: {
   over(won: boolean): void
 }) {
   const { engine, tops } = w,
+    tr = trained(),
+    [green, over_] = crispAt(tr.crisp),
+    mostHp = HP + tr.health * 10,
     [cx, cz] = w.site.at,
     land = lay(engine, w.ground, tops, w.site.at),
     { lie, cellOf, floorAt, homeY, solid } = land,
@@ -620,7 +625,7 @@ export function tag(w: {
     ;[f.x, f.z] = spotFor(f)
     f.y = floorAt(f.x, f.z, homeY)
     f.vy = f.down = f.load = f.pace = f.duck = 0
-    f.hp = HP
+    f.hp = f.me ? mostHp : HP
     f.safe = 1.6
     f.ammo = f.arm.mag
     f.path = []
@@ -698,7 +703,20 @@ export function tag(w: {
     thumbs = false,
     burst: number[] = [],
     mark: Folk | Plate | null = null,
-    markWeak = false
+    markWeak = false,
+    // The same feel as holding a landmark. See siege.ts.
+    hop = 9,
+    off = 0,
+    twice = false,
+    vault: { t: number; from: V3; to: V3 } | null = null,
+    cool = 0,
+    pulled = false,
+    lagX = 0,
+    lagY = 0,
+    tilt = 0,
+    dealt = 0,
+    dealtAt = -9,
+    saved = !tr.second
   const gun = () => kit[arm],
     eye: V3 = [cx, homeY + 3, cz],
     muzzle: V3 = [cx, homeY + 1.6, cz]
@@ -823,7 +841,21 @@ export function tag(w: {
     if (f.down > 0 || f.safe > 0 || phase !== "play" || f.team === by.team)
       return
     // It takes more to stop somebody when there is ground to cover.
-    f.hp -= n * (weak ? 1.6 : 1) * (flags.length ? 0.42 : 1)
+    const by_ =
+      n *
+      (weak ? 1.6 * (by.me ? 1 + tr.crit * 0.05 : 1) : 1) *
+      (flags.length ? 0.42 : 1)
+    f.hp -= by_
+    if (by.me) {
+      dealt = clock - dealtAt > 0.9 ? by_ : dealt + by_
+      dealtAt = clock
+    }
+    if (f.me && f.hp <= 0 && !saved) {
+      saved = true
+      f.hp = 35
+      f.safe = 1.6
+      w.shout("Not yet", 1300)
+    }
     f.sore = 0
     f.from = by
     if (f.me) {
@@ -999,7 +1031,11 @@ export function tag(w: {
       { a } = g,
       [fx, fy, fz] = face(me),
       stunt = (aloft || clock - slid < 0.7) && a.stunt ? a.stunt : 0,
-      n = g.hurt * (g.crisp > 0 ? 1.15 : 1) * (1 + stunt),
+      n =
+        g.hurt *
+        (g.crisp > 0 ? 1.15 + tr.crisp * 0.05 : 1) *
+        (tr.last && g.ammo <= a.mag * 0.25 ? 1.15 : 1) *
+        (1 + stunt),
       wide = thumbs ? 0.34 : 0.06,
       loose =
         a.loose *
@@ -1008,11 +1044,12 @@ export function tag(w: {
         (1 + (stunt ? 0 : min(1, me.pace / 9) * 0.5) + bloom)
     g.ammo--
     if (g.crisp > 0) g.crisp--
-    recoil = min(1.4, recoil + a.kick)
-    const up = a.kick * 0.014 * (1 - ads * 0.3)
+    const kick = a.kick * (1 - tr.steady * 0.1)
+    recoil = min(1.4, recoil + kick)
+    const up = kick * 0.014 * (1 - ads * 0.3)
     me.pitch = max(-1.2, me.pitch - up)
     climb += up * 0.7
-    me.yaw += (random() - 0.5) * a.kick * 0.01
+    me.yaw += (random() - 0.5) * kick * 0.01
     bloom = min(1.6, bloom + (a.many ? 0.3 : 0.9 / max(2, a.rate)))
     w.sfx(a.sound)
     puff(...muzzle, a.kick > 0.5 ? 5 : 2, a.ink, 0.4)
@@ -1161,7 +1198,7 @@ export function tag(w: {
       if (tried) return
       tried = true
       const at = 1 - loading / g.a.load
-      if (at > CRISP[0] - (thumbs ? 0.04 : 0) && at < CRISP[1]) {
+      if (at > green - (thumbs ? 0.04 : 0) && at < over_) {
         loading = 0
         g.ammo = g.crisp = g.a.mag
         deed("crisp")
@@ -1185,8 +1222,9 @@ export function tag(w: {
     gun().prop.show(false)
     arm = i
     loading = spin = 0
-    swap = 0.35
+    swap = 0.35 / (1 + tr.hands * 0.06)
     since = 9
+    cool = 0
     bloom = 0
     w.sfx("grab")
   }
@@ -1476,12 +1514,30 @@ export function tag(w: {
       if (hypot(f.x - me.x, f.z - me.z) < 34 && random() < 0.5) w.sfx(a.sound)
     }
   }
+  // Up onto a bunker, or anything else that is chest high.
+  const climbOver = (dx: number, dz: number) => {
+    for (const far of [0.9, 1.5]) {
+      const u = me.x + dx * far,
+        v = me.z + dz * far,
+        b = bunks.find((o) => within(o, u, v, 0)),
+        k = cellOf(u, v),
+        top = b ? b.y + b.h - 0.1 : k < 0 ? NaN : lie[k],
+        rise = top - me.y
+      if (!(rise > 0.6 && rise < 2.7)) continue
+      vault = { t: 0, from: [me.x, me.y, me.z], to: [u, top, v] }
+      w.sfx("grab")
+      return
+    }
+  }
   // --------------------------------------------------------------- the one who
   function mine(dt: number, h: Hands) {
     const g = gun(),
       live = phase === "play" || phase === "count",
       stand = me.down <= 0 && live
-    me.yaw -= h.turn
+    lagX += (max(-0.09, min(0.09, h.turn * 1.5)) - lagX) * ease(14, dt)
+    lagY += (max(-0.07, min(0.07, h.tip * 1.5)) - lagY) * ease(14, dt)
+    const drag = h.touch && mark && stand ? (h.aim ? 0.5 : 0.62) : 1
+    me.yaw -= h.turn * drag
     if (h.touch && stand) {
       const [fx, fy, fz] = face(me),
         q = trace(eye, fx, fy, fz, 60, me, 1.1),
@@ -1500,7 +1556,7 @@ export function tag(w: {
       climb -= back
       me.pitch += back
     }
-    me.pitch = max(-1.1, min(0.9, me.pitch + h.tip))
+    me.pitch = max(-1.1, min(0.9, me.pitch + h.tip * drag))
     const push = stand && phase === "play" ? min(1, hypot(h.x, h.y)) : 0,
       firing =
         stand &&
@@ -1509,18 +1565,38 @@ export function tag(w: {
       run = h.run && h.y > 0 && !firing && !h.aim,
       go =
         push *
-        (run ? 9.4 : h.aim ? 4 : 6.6) *
+        (run ? 9.4 : h.aim ? 4 * (1 + tr.light * 0.25) : 6.6) *
+        (1 + tr.sprint * 0.04) *
         (1 - (g.a.heavy ?? 0)) *
         (flags.some((q) => q.by === me) ? 0.93 : 1)
-    ads += ((h.aim && stand ? 1 : 0) - ads) * ease(13, dt)
+    ads +=
+      ((h.aim && stand ? 1 : 0) - ads) * ease(13 * (1 + tr.draw * 0.25), dt)
     me.pace += (go - me.pace) * ease(12, dt)
     sideways = push > 0.02 ? h.x : 0
     if (dashT > 0) {
       dashT -= dt
       step(me, dx_ * 17 * dt, dz_ * 17 * dt)
+    } else if (vault) {
+      vault.t += dt / 0.26
+      const q = min(1, vault.t),
+        up = min(1, q * 1.6)
+      me.x = vault.from[0] + (vault.to[0] - vault.from[0]) * q
+      me.z = vault.from[2] + (vault.to[2] - vault.from[2]) * q
+      me.y =
+        vault.from[1] + (vault.to[1] - vault.from[1]) * up + sin(q * PI) * 0.5
+      me.vy = 0
+      if (q >= 1) vault = null
     } else if (push > 0.02) {
-      const a = me.yaw - atan2(h.x, h.y)
+      const a = me.yaw - atan2(h.x, h.y),
+        px = me.x,
+        pz = me.z
       step(me, sin(a) * me.pace * dt, cos(a) * me.pace * dt)
+      if (
+        push > 0.5 &&
+        hypot(me.x - px, me.z - pz) < me.pace * dt * 0.35 &&
+        (run || hop < 0.3 || off > 0.05)
+      )
+        climbOver(sin(a), cos(a))
     }
     dashWait = max(0, dashWait - dt)
     // Down behind something low, when there's nothing to shoot.
@@ -1530,20 +1606,44 @@ export function tag(w: {
         if (b.h < 1.6 && within(b, me.x, me.z, 1.3)) low = 1
     me.duck += (low - me.duck) * ease(10, dt)
     const was = floor(me.beat / PI)
-    aloft = fall(me, dt)
+    hop += dt
+    if (!off) twice = false
+    if (hop < 0.14 && stand && !vault) {
+      if (off < 0.12) {
+        me.vy = 7
+        hop = 9
+        off = 0.2
+        w.sfx("toss")
+      } else if (tr.double && !twice) {
+        me.vy = 6.6
+        hop = 9
+        twice = true
+        puff(me.x, me.y, me.z, 6, 0xffffff, 0.4)
+        w.sfx("toss")
+      }
+    }
+    if (vault) aloft = true
+    else {
+      if (tr.hover && h.aim && me.vy < 0) me.vy = max(me.vy + 16 * dt, -1.5)
+      aloft = fall(me, dt)
+    }
+    off = me.vy ? off + dt : 0
     me.beat += me.pace * dt * 1.7
     if (me.pace > 2 && !aloft && floor(me.beat / PI) !== was) w.sfx("step")
     me.sore += dt
     me.safe = max(0, me.safe - dt)
-    if (me.sore > 4 && me.down <= 0) me.hp = min(HP, me.hp + 20 * dt)
+    if (me.sore > 4 && me.down <= 0)
+      me.hp = min(mostHp, me.hp + (20 + tr.regen * 5) * dt)
     bloom *= exp(-dt * 5)
     recoil *= exp(-dt * 11)
     shake *= exp(-dt * 5)
     swap = max(0, swap - dt)
     since += dt
     if (comboT > 0 && (comboT -= dt) <= 0) combo = 0
+    if (loading > 0 && h.fire && !pulled && g.ammo > 0) loading = 0
+    pulled = h.fire
     if (loading > 0) {
-      loading -= dt
+      loading -= dt * (1 + tr.hands * 0.06)
       if (loading <= 0) {
         g.ammo = g.a.mag
         w.sfx("click")
@@ -1551,14 +1651,19 @@ export function tag(w: {
     } else if (stand && !g.ammo) reload()
     if (firing && g.a.wind) spin = min(1, spin + dt / g.a.wind)
     else spin = max(0, spin - dt * 1.6)
-    if (
+    cool = max(cool - dt, -dt)
+    for (
+      let i = 0;
+      i < 4 &&
       firing &&
+      cool <= 0 &&
       loading <= 0 &&
       swap <= 0 &&
       g.ammo > 0 &&
-      since >= 1 / g.a.rate &&
-      (!g.a.wind || spin >= 1)
+      (!g.a.wind || spin >= 1);
+      i++
     ) {
+      cool += 1 / g.a.rate
       since = 0
       me.safe = 0
       fire()
@@ -1778,14 +1883,28 @@ export function tag(w: {
       close = (first || ads > 0.4) && me.down <= 0,
       jolt = shake * 0.2,
       { x, y, z, yaw, pitch, duck } = me
-    lens += ((ads > 0.4 ? g.a.fov : up ? 68 : 62) - lens) * 0.24
+    lens +=
+      ((ads > 0.4
+        ? g.a.fov
+        : (up ? 68 : 62) + (dashT > 0 ? 7 : max(0, me.pace - 7) * 1.4)) -
+        lens) *
+      (ads > 0.4 ? 0.24 : 0.15)
+    tilt += (sideways * 0.16 - tilt) * 0.14
     if (close) {
       eye[0] = x + (random() - 0.5) * jolt
       eye[1] = y + 2.35 - duck * 0.85 + (random() - 0.5) * jolt
       eye[2] = z + (random() - 0.5) * jolt
-      const right = (up ? 0.2 : 0.36) * (1 - ads),
+      const free_ = 1 - ads * 0.75,
+        walk_ = aloft ? 0 : min(1, me.pace / 6),
+        right =
+          (up ? 0.2 : 0.36) * (1 - ads) +
+          (cos(me.beat / 2) * walk_ * 0.014 - lagX) * free_,
         low =
           0.4 * (1 - ads) +
+          (lagY * 0.8 +
+            sin(me.beat) * walk_ * 0.012 -
+            min(0.1, max(-0.1, me.vy * 0.012))) *
+            free_ +
           (g.line * 0.54 + 0.004) * ads +
           (loading > 0 ? sin((1 - loading / g.a.load) * PI) * 0.4 : 0) +
           swap * 1.4,
@@ -1801,9 +1920,12 @@ export function tag(w: {
         gx,
         gy,
         gz,
-        yaw,
-        pitch - recoil * 0.12 * (1 - ads * 0.7) + (loading > 0 ? 0.5 : 0),
-        0,
+        yaw + lagX * 1.1 * free_,
+        pitch -
+          recoil * 0.12 * (1 - ads * 0.7) +
+          (loading > 0 ? sin((1 - loading / g.a.load) * PI) * 0.6 : 0) -
+          lagY * free_,
+        tilt * 0.5 * free_,
         0.54,
       )
       muzzle[0] = gx + fx * 0.8 + ux * 0.05
@@ -1847,7 +1969,9 @@ export function tag(w: {
     out_.look[1] = eye[1] + fy * 20
     out_.look[2] = eye[2] + fz * 20
     out_.fov = lens
-    out_.roll = shake * sin(clock * 40) * 0.015
+    out_.roll =
+      shake * sin(clock * 40) * 0.015 +
+      (close ? tilt * 0.1 * (1 - ads * 0.7) : 0)
     if (close) out_.on = undefined
     else {
       on_[0] = x
@@ -1867,6 +1991,7 @@ export function tag(w: {
     ads: 0,
     load: -1,
     tried: false,
+    dealt: 0,
   }
   folk.forEach(spawn)
   return {
@@ -1954,15 +2079,17 @@ export function tag(w: {
     hold,
     next: (by = 1) => hold((arm + by + kit.length) % kit.length),
     jump() {
-      if (me.down <= 0 && me.vy === 0 && phase === "play") me.vy = 7
+      if (me.down <= 0 && phase === "play") hop = 0
     },
     dash(x: number, y: number) {
-      if (dashWait > 0 || me.down > 0 || phase !== "play") return
+      if (dashWait > (tr.dash ? 2.2 : 0) || dashT > 0.1) return
+      if (me.down > 0 || phase !== "play") return
       const a = me.yaw - atan2(x, y || (x ? 0 : -1))
       dx_ = sin(a)
       dz_ = cos(a)
-      dashT = 0.28
-      dashWait = 2.2
+      dashT = 0.28 * (1 + tr.slide * 0.15)
+      dashWait += 2.2
+      me.safe = max(me.safe, tr.slip * 0.1)
       slid = clock
       w.sfx("swish")
     },
@@ -1998,6 +2125,7 @@ export function tag(w: {
       hinted.ads = ads
       hinted.load = loading > 0 ? min(1, 1 - loading / gun().a.load) : -1
       hinted.tried = tried
+      hinted.dealt = clock - dealtAt < 0.9 ? round(dealt) : 0
       return hinted
     },
     told(): Told {
@@ -2018,6 +2146,7 @@ export function tag(w: {
         left: max(0, Math.ceil(left)),
         score: [score[0], score[1]],
         hp: max(0, Math.ceil(me.hp)),
+        full: mostHp,
         down: max(0, Math.ceil(me.down)),
         ammo: g.ammo,
         mag: g.a.mag,
@@ -2027,7 +2156,7 @@ export function tag(w: {
         crisp: g.crisp,
         run: range ? combo : me.run,
         points,
-        dash: dashWait <= 0,
+        dash: dashWait <= (tr.dash ? 2.2 : 0),
         flags: flags.length
           ? (flags.map((q) => (q.by ? 1 : q.loose > 0 ? 2 : 0)) as [
               number,

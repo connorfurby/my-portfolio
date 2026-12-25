@@ -150,6 +150,18 @@ const play: Shelf[] = [
         go: "defend:lone",
       },
       {
+        id: "raid",
+        name: "Raid of the day",
+        line: "One place, two odd rules, new at midnight.",
+        go: "defend:raid",
+      },
+      {
+        id: "draft",
+        name: "From scratch",
+        line: "One pocket zapper. Find the rest as you go.",
+        go: "defend:draft",
+      },
+      {
         id: "bosses",
         name: "Boss parade",
         line: "One, then two, then all three at once.",

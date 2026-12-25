@@ -1,10 +1,21 @@
-import { armLevel, armPaint, modelOf, armOf, sharp, type Arm } from "./arms"
+import {
+  armLevel,
+  armPaint,
+  arms,
+  modelOf,
+  armOf,
+  sharp,
+  type Arm,
+  type Kind,
+} from "./arms"
 import type { Bit, Engine, Free, Prop } from "./engine"
 import { ease, gait, stance, turned } from "./figures"
 import {
   cutout,
   dressArm,
   fitted,
+  fittings,
+  perkOf,
   refit,
   reticleOf,
   sightLine,
@@ -15,6 +26,7 @@ import {
   tossOf,
   tosses,
   wearing,
+  type Fitted,
   type Reticle,
   type SnackId,
   type TossId,
@@ -22,6 +34,7 @@ import {
 } from "./gear"
 import type { Herd } from "./herd"
 import { foes, ship, type Foe, type FoeSpec, type Site } from "./invaders"
+import { trained } from "./corps"
 import { lay, R } from "./lay"
 import type { SoundName } from "./sound"
 import type { Tops } from "./tops"
@@ -51,6 +64,43 @@ type V3 = [number, number, number]
 export { R, WAVES }
 // Where in a reload pressing it again snaps it shut.
 export const CRISP = [0.5, 0.68] as const
+// Good timing makes the green a little wider at both ends.
+export const crispAt = (n: number) =>
+  [CRISP[0] - n * 0.03, CRISP[1] + n * 0.04] as const
+// What each kind of blaster can do once it is charged, and for how long.
+export const specials: Record<
+  Kind,
+  { name: string; line: string; secs: number }
+> = {
+  ray: {
+    name: "Dead eye",
+    line: "Every shot finds a weak spot, and none of them cost anything",
+    secs: 6,
+  },
+  cone: { name: "Ring of fire", line: "Everything near you cooks", secs: 8 },
+  chain: { name: "Thunderstorm", line: "It looks for them", secs: 5 },
+  arc: {
+    name: "Heavy rain",
+    line: "Fourteen shells where you look",
+    secs: 2.8,
+  },
+  rocket: {
+    name: "Grand finale",
+    line: "Ten rockets that know the way",
+    secs: 1.6,
+  },
+  home: { name: "Migration", line: "Sixteen of them, all at once", secs: 1.6 },
+  disc: {
+    name: "Halo",
+    line: "Four discs go round you and don’t stop",
+    secs: 9,
+  },
+  orb: {
+    name: "Drain",
+    line: "Pulls the whole street in, then lets go",
+    secs: 3.6,
+  },
+}
 const HOME = 3.4,
   HP = 100,
   MOST = 46,
@@ -71,7 +121,34 @@ export const toughAt = (level: number) => {
 }
 // The ways to play. The last four have no landmark to hold: they come for you.
 export type Rule =
-  "story" | "endless" | "bosses" | "show" | "rush" | "zone" | "lone"
+  | "story"
+  | "endless"
+  | "bosses"
+  | "draft"
+  | "raid"
+  | "show"
+  | "rush"
+  | "zone"
+  | "lone"
+// What makes today's raid different from yesterday's. Two at a time.
+export type Quirk =
+  "glass" | "moon" | "crowd" | "thrift" | "charged" | "bare" | "fast" | "sharp"
+export const quirks: Record<Quirk, [name: string, line: string]> = {
+  glass: ["Glass", "Everything hits twice as hard, them included"],
+  moon: ["Low gravity", "You come down when you feel like it"],
+  crowd: ["Full house", "Half again as many, a third softer"],
+  thrift: ["Short supply", "Half the spare shots, twice the scrap"],
+  charged: ["Overcharged", "Specials fill three times as fast"],
+  bare: ["No tools", "Nothing can be built. Zaps pay half again"],
+  fast: ["Double time", "They’re quicker. So are you"],
+  sharp: ["Bullseye", "Weak spots take double, the rest takes less"],
+}
+export const quirksOn = (day: number): [Quirk, Quirk] => {
+  const all = Object.keys(quirks) as Quirk[],
+    a = (day * 5) % 8,
+    b = (a + 1 + ((day * 3) % 7)) % 8
+  return [all[a], all[b]]
+}
 export const loose_ = (r: Rule) => /show|rush|zone|lone/.test(r)
 export const LIMITS: Partial<Record<Rule, number>> = {
   show: 480,
@@ -354,6 +431,7 @@ export type Told = {
   loading: number
   arm: number
   kit: string[]
+  fits: Record<string, Fitted>
   reticle: Reticle
   aiming: boolean
   toss: TossId
@@ -380,6 +458,10 @@ export type Told = {
   ring: { x: number; z: number; left: number; inside: boolean } | null
   // Rounds left from a perfect reload.
   crisp: number
+  // The blaster's special: how full, 0 to 100, and seconds left of it.
+  special: number
+  going: number
+  air: boolean
   // What pressing E would do right here.
   use: "" | "Mend" | "Open the cart"
   boss: { name: string; hp: number; rage: number } | null
@@ -427,6 +509,32 @@ const kinds = Object.keys(foes) as Foe[],
     number
   >
 const turn = (a: number) => ((((a + PI) % (2 * PI)) + 2 * PI) % (2 * PI)) - PI
+export const cardOf = (id: string) => {
+  const [kind, a, b] = id.split(":")
+  if (kind === "arm") {
+    const v = armOf(a)
+    return {
+      name: v.name,
+      line: v.line,
+      tag: "New blaster",
+      most: 0,
+      arm: a,
+      part: undefined as string | undefined,
+    }
+  }
+  if (kind === "part") {
+    const f = fittings.find((v) => v.id === b)!
+    return {
+      name: f.name,
+      line: f.line,
+      tag: "For your " + armOf(a).name.replace(/^The /, "").toLowerCase(),
+      most: 0,
+      arm: a,
+      part: b as string | undefined,
+    }
+  }
+  return { ...perkOf(id), arm: "", part: undefined as string | undefined }
+}
 export const nodeName = (n: Node | undefined) =>
   !n
     ? { name: "", line: "", boss: false }
@@ -451,6 +559,7 @@ export function siege(w: {
   packed?: boolean
   when: When
   seed: number
+  quirks?: Quirk[]
   kit: string[]
   // Which grenades are theirs, and everything they have on.
   owned: TossId[]
@@ -465,6 +574,8 @@ export function siege(w: {
   over(won: boolean): void
 }) {
   const { engine, tops } = w,
+    tr = trained(),
+    [green, spent_] = crispAt(tr.crisp),
     [cx, cz] = w.site.at,
     // Bosses climb by themselves, so the level leans on them less.
     hard = toughAt(w.rule === "bosses" ? 1 + (w.level - 1) * 0.5 : w.level),
@@ -489,18 +600,23 @@ export function siege(w: {
     paint = armPaint(),
     perk: Record<string, number> = {},
     has = (id: string) => perk[id] ?? 0,
-    kit = w.kit.map((id) => {
+    odd = new Set(w.quirks ?? []),
+    // From scratch, everything is found along the way: which blasters, what is
+    // on them, and how sharp they are.
+    draft = w.rule === "draft",
+    found: Record<string, Fitted> = {},
+    gunOf = (id: string, on: Fitted | undefined, level: number) => {
       const base = armOf(id),
-        a = refit(sharp(base, armLevel(id)), fits[id]),
-        bits = dressArm(id, modelOf(base, paint[id]), fits[id])
+        a = refit(sharp(base, level), on),
+        bits = dressArm(id, modelOf(base, paint[id]), on)
       return {
         a,
         ammo: 0,
         // The first one never runs dry.
         spare: base.price ? 0 : Infinity,
         hot: 0,
-        reticle: reticleOf(id, fits[id]),
-        line: sightLine(modelOf(base, paint[id]), fits[id]),
+        reticle: reticleOf(id, on),
+        line: sightLine(modelOf(base, paint[id]), on),
         prop: engine.make(bits, "bright"),
         smart: hasLearned(id),
         // Rounds left from a perfect reload, hits since the last jolt, who the
@@ -511,13 +627,25 @@ export function siege(w: {
         same: 0,
         shots: 0,
         used: 0,
+        // How full its special is, and how long it has been put away.
+        charge: 0,
+        away: 0,
         tab: { xp: 0, d: {} } as Tab,
       }
-    })
+    },
+    kit = (draft ? ["zapper"] : w.kit).map((id) =>
+      gunOf(id, draft ? undefined : fits[id], draft ? 0 : armLevel(id)),
+    )
   type Gun = (typeof kit)[number]
+  // Traded away, but what they did still counts.
+  const gone: Gun[] = []
   const magOf = (g: Gun) => round(g.a.mag * (1 + has("deep") * 0.25)),
     bagOf = (g: Gun) =>
-      g.spare === Infinity ? Infinity : round(magOf(g) * (g.a.mag < 8 ? 9 : 7)),
+      g.spare === Infinity
+        ? Infinity
+        : round(
+            magOf(g) * (g.a.mag < 8 ? 9 : 7) * (odd.has("thrift") ? 0.5 : 1),
+          ),
     refill = (g: Gun, share: number) => {
       g.spare = min(bagOf(g), g.spare + round(bagOf(g) * share))
     }
@@ -634,7 +762,19 @@ export function siege(w: {
     tried = false,
     aloft = false,
     slid = -9,
-    burst: number[] = []
+    burst: number[] = [],
+    specials_ = 0,
+    // The special that is going, and how long it has left.
+    act: {
+      g: Gun
+      t: number
+      tick: number
+      x: number
+      y: number
+      z: number
+    } | null = null,
+    saved = !tr.second,
+    fifth = 0
   // How far along it is, for how tough they are.
   const age = () => (w.rule === "bosses" ? 2 + wave * 1.7 : wave)
   const toss: Partial<Record<TossId, number>> = {},
@@ -644,7 +784,9 @@ export function siege(w: {
       custard: 0,
       shield: 0,
     }
-  w.owned.forEach((id) => (toss[id] = 2))
+  w.owned.forEach((id) => (toss[id] = 2 + tr.pockets))
+  if (tr.pockets)
+    for (const id of Object.keys(snack) as SnackId[]) snack[id] += tr.pockets
   let thrown: TossId = w.owned[0] ?? "freeze",
     eating: SnackId | null = null,
     eaten = 0
@@ -685,6 +827,22 @@ export function siege(w: {
     lens = 60,
     first = w.first,
     ads = 0,
+    // Jumping: how lately it was asked for, how long since the ground, and
+    // whether the second one has gone.
+    hop = 9,
+    off = 0,
+    twice = false,
+    vault: { t: number; from: V3; to: V3 } | null = null,
+    // Until the next shot, and whether the trigger was down last time.
+    cool = 0,
+    pulled = false,
+    // How far the blaster trails behind the view.
+    lagX = 0,
+    lagY = 0,
+    tilt = 0,
+    // What has been done to whoever was hit last, for the number by the sights.
+    dealt = 0,
+    dealtAt = -9,
     prompt: Told["use"] = ""
   const eye: V3 = [x, y + 3, z],
     muzzle: V3 = [x, y + 1.6, z],
@@ -699,7 +857,7 @@ export function siege(w: {
     y = floorAt(x, z, homeY)
   }
   const gun = () => kit[arm],
-    full = () => HP + has("tough") * 20,
+    full = () => HP + has("tough") * 20 + tr.health * 10,
     room = (n: number) => n + w.worn.pack
   const speck = (
     px: number,
@@ -783,6 +941,7 @@ export function siege(w: {
         (boss
           ? (0.5 + min(age(), 20) * 0.075) * max(1, grown / 2.4)
           : grown * mod.hp) *
+        (odd.has("crowd") ? 0.67 : 1) *
         (cap ? 3 : 1),
       gy = floorAt(fx, fz, w.ground.low(fx, fz) ?? homeY),
       e: Enemy = spare.pop() ?? ({} as Enemy)
@@ -826,6 +985,7 @@ export function siege(w: {
     e.quick =
       mod.speed *
       hard.quick *
+      (odd.has("fast") ? 1.25 : 1) *
       (w.hurry ? 1.14 : 1) *
       (0.94 + random() * 0.12) *
       (1 + max(0, wave - 12) * 0.008)
@@ -939,6 +1099,17 @@ export function siege(w: {
     if (e.s.boss) deed(g, "boss")
     if (clock - lastWeak < 0.05) deed(g, "weak")
     if (aloft) deed(g, "air")
+    if (!act)
+      g.charge = min(
+        100,
+        g.charge +
+          (2.2 + (e.s.cost || 14) * 0.32) *
+            (e.cap ? 3 : 1) *
+            (clock - lastWeak < 0.05 ? 1.5 : 1) *
+            (1 + tr.super * 0.2) *
+            (odd.has("charged") ? 3 : 1),
+      )
+    if (tr.steal && ++fifth % 5 === 0) armor = min(100, armor + tr.steal * 5)
     if (clock - slid < 1.4) deed(g, "slide")
     burst = burst.filter((t) => clock - t < 1)
     burst.push(clock)
@@ -989,6 +1160,8 @@ export function siege(w: {
         (0.9 + random() * 0.2) *
         mods[node.mod].pay *
         (1 + has("drive") * 0.2) *
+        (1 + tr.scrap * 0.08) *
+        (odd.has("thrift") ? 2 : odd.has("bare") ? 1.5 : 1) *
         (1 + min(0.5, combo * 0.015)),
     )
     hype = min(
@@ -1070,6 +1243,8 @@ export function siege(w: {
       ua = u?.a
     if (mine) {
       if (double > 0) by *= 2
+      if (odd.has("glass")) by *= 2
+      if (odd.has("sharp")) by *= weak ? 2 : 0.8
       if (e.lit > 0) by *= 1.15
       if (u && ua) {
         // Five in a row on the same one.
@@ -1118,8 +1293,13 @@ export function siege(w: {
       by *= 1 + has("spice") * 0.12
       if (has("last") && hp < 40) by *= 1.35
       if (has("streak")) by *= 1 + min(0.2, combo * 0.01) * has("streak")
+      if (act?.g === u && ua?.kind === "ray" && !weak) {
+        weak = true
+        by *= s.weak ? 1 : 1.8
+      }
       if (weak) {
-        by *= (s.weak?.by ?? 1) * (1 + has("sharp") * 0.3)
+        by *=
+          (s.weak?.by ?? 1) * (1 + has("sharp") * 0.3) * (1 + tr.crit * 0.08)
         lastWeak = clock
       }
     }
@@ -1167,6 +1347,10 @@ export function siege(w: {
       }
     e.hp -= n * by
     e.hurt = 0.12
+    if (mine) {
+      dealt = clock - dealtAt > 0.9 ? n * by : dealt + n * by
+      dealtAt = clock
+    }
     if (cold && e.kind !== "frost")
       e.cold = max(e.cold, cold * (snowy ? 1.3 : 1))
     if (mine) {
@@ -1226,19 +1410,27 @@ export function siege(w: {
   }
   const ouch = (n: number, fx: number, fz: number, cold = 0) => {
     if (down > 0 || phase !== "wave" || safe > 0) return
-    let left = n * hard.hurt * bite(wave)
+    let left = n * hard.hurt * bite(wave) * (odd.has("glass") ? 2 : 1)
     if (armor > 0) {
       const took = min(armor, left)
       armor -= took
       left -= took
     }
     hp -= left
-    sore = 5
+    sore = 5 - tr.regen
     if (cold) icy = max(icy, cold)
     shake = max(shake, min(0.6, n / 40))
     painFrom = atan2(fx - x, fz - z)
     painAt = clock
     w.sfx("gasp")
+    if (hp <= 0 && !saved) {
+      saved = true
+      hp = 40
+      safe = 2.4
+      w.shout("Not yet", 1500)
+      w.sfx("roar")
+      return
+    }
     if (hp <= 0) {
       hp = 0
       down = solo ? 3 : 5
@@ -1329,6 +1521,24 @@ export function siege(w: {
   const shuffle = () => {
     const pool = every.filter((p) => has(p.id) < p.most)
     deal = []
+    if (draft) {
+      // One blaster on every table while there is room, and then most of the time.
+      const have = kit.map((g) => g.a.id),
+        near_ = arms.filter(
+          (a) => !have.includes(a.id) && a.rare <= 1 + floor(wave / 3),
+        ),
+        parts = kit.flatMap((g) =>
+          fittings
+            .filter(
+              (f) => f.slot !== "charm" && found[g.a.id]?.[f.slot] !== f.id,
+            )
+            .map((f) => `part:${g.a.id}:${f.id}`),
+        ),
+        draw = <T>(v: T[]) => v[floor(random() * v.length)]
+      if (near_.length && (kit.length < 3 || random() < 0.6))
+        deal.push("arm:" + draw(near_).id)
+      if (parts.length && wave > 1) deal.push(draw(parts))
+    }
     while (deal.length < 3 && pool.length)
       deal.push(pool.splice(floor(random() * pool.length), 1)[0].id)
   }
@@ -1341,7 +1551,7 @@ export function siege(w: {
       w.rule === "bosses" ? 3 + wave : wave,
       node,
       w.when,
-      hard.many * (w.packed ? 1.25 : 1),
+      hard.many * (w.packed ? 1.25 : 1) * (odd.has("crowd") ? 1.5 : 1),
       random,
     )
     kit.forEach((g) => (g.used = 0))
@@ -1394,7 +1604,39 @@ export function siege(w: {
   }
   const take = (id: string) => {
     if (picks < 1 || !deal.includes(id)) return false
-    perk[id] = has(id) + 1
+    if (id.startsWith("arm:")) {
+      const g = gunOf(id.slice(4), undefined, min(5, floor(wave / 3)))
+      g.ammo = magOf(g)
+      g.spare = bagOf(g)
+      gun().prop.show(false)
+      if (kit.length < 3) kit.push(g)
+      else {
+        gun().prop.drop()
+        gone.push(gun())
+        kit[arm] = g
+      }
+      arm = kit.indexOf(g)
+      loading = spin = 0
+      swap = 0.35
+    } else if (id.startsWith("part:")) {
+      const [, on, part] = id.split(":"),
+        i = kit.findIndex((g) => g.a.id === on),
+        f = fittings.find((v) => v.id === part)
+      if (i >= 0 && f) {
+        found[on] = { ...found[on], [f.slot]: f.id }
+        const was = kit[i],
+          g = gunOf(on, found[on], min(5, floor(wave / 3)))
+        was.prop.drop()
+        Object.assign(was, {
+          a: g.a,
+          reticle: g.reticle,
+          line: g.line,
+          prop: g.prop,
+        })
+        g.prop.show(false)
+        was.ammo = magOf(was)
+      }
+    } else perk[id] = has(id) + 1
     picks--
     if (id === "tough") hp = min(full(), hp + 20)
     if (id === "deep") kit.forEach((g) => (g.ammo = magOf(g)))
@@ -1551,7 +1793,8 @@ export function siege(w: {
       hurt =
         a.hurt *
         (1 + g.hot * 0.18) *
-        (g.crisp > 0 ? 1.15 : 1) *
+        (g.crisp > 0 ? 1.15 + tr.crisp * 0.05 : 1) *
+        (tr.last && g.ammo <= magOf(g) * 0.25 ? 1.25 : 1) *
         (stunting && a.stunt ? 1 + a.stunt : 1),
       wide = thumbs ? 0.5 : 0.12,
       [fx, fy, fz] = face(),
@@ -1561,15 +1804,29 @@ export function siege(w: {
         (a.hip ? a.hip + ads * (1 - a.hip) : 1) *
         (1 + (stunting && a.stunt ? 0 : min(1, pace / 9) * 0.5) + bloom) *
         (duck > 0.5 ? 0.8 : 1)
-    g.ammo--
+    if (!(act?.g === g && a.kind === "ray")) g.ammo--
     g.shots++
     if (g.crisp > 0) g.crisp--
-    recoil = min(1.4, recoil + a.kick)
+    const kick = a.kick * (1 - tr.steady * 0.1)
+    recoil = min(1.4, recoil + kick)
     // It climbs, and most of that comes back down.
-    const up = a.kick * 0.014 * (1 - ads * 0.3)
+    const up = kick * 0.014 * (1 - ads * 0.3)
     pitch = max(-1.2, pitch - up)
     climb += up * 0.7
-    yaw += (random() - 0.5) * a.kick * 0.01
+    yaw += (random() - 0.5) * kick * 0.01
+    // Something out of the side for every one that leaves the front.
+    if (a.kind === "ray" || a.kind === "rocket")
+      speck(
+        muzzle[0] - fx * 0.7,
+        muzzle[1],
+        muzzle[2] - fz * 0.7,
+        -cos(yaw) * (2 + random() * 1.4) + fx * 0.4,
+        2.4 + random() * 1.4,
+        sin(yaw) * (2 + random() * 1.4) + fz * 0.4,
+        gold,
+        0.5,
+        first || ads > 0.4 ? 0.045 : 0.09,
+      )
     bloom = min(1.6, bloom + (a.many ? 0.3 : 0.9 / max(2, a.rate)))
     w.sfx(a.sound)
     puff(
@@ -1743,7 +2000,7 @@ export function siege(w: {
       if (tried) return
       tried = true
       const at = 1 - loading / g.a.load
-      if (at > CRISP[0] - (thumbs ? 0.04 : 0) && at < CRISP[1]) {
+      if (at > green - (thumbs ? 0.04 : 0) && at < spent_) {
         loading = 0
         load()
         g.crisp = g.ammo
@@ -1775,21 +2032,25 @@ export function siege(w: {
     g.spare -= want
   }
   const quick = () =>
-    (1 + has("hands") * 0.18 + w.worn.mitts * 0.08) * (sugar > 0 ? 1.2 : 1)
+    (1 + has("hands") * 0.18 + w.worn.mitts * 0.08 + tr.hands * 0.06) *
+    (sugar > 0 ? 1.2 : 1)
   const hold = (i: number) => {
     if (i === arm || !kit[i] || (w.rule === "show" && !forced)) return
     gun().prop.show(false)
+    gun().away = 0
     arm = i
     loading = 0
     spin = 0
-    swap = 0.35 / (1 + w.worn.mitts * 0.1)
+    swap = 0.35 / (1 + w.worn.mitts * 0.1 + tr.hands * 0.06)
     since = 9
+    cool = 0
     bloom = 0
     w.sfx("grab")
   }
   // ---------------------------------------------------------------- building
   const near = (k: Built): boolean => {
     const b = builds[k]
+    if (odd.has("bare")) return false
     if (solo || scrap < b.price || phase === "over" || phase === "pick")
       return false
     if (k === "turret") return towers.length < b.most
@@ -2032,7 +2293,13 @@ export function siege(w: {
     w.sfx("found")
   }
   const dash = () => {
-    if (dashWait > 0 || down > 0 || (phase !== "wave" && phase !== "rest"))
+    const rest_ = 2.3 * (1 - has("legs") * 0.15) * (1 - w.worn.boots * 0.1)
+    if (
+      dashWait > (tr.dash ? rest_ : 0) ||
+      dashT > 0.1 ||
+      down > 0 ||
+      (phase !== "wave" && phase !== "rest")
+    )
       return
     const moving = hypot(ux_, uz_) > 0.1
     dashX = moving ? ux_ : -sin(yaw)
@@ -2041,10 +2308,10 @@ export function siege(w: {
     dashX /= l
     dashZ /= l
     slide = pace > 7.6
-    dashT = slide ? 0.62 : 0.24
-    safe = 0.3
+    dashT = slide ? 0.62 * (1 + tr.slide * 0.3) : 0.24
+    safe = 0.3 + tr.slip * 0.15
     slid = clock + (slide ? 0.4 : 0)
-    dashWait = 2.3 * (1 - has("legs") * 0.15) * (1 - w.worn.boots * 0.1)
+    dashWait += rest_
     w.sfx("swish")
     puff(x, y + 0.2, z, 7, snowy ? 0xffffff : 0xd8c8b8, 0.5, 0.18)
   }
@@ -3110,12 +3377,257 @@ export function siege(w: {
       y = floorAt(x, z, y)
     }
   }
+  // Over a wall of their own, or up onto anything chest high.
+  const over = () => {
+    if (vault || down > 0) return
+    const l = hypot(ux_, uz_) || 1,
+      dx = ux_ / l,
+      dz = uz_ / l
+    for (const f of walls) {
+      const p = x + dx * 0.9 - f.x,
+        q = z + dz * 0.9 - f.z
+      if (
+        abs(p * cos(f.yaw) - q * sin(f.yaw)) > 2.4 ||
+        abs(p * sin(f.yaw) + q * cos(f.yaw)) > 1
+      )
+        continue
+      for (const far of [2.2, 2.8]) {
+        const u = x + dx * far,
+          v = z + dz * far
+        if (!free(u, v)) continue
+        vault = { t: 0, from: [x, y, z], to: [u, floorAt(u, v, y), v] }
+        w.sfx("grab")
+        return
+      }
+    }
+    const u = x + dx * 1.1,
+      v = z + dz * 1.1,
+      k = cellOf(u, v)
+    if (k < 0) return
+    const top = land.lie[k],
+      rise = top - y
+    if (!(rise > 0.8 && rise < 2.7) || hypot(u - cx, v - cz) > R - 6) return
+    vault = { t: 0, from: [x, y, z], to: [u, top, v] }
+    w.sfx("grab")
+  }
+  // ---------------------------------------------------------------- specials
+  const unleash = () => {
+    const g = gun()
+    if (act || down > 0 || phase !== "wave" || g.charge < 100) {
+      w.sfx("tock")
+      return false
+    }
+    g.charge = 0
+    specials_++
+    const k = specials[g.a.kind],
+      [fx, fy, fz] = face(),
+      q = look(eye[0], eye[1], eye[2], fx, fy, fz, 46, 0.4),
+      far = max(6, q.at - 0.5)
+    act = {
+      g,
+      t: k.secs + (g.a.wind ? 1 : 0),
+      tick: 0,
+      x: eye[0] + fx * far,
+      y: eye[1] + fy * far,
+      z: eye[2] + fz * far,
+    }
+    if (g.a.kind === "ray") {
+      g.ammo = magOf(g)
+      loading = 0
+      spin = 1
+    }
+    w.shout(k.name, 1500)
+    w.sfx("roar")
+    shake = max(shake, 0.4)
+    puff(x, y + 1.4, z, 30, g.a.ink, 1.6, 0.24)
+    return true
+  }
+  const bolt = (b: Partial<Shot> & { x: number; y: number; z: number }) => {
+    const g = act!.g
+    shots.push({
+      from: kit.indexOf(g),
+      bit: false,
+      kind: "home",
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      life: 4,
+      arm: g.a,
+      hurt: g.a.hurt * (g.a.many ?? 1),
+      ink: g.a.ink,
+      seen: [],
+      drop: 0,
+      icy: false,
+      to: null,
+      stuck: false,
+      ...b,
+    })
+  }
+  const anyone = (far: number) => {
+    const near_ = list.filter(
+      (e) =>
+        !e.gone && e.fall <= 0.5 && !under_(e) && hypot(e.x - x, e.z - z) < far,
+    )
+    return near_[floor(random() * near_.length)] ?? null
+  }
+  function special(dt: number) {
+    if (!act) return
+    const { g } = act,
+      { a } = g,
+      worth_ = a.hurt * (a.many ?? 1) * (1 + g.hot * 0.18),
+      // A second or so of what it does anyway, which is what these are cut from.
+      much = worth_ * min(a.rate, 12)
+    act.t -= dt
+    act.tick -= dt
+    using = g
+    if (a.kind === "cone") {
+      for (let i = 0; i < 3; i++) {
+        const b = random() * PI * 2,
+          r = 3 + random() * 5
+        speck(
+          x + sin(b) * r,
+          y + 0.2,
+          z + cos(b) * r,
+          sin(b) * 1.5,
+          4 + random() * 3,
+          cos(b) * 1.5,
+          random() < 0.5 ? 0xff7a2a : 0xffd04a,
+          0.5,
+          0.34,
+        )
+      }
+      if (act.tick <= 0) {
+        act.tick = 0.25
+        for (let i = list.length - 1; i >= 0; i--)
+          if (hypot(list[i].x - x, list[i].z - z) < 8.4 + list[i].s.wide)
+            strike(list[i], much * 0.3, true, 0, x, z)
+      }
+    } else if (a.kind === "chain") {
+      if (act.tick <= 0) {
+        act.tick = 0.22
+        const e = anyone(48)
+        if (e) {
+          line(
+            e.x + random() * 4 - 2,
+            e.y + 26,
+            e.z,
+            e.x,
+            mid(e),
+            e.z,
+            a.ink,
+            0.2,
+            0.3,
+            true,
+          )
+          blast(e.x, mid(e), e.z, 3, much * 0.8, true, a.ink)
+        }
+      }
+    } else if (a.kind === "arc") {
+      if (act.tick <= 0) {
+        act.tick = 0.2
+        const b = random() * PI * 2,
+          r = sqrt(random()) * 8
+        bolt({
+          kind: "arc",
+          x: act.x + sin(b) * r,
+          y: act.y + 24,
+          z: act.z + cos(b) * r,
+          vy: -26,
+          life: 2.4,
+          drop: 10,
+        })
+      }
+    } else if (a.kind === "rocket" || a.kind === "home") {
+      if (act.tick <= 0) {
+        const lots = a.kind === "home" ? 16 : 10
+        act.tick = 1.5 / lots
+        const b = yaw + (random() - 0.5) * 2.4,
+          v = a.speed ?? 30
+        bolt({
+          x,
+          y: y + 2.2,
+          z,
+          vx: sin(b) * v * 0.7,
+          vy: v * 0.7,
+          vz: cos(b) * v * 0.7,
+          to: anyone(60),
+        })
+      }
+    } else if (a.kind === "disc") {
+      for (let i = 0; i < 4; i++) {
+        const b = clock * 5 + (i * PI) / 2,
+          u = x + sin(b) * 3.6,
+          v = z + cos(b) * 3.6
+        for (let j = 0; j < 2; j++)
+          speck(
+            u,
+            y + 1.2,
+            v,
+            0,
+            0,
+            0,
+            j ? 0xffffff : a.ink,
+            0.09,
+            0.5 - j * 0.2,
+          )
+      }
+      if (act.tick <= 0) {
+        act.tick = 0.2
+        for (let i = list.length - 1; i >= 0; i--) {
+          const e = list[i],
+            l = hypot(e.x - x, e.z - z)
+          if (l < 4.8 + e.s.wide && e.y - y < 4) {
+            strike(e, much * 0.42, true, 0, x, z)
+            if (!e.gone && !e.s.boss)
+              shove(e, (e.x - x) / (l || 1), (e.z - z) / (l || 1), 0.7)
+          }
+        }
+      }
+    } else if (a.kind === "orb") {
+      for (let i = 0; i < 4; i++) {
+        const b = random() * PI * 2,
+          r = 4 + random() * 7
+        speck(
+          act.x + sin(b) * r,
+          act.y + random() * 3,
+          act.z + cos(b) * r,
+          -sin(b) * r * 1.6,
+          1,
+          -cos(b) * r * 1.6,
+          a.ink,
+          0.5,
+          0.26,
+        )
+      }
+      for (const e of list) {
+        const dx = act.x - e.x,
+          dz = act.z - e.z,
+          l = hypot(dx, dz)
+        if (e.gone || e.s.boss || l > 13 || l < 0.8) continue
+        const v = min(l, dt * 9),
+          u = e.x + (dx / l) * v,
+          q = e.z + (dz / l) * v
+        if (e.s.high || open(u, q, e.y)) {
+          e.x = u
+          e.z = q
+        }
+      }
+      if (act.t <= 0) blast(act.x, act.y, act.z, 9, much * 3.4, true, a.ink)
+    }
+    using = null
+    if (act.t <= 0) act = null
+  }
   let sideways = 0
   function person(dt: number, h: Hands) {
     const g = gun(),
       playing = phase === "wave" || phase === "rest",
       stand = down <= 0 && phase !== "pick"
-    yaw -= h.turn
+    // The blaster comes round a moment after they do.
+    lagX += (max(-0.09, min(0.09, h.turn * 1.5)) - lagX) * ease(14, dt)
+    lagY += (max(-0.07, min(0.07, h.tip * 1.5)) - lagY) * ease(14, dt)
+    // A thumb is slowed down on its way past something worth hitting.
+    const drag = h.touch && mark.hit && down <= 0 ? (h.aim ? 0.5 : 0.62) : 1
+    yaw -= h.turn * drag
     // A little help holding on to something, for a thumb.
     if (h.touch && playing && down <= 0) {
       const [fx, fy, fz] = face(),
@@ -3135,7 +3647,7 @@ export function siege(w: {
       climb -= back_
       pitch += back_
     }
-    pitch = max(-1.1, min(0.9, pitch + h.tip))
+    pitch = max(-1.1, min(0.9, pitch + h.tip * drag))
     if (down > 0) {
       down -= dt
       if (down <= 0 && playing) {
@@ -3170,11 +3682,18 @@ export function siege(w: {
         (icy > 0 ? 0.62 : 1) *
         (eating ? 0.75 : 1) *
         (1 - (g.a.heavy ?? 0)),
-      go = push * (run ? 9.4 : h.aim ? 4 : 6.6) * legs
+      go =
+        push *
+        (run ? 9.4 : h.aim ? 4 * (1 + tr.light * 0.25) : 6.6) *
+        (1 + tr.sprint * 0.04) *
+        (odd.has("fast") ? 1.2 : 1) *
+        legs
     let slick = false
     for (const p of patches)
       if (p.kind === "ice" && hypot(p.x - x, p.z - z) < p.r) slick = true
-    ads += ((h.aim && stand && !eating ? 1 : 0) - ads) * ease(13, dt)
+    ads +=
+      ((h.aim && stand && !eating ? 1 : 0) - ads) *
+      ease(13 * (1 + tr.draw * 0.25), dt)
     pace += (go - pace) * ease(slick ? 2 : 12, dt)
     if (push > 0.02) {
       const a = yaw - atan2(h.x, h.y),
@@ -3196,8 +3715,29 @@ export function siege(w: {
           e.lift = 1.2
           strike(e, 40 * has("slip") * (1 + wave * 0.05), true, 0, x, z)
         }
-    } else if (pace > 0.05 && (push > 0.02 || slick))
+    } else if (vault) {
+      // Up and over whatever was in the way.
+      vault.t += dt / 0.26
+      const q = min(1, vault.t),
+        up1 = min(1, q * 1.6)
+      x = vault.from[0] + (vault.to[0] - vault.from[0]) * q
+      z = vault.from[2] + (vault.to[2] - vault.from[2]) * q
+      y =
+        vault.from[1] + (vault.to[1] - vault.from[1]) * up1 + sin(q * PI) * 0.75
+      vy = 0
+      if (q >= 1) vault = null
+    } else if (pace > 0.05 && (push > 0.02 || slick)) {
+      const px = x,
+        pz = z
       step(ux_ * pace * dt, uz_ * pace * dt)
+      // Hardly moved, and going somewhere: see if it can be climbed.
+      if (
+        push > 0.5 &&
+        hypot(x - px, z - pz) < pace * dt * 0.35 &&
+        (run || hop < 0.3 || off > 0.05)
+      )
+        over()
+    }
     sideways = push > 0.02 ? h.x : 0
     // Down behind a wall when there's one in the way and nothing to shoot.
     let cover = dashT > 0 && slide ? 1 : 0
@@ -3205,8 +3745,41 @@ export function siege(w: {
       for (const f of walls) if (hypot(f.x - x, f.z - z) < 2.6) cover = 1
     duck += (cover - duck) * ease(10, dt)
     const under = floorAt(x, z, y)
-    vy -= 19 * dt
-    y += vy * dt
+    hop += dt
+    off = y > under + 0.05 ? off + dt : 0
+    if (!off) twice = false
+    if (hop < 0.14 && stand && !vault) {
+      if (off < 0.12) {
+        vy = 7
+        hop = 9
+        off = 0.2
+        // Out of a slide all of the speed comes along.
+        if (dashT > 0 && slide) {
+          pace = 13
+          ux_ = dashX
+          uz_ = dashZ
+          dashT = 0
+          slid = clock
+        }
+        w.sfx("toss")
+      } else if (tr.double && !twice) {
+        vy = 6.6
+        hop = 9
+        twice = true
+        puff(x, y, z, 8, 0xffffff, 0.5, 0.14)
+        w.sfx("toss")
+      }
+    }
+    if (!vault) {
+      const float = tr.hover && h.aim && vy < 0
+      vy -=
+        19 *
+        (float ? 0.16 : vy > 0 ? 1 : 1.18) *
+        (odd.has("moon") ? 0.36 : 1) *
+        dt
+      if (float) vy = max(vy, -1.5)
+      y += vy * dt
+    }
     if (y <= under || (vy <= 0 && y - under < 0.4)) {
       y = under
       vy = 0
@@ -3219,8 +3792,13 @@ export function siege(w: {
       w.sfx("step")
     sore -= dt
     // Half of it comes back by itself. The rest takes a brat.
-    if (sore <= 0 && stand && hp < full() * 0.5 && w.rule !== "lone")
-      hp = min(full() * 0.5, hp + 14 * dt)
+    if (
+      sore <= 0 &&
+      stand &&
+      hp < full() * (0.5 + tr.regen * 0.12) &&
+      w.rule !== "lone"
+    )
+      hp = min(full() * (0.5 + tr.regen * 0.12), hp + 14 * dt)
     safe = max(0, safe - dt)
     icy = max(0, icy - dt)
     sugar = max(0, sugar - dt)
@@ -3239,6 +3817,16 @@ export function siege(w: {
         eating = null
       }
     }
+    // Squeezing the trigger is worth more than finishing the job.
+    if (loading > 0 && h.fire && !pulled && g.ammo > 0) loading = 0
+    pulled = h.fire
+    if (tr.stow)
+      for (const k of kit)
+        if (k !== g && k.ammo < magOf(k) && (k.away += dt) > 4) {
+          const want = min(magOf(k) - k.ammo, k.spare)
+          k.ammo += want
+          k.spare -= want
+        }
     if (loading > 0) {
       loading -= dt * quick()
       if (loading <= 0) {
@@ -3255,21 +3843,33 @@ export function siege(w: {
     }
     if (firing && g.a.wind) spin = min(1, spin + dt / g.a.wind)
     else spin = max(0, spin - dt * 1.6)
-    if (
+    // However fast the picture is drawn, just as many leave.
+    const between =
+      1 /
+      (g.a.rate *
+        (1 + has("rapid") * 0.09) *
+        (sugar > 0 ? 1.25 : 1) *
+        (act?.g === g && g.a.kind === "ray" ? 1.25 : 1))
+    cool = max(cool - dt, -dt)
+    for (
+      let i = 0;
+      i < 4 &&
       firing &&
+      cool <= 0 &&
       loading <= 0 &&
       swap <= 0 &&
       punch <= 0.2 &&
       g.ammo > 0 &&
-      since >=
-        1 / (g.a.rate * (1 + has("rapid") * 0.09) * (sugar > 0 ? 1.25 : 1)) &&
-      (!g.a.wind || spin >= 1)
+      (!g.a.wind || spin >= 1);
+      i++
     ) {
+      cool += between
       since = 0
       using = g
       fire()
       using = null
     }
+    special(dt)
     recoil *= exp(-dt * 11)
     shake *= exp(-dt * 5)
     // ------------------------------------------------ whatever is within reach
@@ -3349,7 +3949,10 @@ export function siege(w: {
             line(fx, fy, fz, tx, ty, tz, mint, 0.08, 0.1)
             strike(
               q.hit,
-              (8 + wave * 0.8) * (1 + has("major") * 0.3) * (1 + tuned * 0.25),
+              (8 + wave * 0.8) *
+                (1 + has("major") * 0.3) *
+                (1 + tuned * 0.25) *
+                (1 + tr.turret * 0.12),
               false,
               0,
               t.x,
@@ -4047,17 +4650,27 @@ export function siege(w: {
       close = first || ads > 0.4,
       scoped = g.reticle === "scope",
       sway = close && !air ? sin(beat) * min(1, pace / 6) * (1 - ads * 0.8) : 0,
+      loose_1 = 1 - ads * 0.75,
       head = 2.35 - duck * 0.85
-    lens += ((ads > 0.4 ? g.a.fov : up ? 68 : 62) - lens) * ease(16, dt)
+    lens +=
+      ((ads > 0.4
+        ? g.a.fov
+        : (up ? 68 : 62) + (dashT > 0 ? 7 : max(0, pace - 7) * 1.4)) -
+        lens) *
+      ease(ads > 0.4 ? 16 : 10, dt)
     if (close && down <= 0) {
       eye[0] = x + (random() - 0.5) * jolt
       eye[1] = y + head + abs(sway) * 0.05 + (random() - 0.5) * jolt
       eye[2] = z + (random() - 0.5) * jolt
       me.show(false)
       // Held out in front, brought up to the eye to aim, dropped to reload.
-      const right = (up ? 0.2 : 0.36) * (1 - ads),
+      const right =
+          (up ? 0.2 : 0.36) * (1 - ads) +
+          (cos(beat / 2) * min(1, pace / 6) * (air ? 0 : 0.014) - lagX) *
+            loose_1,
         low =
           0.4 * (1 - ads) +
+          (lagY * 0.8 - min(0.1, max(-0.1, vy * 0.012))) * loose_1 +
           (g.line * 0.54 + 0.004) * ads +
           (loading > 0 ? sin((1 - loading / g.a.load) * PI) * 0.4 : 0) +
           swap * 1.4 +
@@ -4077,9 +4690,14 @@ export function siege(w: {
         gx,
         gy,
         gz,
-        yaw - (punch > 0.35 ? 0.6 : 0),
-        pitch - recoil * 0.12 * (1 - ads * 0.7) + (loading > 0 ? 0.5 : 0),
-        0,
+        yaw - (punch > 0.35 ? 0.6 : 0) + lagX * 1.1 * loose_1,
+        pitch -
+          recoil * 0.12 * (1 - ads * 0.7) +
+          (loading > 0 ? sin((1 - loading / g.a.load) * PI) * 0.6 : 0) -
+          lagY * loose_1,
+        (tilt * 0.5 +
+          (loading > 0 ? 0.3 * sin((1 - loading / g.a.load) * PI) : 0)) *
+          loose_1,
         0.54,
       )
       muzzle[0] = gx + fx * 0.8 + ux * 0.05
@@ -4144,7 +4762,10 @@ export function siege(w: {
     out_.look[1] = eye[1] + fy * 20
     out_.look[2] = eye[2] + fz * 20
     out_.fov = lens
-    out_.roll = shake * sin(clock * 40) * 0.015
+    tilt = tilt + (sideways * 0.16 - tilt) * ease(9, dt)
+    out_.roll =
+      shake * sin(clock * 40) * 0.015 +
+      (close ? tilt * 0.1 * (1 - ads * 0.7) : 0)
     if (dark) out_.night = 0.86
     if (close) out_.on = undefined
     else {
@@ -4167,6 +4788,8 @@ export function siege(w: {
     // whether the one try at snapping it shut has gone.
     load: -1,
     tried: false,
+    // What the last burst came to.
+    dealt: 0,
   }
   const on_: V3 = [0, 0, 0],
     out_: Free = {
@@ -4245,8 +4868,10 @@ export function siege(w: {
     hold,
     next: (by = 1) => hold((arm + by + kit.length) % kit.length),
     jump() {
-      if (down <= 0 && y <= floorAt(x, z, y) + 0.1) vy = 7
+      if (down <= 0) hop = 0
     },
+    special: unleash,
+    specials: () => specials_,
     begin() {
       if (!solo) return calm()
       phase = "wave"
@@ -4306,6 +4931,7 @@ export function siege(w: {
       hinted.ads = ads
       hinted.load = loading > 0 ? min(1, 1 - loading / gun().a.load) : -1
       hinted.tried = tried
+      hinted.dealt = clock - dealtAt < 0.9 ? round(dealt) : 0
       return hinted
     },
     told: (): Told => {
@@ -4330,7 +4956,8 @@ export function siege(w: {
         spare: g.spare === Infinity ? null : g.spare,
         loading: loading > 0 ? round((1 - loading / g.a.load) * 12) / 12 : 0,
         arm,
-        kit: w.kit,
+        kit: kit.map((g) => g.a.id),
+        fits: draft ? found : fits,
         reticle: g.reticle,
         aiming: ads > 0.5,
         toss: thrown,
@@ -4339,7 +4966,7 @@ export function siege(w: {
         eating: eating ? round((eaten / snackOf(eating).secs) * 8) / 8 : 0,
         combo,
         hype: round(hype),
-        dash: dashWait <= 0,
+        dash: dashWait <= (tr.dash ? 2 : 0),
         double: Math.ceil(double),
         quick: Math.ceil(sugar),
         hot: g.hot,
@@ -4360,6 +4987,9 @@ export function siege(w: {
             ? { x: zx, z: zz, left: Math.ceil(zt), inside }
             : null,
         crisp: gun().crisp,
+        special: floor(gun().charge),
+        going: act ? Math.ceil(act.t) : 0,
+        air: aloft,
         use: prompt,
         boss: b
           ? {
@@ -4381,7 +5011,7 @@ export function siege(w: {
     // What every blaster did.
     tabs: () =>
       Object.fromEntries(
-        kit
+        [...gone, ...kit]
           .filter((g) => g.tab.xp > 0)
           .map((g) => [g.a.id, { xp: g.tab.xp * hard.pay, d: g.tab.d }]),
       ) as Record<string, Tab>,

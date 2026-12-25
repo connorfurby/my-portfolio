@@ -147,7 +147,7 @@ export default function Explore() {
     [robing, robe] = useState(false),
     // The other two shops, and what the first was opened for.
     [garage, lift] = useState<string | null>(null),
-    [arming, arm] = useState(false),
+    [arming, arm] = useState<string>(""),
     // The bag, and what it was opened at. The map on its own.
     [bag, carry] = useState<string | null>(null),
     [chart, unfold] = useState(false),
@@ -203,7 +203,7 @@ export default function Explore() {
             dispatchEvent(new Event("roammap"))
           else unfold(true)
         } else if (what === "wear") robe(true)
-        else if (what === "arms") arm(true)
+        else if (what === "arms") arm(which || "arms")
         else lift(which ?? "")
         return
       }
@@ -310,7 +310,7 @@ export default function Explore() {
       if (mode === "progress") return tot(true)
       if (mode === "grades") return mark(true)
       if (mode === "shop") return lift(which ?? "")
-      if (mode === "arms") return arm(true)
+      if (mode === "arms") return arm(which || "arms")
       if (/^(menu|map|pack)$/.test(mode))
         return void dispatchEvent(new CustomEvent("explore", { detail: what }))
       if (mode === "juke") return deck(true)
@@ -423,10 +423,11 @@ export default function Explore() {
       )}
       {arming && (
         <Armory
+          first={arming}
           can={can}
-          close={() => arm(false)}
+          close={() => arm("")}
           defend={() => {
-            arm(false)
+            arm("")
             if (now.current !== "defend") go("defend")
           }}
         />

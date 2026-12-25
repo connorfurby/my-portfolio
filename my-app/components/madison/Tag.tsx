@@ -10,7 +10,8 @@ import { Outcome, Pips } from "./Levels"
 import { bank, armRank, type Rise } from "./mastery"
 import { sites, type Site } from "./invaders"
 import { finished } from "./purse"
-import { CRISP, R, still } from "./siege"
+import { crispAt, R, still } from "./siege"
+import { report, trained, type Report } from "./corps"
 import { useStage } from "./stage"
 import Stage from "./StageFrame"
 import { tag, WIN, type Play, type Tag, type Told } from "./tag"
@@ -18,7 +19,7 @@ import { loadTops, type Tops } from "./tops"
 import Turntable from "./Turntable"
 import { loadGround, type Ground } from "./walk"
 import { mine } from "./wardrobe"
-import { Rises } from "./Defend"
+import { Badge, Paper, Rises } from "./Defend"
 
 // Laser tag around town, with whatever is in the armory. The game itself is in
 // tag.ts. This is the glass in front of it.
@@ -60,6 +61,7 @@ type End = {
   won: boolean
   g: Graded | null
   rises: Rise[]
+  corps: Report
   told: Told
   best: number
   pay: number
@@ -92,6 +94,8 @@ export default function TagStage({
     game = useRef<Tag | null>(null),
     radar = useRef<HTMLCanvasElement>(null),
     sights = useRef<HTMLDivElement>(null),
+    tot = useRef<HTMLElement>(null),
+    [green, late] = crispAt(trained().crisp),
     snap = useRef<HTMLDivElement>(null),
     pain = useRef<HTMLDivElement>(null),
     arrow = useRef<HTMLElement>(null),
@@ -158,7 +162,9 @@ export default function TagStage({
               if (!alive) return
               const score = own.grade(),
                 graded = grade(name, score, level),
-                rises = bank(own.tabs(), asked),
+                tabs = own.tabs(),
+                rises = bank(tabs, asked),
+                paper = report(tabs, rises, { won, specials: 0 }),
                 told = own.told(),
                 worth =
                   play === "range"
@@ -169,6 +175,7 @@ export default function TagStage({
                 won,
                 g: graded,
                 rises,
+                corps: paper,
                 told,
                 best: keep_(name, worth),
                 pay: finished(
@@ -237,6 +244,9 @@ export default function TagStage({
             el.dataset.weak = String(m.weak)
             el.dataset.out = String(m.out)
             el.dataset.ads = String(m.ads > 0.6)
+            const sum = m.dealt ? String(m.dealt) : ""
+            if (tot.current && tot.current.textContent !== sum)
+              tot.current.textContent = sum
             el.style.setProperty(
               "--gap",
               Math.min(46, 5 + m.wide * innerHeight * 0.9).toFixed(1) + "px",
@@ -274,7 +284,10 @@ export default function TagStage({
           alive = false
           clearTimeout(loud)
           // Walking off still counts toward the blasters.
-          if (g && g.told().phase === "play") bank(g.tabs(), asked)
+          if (g && g.told().phase === "play") {
+            const tabs = g.tabs()
+            report(tabs, bank(tabs, asked), { won: false, specials: 0 })
+          }
           g?.drop()
           game.current = null
         },
@@ -409,8 +422,8 @@ export default function TagStage({
           <div className="snapBar" ref={snap} hidden aria-hidden>
             <em
               style={{
-                left: CRISP[0] * 100 + "%",
-                right: (1 - CRISP[1]) * 100 + "%",
+                left: green * 100 + "%",
+                right: (1 - late) * 100 + "%",
               }}
             />
             <i />
@@ -438,8 +451,8 @@ export default function TagStage({
             ))}
           </ul>
           <div className="holdSelf">
-            <i className="hpBar" aria-label={`Health ${t.hp} of 100`}>
-              <i style={{ width: t.hp + "%" }} />
+            <i className="hpBar" aria-label={`Health ${t.hp} of ${t.full}`}>
+              <i style={{ width: (t.hp / t.full) * 100 + "%" }} />
             </i>
             {t.run > 1 && <em>{t.run} in a row</em>}
             {t.carry && <em>You have the flag</em>}
@@ -523,6 +536,7 @@ export default function TagStage({
               </button>
             ))}
           </div>
+          <Badge />
           <div className="holdKit tagKit">
             {kit.map((v, i) => (
               <div
@@ -578,6 +592,7 @@ export default function TagStage({
                     : "Blue takes it. They’ll bring this up in class."}
           </p>
           <Outcome g={end.g} next={() => again((n) => n + 1)} />
+          <Paper r={end.corps} />
           <Rises list={end.rises} />
           {!range && (
             <table className="ranks">

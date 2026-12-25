@@ -1,6 +1,8 @@
 import { useMemo, useState, type CSSProperties } from "react"
 import type { Bit } from "./engine"
 import {
+  dressArm,
+  fittings,
   perkOf,
   perks,
   snackOf,
@@ -13,7 +15,8 @@ import {
 } from "./gear"
 import { foes, type Foe } from "./invaders"
 import { Scrap } from "./HoldIcons"
-import { nodeName, WAVES, type Siege, type Told } from "./siege"
+import { armOf, modelOf } from "./arms"
+import { cardOf, nodeName, WAVES, type Siege, type Told } from "./siege"
 import { mods, type ModId, type Node } from "./waves"
 import Turntable from "./Turntable"
 
@@ -144,18 +147,34 @@ export function Cart({
         {t.picks > 0 && t.deal.length > 0 ? (
           <section>
             <h3>
-              Pick a perk
+              {t.rule === "draft" ? "Take one" : "Pick a perk"}
               {t.picks > 1 && <small> {t.picks} to pick</small>}
             </h3>
             <div className="holdPerks">
               {t.deal.map((id, i) => {
-                const p = perkOf(id)
+                const p = cardOf(id)
                 return (
                   <button key={id} onClick={() => game.take(id)}>
                     <small>{p.tag}</small>
                     <b>{p.name}</b>
                     <span>{p.line}</span>
-                    <i aria-label={`${t.perks[id] ?? 0} of ${p.most}`}>
+                    {p.arm && (
+                      <Turntable
+                        bits={dressArm(
+                          p.arm,
+                          modelOf(armOf(p.arm)),
+                          p.part
+                            ? { [partSlot(p.part)]: p.part }
+                            : t.fits[p.arm],
+                        )}
+                        wide={104}
+                        high={52}
+                      />
+                    )}
+                    <i
+                      hidden={!p.most}
+                      aria-label={`${t.perks[id] ?? 0} of ${p.most}`}
+                    >
                       {Array.from({ length: p.most }, (_, k) => (
                         <i
                           key={k}
@@ -298,4 +317,6 @@ export function Lineup() {
     </div>
   )
 }
+const partSlot = (id: string) =>
+  fittings.find((f) => f.id === id)?.slot ?? "sight"
 export const perkCount = perks.length
