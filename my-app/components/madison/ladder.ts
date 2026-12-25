@@ -79,6 +79,7 @@ const g = (
       ...g("wheels", "race-" + id, name, [40, 70, 100], "drive:" + id),
       words: ["Third", "Second", "First"],
     }) as Game
+const hold: Twist[] = ["quick", "crowd"]
 export const games: Game[] = [
   sport("ball", "kicks", "Spot kicks", [25, 60, 120], ["wind", "one"]),
   sport("ball", "saves", "In goal", [25, 60, 120], ["quick", "one"]),
@@ -154,14 +155,36 @@ export const games: Game[] = [
     ...g("aim", "fight", "Snowball fight", [6, 10, 16], "fight"),
     words: ["Score ten", "Win", "Win by seven"],
   },
-  g("aim", "defend", "Hold the line", [3, 6, 10], "defend", undefined, "waves"),
+  g("aim", "defend", "Hold the line", [3, 6, 10], "defend", hold, "waves"),
+  {
+    ...g("aim", "tag-teams", "Team tag", [6, 12, 20], "tag:teams", ["quick"]),
+    words: ["Twenty tags", "Win", "Win by nine"],
+  },
+  {
+    ...g("aim", "tag-flags", "Two flags", [1, 4, 5], "tag:flags", ["quick"]),
+    words: ["Bring one home", "Win", "Win by two"],
+  },
+  {
+    ...g("aim", "tag-free", "Everybody for themselves", [4, 6, 8], "tag:free", [
+      "quick",
+    ]),
+    words: ["Top five", "Top three", "Win"],
+  },
+  g("aim", "tag-range", "Target range", [900, 2200, 4200], "tag:range", [
+    "quick",
+  ]),
+  g("aim", "rush", "Zap rush", [1800, 3800, 6500], "defend:rush", hold),
+  g("aim", "show", "Show and tell", [600, 1600, 1850], "defend:show", hold),
+  g("aim", "zone", "Musical rings", [700, 1500, 2300], "defend:zone", hold),
+  g("aim", "lone", "One life", [900, 2000, 3200], "defend:lone", hold),
+  g("aim", "bosses", "Boss parade", [2, 4, 7], "defend:bosses", hold, "bosses"),
 ]
 const table = new Map(games.map((v) => [v.id, v]))
 export const gameOf = (id: string) => table.get(id)
 // ---------------------------------------------------------------- the levels
 // These can only go so high, so what they ask for stays put.
 const level3 =
-  /^(race-|craft-(plane|train|jetski|sail|kayak|jet))|^(fight|discs|photos|papers|sprint|geese|lunch|dive|dig)$/
+  /^(race-|tag-|craft-(plane|train|jetski|sail|kayak|jet))|^(fight|discs|photos|papers|sprint|geese|lunch|dive|dig|defend|rush|show|zone|lone|bosses)$/
 export const goalsAt = (game: Game, level: number) =>
   // Harder already pays less, so what it takes only creeps up.
   game.goals.map((v) => {

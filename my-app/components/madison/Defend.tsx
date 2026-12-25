@@ -1,12 +1,14 @@
 "use client"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { armOf, armPaint, carried, modelOf, rarity } from "./arms"
+import { armOf, armPaint, arms, carried, modelOf, rarity } from "./arms"
 import { read, won } from "./best"
 import { count } from "./count"
 import { flight } from "./flight"
 import {
+  asked,
   dressArm,
   fitted,
+  fittings,
   hasToss,
   snackOf,
   tosses,
@@ -18,16 +20,30 @@ import {
 import { Scrap, Star } from "./HoldIcons"
 import { Cart, KitWheel, Lineup } from "./HoldParts"
 import { sites, type Site } from "./invaders"
-import { earn, levelOf } from "./purse"
+import { gameOf, grade, levelNow, twistAt, type Graded } from "./ladder"
+import { Outcome, Pips } from "./Levels"
+import {
+  armRank,
+  bank,
+  learned,
+  LEARNS,
+  RANKS,
+  recordOf,
+  xpAt,
+  type Rise,
+} from "./mastery"
+import { earn, finished, levelOf, starred } from "./purse"
 import {
   builds,
-  levels,
+  CRISP,
+  loose_,
   R,
   siege,
   still,
+  toughAt,
   WAVES,
   type Built,
-  type Level,
+  type Rule,
   type Siege,
   type Told,
 } from "./siege"
@@ -64,7 +80,47 @@ const whens: [When, string][] = [
   ["night", "Night"],
   ["snow", "Snow"],
 ]
+// Everything there is to do with a blaster.
+export const rules: { id: Rule; name: string; line: string }[] = [
+  { id: "story", name: "Story", line: "Ten waves, one landmark, three stars" },
+  {
+    id: "endless",
+    name: "Endless",
+    line: "Pick your way through as many as you can",
+  },
+  {
+    id: "bosses",
+    name: "Boss parade",
+    line: "Nothing but bosses, and then two at once",
+  },
+  {
+    id: "rush",
+    name: "Zap rush",
+    line: "150 seconds. Streaks multiply everything",
+  },
+  {
+    id: "show",
+    name: "Show and tell",
+    line: "Every blaster in turn. Go down and you lose one",
+  },
+  {
+    id: "zone",
+    name: "Musical rings",
+    line: "Points only count inside a ring that won’t sit still",
+  },
+  {
+    id: "lone",
+    name: "One life",
+    line: "No landmark, no turrets, no second chance",
+  },
+]
+const ruleOf = (id: string) => rules.find((r) => r.id === id)
+// What it is graded as.
+const gradeAs = (r: Rule) => (r === "story" || r === "endless" ? "defend" : r)
 type End = {
+  g: Graded | null
+  rises: Rise[]
+  score: number
   won: boolean
   waves: number
   zaps: number
@@ -84,12 +140,16 @@ export default function Defend({
       null,
     ),
     [site, pick] = useState<Site>(
-      () => sites.find((s) => s.id === start) ?? sites[0],
+      () => sites.find((s) => s.id === start) ?? sites[ruleOf(start) ? 2 : 0],
     ),
-    [level, harder] = useState<Level>(
-      () => (kept("madison-hold-level") as Level | null) ?? "fair",
+    [rule, play] = useState<Rule>(
+      () =>
+        ruleOf(start)?.id ??
+        ruleOf(kept("madison-hold-mode") ?? "")?.id ??
+        "story",
     ),
-    [story, telling] = useState(() => kept("madison-hold-mode") !== "endless"),
+    story = rule === "story",
+    solo = loose_(rule),
     [when, during] = useState<When>("now"),
     [on, go] = useState(false),
     [round, again] = useState(0),
@@ -103,12 +163,16 @@ export default function Defend({
     p = usePurse(),
     game = useRef<Siege | null>(null),
     radar = useRef<HTMLCanvasElement>(null),
+    snap = useRef<HTMLDivElement>(null),
+    arrow = useRef<HTMLElement>(null),
+    // The level this round is being played at.
+    at = useRef(1),
     sights = useRef<HTMLDivElement>(null),
     pain = useRef<HTMLDivElement>(null),
     parts = useRef({
       site,
-      level,
-      story,
+      level: 1,
+      rule,
       when,
       on,
       round,
@@ -119,8 +183,8 @@ export default function Defend({
     })
   parts.current = {
     site,
-    level,
-    story,
+    level: at.current,
+    rule,
     when,
     on,
     round,
@@ -139,31 +203,69 @@ export default function Defend({
   // Pays for the waves already held, and remembers how far they got.
   const settle = (g: Siege, waves: number, held: boolean) => {
     const q = parts.current,
+      score = g.score(held),
+      graded = grade(gradeAs(q.rule), score, q.level),
+      rises = bank(g.tabs(), asked)
+    if (loose_(q.rule)) {
+      const mode = "defend-" + q.rule,
+        before = read("madison-best-" + mode),
+        s = g.told(),
+        best = won(mode, score)
+      won("zaps", read("madison-best-zaps") + s.zaps)
+      return {
+        g: graded,
+        rises,
+        score,
+        best,
+        pay: finished(
+          mode,
+          score,
+          ruleOf(q.rule)!.name,
+          score > before && before > 0,
+          graded,
+        ),
+        stars: 0,
+        fresh: Math.max(0, score - before),
+        zaps: s.zaps,
+      }
+    }
+    const story = q.rule === "story",
       s = g.told(),
       id = q.site.id,
       mode = "defend-" + id,
-      before = q.story ? heldAt(id) : furthest(id),
-      best = q.story
-        ? won(mode, waves)
-        : (won(mode, waves), won("endless-" + id, waves)),
-      stars = q.story ? g.grade(held) : 0,
+      bosses = q.rule === "bosses",
+      before = bosses
+        ? read("madison-best-bosses")
+        : story
+          ? heldAt(id)
+          : furthest(id),
+      best = bosses
+        ? won("bosses", waves)
+        : story
+          ? won(mode, waves)
+          : (won(mode, waves), won("endless-" + id, waves)),
+      stars = story ? g.grade(held) : 0,
       had = starsAt(id),
       fresh = Math.max(0, stars - had)
-    won("defend", waves)
+    if (!bosses) won("defend", waves)
     won("zaps", read("madison-best-zaps") + s.zaps)
     if (stars) won("stars-" + id, stars)
     const pay = earn(
       mode,
-      (waves * 16 + s.zaps * 0.4 + (held ? 120 : 0) + fresh * 50) *
-        levels[q.level].pay,
+      (waves * (bosses ? 45 : 16) +
+        s.zaps * 0.4 +
+        (held ? 120 : 0) +
+        fresh * 50) *
+        toughAt(q.level).pay,
       held ? `Held ${q.site.name}` : `${q.site.name}, ${waves} waves`,
       {
         waves,
         zaps: s.zaps,
+        ...starred(graded),
         ...(before && waves > before ? { best: 1 } : {}),
       },
     )
-    return { best, pay, stars, fresh, zaps: s.zaps }
+    return { g: graded, rises, score, best, pay, stars, fresh, zaps: s.zaps }
   }
   const state = useStage(
     !!world,
@@ -192,7 +294,11 @@ export default function Defend({
       }
       const fresh = () => {
         g?.drop()
-        const { site, level, story, when, first } = parts.current
+        const { site, rule, when, first } = parts.current,
+          level = levelNow(gradeAs(rule)),
+          twist = twistAt(gameOf(gradeAs(rule))!, level)
+        parts.current.level = level
+        at.current = level
         wear(when)
         offered = wait = 0
         g = siege({
@@ -201,10 +307,15 @@ export default function Defend({
           tops: world!.tops,
           site,
           level,
-          story,
+          rule,
+          hurry: twist.includes("quick"),
+          packed: twist.includes("crowd"),
           when: when === "now" && current.theme.snow > 0.4 ? "snow" : when,
           seed: Math.floor(Math.random() * 1e6) + 1,
-          kit: carried(),
+          kit:
+            rule === "show"
+              ? [...arms].sort((a, b) => a.price - b.price).map((a) => a.id)
+              : carried(),
           owned: tosses.filter(hasToss).map((o) => o.id),
           worn: worn(),
           look: mine(),
@@ -252,6 +363,7 @@ export default function Defend({
             } else if (/^(n|e|enter| )$/.test(k)) browse(false)
             return true
           }
+          if (loose_(parts.current.rule) && /^[zxvb]$/.test(k)) return true
           if (/^[1-3]$/.test(k)) g.hold(Number(k) - 1)
           else if (k === "q") g.next()
           else if (k === "r") g.reload()
@@ -279,7 +391,7 @@ export default function Defend({
         second: (down) => void (aim = down),
         frame(dt, now) {
           const q = parts.current,
-            want = [q.site.id, q.level, q.story, q.when, q.round].join()
+            want = [q.site.id, q.rule, q.when, q.round].join()
           if (want !== key) {
             key = want
             finish(null)
@@ -322,6 +434,14 @@ export default function Defend({
               Math.min(46, 5 + m.wide * innerHeight * 0.9).toFixed(1) + "px",
             )
           }
+          // The bar for a reload, and the part of it worth hitting.
+          const bar = snap.current
+          if (bar) {
+            bar.hidden = m.load < 0
+            bar.dataset.tried = String(m.tried)
+            ;(bar.lastElementChild as HTMLElement).style.left =
+              (Math.max(0, m.load) * 100).toFixed(1) + "%"
+          }
           if (pain.current) {
             const from = g.pain()
             pain.current.style.opacity = from === null ? "0" : "1"
@@ -345,6 +465,13 @@ export default function Defend({
             tell(next)
           }
           draw(radar.current, g, q.site)
+          const way = arrow.current,
+            r = next.ring
+          if (way && r) {
+            const me = g.at()
+            way.style.rotate =
+              (me.yaw - Math.atan2(r.x - me.x, r.z - me.z)).toFixed(2) + "rad"
+          }
         },
         stop() {
           clearTimeout(loud)
@@ -372,7 +499,7 @@ export default function Defend({
   const begin = () => {
       again((n) => n + 1)
       go(true)
-      count("/defend/" + site.id + "/" + (story ? level : "endless"))
+      count("/defend/" + site.id + "/" + rule)
     },
     back = () => {
       open(false)
@@ -443,21 +570,42 @@ export default function Defend({
           <div className="holdTop">
             <p>
               <b>
-                {t.phase === "rest"
-                  ? t.wave
-                    ? `${t.node.name} in ${t.rest}`
-                    : `They land in ${t.rest}`
-                  : `Wave ${t.wave}${story ? ` of ${WAVES}` : ""}`}
+                {solo
+                  ? t.step
+                    ? `Blaster ${t.step[0]} of ${t.step[1]}`
+                    : `${t.points.toLocaleString("en-US")} points`
+                  : t.phase === "rest"
+                    ? t.wave
+                      ? `${t.node.name} in ${t.rest}`
+                      : `They land in ${t.rest}`
+                    : `Wave ${t.wave}${story ? ` of ${WAVES}` : ""}`}
               </b>
-              {t.phase === "wave" && <span>{t.left} left</span>}
+              {solo && (
+                <span>
+                  {Math.floor(t.clock / 60)}:
+                  {String(t.clock % 60).padStart(2, "0")}
+                </span>
+              )}
+              {t.step && <span>{t.step[2]} to go</span>}
+              {!solo && t.phase === "wave" && <span>{t.left} left</span>}
               {t.phase === "rest" && !cart && (
                 <button onClick={() => g?.skip()}>
                   Start now <kbd>N</kbd>
                 </button>
               )}
             </p>
-            {t.phase === "wave" && <small>{t.node.name}</small>}
-            <div className="holdShield">
+            {!solo && t.phase === "wave" && <small>{t.node.name}</small>}
+            {t.ring && (
+              <p className="holdRing" data-in={t.ring.inside}>
+                <i ref={arrow} aria-hidden>
+                  ↑
+                </i>
+                {t.ring.inside
+                  ? `In the ring. It moves in ${t.ring.left}`
+                  : "Get to the ring"}
+              </p>
+            )}
+            <div className="holdShield" hidden={solo}>
               <i
                 className="shieldBar"
                 data-low={t.shield < t.most * 0.3 || undefined}
@@ -492,6 +640,15 @@ export default function Defend({
             <i />
             <b />
             <span />
+          </div>
+          <div className="snapBar" ref={snap} hidden aria-hidden>
+            <em
+              style={{
+                left: CRISP[0] * 100 + "%",
+                right: (1 - CRISP[1]) * 100 + "%",
+              }}
+            />
+            <i />
           </div>
           <div className="pain" ref={pain} aria-hidden>
             <i />
@@ -578,16 +735,16 @@ export default function Defend({
             />
           )}
           <div className="holdArm">
-            {t.kit.map((id, i) => (
+            {(solo && t.step ? [t.kit[t.arm]] : t.kit).map((id, i) => (
               <button
                 key={id}
-                aria-pressed={i === t.arm}
+                aria-pressed={!!t.step || i === t.arm}
                 aria-label={armOf(id).name}
                 style={{ ["--rare" as string]: rarity[armOf(id).rare][1] }}
                 onClick={() => g?.hold(i)}
               >
                 <Turntable
-                  bits={models[i] ?? armOf(id).bits}
+                  bits={(t.step ? null : models[i]) ?? armOf(id).bits}
                   wide={72}
                   high={36}
                 />
@@ -607,10 +764,15 @@ export default function Defend({
               <small>
                 {a?.name}
                 {t.hot > 0 && ` +${t.hot}`}
+                {t.crisp > 0 && ", crisp"}
               </small>
             </p>
           </div>
-          <div className="holdBuild" data-rest={t.phase === "rest"}>
+          <div
+            className="holdBuild"
+            hidden={solo}
+            data-rest={t.phase === "rest"}
+          >
             <b className="holdScrap">
               <Scrap /> {t.scrap}
             </b>
@@ -644,9 +806,10 @@ export default function Defend({
             </p>
           )}
           {!cart && (
-            <p className="roamHint forKeys fades" key={round}>
-              Click to take the mouse. Right button aims, R reloads, C dashes, G
-              throws, H eats, F swings, E mends.
+            <p className="roamHint forKeys fades" key={"r" + round}>
+              Click to take the mouse. Right button aims, R reloads, and R again
+              on the green snaps it shut. C dashes, G throws, H eats, F swings,
+              E mends.
             </p>
           )}
           {cart && t.phase === "rest" && g && (
@@ -666,27 +829,23 @@ export default function Defend({
         <div className="lobby holdLobby">
           <h2>Hold the line</h2>
           <div className="holdTabs" role="group" aria-label="What to play">
-            <button
-              aria-pressed={story}
-              onClick={() => {
-                telling(true)
-                keep("madison-hold-mode", "story")
-              }}
-            >
-              <b>Story</b>
-              <small>Ten waves, one landmark, three stars</small>
-            </button>
-            <button
-              aria-pressed={!story}
-              onClick={() => {
-                telling(false)
-                keep("madison-hold-mode", "endless")
-              }}
-            >
-              <b>Endless</b>
-              <small>Pick your way through as many as you can</small>
-            </button>
+            {rules.map((r) => (
+              <button
+                key={r.id}
+                aria-pressed={rule === r.id}
+                onClick={() => {
+                  play(r.id)
+                  keep("madison-hold-mode", r.id)
+                }}
+              >
+                {r.name}
+              </button>
+            ))}
           </div>
+          <p className="holdLine">
+            <b>{ruleOf(rule)!.line}.</b>
+          </p>
+          <Pips id={gradeAs(rule)} />
           <div className="holdSites" role="group" aria-label="Landmark">
             {sites.map((s) => (
               <button
@@ -701,7 +860,7 @@ export default function Defend({
                       <Star key={n} on={starsAt(s.id) >= n} />
                     ))}
                   </span>
-                ) : (
+                ) : rule !== "endless" ? null : (
                   <small>
                     {furthest(s.id)
                       ? `Best ${furthest(s.id)} ${furthest(s.id) === 1 ? "wave" : "waves"}`
@@ -728,7 +887,10 @@ export default function Defend({
                 style={{ ["--rare" as string]: rarity[armOf(id).rare][1] }}
               >
                 <Turntable bits={models[i]} wide={96} high={48} />
-                <span>{armOf(id).name}</span>
+                <span>
+                  {armOf(id).name}
+                  <small>Rank {rankNow(id)}</small>
+                </span>
               </div>
             ))}
             <button
@@ -738,20 +900,6 @@ export default function Defend({
             >
               Armory
             </button>
-          </div>
-          <div className="holdHow" role="group" aria-label="How hard">
-            {(Object.keys(levels) as Level[]).map((l) => (
-              <button
-                key={l}
-                aria-pressed={l === level}
-                onClick={() => {
-                  harder(l)
-                  keep("madison-hold-level", l)
-                }}
-              >
-                {levels[l].name}
-              </button>
-            ))}
           </div>
           <div className="holdHow" role="group" aria-label="When">
             {whens.map(([id, name]) => (
@@ -765,7 +913,8 @@ export default function Defend({
             ))}
           </div>
           <button className="main" onClick={begin}>
-            Defend {site.name}
+            {solo ? `${ruleOf(rule)!.name} at ` : "Defend "}
+            {site.name}
           </button>
           <details>
             <summary>How it works</summary>
@@ -787,7 +936,10 @@ export default function Defend({
               <dt>Mouse</dt>
               <dd>fire, and the right button looks down the sights</dd>
               <dt>1 2 3, Q</dt>
-              <dd>change blaster, R to reload, F to swing it</dd>
+              <dd>
+                change blaster, R to reload, F to swing it. Press R again while
+                the bar is on green and the next magazine hits 15% harder
+              </dd>
               <dt>G, T</dt>
               <dd>throw a grenade, change which one</dd>
               <dt>H</dt>
@@ -814,7 +966,13 @@ export default function Defend({
       )}
       {end && (
         <div className="finale" role="status">
-          <b>{end.won ? "Held" : `${end.waves} waves`}</b>
+          <b>
+            {solo
+              ? end.score.toLocaleString("en-US")
+              : end.won
+                ? "Held"
+                : `${end.waves} ${end.waves === 1 ? "wave" : "waves"}`}
+          </b>
           {story && (
             <p className="holdStars" aria-label={`${end.stars} of 3 stars`}>
               {[1, 2, 3].map((n) => (
@@ -823,20 +981,25 @@ export default function Defend({
             </p>
           )}
           <p>
-            {end.won
-              ? `${site.name} is still there. Somebody should tell the news.`
-              : end.waves
-                ? `They got the shield, but not until wave ${end.waves + 1}.`
-                : "That was quick. Try staying near the shield, and put a turret up first."}
+            {solo
+              ? said(rule, end)
+              : end.won
+                ? `${site.name} is still there. Somebody should tell the news.`
+                : end.waves
+                  ? `They got the shield, but not until wave ${end.waves + 1}.`
+                  : "That was quick. Try staying near the shield, and put a turret up first."}
           </p>
+          <Outcome g={end.g} next={replay} />
+          <Rises list={end.rises} />
           <ol>
             <li>
               Invaders zapped <span>{end.zaps}</span>
             </li>
             <li>
-              Best here{" "}
+              {solo ? "Your best" : "Best here"}{" "}
               <span>
-                {end.best} {end.best === 1 ? "wave" : "waves"}
+                {end.best.toLocaleString("en-US")}{" "}
+                {solo ? "" : end.best === 1 ? "wave" : "waves"}
               </span>
             </li>
             <li>
@@ -850,11 +1013,71 @@ export default function Defend({
             <button className="main" onClick={replay}>
               Again
             </button>
-            <button onClick={back}>Another landmark</button>
+            <button onClick={back}>Something else</button>
           </div>
         </div>
       )}
     </Stage>
+  )
+}
+const rankNow = (id: string) => armRank(id)
+const said = (r: Rule, e: End) =>
+  r === "show"
+    ? e.won
+      ? "Every last one of them. Somebody should put up a plaque."
+      : "Out of time, with a few still in the box."
+    : r === "zone"
+      ? "The ring has stopped moving. You can sit down now."
+      : r === "lone"
+        ? "That was the one life. It was a good one."
+        : `${e.zaps} of them, in two and a half minutes.`
+// What each blaster learned from that.
+export function Rises({ list }: { list: Rise[] }) {
+  if (!list.length) return null
+  return (
+    <ul className="rises">
+      {list.slice(0, 4).map((r) => {
+        const now = recordOf(r.id).xp,
+          from = xpAt(r.to),
+          to = xpAt(r.to + 1),
+          a = armOf(r.id)
+        return (
+          <li key={r.id}>
+            <b>
+              {a.name}{" "}
+              <small>
+                Rank {r.to}
+                {r.to > r.from ? ", up from " + r.from : ""}
+              </small>
+            </b>
+            <i aria-hidden>
+              <i
+                style={{
+                  width:
+                    r.to >= RANKS
+                      ? "100%"
+                      : ((now - from) / (to - from)) * 100 + "%",
+                }}
+              />
+            </i>
+            {r.from < LEARNS && r.to >= LEARNS && (
+              <span>
+                Learned {learned[a.kind][0]}. {learned[a.kind][1]}.
+              </span>
+            )}
+            {r.done.length > 0 && (
+              <span>
+                New for it:{" "}
+                {r.done
+                  .map((d) => fittings.find((f) => f.id === d)?.name)
+                  .join(", ")}
+                . Fit it in the Armory.
+              </span>
+            )}
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 const scoped = (g: Siege) => g.told().reticle === "scope"
@@ -883,11 +1106,15 @@ function draw(el: HTMLCanvasElement | null, g: Siege, site: Site) {
       )
     }
   c.clearRect(0, 0, W, W)
-  dot(site.at[0], site.at[1], 9, "#9fe8f0")
-  g.posts.forEach((f) => dot(f.x, f.z, 4, f.hp > 0 ? "#9fe8f0" : "#ff5f78"))
+  const told = g.told(),
+    lone = loose_(told.rule)
+  if (!lone) dot(site.at[0], site.at[1], 9, "#9fe8f0")
+  if (!lone)
+    g.posts.forEach((f) => dot(f.x, f.z, 4, f.hp > 0 ? "#9fe8f0" : "#ff5f78"))
   g.walls.forEach((f) => dot(f.x, f.z, 5, "#b98a62"))
   g.towers.forEach((f) => dot(f.x, f.z, 6, "#7addd6"))
   g.loot.forEach((f) => dot(f.x, f.z, 5, "#7ee0a0"))
+  if (told.ring) dot(told.ring.x, told.ring.z, 11, "#ffd04a")
   const cart = g.cart()
   if (cart) dot(cart[0], cart[1], 9, "#ffcf8a")
   for (const e of g.list) {

@@ -1,13 +1,14 @@
 // Plays Hold the line by itself, for a great many waves, to see how hard it is
 // and whether anything ever gets stuck. From the app folder:
 //     esbuild scripts/battle/siege.ts --bundle --platform=node --format=esm --outfile=/tmp/siege.mjs
-//     node /tmp/siege.mjs story|endless [runs] [level] [skill 0 to 1] [site] [when] [kit]
+//     node /tmp/siege.mjs story|endless|bosses|show|rush|zone|lone [runs] [level 1 to 10] [skill 0 to 1] [site] [when] [kit]
 import fs from "node:fs"
 import type { Prop } from "../../components/madison/engine"
 import type { SnackId, TossId, Worn } from "../../components/madison/gear"
 import { sites } from "../../components/madison/invaders"
 import { topsOf } from "../../components/madison/tops"
 import { loadGround } from "../../components/madison/walk"
+import type { Rule } from "../../components/madison/siege"
 import type { When } from "../../components/madison/waves"
 import zlib from "node:zlib"
 
@@ -27,13 +28,14 @@ Math.random = rand
 const [
     mode = "story",
     runs = "4",
-    level = "fair",
+    level = "4",
     skill = "0.6",
     only,
     when = "now",
     arms = "rifle,confetti,zapper",
   ] = process.argv.slice(2),
   sharp = Number(skill),
+  alone = /show|rush|zone|lone/.test(mode),
   { sin, cos, hypot, atan2, PI, abs, min, max } = Math
 const prop: Prop = { at() {}, show() {}, drop() {} }
 let alive = 0
@@ -44,7 +46,8 @@ const made = () => {
 const wrap = (a: number) => ((((a + PI) % (2 * PI)) + 2 * PI) % (2 * PI)) - PI
 const main = async () => {
   const { siege, still } = await import("../../components/madison/siege"),
-    { perkOf } = await import("../../components/madison/gear")
+    { perkOf } = await import("../../components/madison/gear"),
+    { arms: all } = await import("../../components/madison/arms")
   const ground = await loadGround(),
     raw = new Uint8Array(
       zlib.gunzipSync(fs.readFileSync("public/map/tops.bin.gz")),
@@ -84,11 +87,11 @@ const main = async () => {
           ground,
           tops,
           site,
-          level: level as "fair",
-          story: mode === "story",
+          level: Number(level),
+          rule: mode as Rule,
           when: when as When,
           seed: 100 + r * 17,
-          kit: arms.split(","),
+          kit: mode === "show" ? all.map((a) => a.id) : arms.split(","),
           owned: [
             "freeze",
             "foam",
@@ -122,6 +125,7 @@ const main = async () => {
         erY = 0,
         target: (typeof g.list)[number] | null = null
       const dt = 1 / 30
+      if (process.env.PULL) h.touch = true
       while (over === null && t < 60 * 60) {
         t += dt
         const me = g.at(),
@@ -132,7 +136,7 @@ const main = async () => {
           since = 0
         }
         since += dt
-        if (since > 400) {
+        if (since > 400 && !alone) {
           stuck++
           console.log(
             "  nothing left to do:",
@@ -162,7 +166,7 @@ const main = async () => {
             const score =
               min(
                 hypot(e.x - me.x, e.z - me.z),
-                hypot(e.x - site.at[0], e.z - site.at[1]) + 4,
+                alone ? 1e9 : hypot(e.x - site.at[0], e.z - site.at[1]) + 4,
               ) - (e.kind === "fuse" || e.kind === "medic" ? 8 : 0)
             if (score < best) {
               best = score
@@ -214,9 +218,10 @@ const main = async () => {
           h.aim = d > 22 && sharp > 0.4
           h.x = strafe
           h.y = hm > 13 ? 0 : d > 20 ? 0.5 : d < 8 ? -1 : 0
-          if (hm > 15) {
-            // Back toward the landmark.
-            const a = wrap(atan2(site.at[0] - me.x, site.at[1] - me.z) - me.yaw)
+          const to = told.ring ?? { x: site.at[0], z: site.at[1] }
+          if (told.ring ? !told.ring.inside : hm > (alone ? 40 : 15)) {
+            // Back toward the landmark, or into the ring.
+            const a = wrap(atan2(to.x - me.x, to.z - me.z) - me.yaw)
             h.x = -sin(a)
             h.y = cos(a)
           }
@@ -267,6 +272,8 @@ const main = async () => {
           (told.phase === "rest" || !target)
         )
           h.use = true
+        if (told.loading > 0.5 && told.loading < 0.68 && rand() < sharp * 0.2)
+          g.reload()
         const a0 = performance.now()
         g.frame(dt, t, h)
         const cost = performance.now() - a0
@@ -285,8 +292,17 @@ const main = async () => {
       }
       const end = g.told()
       if (!over && process.env.WHY)
-        console.log("  lost wave", end.wave, end.node.name, g.list.map((e) => e.kind + (e.cap ? "*" : "")).sort().join(" "))
-      ends.push(over ? end.wave : end.wave - 1)
+        console.log(
+          "  lost wave",
+          end.wave,
+          end.node.name,
+          g.list
+            .map((e) => e.kind + (e.cap ? "*" : ""))
+            .sort()
+            .join(" "),
+        )
+      ends.push(g.score(!!over))
+      if (process.env.TABS) console.log(JSON.stringify(g.tabs()))
       grades.push(g.grade(!!over))
       took.push(t / 60)
       worst = max(worst, end.downs)

@@ -1,5 +1,6 @@
 import type { Arm } from "./arms"
 import type { Bit, Limb } from "./engine"
+import { armRank, did, type Deed } from "./mastery"
 import { owns, upped } from "./purse"
 
 // Everything that isn't a blaster: what is bolted onto one, what is thrown,
@@ -13,7 +14,7 @@ const ink = 0x1a1433,
   gold = 0xffd04a,
   wood = 0x8a5238
 // ------------------------------------------------------ bolted onto a blaster
-export type Slot = "sight" | "barrel" | "mag" | "grip" | "charm"
+export type Slot = "sight" | "barrel" | "mag" | "grip" | "load" | "charm"
 export type Reticle = "post" | "dot" | "ring" | "scope"
 type Spot = {
   // Where things go on this one: the top of it, its business end, its underside.
@@ -27,7 +28,10 @@ export type Fitting = {
   slot: Slot
   name: string
   line: string
-  price: number
+  // What has to be done with the blaster it goes on, and how many times. Loads
+  // come with its rank instead.
+  deed?: Deed
+  goal: number
   // What it does to the numbers.
   does(a: Arm): Partial<Arm>
   bits(s: Spot): Bit[]
@@ -38,6 +42,7 @@ export const slots: { id: Slot; name: string; plain: string }[] = [
   { id: "barrel", name: "Barrel", plain: "As it came" },
   { id: "mag", name: "Magazine", plain: "As it came" },
   { id: "grip", name: "Grip", plain: "As it came" },
+  { id: "load", name: "Load", plain: "Plain" },
   { id: "charm", name: "Charm", plain: "Nothing" },
 ]
 export const fittings: Fitting[] = [
@@ -46,7 +51,8 @@ export const fittings: Fitting[] = [
     slot: "sight",
     name: "Red dot",
     line: "A clear window and one dot",
-    price: 120,
+    deed: "aimed",
+    goal: 40,
     reticle: "dot",
     does: (a) => ({ fov: a.fov * 0.9 }),
     bits: ({ top }) => [
@@ -62,7 +68,8 @@ export const fittings: Fitting[] = [
     slot: "sight",
     name: "Ring sight",
     line: "A wide ring for quick things up close",
-    price: 180,
+    deed: "near",
+    goal: 40,
     reticle: "ring",
     does: (a) => ({ fov: a.fov * 0.94, loose: a.loose * 0.85 }),
     bits: ({ top }) => [
@@ -77,7 +84,8 @@ export const fittings: Fitting[] = [
     slot: "sight",
     name: "Long scope",
     line: "Four times closer. Slower to look around",
-    price: 260,
+    deed: "far",
+    goal: 30,
     reticle: "scope",
     does: (a) => ({ fov: 17, far: a.far * 1.2, loose: a.loose * 0.8 }),
     bits: ({ top }) => [
@@ -94,7 +102,8 @@ export const fittings: Fitting[] = [
     slot: "barrel",
     name: "Long barrel",
     line: "Reaches further and stays together",
-    price: 160,
+    deed: "far",
+    goal: 60,
     does: (a) => ({
       far: a.far * 1.3,
       loose: a.loose * 0.68,
@@ -111,7 +120,8 @@ export const fittings: Fitting[] = [
     slot: "barrel",
     name: "Funnel",
     line: "More of it, all over the place",
-    price: 160,
+    deed: "many",
+    goal: 8,
     does: (a) => ({
       hurt: a.hurt * 1.18,
       loose: a.loose * 1.5,
@@ -129,7 +139,8 @@ export const fittings: Fitting[] = [
     slot: "barrel",
     name: "Cooling fins",
     line: "Shoots a little faster",
-    price: 200,
+    deed: "streak",
+    goal: 25,
     does: (a) => ({ rate: a.rate * 1.14, kick: a.kick * 1.05 }),
     bits: ({ end, front }) =>
       [0, 1, 2, 3].map((i): Bit => [
@@ -148,7 +159,8 @@ export const fittings: Fitting[] = [
     slot: "mag",
     name: "Big jug",
     line: "Half again as much, and slower to swap",
-    price: 150,
+    deed: "zaps",
+    goal: 150,
     does: (a) => ({ mag: Math.ceil(a.mag * 1.5), load: a.load * 1.15 }),
     bits: ({ under }) => [
       [0, under - 0.34, 0.34, 0.24, 0.36, 0.3, 0x7ab8ff, 0.5],
@@ -161,7 +173,8 @@ export const fittings: Fitting[] = [
     slot: "mag",
     name: "Quick clip",
     line: "Reloads a third faster",
-    price: 170,
+    deed: "crisp",
+    goal: 12,
     does: (a) => ({ load: a.load * 0.67 }),
     bits: ({ under }) => [
       [-0.05, under - 0.24, 0.32, 0.08, 0.26, 0.18, red],
@@ -174,7 +187,8 @@ export const fittings: Fitting[] = [
     slot: "grip",
     name: "Front handle",
     line: "Two hands. Kicks far less",
-    price: 130,
+    deed: "hip",
+    goal: 80,
     does: (a) => ({ kick: a.kick * 0.55, loose: a.loose * 0.9 }),
     bits: ({ under, front }) => [
       [0, under - 0.3, front * 0.62, 0.1, 0.32, 0.12, wood],
@@ -186,7 +200,8 @@ export const fittings: Fitting[] = [
     slot: "grip",
     name: "Team strap",
     line: "Swaps and aims quicker",
-    price: 130,
+    deed: "slide",
+    goal: 15,
     does: (a) => ({ kick: a.kick * 0.85 }),
     bits: ({ under }) => [
       [0.09, under - 0.1, 0, 0.03, 0.08, 0.8, red],
@@ -195,11 +210,175 @@ export const fittings: Fitting[] = [
     ],
   },
   {
+    id: "heat",
+    slot: "sight",
+    name: "Heat sight",
+    line: "Whatever you look at glows for everybody, and takes 15% more",
+    deed: "boss",
+    goal: 3,
+    reticle: "ring",
+    does: (a) => ({ fov: a.fov * 0.72, loose: a.loose * 0.9, tag: 0.15 }),
+    bits: ({ top }) => [
+      [0, top, 0.14, 0.16, 0.2, 0.34, ink],
+      [0, top + 0.04, 0.315, 0.12, 0.12, 0.01, 0xff7a3a, 1],
+      [0, top + 0.2, 0.1, 0.06, 0.04, 0.12, 0xff7a3a, 0.6],
+    ],
+  },
+  {
+    id: "choke",
+    slot: "barrel",
+    name: "Choke",
+    line: "Keeps it all in one place. Reaches a little less",
+    deed: "weak",
+    goal: 40,
+    does: (a) => ({ loose: a.loose * 0.42, far: a.far * 0.92 }),
+    bits: ({ end, front }) => [
+      [0, end - 0.08, front + 0.08, 0.16, 0.16, 0.2, steel],
+      [0, end - 0.06, front + 0.2, 0.1, 0.1, 0.06, red],
+    ],
+  },
+  {
+    id: "split",
+    slot: "barrel",
+    name: "Splitter",
+    line: "Two for every one, each three fifths as strong",
+    deed: "zaps",
+    goal: 400,
+    does: (a) => ({
+      many: (a.many ?? 1) * 2,
+      hurt: a.hurt * 0.6,
+      loose: Math.max(a.loose * 1.35, 0.018),
+    }),
+    bits: ({ end, front }) =>
+      [-1, 1].flatMap((s): Bit[] => [
+        [s * 0.07, end - 0.06, front + 0.12, 0.08, 0.1, 0.3, steel],
+        [s * 0.07, end - 0.07, front + 0.27, 0.1, 0.12, 0.05, gold, 0.4],
+      ]),
+  },
+  {
+    id: "feed",
+    slot: "mag",
+    name: "Lucky clip",
+    line: "A hit on a weak spot puts two back",
+    deed: "weak",
+    goal: 90,
+    does: () => ({ feed: 2 }),
+    bits: ({ under }) => [
+      [0, under - 0.26, 0.32, 0.14, 0.28, 0.2, gold, 0.4],
+      [0, under - 0.18, 0.43, 0.08, 0.1, 0.02, red, 0.6],
+    ],
+  },
+  {
+    id: "drum",
+    slot: "mag",
+    name: "Bass drum",
+    line: "More than twice as much. Slow to swap, and you feel it",
+    deed: "waves",
+    goal: 40,
+    does: (a) => ({
+      mag: Math.ceil(a.mag * 2.2),
+      load: a.load * 1.45,
+      heavy: 0.07,
+    }),
+    bits: ({ under }) => [
+      [0, under - 0.36, 0.32, 0.2, 0.4, 0.4, red],
+      [0, under - 0.4, 0.32, 0.22, 0.06, 0.42, cream],
+      [0, under - 0.02, 0.32, 0.22, 0.06, 0.42, cream],
+      [0.11, under - 0.26, 0.32, 0.02, 0.2, 0.2, cream, 0.3],
+    ],
+  },
+  {
+    id: "beam",
+    slot: "grip",
+    name: "Red pointer",
+    line: "Far steadier when you aren’t aiming",
+    deed: "hip",
+    goal: 200,
+    does: () => ({ hip: 0.5 }),
+    bits: ({ under, front }) => [
+      [0, under - 0.12, front * 0.7, 0.09, 0.1, 0.24, ink],
+      [0, under - 0.09, front * 0.7 + 0.125, 0.04, 0.04, 0.01, 0xff3a4a, 1],
+    ],
+  },
+  {
+    id: "wings",
+    slot: "grip",
+    name: "Drumline grip",
+    line: "Shots from a jump or a slide are steady, and hit 20% harder",
+    deed: "air",
+    goal: 30,
+    does: () => ({ stunt: 0.2 }),
+    bits: ({ under, front }) => [
+      [0, under - 0.22, front * 0.55, 0.12, 0.24, 0.1, cream],
+      [0.07, under - 0.14, front * 0.55, 0.04, 0.14, 0.2, red],
+      [-0.07, under - 0.14, front * 0.55, 0.04, 0.14, 0.2, red],
+    ],
+  },
+  {
+    id: "hot",
+    slot: "load",
+    name: "Hot loads",
+    line: "Sets them smoldering for three seconds",
+    goal: 4,
+    does: () => ({ burn: 0.3 }),
+    bits: ({ under }) => [
+      [0.1, under + 0.02, 0.2, 0.04, 0.1, 0.16, 0xff7a3a, 0.9],
+    ],
+  },
+  {
+    id: "cold",
+    slot: "load",
+    name: "Cold loads",
+    line: "Slows them. A long burst freezes them stiff",
+    goal: 7,
+    does: () => ({ chill: 1 }),
+    bits: ({ under }) => [
+      [0.1, under + 0.02, 0.2, 0.04, 0.1, 0.16, 0x8fe8ff, 0.9],
+    ],
+  },
+  {
+    id: "static",
+    slot: "load",
+    name: "Static loads",
+    line: "Every sixth hit jumps to the two nearest",
+    goal: 13,
+    does: () => ({ jolt: 6 }),
+    bits: ({ under }) => [
+      [0.1, under + 0.02, 0.2, 0.04, 0.1, 0.16, 0xc49aff, 0.9],
+    ],
+  },
+  {
+    id: "drill",
+    slot: "load",
+    name: "Drill loads",
+    line: "Straight through armor and bubbles, and one more behind",
+    goal: 16,
+    does: (a) => ({
+      drill: 1,
+      through: a.kind === "ray" ? (a.through ?? 1) + 1 : a.through,
+    }),
+    bits: ({ under }) => [
+      [0.1, under + 0.02, 0.2, 0.04, 0.1, 0.16, 0x7ee0a0, 0.9],
+    ],
+  },
+  {
+    id: "pop",
+    slot: "load",
+    name: "Pop loads",
+    line: "Whatever it finishes goes off, and takes its friends along",
+    goal: 19,
+    does: () => ({ pop: 1 }),
+    bits: ({ under }) => [
+      [0.1, under + 0.02, 0.2, 0.04, 0.1, 0.16, 0xff5f78, 0.9],
+    ],
+  },
+  {
     id: "wedge",
     slot: "charm",
     name: "Cheese wedge",
     line: "Hangs off the side and does nothing at all",
-    price: 60,
+    deed: "waves",
+    goal: 5,
     does: () => ({}),
     bits: ({ under }) => [
       [0.15, under - 0.04, 0.2, 0.02, 0.1, 0.02, ink],
@@ -212,7 +391,8 @@ export const fittings: Fitting[] = [
     slot: "charm",
     name: "Little goose",
     line: "Looks the way you’re going",
-    price: 60,
+    deed: "flying",
+    goal: 25,
     does: () => ({}),
     bits: ({ under }) => [
       [0.15, under - 0.04, 0.2, 0.02, 0.1, 0.02, ink],
@@ -226,7 +406,8 @@ export const fittings: Fitting[] = [
     slot: "charm",
     name: "Pennant",
     line: "Red and white, on a stick",
-    price: 60,
+    deed: "waves",
+    goal: 20,
     does: () => ({}),
     bits: ({ top }) => [
       [0.11, top - 0.1, -0.12, 0.02, 0.46, 0.02, steel],
@@ -251,7 +432,19 @@ export function fit(arm: string, slot: Slot, id: string | undefined) {
     localStorage.setItem(FIT, JSON.stringify(all))
   } catch {}
 }
-export const hasFitting = (arm: string, id: string) => owns(`fit:${arm}.${id}`)
+// Won by what has been done with that one blaster, and only on that one.
+export const hasFitting = (arm: string, id: string) => {
+  const f = fittings.find((v) => v.id === id)
+  return (
+    !!f &&
+    (f.deed
+      ? did(arm, f.deed) >= f.goal || owns(`fit:${arm}.${id}`)
+      : armRank(arm) >= f.goal)
+  )
+}
+export const asked = fittings.flatMap((f) =>
+  f.deed ? [{ id: f.id, deed: f.deed, goal: f.goal }] : [],
+)
 // Some have a sight, or half a sight, on them already.
 const native: Record<string, Reticle> = {
   rail: "scope",
@@ -293,7 +486,18 @@ export function spotOf(bits: readonly Bit[]): Spot {
 export const sightLine = (bits: readonly Bit[], on: Fitted | undefined) => {
   const { top } = spotOf(bits),
     r = partsOf(on).find((f) => f.slot === "sight")?.id
-  return top + (r === "dot" ? 0.13 : r === "ring" ? 0.15 : r ? 0.145 : 0.07)
+  return (
+    top +
+    (r === "dot"
+      ? 0.13
+      : r === "heat"
+        ? 0.1
+        : r === "ring"
+          ? 0.15
+          : r
+            ? 0.145
+            : 0.07)
+  )
 }
 const post = ({ top, front }: Spot): Bit[] => [
   [-0.045, top, 0, 0.03, 0.07, 0.04, ink],

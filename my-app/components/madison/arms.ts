@@ -32,6 +32,17 @@ export type Arm = {
   // Takes a moment to get going.
   wind?: number
   kick: number
+  // What parts and loads can do to it. See gear.ts.
+  burn?: number
+  chill?: number
+  jolt?: number
+  drill?: number
+  pop?: number
+  feed?: number
+  tag?: number
+  hip?: number
+  stunt?: number
+  heavy?: number
   fov: number
   ink: number
   sound: SoundName
@@ -543,6 +554,8 @@ export const armed = (id: string) => !armOf(id).price || owns("arm:" + id)
 export const BEST = 5
 export const armCost = (level: number) => [110, 190, 300, 450, 700][level] ?? 0
 export const armLevel = (id: string) => Math.min(BEST, upped("arm." + id))
+// What a blaster wears once there is nothing left for it to learn.
+export const golden = 0xffc53a
 export const sharp = (a: Arm, level = armLevel(a.id)): Arm => ({
   ...a,
   hurt: a.hurt * (1 + level * 0.14),

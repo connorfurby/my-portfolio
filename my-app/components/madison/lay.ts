@@ -37,7 +37,8 @@ export function lay(
       over[j * N + i] =
         ground.over(cx - R + i + 0.5, cz - R + j + 0.5, h + 1.6) ?? h + 1.8
     }
-  const home = cellOf(cx, cz),
+  let goal = cellOf(cx, cz)
+  const home = goal,
     homeY = Number.isNaN(lie[home]) ? engine.height(cx, cz) : lie[home],
     rings: number[][] = []
   // How far every spot is from the landmark, going round what is in the way, and
@@ -52,8 +53,8 @@ export function lay(
     stale = false
     next.fill(1e9)
     for (const r of rings) if (r) r.length = 0
-    ;(rings[0] ??= []).push(home)
-    next[home] = 0
+    ;(rings[0] ??= []).push(goal)
+    next[goal] = 0
     d = v = 0
     row = 0
   }
@@ -173,6 +174,13 @@ export function lay(
     homeY,
     chart,
     work,
+    // Sends everybody somewhere else instead, once it has been worked out.
+    aim(x: number, z: number) {
+      const k = cellOf(x, z)
+      if (k < 0 || k === goal || Number.isNaN(lie[k])) return
+      goal = k
+      stale = true
+    },
     cellOf,
     floorAt,
     // The turn that leads toward the middle from here.

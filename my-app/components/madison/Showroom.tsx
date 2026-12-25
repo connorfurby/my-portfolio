@@ -4,6 +4,17 @@ import { count } from "./count"
 import type { Bit } from "./engine"
 import { flight } from "./flight"
 import { X } from "./icons"
+import {
+  asks,
+  DROVE,
+  earnedPart,
+  logOf,
+  rankOf,
+  RANKS,
+  SETUP,
+  sofar,
+  toNext,
+} from "./miles"
 import { outfit } from "./motor"
 import { prized } from "./prices"
 import { buy, improve, owns } from "./purse"
@@ -40,6 +51,7 @@ import {
   upgrades,
   wheels,
   wings,
+  WORKS,
   wraps,
   type Build,
   type Pick,
@@ -63,6 +75,10 @@ const bays = [
   [
     "Upgrades",
     "M4 0h1v1h2v1h1v2h1v1H8v2H7v1H5v1H4V8H2V7H1V5H0V4h1V2h1V1h2zM3 3v3h3V3z",
+  ],
+  [
+    "Setup",
+    "M1 0h1v2h1v2H2v5H1V4H0V2h1zM4 0h1v5h1v2H5v2H4V7H3V5h1zM7 0h1v1h1v2H8v6H7V3H6V1h1z",
   ],
   ["Paint", "M1 0h6v1h1v1h1v2H5v1h1v4H3V5h1V3h3V2H6V1H1z"],
   ["Wheels", "M3 0h3v1h2v2h1v3H8v2H6v1H3V8H1V6H0V3h1V1h2zM3 3v3h3V3z"],
@@ -184,6 +200,12 @@ export default function Showroom({
   close: () => void
   drive: (r: string) => void
 }) {
+  const [, drove] = useState(0)
+  useEffect(() => {
+    const f = () => drove((n) => n + 1)
+    addEventListener(DROVE, f)
+    return () => removeEventListener(DROVE, f)
+  }, [])
   const box = useRef<HTMLDialogElement>(null),
     rail = useRef<HTMLDivElement>(null),
     page = useRef<HTMLDivElement>(null),
@@ -364,6 +386,8 @@ export default function Showroom({
     </section>
   )
   const spec = garage[ride],
+    rank = rankOf(ride),
+    road = !spec.wet && spec.kind !== "plane" && spec.kind !== "lift",
     has = (s: Slot) => takes(ride, s),
     short = (n: number) => `${n - p.curds} more curds to go`
   return (
@@ -387,6 +411,22 @@ export default function Showroom({
           <div className="bayName">
             <b>{spec.name}</b>
             <span>{spec.line}</span>
+            {mine && (
+              <span className="bayRank">
+                Rank {rank}
+                <i
+                  role="img"
+                  aria-label={
+                    rank >= RANKS
+                      ? "Top rank"
+                      : Math.round(toNext(ride) * 100) + " percent to the next"
+                  }
+                >
+                  <i style={{ width: toNext(ride) * 100 + "%" }} />
+                </i>
+                {((logOf(ride).far ?? 0) / 1000).toFixed(1)} km driven
+              </span>
+            )}
           </div>
           {!mine && (
             <span className="bayLock">
@@ -527,10 +567,11 @@ export default function Showroom({
                     >
                       <b>{name}</b>
                       <span>{line}</span>
-                      <i role="img" aria-label={`${n} of ${MOST}`}>
-                        {Array.from({ length: MOST }, (_, i) => (
+                      <i role="img" aria-label={`${n} of ${WORKS}`}>
+                        {Array.from({ length: WORKS }, (_, i) => (
                           <i
                             key={i}
+                            data-works={i === MOST || undefined}
                             data-on={
                               i < n
                                 ? "yes"
@@ -541,9 +582,20 @@ export default function Showroom({
                           />
                         ))}
                       </i>
+                      {full && (
+                        <span className="bayAsk">
+                          {earnedPart(ride, u.id)
+                            ? "Race part fitted"
+                            : `${asks(ride, u.id).line} for the race part. ${sofar(ride, u.id)}.`}
+                        </span>
+                      )}
                       <small>
                         {full ? (
-                          "Best there is"
+                          earnedPart(ride, u.id) ? (
+                            "Best there is"
+                          ) : (
+                            "Drive for it"
+                          )
                         ) : (
                           <>
                             <Curd size={16} /> {cost_}
@@ -559,6 +611,76 @@ export default function Showroom({
                 it’s fair on everybody. They still pay.
               </li>
             </ul>
+          )}
+          {bay === "Setup" && (
+            <>
+              <p className="bayNote">
+                Free to change, any time. Each one opens as you drive this
+                vehicle more. Fair races ignore all of it.
+              </p>
+              <ul className="bayTune">
+                {(
+                  [
+                    ["gears", "Gearing", "Quick away", "Fast flat out", true],
+                    [
+                      "height",
+                      "Ride height",
+                      "Low and flat",
+                      "Tall and soft",
+                      road,
+                    ],
+                    ["loose", "Balance", "Planted", "Slides easily", road],
+                  ] as const
+                )
+                  .filter((s) => s[4])
+                  .map(([id, name, less, more]) => {
+                    const open_ = mine && rank >= SETUP[id],
+                      v = build[id] ?? 0
+                    return (
+                      <li key={id} data-locked={!open_ || undefined}>
+                        <label>
+                          <b>{name}</b>
+                          <input
+                            type="range"
+                            min={-1}
+                            max={1}
+                            step={0.25}
+                            value={v}
+                            disabled={!open_}
+                            aria-valuetext={
+                              !v
+                                ? "In the middle"
+                                : `${Math.abs(v * 100)} percent ${v < 0 ? less : more}`
+                            }
+                            onChange={(e) =>
+                              apply({ [id]: Number(e.target.value) })
+                            }
+                          />
+                        </label>
+                        <span>
+                          <span>{less}</span>
+                          <span>{more}</span>
+                        </span>
+                        {!open_ && (
+                          <small>
+                            {mine
+                              ? `Opens at rank ${SETUP[id]}`
+                              : "Once it’s yours"}
+                          </small>
+                        )}
+                      </li>
+                    )
+                  })}
+              </ul>
+              {mine && (build.gears || build.height || build.loose) ? (
+                <button
+                  className="bayReset"
+                  onClick={() => apply({ gears: 0, height: 0, loose: 0 })}
+                >
+                  Put it back to factory
+                </button>
+              ) : null}
+            </>
           )}
           {bay === "Paint" && (
             <>

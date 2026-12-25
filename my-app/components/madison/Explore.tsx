@@ -23,6 +23,7 @@ const Roam = dynamic(() => import("./Roam"), { ssr: false }),
   Craft = dynamic(() => import("./Craft"), { ssr: false }),
   Skydive = dynamic(() => import("./Skydive"), { ssr: false }),
   Fight = dynamic(() => import("./Fight"), { ssr: false }),
+  TagStage = dynamic(() => import("./Tag"), { ssr: false }),
   Defend = dynamic(() => import("./Defend"), { ssr: false }),
   Showroom = dynamic(() => import("./Showroom"), { ssr: false }),
   Armory = dynamic(() => import("./Armory"), { ssr: false }),
@@ -53,6 +54,7 @@ type Trip =
   | "dive"
   | "fight"
   | "defend"
+  | "tag"
   | "scope"
   | "time"
   | "xray"
@@ -65,7 +67,7 @@ type Trip =
   | "ask"
 // Everything here that needs the city drawn.
 const rides =
-  "tour roam card drive craft dive fight defend scope time xray flamingos carillon photo build".split(
+  "tour roam card drive craft dive fight defend tag scope time xray flamingos carillon photo build".split(
     " ",
   )
 const machines: (Pin & { id: string; go: string; label: string })[] = [
@@ -342,6 +344,7 @@ export default function Explore() {
       {mode === "dive" && <Skydive leave={leave} walk={hop} />}
       {mode === "fight" && <Fight leave={leave} />}
       {mode === "defend" && <Defend key={what} start={what} leave={leave} />}
+      {mode === "tag" && <TagStage key={what} start={what} leave={leave} />}
       {mode === "scope" && <Telescope leave={leave} />}
       {mode === "time" && <TimeMachine leave={leave} />}
       {mode === "xray" && <XRay leave={leave} />}

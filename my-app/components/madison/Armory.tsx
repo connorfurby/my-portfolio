@@ -11,6 +11,7 @@ import {
   carried,
   carry,
   collection,
+  golden,
   modelOf,
   paintArm,
   punch,
@@ -18,6 +19,32 @@ import {
   sharp,
 } from "./arms"
 import { count } from "./count"
+import {
+  dressArm,
+  fit,
+  fitted,
+  fittings,
+  gearLevel,
+  gears,
+  hasFitting,
+  hasToss,
+  refit,
+  slots,
+  tosses,
+} from "./gear"
+import {
+  armRank,
+  deeds,
+  did,
+  learned,
+  LEARNS,
+  nextSharp,
+  RANKS,
+  recordOf,
+  rewards,
+  sharpest,
+  xpAt,
+} from "./mastery"
 import type { Bit } from "./engine"
 import { flight } from "./flight"
 import { X } from "./icons"
@@ -26,6 +53,8 @@ import { paints } from "./tuning"
 import { Balance, Curd, usePurse } from "./Wallet"
 import Turntable from "./Turntable"
 
+const shelves = ["Blasters", "Parts", "Throw", "Wear"] as const
+type Shelf = (typeof shelves)[number]
 // Every blaster there is: which three to carry, and how good to make them.
 const hex = (n: number) => "#" + n.toString(16).padStart(6, "0")
 export default function Armory({
@@ -43,6 +72,8 @@ export default function Armory({
     [kit, set] = useState(carried),
     [coats, dip] = useState(armPaint),
     [bits, model] = useState<Bit[]>([]),
+    [shelf, turn] = useState<Shelf>("Blasters"),
+    [on, put] = useState(fitted),
     [trying, attempt] = useState<[string, number, number] | null>(null)
   useEffect(() => {
     box.current?.showModal()
@@ -51,14 +82,17 @@ export default function Armory({
   }, [])
   const a = armOf(id),
     level = armLevel(id),
-    now = sharp(a, level),
+    now = refit(sharp(a, level), on[id]),
+    rank = armRank(id),
+    { xp } = recordOf(id),
+    cap = sharpest(rank),
     mine = armed(id),
     grown = levelOf(p.xp) >= a.level,
     coat = trying ? trying[1] : (coats[id] ?? a.coat),
     price = armCost(level)
   useEffect(() => {
-    model(modelOf(armOf(id), coat))
-  }, [id, coat])
+    model(dressArm(id, modelOf(armOf(id), coat), on[id]))
+  }, [id, coat, on])
   const equip = (slot: number) => {
     const next = [...kit],
       was = next.indexOf(id)
@@ -75,7 +109,7 @@ export default function Armory({
         Math.sqrt(punch(now) / top),
         `${Math.round(punch(now))} a second`,
       ],
-      ["Reach", now.far / 120, `${now.far} meters`],
+      ["Reach", now.far / 120, `${Math.round(now.far)} meters`],
       ["Magazine", Math.sqrt(now.mag / 200), `${now.mag}`],
       ["Reload", 1 - now.load / 3.6, `${now.load.toFixed(1)} seconds`],
     ]
@@ -93,6 +127,28 @@ export default function Armory({
           <b>{a.name}</b>
           <span style={{ color: rarity[a.rare][1] }}>{rarity[a.rare][0]}</span>
           <span>{a.line}</span>
+          {mine && (
+            <div className="armRank">
+              <span>Rank {rank}</span>
+              <i aria-hidden>
+                <i
+                  style={{
+                    width:
+                      (rank >= RANKS
+                        ? 1
+                        : (xp - xpAt(rank)) / (xpAt(rank + 1) - xpAt(rank))) *
+                        100 +
+                      "%",
+                  }}
+                />
+              </i>
+              <small>
+                {rank >= RANKS
+                  ? "Nothing left to learn"
+                  : `${(xpAt(rank + 1) - xp).toLocaleString("en-US")} to go`}
+              </small>
+            </div>
+          )}
           {stats.map(([name, v, say]) => (
             <div key={name}>
               <span>{name}</span>
@@ -133,8 +189,37 @@ export default function Armory({
             </button>
           ))}
         </div>
-        <div className="closetPage">
-          {mine ? (
+        <div className="closetTabs armTabs" role="tablist" aria-label="Shelves">
+          {shelves.map((s) => (
+            <button
+              key={s}
+              role="tab"
+              aria-selected={shelf === s}
+              onClick={() => {
+                turn(s)
+                flight.sfx("tap")
+              }}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+        <div className="closetPage" key={shelf}>
+          {shelf === "Parts" && (
+            <Parts
+              id={id}
+              mine={mine}
+              on={on[id]}
+              set={(slot, part) => {
+                fit(id, slot, part)
+                put(fitted())
+                flight.sfx(part ? "click" : "tap")
+              }}
+            />
+          )}
+          {shelf === "Throw" && <Throwables level={levelOf(p.xp)} />}
+          {shelf === "Wear" && <Wearables />}
+          {shelf === "Blasters" && mine ? (
             <ul className="shopParts">
               <li>
                 <div>
@@ -147,13 +232,15 @@ export default function Armory({
                   </i>
                 </div>
                 <button
-                  disabled={level >= BEST || p.curds < price}
+                  disabled={level >= BEST || level >= cap || p.curds < price}
                   onClick={() => {
                     if (improve("arm." + id, price)) flight.sfx("found")
                   }}
                 >
                   {level >= BEST ? (
                     "Best there is"
+                  ) : level >= cap ? (
+                    `At rank ${nextSharp(level)}`
                   ) : (
                     <>
                       <Curd size={16} /> {price}
@@ -161,20 +248,41 @@ export default function Armory({
                   )}
                 </button>
               </li>
+              <li>
+                <div>
+                  <b>{learned[a.kind][0]}</b>
+                  <span>{learned[a.kind][1]}</span>
+                </div>
+                <em>{rank >= LEARNS ? "Learned" : `Rank ${LEARNS}`}</em>
+              </li>
+              <li className="armRoad">
+                <b>What’s ahead</b>
+                <ol>
+                  {rewards(a)
+                    .filter((r) => r.rank > rank)
+                    .slice(0, 5)
+                    .map((r) => (
+                      <li key={r.rank + r.name}>
+                        <small>Rank {r.rank}</small> {r.name}
+                      </li>
+                    ))}
+                  {rank >= RANKS && <li>All of it. It wears gold now.</li>}
+                </ol>
+              </li>
               {!kit.includes(id) && (
                 <li className="shopNote">
                   Tap one of the three slots above to carry this instead.
                 </li>
               )}
             </ul>
-          ) : (
+          ) : shelf !== "Blasters" ? null : (
             <p className="closetNote">
               {grown
                 ? "Buy it, then put it in one of the three slots above."
                 : `Yours to buy from level ${a.level}. You’re level ${levelOf(p.xp)}, and everything you play counts.`}
             </p>
           )}
-          <div className="shopTiles armTiles">
+          <div className="shopTiles armTiles" hidden={shelf !== "Blasters"}>
             {arms.map((o) => {
               const have = armed(o.id),
                 near = levelOf(p.xp) >= o.level
@@ -193,11 +301,7 @@ export default function Armory({
                   <b>{o.name}</b>
                   <small>
                     {have ? (
-                      armLevel(o.id) ? (
-                        `Sharpened ${armLevel(o.id)}`
-                      ) : (
-                        "Yours"
-                      )
+                      `Rank ${armRank(o.id)}`
                     ) : near ? (
                       <>
                         <Curd size={14} /> {o.price}
@@ -210,13 +314,27 @@ export default function Armory({
               )
             })}
           </div>
-          {mine && (
+          {mine && shelf === "Blasters" && (
             <section>
               <h3>Paint</h3>
               <p className="shopNote">
                 Paint you buy here works in the Garage too.
               </p>
               <div className="shopInks">
+                <button
+                  disabled={rank < RANKS}
+                  aria-pressed={coat === golden}
+                  onClick={() => {
+                    attempt(null)
+                    paintArm(id, golden)
+                    dip(armPaint())
+                    flight.sfx("found")
+                  }}
+                >
+                  <i style={{ background: hex(golden) }} />
+                  <span>Solid gold</span>
+                  {rank < RANKS && <small>Rank {RANKS}</small>}
+                </button>
                 {paints.map(([name, ink, cost]) => {
                   const free = !cost || owns("paint:" + ink)
                   return (
@@ -298,5 +416,153 @@ export default function Armory({
         </footer>
       </div>
     </dialog>
+  )
+}
+
+// What is bolted on, and what it would take to get the rest.
+function Parts({
+  id,
+  mine,
+  on,
+  set,
+}: {
+  id: string
+  mine: boolean
+  on: ReturnType<typeof fitted>[string] | undefined
+  set: (slot: (typeof slots)[number]["id"], part: string | undefined) => void
+}) {
+  if (!mine)
+    return (
+      <p className="closetNote">
+        Parts are won with the blaster they go on. Get this one first.
+      </p>
+    )
+  return (
+    <>
+      <p className="shopNote">
+        Nothing here is for sale. Each part is won by doing something with this
+        blaster, in any of the seven ways to play.
+      </p>
+      {slots.map((s) => (
+        <section key={s.id} className="armParts">
+          <h3>{s.name}</h3>
+          <div>
+            <button
+              aria-pressed={!on?.[s.id]}
+              onClick={() => set(s.id, undefined)}
+            >
+              <b>{s.plain}</b>
+            </button>
+            {fittings
+              .filter((f) => f.slot === s.id)
+              .map((f) => {
+                const have = hasFitting(id, f.id),
+                  now = f.deed ? did(id, f.deed) : armRank(id)
+                return (
+                  <button
+                    key={f.id}
+                    aria-pressed={on?.[s.id] === f.id}
+                    aria-disabled={!have}
+                    data-have={have}
+                    onClick={() => have && set(s.id, f.id)}
+                  >
+                    <b>{f.name}</b>
+                    <span>{f.line}</span>
+                    {!have && (
+                      <>
+                        <small>
+                          {f.deed
+                            ? `${deeds[f.deed](f.goal)}. ${Math.min(now, f.goal)} so far`
+                            : `Comes at rank ${f.goal}`}
+                        </small>
+                        <i aria-hidden>
+                          <i
+                            style={{
+                              width: Math.min(1, now / f.goal) * 100 + "%",
+                            }}
+                          />
+                        </i>
+                      </>
+                    )}
+                  </button>
+                )
+              })}
+          </div>
+        </section>
+      ))}
+    </>
+  )
+}
+function Throwables({ level }: { level: number }) {
+  const p = usePurse()
+  return (
+    <ul className="shopParts">
+      {tosses.map((t) => {
+        const have = hasToss(t)
+        return (
+          <li key={t.id}>
+            <Turntable bits={t.bits} wide={56} high={48} />
+            <div>
+              <b>{t.name}</b>
+              <span>{t.line}</span>
+            </div>
+            <button
+              disabled={have || level < t.level || p.curds < t.price}
+              onClick={() => {
+                if (buy("toss:" + t.id, t.price)) flight.sfx("coin")
+              }}
+            >
+              {have ? (
+                "Yours"
+              ) : level < t.level ? (
+                `Level ${t.level}`
+              ) : (
+                <>
+                  <Curd size={16} /> {t.price}
+                </>
+              )}
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+function Wearables() {
+  const p = usePurse()
+  return (
+    <ul className="shopParts">
+      {gears.map((g) => {
+        const l = gearLevel(g.id),
+          price = g.prices[l]
+        return (
+          <li key={g.id}>
+            <div>
+              <b>{g.name}</b>
+              <span>{g.line(Math.min(l + 1, g.prices.length))}</span>
+              <i aria-label={`${l} of ${g.prices.length}`}>
+                {g.prices.map((_, i) => (
+                  <i key={i} data-on={i < l} />
+                ))}
+              </i>
+            </div>
+            <button
+              disabled={price === undefined || p.curds < price}
+              onClick={() => {
+                if (improve("gear." + g.id, price)) flight.sfx("found")
+              }}
+            >
+              {price === undefined ? (
+                "Best there is"
+              ) : (
+                <>
+                  <Curd size={16} /> {price}
+                </>
+              )}
+            </button>
+          </li>
+        )
+      })}
+    </ul>
   )
 }

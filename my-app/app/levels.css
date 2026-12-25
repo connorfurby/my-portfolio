@@ -394,3 +394,223 @@
     min-height: 40px;
   }
 }
+/* Perfect reloads, the ring, and what blasters learn. */
+.snapBar {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 46px);
+  z-index: 2;
+  width: 132px;
+  height: 12px;
+  translate: -50% 0;
+  background: #120c26d9;
+  box-shadow: 0 0 0 3px #120c26d9;
+}
+.snapBar[hidden] {
+  display: none;
+}
+.snapBar em {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #7ce0a0;
+}
+.snapBar i {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 4px;
+  background: #fff4e0;
+}
+.snapBar[data-tried="true"] em {
+  background: #7a4a5a;
+}
+.holdRing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  color: #ffd04a;
+}
+.holdRing[data-in="true"] {
+  color: #7ce0a0;
+}
+.holdRing i {
+  display: inline-block;
+  font-style: normal;
+}
+.holdRing[data-in="true"] i {
+  display: none;
+}
+:is(.holdShield, .holdBuild)[hidden] {
+  display: none;
+}
+.rises {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px 14px 12px;
+  background: #241c40;
+  list-style: none;
+}
+.finale .rises li {
+  display: grid;
+  gap: 4px;
+}
+.rises b {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 400;
+}
+.rises small {
+  color: #cbbfe4;
+}
+.rises li > i {
+  height: 8px;
+  background: #120c26;
+}
+.rises li > i > i {
+  display: block;
+  height: 100%;
+  background: #ffb020;
+}
+.finale .rises li > span {
+  color: #9fe8c0;
+  font-size: 16px;
+}
+.holdKit small {
+  display: block;
+  color: #cbbfe4;
+}
+.armTabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 0 14px;
+}
+.eggBook .armTabs button {
+  min-height: 44px;
+  padding: 4px 6px 8px;
+  background: #241c40;
+}
+.eggBook .armTabs button[aria-selected="true"] {
+  background: #ffcf8a;
+  color: #17102d;
+}
+.armTiles[hidden] {
+  display: none;
+}
+.eggBook .shopParts li > em {
+  color: #7ce0a0;
+  font-style: normal;
+  white-space: nowrap;
+}
+.eggBook .shopParts li.armRoad {
+  display: block;
+}
+.armRoad ol {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.eggBook .shopParts .armRoad li {
+  display: block;
+  padding: 0;
+  background: none;
+}
+.eggBook .armRoad small {
+  display: inline-block;
+  min-width: 70px;
+  color: #ffcf8a;
+}
+.armParts > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.eggBook .armParts button {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 3px;
+  min-height: 52px;
+  padding: 8px 12px 11px;
+  background: #34295c;
+  text-align: left;
+}
+.eggBook .armParts button[data-have="false"] {
+  background: #1f1738;
+}
+.eggBook .armParts button[aria-pressed="true"] {
+  background: #46397c;
+  box-shadow: inset 5px 0 #ffcf8a;
+}
+.eggBook .armParts b {
+  font-size: 17px;
+  font-weight: 400;
+}
+.eggBook .armParts span {
+  color: #cbbfe4;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.eggBook .armParts small {
+  color: #ffb0c4;
+  font-size: 14px;
+}
+.armParts button > i {
+  width: 100%;
+  height: 7px;
+  background: #120c26;
+}
+.armParts button > i > i {
+  display: block;
+  height: 100%;
+  background: #ffb020;
+}
+@media (max-width: 620px) {
+  .armParts > div {
+    grid-template-columns: 1fr;
+  }
+}
+
+.roam .holdLobby .holdTabs {
+  grid-template-columns: repeat(4, 1fr);
+}
+.roam .holdLobby .holdTabs button {
+  justify-items: center;
+  padding: 9px 6px 13px;
+  text-align: center;
+}
+@media (max-width: 620px) {
+  .roam .holdLobby .holdTabs {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.roam .holdLobby .tagTabs {
+  grid-template-columns: 1fr 1fr;
+}
+.tagGoal {
+  position: absolute;
+  left: 50%;
+  top: calc(112px + env(safe-area-inset-top));
+  z-index: 2;
+  translate: -50% 0;
+}
+
+@media (hover: none) and (orientation: portrait) {
+  .roam:not(:has(.holdBuild)) .holdArm {
+    top: calc(176px + env(safe-area-inset-top));
+    bottom: auto;
+  }
+  .roam:not(:has(.holdBuild)) .feed {
+    top: calc(262px + env(safe-area-inset-top));
+  }
+}
+.snapBar {
+  pointer-events: none;
+}

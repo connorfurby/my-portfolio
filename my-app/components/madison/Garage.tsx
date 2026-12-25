@@ -22,7 +22,7 @@ import { drawMini } from "./minimap"
 import * as models from "./models"
 import { motor, outfit, pad, type Motor, type Ticket } from "./motor"
 import { earn, pay } from "./purse"
-import { lessons, thumbs } from "./RideHud"
+import { Cog, lessons, thumbs, turnCog } from "./RideHud"
 import RideStill from "./RideStill"
 import { courses, garage, rides, type Course, type Ride } from "./rides"
 import { keepLook, lookNames, looks, savedLook } from "./rig"
@@ -249,6 +249,8 @@ export default function Drive({
         mark = 0,
         done = false,
         said = -1,
+        // When the gas went down before the start, and nought of it yet.
+        down = -9,
         said_ = ""
       const ghosts: { prop: Prop; path: number[][] }[] = [],
         posts: Prop[] = [],
@@ -546,6 +548,7 @@ export default function Drive({
         nag((said_ = ""))
         rank(0)
         t = -3.2
+        down = -9
         path = []
         mark = 0
         done = false
@@ -791,6 +794,17 @@ export default function Drive({
               said = n
               shout(n > 0 ? String(n) : n === 0 ? "Go!" : "")
               if (n >= 0) flight.sfx(n ? "tap" : "bells")
+              // On the gas just as it says go, and it leaps off the line.
+              if (n === 0 && down > -0.45) {
+                m.launch(down > -0.2 ? 1.25 : 0.8)
+                nag(down > -0.2 ? "Perfect start" : "Good start")
+                setTimeout(() => nag(said_), 1200)
+              }
+            }
+            if (t < 0) {
+              const on = held.has("go") || held.has("w") || sy - stick.y > 0.5
+              if (!on) down = -9
+              else if (down < -8) down = t
             }
           }
           const free = m.frame(kit.busy() ? 0 : dt, now, p, halt),
@@ -853,6 +867,17 @@ export default function Drive({
                     ? "Wrong way. Turn around"
                     : ""
             if (say !== said_) nag((said_ = say))
+            m.among(
+              t < 0
+                ? []
+                : bots.map((b, i) => ({
+                    i: -1 - i,
+                    x: b.x,
+                    z: b.z,
+                    vx: sin(b.yaw) * b.v,
+                    vz: cos(b.yaw) * b.v,
+                  })),
+            )
             let ahead = 0
             bots.forEach((b) => {
               const sharp_ = edge(1),
@@ -1192,6 +1217,7 @@ export default function Drive({
             fast = d.mph + " mph",
             when = clock(max(0, job !== "race" ? left : done ? took : t))
           if (b_ && b_.textContent !== fast) b_.textContent = fast
+          turnCog(b_?.parentElement ?? null, d)
           if (a_ && a_.textContent !== when) a_.textContent = when
           if (trick.current) {
             trick.current.hidden = !d.trick
@@ -1329,6 +1355,7 @@ export default function Drive({
         <b ref={clockFace}>0:00.0</b>
         {job !== "race" && <b ref={purse}>0</b>}
         <span ref={dial}>0 mph</span>
+        <Cog />
         <span className="tank">
           <i ref={boostBar} />
         </span>

@@ -1008,3 +1008,141 @@
     display: none;
   }
 }
+
+/* Gears, ranks and the setup bay */
+.cog {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cog[hidden] {
+  display: none !important;
+}
+.cog b {
+  min-width: 0.7em;
+  color: #ffd04a;
+  text-align: center;
+}
+.cog > i {
+  width: 46px;
+  height: 7px;
+  overflow: hidden;
+  background: #0008;
+}
+.cog > i > i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #7addd6;
+  transform-origin: left;
+}
+.cog[data-hot="true"] > i > i {
+  background: #ff6a4a;
+}
+.tank[data-charge="1"] {
+  box-shadow: 0 0 0 3px #7ab8ff;
+}
+.tank[data-charge="2"] {
+  box-shadow: 0 0 0 3px #ff9a3a;
+}
+.tank[data-charge="3"] {
+  box-shadow: 0 0 0 3px #ff5fc8;
+}
+.eggBook .bayRank {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffe2a0;
+}
+.bayRank > i {
+  width: 70px;
+  height: 8px;
+  background: #0f0b20;
+}
+.bayRank > i > i {
+  display: block;
+  height: 100%;
+  background: #ffd04a;
+}
+.eggBook .bayParts li span.bayAsk {
+  color: #ffe2a0;
+}
+.bayParts button > i > i[data-works] {
+  width: 22px;
+  outline: 2px solid #ffcf8a;
+  outline-offset: -2px;
+}
+.eggBook .bayTune {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+}
+.eggBook .bayTune li {
+  display: block;
+  padding: 11px 14px 13px;
+  background: #2a2150;
+}
+.bayTune label {
+  display: grid;
+  gap: 8px;
+}
+.eggBook .bayTune b {
+  color: #fff4e0;
+  font: 400 18px/1.2 var(--font-pixel);
+}
+.bayTune input {
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: none;
+  appearance: none;
+  cursor: pointer;
+}
+.bayTune input::-webkit-slider-runnable-track {
+  height: 10px;
+  background: #0f0b20;
+}
+.bayTune input::-moz-range-track {
+  height: 10px;
+  background: #0f0b20;
+}
+.bayTune input::-webkit-slider-thumb {
+  width: 18px;
+  height: 26px;
+  margin-top: -8px;
+  background: #ffd04a;
+  appearance: none;
+}
+.bayTune input::-moz-range-thumb {
+  width: 18px;
+  height: 26px;
+  border: 0;
+  border-radius: 0;
+  background: #ffd04a;
+}
+.bayTune input:focus-visible {
+  outline: 3px solid #ffcf8a;
+}
+.bayTune [data-locked] input {
+  opacity: 0.35;
+  cursor: default;
+}
+.eggBook .bayTune li > span {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  color: #cbbfe4;
+  font: 400 16px/1.25 var(--font-pixel);
+}
+.eggBook .bayParts button:disabled {
+  opacity: 1;
+}
+@media (max-width: 760px) {
+  .eggBook .bayRank {
+    font-size: 15px;
+  }
+  .bayRank > i {
+    width: 46px;
+  }
+}

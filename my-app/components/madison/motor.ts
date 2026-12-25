@@ -8,6 +8,7 @@ import { afloat, bed, floats, inLake } from "./slipway"
 import type { SoundName } from "./sound"
 import { current } from "./themes"
 import { tallAt } from "./tops"
+import { log } from "./miles"
 import { builds, dress, plume, tuned, type Build, type Tuned } from "./tuning"
 import { perch } from "./underfoot"
 import { swell } from "./vessel"
@@ -85,7 +86,19 @@ export type Dial = {
   times: number
   // Metres up, for whatever flies. Below nought there is nothing to say.
   high: number
+  // Which gear, and how hard it is spinning, 0 to 1. No gear, no number.
+  gear: number
+  rev: number
+  // How much a drift has stored up: 0 to 3.
+  charge: number
 }
+// What each stage of a drift is worth when it is let go: seconds of slide it
+// takes, how hard it kicks, and the color of the sparks.
+const SLIDES: [number, number, number][] = [
+  [0.7, 0.55, 0x7ab8ff],
+  [1.7, 0.85, 0xff9a3a],
+  [3, 1.25, 0xff5fc8],
+]
 // Balance point, how hard it falls back to the ground, and how much the rider
 // can do about it.
 const POINT = 0.92,
@@ -202,6 +215,9 @@ export function motor(
       points: 0,
       times: 1,
       high: -1,
+      gear: 0,
+      rev: 0,
+      charge: 0,
     },
     // Anything extra to ride up: nought where there is nothing.
     floors: ((x: number, z: number) => number)[] = []
@@ -252,6 +268,28 @@ export function motor(
     diving = false,
     // The flyboard's own somersault.
     spin = 0
+  // The gearbox: which one, and the moment between two of them.
+  const box_ = !wet && !flies && !/^(bike|bmx|tall|hover|sled)$/.test(ride),
+    gears = kind === "bike" ? 5 : s.top > 34 ? 6 : 5
+  let gear = 1,
+    shift = 0,
+    rev = 0,
+    // What a slide has stored up, somebody's slipstream, and the last near miss.
+    charge = 0,
+    tow = 0,
+    slung = 0,
+    missed = -9,
+    quickest = 0,
+    boosted = false
+  const passed = new Map<number, number>()
+  // What it has been through since it was last written down.
+  const done = { far: 0, drift: 0, stops: 0, air: 0, boosts: 0, knocks: 0 }
+  let wrote = 0
+  const write = () => {
+    if (!stock) log(ride, done)
+    done.far = done.drift = done.stops = done.air = 0
+    done.boosts = done.knocks = 0
+  }
   // Whoever is after them.
   let shown = 0,
     wail = 0,
@@ -564,19 +602,54 @@ export function motor(
                 (s.slick ? 0.72 : s.knobby ? 0.98 : 0.86) * (s.soft ? 1.12 : 1),
               )
             : 1,
-      top = s.top * mud,
+      top = s.top * mud * (1 + tow * 0.06),
       grip =
         s.grip *
         (rough ? (s.slick ? 0.55 : s.knobby || s.soft ? 1.05 : 0.8) : 1)
+    // Up through the gears. Each pulls hard low down and runs out at the top.
+    let pulls = 1
+    if (box_) {
+      // It has to slow a good way before it drops back down, or it hunts.
+      const span = s.top / gears,
+        quick = max(0, v)
+      let want = gear
+      if (quick > gear * span * 0.96 && gear < gears) want = gear + 1
+      else if (quick < (gear - 1) * span * 0.8) want = max(1, gear - 1)
+      if (want !== gear && shift <= 0 && !flying) {
+        if (want > gear && gas > 0.4) {
+          shift = 0.13
+          if (kind === "car" && s.top > 24) host.sound("tap")
+        }
+        gear = want
+      }
+      shift = max(0, shift - dt)
+      const at = max(
+        0,
+        min(
+          1,
+          (abs(v) - (gear - 1) * span * 0.72) /
+            (span * (1 + (gear - 1) * 0.28)),
+        ),
+      )
+      rev += ((shift > 0 ? 0.35 : 0.22 + at * 0.78) - rev) * ease(14, dt)
+      pulls =
+        shift > 0 ? 0.25 : (1.34 - (gear - 1) * 0.075) * (1.08 - at * at * 0.11)
+    }
+    // Tucked in behind somebody going the same way.
+    const draft = road && !flying ? wake(dt, v) : 0
     const boosting =
       !held && tank > 0 && v > 2 && p.boost && (kind !== "paddle" || !!swimmer)
     if (boosting) {
       tank = max(0, tank - dt / 2.6 / s.tank)
-      kick = min(1, kick + dt * 4)
+      kick = min(1.3, max(kick, min(1, kick + dt * 4)))
+      if (!boosted) done.boosts++
     } else kick = max(0, kick - dt * 1.6)
+    boosted = boosting
     // Reverse is slow, and brakes are better than engines.
     const stopping = gas * v < 0,
-      brisk = stopping ? s.go * 2.4 * s.stop * (tip < 0 ? 0.42 : 1) : s.go
+      brisk = stopping
+        ? s.go * 2.4 * s.stop * (tip < 0 ? 0.42 : 1)
+        : s.go * pulls * (1 + draft * 0.18)
     let shove = gas * brisk
     if (kind === "paddle" && gas > 0) {
       // A stroke, a glide, and a stroke on the other side.
@@ -643,6 +716,8 @@ export function motor(
         s.turn *
         bite *
         tame *
+        // Weight on the front wheels helps them bite.
+        (stopping && abs(v) > 5 && !wet ? 1.16 : 1) *
         // A fast bike runs wide. Nothing turns as tightly flat out.
         (1 - 0.34 * min(1, abs(v) / 34)) *
         (flying ? 0.15 : 1) *
@@ -654,14 +729,48 @@ export function motor(
     slip += turned * abs(v) * (wet ? 0.9 : sliding ? 0.72 : 0.12)
     slip *= exp(-dt * grip * (sliding ? 0.3 : 1))
     if (sliding && abs(slip) > 1.4) {
+      const was = charge
+      charge = min(3.4, charge + dt * min(1.5, 0.45 + abs(slip) * 0.13))
+      done.drift += abs(v) * dt
+      const lit = SLIDES.filter((q) => charge >= q[0]).length
+      if (SLIDES.some((q) => was < q[0] && charge >= q[0])) host.sound("tick")
+      if (lit)
+        for (const q of [-1, 1])
+          spark(
+            me.x - sin(me.yaw) * s.long * 0.7 + cos(me.yaw) * s.wide * q,
+            me.y + 0.15,
+            me.z - cos(me.yaw) * s.long * 0.7 - sin(me.yaw) * s.wide * q,
+            SLIDES[lit - 1][2],
+            1.6,
+            2.6,
+            0.12,
+          )
       tank = min(1, tank + abs(slip) * dt * 0.06)
       v *= exp(-dt * 0.22)
       times = 1
       credit(abs(slip) * dt * 16, "Drift")
     }
+    if (!sliding && charge) {
+      // Straightened out: everything the slide stored comes back at once.
+      const lit = SLIDES.filter((q) => charge >= q[0]).length
+      if (lit && !flying) {
+        kick = max(kick, SLIDES[lit - 1][1])
+        v += 1 + lit * 1.2
+        host.sound("swish")
+        if (lit > 1) host.shout(lit > 2 ? "Super slide!" : "Slide boost")
+        if (lit > 1) setTimeout(() => alive && host.shout(""), 800)
+      }
+      charge = 0
+    }
     if (abs(tip) > 0.2) tank = min(1, tank + dt * 0.05)
     squat +=
-      (max(-0.05, min(0.05, ((v - paceWas) * 0.0022) / max(dt, 0.004))) -
+      (max(
+        -0.075,
+        min(
+          0.075,
+          ((v - paceWas) * 0.0032 * (1 + s.height * 0.4)) / max(dt, 0.004),
+        ),
+      ) -
         squat) *
       min(1, dt * 7)
     paceWas = v
@@ -684,6 +793,16 @@ export function motor(
     v = box.v
     slip = box.slip / wide
     me.hit = hard
+    // For the log: how far, how long off the ground, and hard stops.
+    done.far += abs(v) * dt
+    if (body.air > 0.12 || me.air > 0.12) done.air += dt
+    if (hard > 6) done.knocks++
+    if (abs(v) > quickest) quickest = abs(v)
+    else quickest = max(abs(v), quickest - dt * 5)
+    if (stopping && quickest > 13 && abs(v) < 3) {
+      done.stops++
+      quickest = 0
+    }
     const shower = (n: number, zing: number) => {
       for (let k = 0; k < n; k++)
         spark(
@@ -763,7 +882,10 @@ export function motor(
     const force = abs(dt) > 0 ? (turned / dt) * me.v : 0,
       want = bike
         ? max(-0.78, min(0.78, -atan2(force, 13)))
-        : swing * -0.07 * min(1, abs(me.v) / 8)
+        : // Soft and tall leans over in a corner. Low and stiff hardly moves.
+          max(-0.13, min(0.13, force * -0.0052)) *
+          (1 + s.height * 0.4) *
+          (s.wide > 1.05 ? 1.25 : 1)
     lean += (want - lean) * min(1, dt * (bike ? 8 : 6))
     if (boosting)
       for (let k = 0; k < 2; k++)
@@ -791,6 +913,70 @@ export function motor(
         1.8,
       )
   }
+  // Close behind somebody there is no wind to push. Long enough of that and it
+  // is flung out the front of it. And anybody missed by inches is worth a bit.
+  function wake(dt: number, v: number) {
+    let near_ = 0
+    if (v > 11) {
+      const fx = sin(me.yaw),
+        fz = cos(me.yaw)
+      for (const w of [...engine.wheels(me.x, me.z, 24), ...pals]) {
+        const dx = w.x - me.x,
+          dz = w.z - me.z,
+          ahead = dx * fx + dz * fz,
+          side = dx * fz - dz * fx,
+          along = w.vx * fx + w.vz * fz
+        if (ahead > 4 && ahead < 19 && abs(side) < 1.9 && along > 6)
+          near_ = max(near_, 1 - (ahead - 4) / 17)
+        // Past it, with a hand's width to spare.
+        const gap = abs(side) - s.wide - 1
+        if (
+          v > 15 &&
+          abs(ahead) < 2.4 &&
+          gap > 0 &&
+          gap < 1.1 &&
+          clock - (passed.get(w.i) ?? -9) > 4 &&
+          clock - missed > 0.6
+        ) {
+          passed.set(w.i, clock)
+          missed = clock
+          tank = min(1, tank + 0.07)
+          credit(
+            along < -2 ? 160 : 90,
+            along < -2 ? "Head-on miss" : "Near miss",
+          )
+          host.sound("swish")
+        }
+      }
+    }
+    tow += (near_ - tow) * ease(near_ ? 2.4 : 1.2, dt)
+    if (near_ > 0.2) {
+      slung += dt
+      if (random() < dt * 34) {
+        const q = random() < 0.5 ? -1 : 1
+        spark(
+          me.x + sin(me.yaw) * s.long + cos(me.yaw) * (s.wide + 0.2) * q,
+          me.y + 0.6 + random(),
+          me.z + cos(me.yaw) * s.long - sin(me.yaw) * (s.wide + 0.2) * q,
+          0xffffff,
+          0.4,
+          0.2,
+          0.1,
+        )
+      }
+    } else if (slung) {
+      if (slung > 1.3) {
+        kick = max(kick, 0.6)
+        tank = min(1, tank + 0.2)
+        host.shout("Slingshot")
+        setTimeout(() => alive && host.shout(""), 800)
+      }
+      slung = 0
+    }
+    return tow
+  }
+  // Rivals in a race, who aren't part of the traffic.
+  let pals: { i: number; x: number; z: number; vx: number; vz: number }[] = []
   // Cars, buses, people, and whoever is parked: everybody gets a share of it.
   function bump(
     dt: number,
@@ -1382,6 +1568,15 @@ export function motor(
     fill(much: number) {
       tank = min(1, tank + much)
     },
+    // Off the line with a kick, for somebody who timed it.
+    launch(hard: number) {
+      kick = max(kick, hard)
+      me.v = max(me.v, 3 + hard * 5)
+    },
+    // Whoever else there is to tuck in behind.
+    among(list: typeof pals) {
+      pals = list
+    },
     get view() {
       return view
     },
@@ -1430,6 +1625,14 @@ export function motor(
       dial.trick = chain > 30 ? named : ""
       dial.points = Math.round(chain / 10) * 10
       dial.times = times
+      dial.gear = box_ ? (me.v < -0.5 ? -1 : gear) : 0
+      dial.rev = rev
+      dial.charge = SLIDES.filter((q) => charge >= q[0]).length
+      wrote += dt
+      if (wrote > 4) {
+        wrote = 0
+        write()
+      }
       dial.high =
         flies || kind === "jets"
           ? max(0, (me.y - landing(me.x, me.z)) / 1.3)
@@ -1479,6 +1682,7 @@ export function motor(
     drop() {
       if (!alive) return
       alive = false
+      write()
       prop?.drop()
       swimmer?.drop()
       empty_?.drop()

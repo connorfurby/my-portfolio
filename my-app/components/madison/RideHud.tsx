@@ -85,6 +85,31 @@ export const lessons: Record<Way, [string, string]> = {
     "Hold Up to rise. Left thumb moves.",
   ],
 }
+// Which gear it is in, and how hard it is spinning.
+export const Cog = () => (
+  <span className="cog" hidden>
+    <b />
+    <i>
+      <i />
+    </i>
+  </span>
+)
+export function turnCog(dash: Element | null, d: Dial) {
+  const el = dash?.querySelector<HTMLElement>(".cog")
+  if (!el) return
+  el.hidden = !d.gear
+  const [b, i] = Array.from(el.children) as HTMLElement[],
+    say = d.gear < 0 ? "R" : String(d.gear)
+  if (b.textContent !== say) b.textContent = say
+  const k = Math.round(d.rev * 20) / 20 + " 1",
+    bar = i.firstElementChild as HTMLElement
+  if (bar.style.scale !== k) bar.style.scale = k
+  const hot = String(d.rev > 0.88),
+    lit = String(d.charge)
+  if (el.dataset.hot !== hot) el.dataset.hot = hot
+  const tank = dash!.querySelector<HTMLElement>(".tank")
+  if (tank && tank.dataset.charge !== lit) tank.dataset.charge = lit
+}
 export default function RideHud({
   ride,
   look,
@@ -122,6 +147,7 @@ export default function RideHud({
     let full = -1
     gauge.current = (d) => {
       put(mph.current, d.mph + " mph")
+      turnCog(mph.current?.parentElement ?? null, d)
       const t = Math.round(d.tank * 50)
       if (tank.current && t !== full)
         tank.current.style.scale = (full = t) / 50 + " 1"
@@ -210,6 +236,7 @@ export default function RideHud({
         <b>{name}</b>
         <span ref={mph}>0 mph</span>
         <span ref={high} hidden />
+        <Cog />
         {kind !== "paddle" && kind !== "sail" && (
           <span className="tank">
             <i ref={tank} />

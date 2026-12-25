@@ -1,6 +1,7 @@
 import type { Bit } from "./engine"
 import { rims } from "./models"
 import { owns, upped } from "./purse"
+import { earnedPart, rankOf, SETUP } from "./miles"
 import { garage, type Ride, type Spec } from "./rides"
 
 // What can be done to a vehicle: how it looks, and how it goes.
@@ -20,6 +21,11 @@ export type Build = {
   glow?: number
   flame?: string
   horn?: string
+  // The setup bay, each from -1 to 1. Short or long gears, low or high, and
+  // planted or loose.
+  gears?: number
+  height?: number
+  loose?: number
 }
 export type Slot = keyof Build
 export type Pick = { id: string; name: string; price: number; line?: string }
@@ -186,12 +192,17 @@ export const partName = (r: Ride, u: Upgrade): [string, string] => {
   if (u === "springs" && wet) return ["Trim", "Stays flatter over chop"]
   return [own.name, own.line]
 }
-export const MOST = 4
+// Four that can be bought, and one more that has to be driven for.
+export const MOST = 4,
+  WORKS = 5
 export const nextCost = (level: number) => [90, 170, 300, 480][level] ?? 0
 export type Levels = Record<Upgrade, number>
 export const levelsOf = (r: Ride) =>
   Object.fromEntries(
-    upgrades.map((u) => [u.id, Math.min(MOST, upped(r + "." + u.id))]),
+    upgrades.map((u) => {
+      const n = Math.min(MOST, upped(r + "." + u.id))
+      return [u.id, n === MOST && earnedPart(r, u.id) ? WORKS : n]
+    }),
   ) as Levels
 const factory = Object.fromEntries(upgrades.map((u) => [u.id, 0])) as Levels
 export type Tuned = Spec & {
@@ -203,6 +214,10 @@ export type Tuned = Spec & {
   // More of it on tarmac, or more of it off.
   slick: number
   knobby: number
+  // How it was set up.
+  gears: number
+  height: number
+  loose: number
 }
 // How it goes with everything on it. Anything can be tried first by passing it.
 export function tuned(
@@ -227,19 +242,34 @@ export function tuned(
         slick: [1.14, 1.01, 1],
         wide: [1.18, 0.99, 0.95],
       } as Record<string, number[]>
-    )[b.tires ?? ""] ?? [1, 1, 1]
+    )[b.tires ?? ""] ?? [1, 1, 1],
+    rank = stock ? 0 : rankOf(r),
+    set = (v: number | undefined, from: number) =>
+      rank >= from ? Math.max(-1, Math.min(1, v ?? 0)) : 0,
+    gears = set(b.gears, SETUP.gears),
+    height = set(b.height, SETUP.height),
+    loose = set(b.loose, SETUP.loose)
   return {
     ...g,
-    top: g.top * (1 + l.engine * 0.035) * drag * quick,
-    go: g.go * (1 + l.engine * 0.08) * pull,
-    turn: g.turn * (1 + l.tires * 0.04) * way,
-    grip: g.grip * (1 + l.tires * 0.12) * hold * bite,
+    top: g.top * (1 + l.engine * 0.035) * drag * quick * (1 + gears * 0.05),
+    go: g.go * (1 + l.engine * 0.08) * pull * (1 - gears * 0.13),
+    turn: g.turn * (1 + l.tires * 0.04) * way * (1 + loose * 0.07),
+    grip:
+      g.grip *
+      (1 + l.tires * 0.12) *
+      hold *
+      bite *
+      (1 - loose * 0.2) *
+      (1 - height * 0.05),
     tank: 1 + l.tank * 0.28,
     stop: 1 + l.brakes * 0.2,
     tough: 1 + l.hull * 0.28,
-    soften: (g.soft ?? 1) * (1 + l.springs * 0.22),
+    soften: (g.soft ?? 1) * (1 + l.springs * 0.22) * (1 + height * 0.18),
     slick: b.tires === "slick" ? 1 : 0,
     knobby: b.tires === "knobby" ? 1 : 0,
+    gears,
+    height,
+    loose,
   }
 }
 export const isStock = (r: Ride) => {

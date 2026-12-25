@@ -26,6 +26,7 @@ import { lay, R } from "./lay"
 import type { SoundName } from "./sound"
 import type { Tops } from "./tops"
 import type { Ground } from "./walk"
+import { hasLearned, type Deed, type Tab } from "./mastery"
 import { dressed, type Look } from "./wardrobe"
 import {
   bite,
@@ -48,17 +49,35 @@ const { sin, cos, max, min, hypot, atan2, PI, abs, floor, round, sqrt, exp } =
 const random = () => Math.random()
 type V3 = [number, number, number]
 export { R, WAVES }
+// Where in a reload pressing it again snaps it shut.
+export const CRISP = [0.5, 0.68] as const
 const HOME = 3.4,
   HP = 100,
   MOST = 46,
   SIDE = 260,
   BUBBLE = 4.6
-export const levels = {
-  easy: { name: "Friendly", hp: 0.75, hurt: 0.6, many: 0.8, pay: 0.8 },
-  fair: { name: "Fair", hp: 1, hurt: 1, many: 1, pay: 1 },
-  hard: { name: "Finals week", hp: 1.3, hurt: 1.4, many: 1.2, pay: 1.45 },
+// How hard they are at each of the ten levels. Four is about fair.
+export const toughAt = (level: number) => {
+  const n = level - 1
+  return {
+    hp: 0.72 + n * 0.085,
+    hurt: 0.55 + n * 0.115,
+    many: 0.8 + n * 0.05,
+    quick: 1 + max(0, n - 3) * 0.02,
+    // How often they duck out of the way of a sight.
+    dodge: max(0, n - 2) * 0.24,
+    pay: 0.8 + n * 0.1,
+  }
 }
-export type Level = keyof typeof levels
+// The ways to play. The last four have no landmark to hold: they come for you.
+export type Rule =
+  "story" | "endless" | "bosses" | "show" | "rush" | "zone" | "lone"
+export const loose_ = (r: Rule) => /show|rush|zone|lone/.test(r)
+export const LIMITS: Partial<Record<Rule, number>> = {
+  show: 480,
+  rush: 150,
+  zone: 180,
+}
 export const builds = {
   turret: { name: "Turret", price: 120, most: 5, key: "Z" },
   wall: { name: "Wall", price: 40, most: 10, key: "X" },
@@ -104,6 +123,13 @@ export type Enemy = {
   t: number
   ax: number
   az: number
+  // Smoldering, chilled through, lit up, and stepping aside.
+  burn: number
+  char: number
+  chill: number
+  lit: number
+  dodge: number
+  side: number
   // How far a boss has been pushed, or how much of a bubble is left.
   rage: number
   bubble: number
@@ -132,6 +158,9 @@ type Shot = {
   icy: boolean
   to: Enemy | null
   stuck: boolean
+  // Which blaster it came out of, and whether it is only a piece of one.
+  from: number
+  bit: boolean
 }
 type Trace = {
   ax: number
@@ -342,6 +371,15 @@ export type Told = {
   fields: number
   zaps: number
   first: boolean
+  rule: Rule
+  // Seconds left, or gone, and the points for the ones that are about points.
+  clock: number
+  points: number
+  // Which blaster of how many, and how many more until the next.
+  step: number[] | null
+  ring: { x: number; z: number; left: number; inside: boolean } | null
+  // Rounds left from a perfect reload.
+  crisp: number
   // What pressing E would do right here.
   use: "" | "Mend" | "Open the cart"
   boss: { name: string; hp: number; rage: number } | null
@@ -406,9 +444,11 @@ export function siege(w: {
   ground: Ground
   tops: Tops | null
   site: Site
-  level: Level
-  // Ten waves with an end to them, or as many as somebody can stand.
-  story: boolean
+  level: number
+  rule: Rule
+  // Whether they come quicker than they should, or there are too many.
+  hurry?: boolean
+  packed?: boolean
   when: When
   seed: number
   kit: string[]
@@ -426,7 +466,11 @@ export function siege(w: {
 }) {
   const { engine, tops } = w,
     [cx, cz] = w.site.at,
-    hard = levels[w.level],
+    // Bosses climb by themselves, so the level leans on them less.
+    hard = toughAt(w.rule === "bosses" ? 1 + (w.level - 1) * 0.5 : w.level),
+    solo = loose_(w.rule),
+    tale = w.rule === "story",
+    limit = LIMITS[w.rule] ?? 0,
     dark = w.when === "night",
     snowy = w.when === "snow",
     land = lay(engine, w.ground, tops, w.site.at),
@@ -458,6 +502,16 @@ export function siege(w: {
         reticle: reticleOf(id, fits[id]),
         line: sightLine(modelOf(base, paint[id]), fits[id]),
         prop: engine.make(bits, "bright"),
+        smart: hasLearned(id),
+        // Rounds left from a perfect reload, hits since the last jolt, who the
+        // last hit was on and how many in a row, and shots so far.
+        crisp: 0,
+        jolts: 0,
+        last: 0,
+        same: 0,
+        shots: 0,
+        used: 0,
+        tab: { xp: 0, d: {} } as Tab,
       }
     })
   type Gun = (typeof kit)[number]
@@ -473,6 +527,7 @@ export function siege(w: {
     k.prop.show(false)
   })
   heart.at(cx, homeY, cz)
+  heart.show(!solo)
   // Four posts hold the shield up, one on each side.
   const posts = [0, 1, 2, 3].map((i) => {
     const a = (i / 4) * PI * 2 + PI / 4,
@@ -484,6 +539,7 @@ export function siege(w: {
     up.at(x, y, z, a)
     gone.at(x, y, z, a)
     gone.show(false)
+    up.show(!solo)
     return { x, y, z, hp: SIDE, up, gone }
   })
   // The cart stops at the first clear spot off to one side.
@@ -557,7 +613,30 @@ export function siege(w: {
     picks = 0,
     routes: Node[] = [],
     route = 0,
-    node: Node = { mod: "plain" }
+    node: Node = { mod: "plain" },
+    // Where they are headed: the landmark, or whoever is playing.
+    mx = cx,
+    mz = cz,
+    my = homeY,
+    led = 0,
+    played = 0,
+    points = 0,
+    // The ring to stand in, and how long it stays put.
+    zx = cx,
+    zz = cz,
+    zy = homeY,
+    zt = 0,
+    inside = false,
+    held_ = 0,
+    // How many more until the next blaster.
+    need = 0,
+    using: (typeof kit)[number] | null = null,
+    tried = false,
+    aloft = false,
+    slid = -9,
+    burst: number[] = []
+  // How far along it is, for how tough they are.
+  const age = () => (w.rule === "bosses" ? 2 + wave * 1.7 : wave)
   const toss: Partial<Record<TossId, number>> = {},
     snack: Record<SnackId, number> = {
       brat: 1,
@@ -696,13 +775,13 @@ export function siege(w: {
     const s = foes[kind],
       mod = mods[node.mod],
       boss = !!s.boss,
-      grown = toughness(wave),
+      grown = toughness(age()),
       size = s.size * (cap ? 1.35 : 1),
       hpNow =
         s.hp *
         hard.hp *
         (boss
-          ? (0.5 + min(wave, 20) * 0.075) * max(1, grown / 2.4)
+          ? (0.5 + min(age(), 20) * 0.075) * max(1, grown / 2.4)
           : grown * mod.hp) *
         (cap ? 3 : 1),
       gy = floorAt(fx, fz, w.ground.low(fx, fz) ?? homeY),
@@ -718,14 +797,16 @@ export function siege(w: {
     e.pace = 0
     e.beat = random() * 6
     e.hurt = e.cold = e.held = e.lift = 0
+    e.burn = e.char = e.chill = e.lit = e.dodge = e.side = 0
     e.fall = s.high ? 0 : fall
     e.wait = 1 + random() * 2
     e.mad =
-      kind === "skitter"
+      solo ||
+      (kind === "skitter"
         ? random() < 0.55
         : kind === "gnat" || kind === "ram"
           ? random() < 0.75
-          : random() < 0.18
+          : random() < 0.18)
     e.arm = 0
     e.spin = random() < 0.5 ? -1 : 1
     e.wx = fx
@@ -743,7 +824,11 @@ export function siege(w: {
     e.cap = cap
     e.size = size
     e.quick =
-      mod.speed * (0.94 + random() * 0.12) * (1 + max(0, wave - 12) * 0.008)
+      mod.speed *
+      hard.quick *
+      (w.hurry ? 1.14 : 1) *
+      (0.94 + random() * 0.12) *
+      (1 + max(0, wave - 12) * 0.008)
     e.gone = false
     list.push(e)
     if (boss) {
@@ -838,6 +923,28 @@ export function siege(w: {
                     : "jump"
     drop(kind, e.x, e.z, floorAt(e.x, e.z, homeY))
   }
+  const deed = (g: Gun, k: Deed, n_ = 1) => {
+    g.tab.d[k] = (g.tab.d[k] ?? 0) + n_
+  }
+  // Everything that one was worth to the blaster that did it.
+  const credit = (g: Gun, e: Enemy) => {
+    const far = hypot(e.x - x, e.z - z)
+    g.tab.xp += (3 + (e.s.cost || 14) * 1.7) * (e.cap ? 3 : 1)
+    g.used++
+    deed(g, "zaps")
+    deed(g, ads > 0.5 ? "aimed" : "hip")
+    if (far > 25) deed(g, "far")
+    if (far < 7) deed(g, "near")
+    if (e.s.high) deed(g, "flying")
+    if (e.s.boss) deed(g, "boss")
+    if (clock - lastWeak < 0.05) deed(g, "weak")
+    if (aloft) deed(g, "air")
+    if (clock - slid < 1.4) deed(g, "slide")
+    burst = burst.filter((t) => clock - t < 1)
+    burst.push(clock)
+    if (burst.length === 3) deed(g, "many")
+    g.tab.d.streak = max(g.tab.d.streak ?? 0, combo)
+  }
   const cheer = () => {
     combo++
     comboT = 4 + has("streak") * 1.5
@@ -892,6 +999,30 @@ export function siege(w: {
     if (mine) {
       lastOut = clock
       cheer()
+      const by = using
+      if (by) {
+        credit(by, e)
+        if (by.a.pop && !big) {
+          using = null
+          blast(
+            e.x,
+            mid(e),
+            e.z,
+            3.4,
+            by.a.hurt * (by.a.many ?? 1) * 0.5 + 18,
+            true,
+            0xff5f78,
+          )
+          using = by
+        }
+      }
+      if (w.rule === "rush")
+        points += round(
+          (s.scrap + 4) * (e.cap ? 3 : 1) * (1 + min(3, combo * 0.1)),
+        )
+      else if (w.rule === "lone") points += 10 + round(s.scrap)
+      else if (w.rule === "zone") points += inside ? 8 : 3
+      else if (w.rule === "show" && ++held_ >= need) climbUp()
       if (has("comfort") && down <= 0) hp = min(full(), hp + has("comfort") * 2)
     }
     if (big) {
@@ -935,8 +1066,55 @@ export function siege(w: {
     if (e.gone || e.fall > 0.6 || under_(e)) return
     const s = e.s
     let by = 1
+    const u = mine ? using : null,
+      ua = u?.a
     if (mine) {
       if (double > 0) by *= 2
+      if (e.lit > 0) by *= 1.15
+      if (u && ua) {
+        // Five in a row on the same one.
+        if (u.smart && ua.kind === "ray") {
+          u.same = u.last === e.id ? u.same + 1 : 1
+          u.last = e.id
+          if (u.same % 5 === 0) by *= 2
+        }
+        if (ua.tag) e.lit = 5
+        const cook = (ua.burn ?? 0) + (u.smart && ua.kind === "cone" ? 0.25 : 0)
+        if (cook) {
+          e.burn = 3
+          e.char = max(
+            e.char,
+            ua.hurt * (ua.many ?? 1) * min(ua.rate, 12) * cook * 0.55,
+          )
+        }
+        if (ua.chill && e.kind !== "frost") {
+          e.cold = max(e.cold, 1.3)
+          e.chill += (n / e.full) * (s.boss ? 0.2 : 1)
+          if (e.chill > 0.45) {
+            e.chill = 0
+            e.held = max(e.held, s.boss ? 0.6 : 1.5)
+            puff(e.x, mid(e), e.z, 10, 0xc8f0ff, 0.8)
+          }
+        }
+        if (weak && ua.feed) u.ammo = min(magOf(u), u.ammo + ua.feed)
+        if (ua.jolt && ++u.jolts % ua.jolt === 0) {
+          const near2 = list
+            .filter(
+              (o) =>
+                o !== e &&
+                !o.gone &&
+                o.fall <= 0.5 &&
+                hypot(o.x - e.x, o.z - e.z) < 8,
+            )
+            .slice(0, 2)
+          for (const o of near2) {
+            line(e.x, mid(e), e.z, o.x, mid(o), o.z, 0xc49aff, 0.14, 0.14, true)
+            o.hp -= n * 0.7
+            o.hurt = 0.12
+            if (o.hp <= 0) kill(o, true)
+          }
+        }
+      }
       by *= 1 + has("spice") * 0.12
       if (has("last") && hp < 40) by *= 1.35
       if (has("streak")) by *= 1 + min(0.2, combo * 0.01) * has("streak")
@@ -952,6 +1130,7 @@ export function siege(w: {
     if (
       s.plate &&
       !weak &&
+      !ua?.drill &&
       l > 0.5 &&
       e.held <= 0 &&
       e.lift <= 0 &&
@@ -964,14 +1143,14 @@ export function siege(w: {
     }
     if (e.mode === 9) by *= 0.15
     // Somebody else's bubble. Being inside it with them gets around it.
-    if (e.bubble > 0 && !weak) {
+    if (e.bubble > 0 && !weak && !ua?.drill) {
       e.bubble -= n * by
       by *= 0.3
       if (e.bubble <= 0) {
         w.sfx("crash")
         puff(e.x, mid(e), e.z, 26, 0x9fe8f0, 1.4)
       }
-    } else if (l > 0.5)
+    } else if (l > 0.5 && !ua?.drill)
       for (let i = 0; i < list.length; i++) {
         const o = list[i]
         if (
@@ -1062,8 +1241,10 @@ export function siege(w: {
     w.sfx("gasp")
     if (hp <= 0) {
       hp = 0
-      down = 5
+      down = solo ? 3 : 5
       downs++
+      if (w.rule === "lone") return end(false)
+      if (w.rule === "show") stepBack()
       loading = 0
       eating = null
       combo = 0
@@ -1085,7 +1266,7 @@ export function siege(w: {
     return posts[best]
   }
   const chip = (n: number, fx: number, fz: number) => {
-    if (phase !== "wave") return
+    if (phase !== "wave" || solo) return
     const p = sideOf(fx, fz),
       hurt = n * hard.hurt * bite(wave)
     if (p.hp > 0) {
@@ -1121,7 +1302,7 @@ export function siege(w: {
     done = true
     phase = "over"
     if (!won) {
-      puff(cx, homeY + 2, cz, 160, 0x9fe8f0, 2.6, 0.5)
+      if (!solo) puff(cx, homeY + 2, cz, 160, 0x9fe8f0, 2.6, 0.5)
       heart.show(false)
       w.sfx("horn")
     } else {
@@ -1132,7 +1313,19 @@ export function siege(w: {
   }
   // ---------------------------------------------------------------- the waves
   const nodeAt = (n: number): Node[] =>
-    w.story ? (story.nodes[n - 1] ? [story.nodes[n - 1]] : []) : ways(w.seed, n)
+    tale
+      ? story.nodes[n - 1]
+        ? [story.nodes[n - 1]]
+        : []
+      : w.rule === "bosses"
+        ? ways(w.seed, n * 5).map((v) => ({
+            ...v,
+            // One at a time to begin with, then two, then all three.
+            boss: (["chief", "mother", "plow"] as const)
+              .map((_, i, all) => all[(i + n + w.seed) % 3])
+              .slice(0, min(3, 1 + floor((n - 1) / 3))),
+          }))
+        : ways(w.seed, n)
   const shuffle = () => {
     const pool = every.filter((p) => has(p.id) < p.most)
     deal = []
@@ -1144,7 +1337,14 @@ export function siege(w: {
     wave++
     phase = "wave"
     front = random() * 6.28
-    queue = crew(wave, node, w.when, hard.many, random)
+    queue = crew(
+      w.rule === "bosses" ? 3 + wave : wave,
+      node,
+      w.when,
+      hard.many * (w.packed ? 1.25 : 1),
+      random,
+    )
+    kit.forEach((g) => (g.used = 0))
     due = 0.6
     wagon.show(false)
     armor = max(armor, min(100, w.worn.vest * 20 + has("patch") * 25))
@@ -1160,11 +1360,7 @@ export function siege(w: {
     while (picks > 0 && deal.length) take(deal[0])
     const n = nodeName(node)
     w.shout(
-      w.story && wave === WAVES
-        ? "Last wave"
-        : w.story
-          ? n.name
-          : `Wave ${wave}`,
+      tale && wave === WAVES ? "Last wave" : tale ? n.name : `Wave ${wave}`,
       1500,
     )
     w.sfx("whistle")
@@ -1176,6 +1372,11 @@ export function siege(w: {
     route = 0
     if (!wave) return
     const mod = mods[node.mod]
+    for (const g of kit)
+      if (g.used) {
+        deed(g, "waves")
+        g.tab.xp += 10 + wave * 3
+      }
     scrap += 40 + wave * 8
     hp = full()
     picks = 1 + Number(mod.gift === "perk")
@@ -1345,15 +1546,24 @@ export function siege(w: {
   const fire = () => {
     const g = gun(),
       { a } = g,
-      hurt = a.hurt * (1 + g.hot * 0.18),
+      // In the air, or sliding.
+      stunting = aloft || clock - slid < 0.7,
+      hurt =
+        a.hurt *
+        (1 + g.hot * 0.18) *
+        (g.crisp > 0 ? 1.15 : 1) *
+        (stunting && a.stunt ? 1 + a.stunt : 1),
       wide = thumbs ? 0.5 : 0.12,
       [fx, fy, fz] = face(),
       loose =
         a.loose *
         (1 - ads * 0.65) *
-        (1 + min(1, pace / 9) * 0.5 + bloom) *
+        (a.hip ? a.hip + ads * (1 - a.hip) : 1) *
+        (1 + (stunting && a.stunt ? 0 : min(1, pace / 9) * 0.5) + bloom) *
         (duck > 0.5 ? 0.8 : 1)
     g.ammo--
+    g.shots++
+    if (g.crisp > 0) g.crisp--
     recoil = min(1.4, recoil + a.kick)
     // It climbs, and most of that comes back down.
     const up = a.kick * 0.014 * (1 - ads * 0.3)
@@ -1472,14 +1682,14 @@ export function siege(w: {
           0.13,
           true,
         )
-      for (let k = 0; e && k < (a.through ?? 1); k++) {
+      for (let k = 0; e && k < (a.through ?? 1) + (g.smart ? 2 : 0); k++) {
         line(px, py, pz, e.x, mid(e), e.z, a.ink, 0.14, 0.15, true)
         seen.push(e.id)
         px = e.x
         py = mid(e)
         pz = e.z
         strike(e, hurt * (1 - k * 0.18), true, 0, x, z, weak && !k)
-        e = nearest(px, pz, 9, seen)
+        e = nearest(px, pz, g.smart ? 13 : 9, seen)
       }
       return
     }
@@ -1491,43 +1701,83 @@ export function siege(w: {
       ty = eye[1] + fy * far - muzzle[1],
       tz = eye[2] + fz * far - muzzle[2],
       l = hypot(tx, ty, tz) || 1,
-      [dx, dy, dz] = spread(tx / l, ty / l, tz / l, loose),
       v = a.speed ?? 40
-    shots.push({
-      kind: a.kind,
-      x: muzzle[0],
-      y: muzzle[1],
-      z: muzzle[2],
-      vx: dx * v,
-      // Lobbed so that it comes down where the sights are.
-      vy: dy * v + (a.kind === "arc" ? (min(far, 60) / v) * 7 : 0),
-      vz: dz * v,
-      life: a.kind === "home" ? 4 : 2.6,
-      arm: a,
-      hurt,
-      ink: a.ink,
-      seen: [],
-      drop: a.kind === "arc" ? 14 : 0,
-      icy: false,
-      to: a.kind === "home" ? to : null,
-      stuck: false,
-    })
+    // Everything else leaves as many times as it has barrels.
+    const lot =
+      (a.many ?? 1) +
+      (g.smart && a.kind === "home" && g.shots % 2 === 0 ? 1 : 0)
+    for (let i = 0; i < lot; i++) {
+      const [dx, dy, dz] = spread(
+        tx / l,
+        ty / l,
+        tz / l,
+        i ? max(loose, 0.05) : loose,
+      )
+      shots.push({
+        from: arm,
+        bit: false,
+        kind: a.kind,
+        x: muzzle[0],
+        y: muzzle[1],
+        z: muzzle[2],
+        vx: dx * v,
+        // Lobbed so that it comes down where the sights are.
+        vy: dy * v + (a.kind === "arc" ? (min(far, 60) / v) * 7 : 0),
+        vz: dz * v,
+        life: a.kind === "home" ? 4 : 2.6,
+        arm: a,
+        hurt,
+        ink: a.ink,
+        seen: [],
+        drop: a.kind === "arc" ? 14 : 0,
+        icy: false,
+        to: a.kind === "home" && !i ? to : null,
+        stuck: false,
+      })
+    }
   }
   const reload = () => {
     const g = gun()
-    if (loading > 0 || g.ammo >= magOf(g) || down > 0 || eating) return
+    if (loading > 0) {
+      // Pressing it again at the right moment snaps it shut.
+      if (tried) return
+      tried = true
+      const at = 1 - loading / g.a.load
+      if (at > CRISP[0] - (thumbs ? 0.04 : 0) && at < CRISP[1]) {
+        loading = 0
+        load()
+        g.crisp = g.ammo
+        deed(g, "crisp")
+        g.tab.xp += 2
+        w.sfx("coin")
+        w.shout("Perfect", 700)
+      } else {
+        loading += g.a.load * 0.3
+        w.sfx("tock")
+      }
+      return
+    }
+    if (g.ammo >= magOf(g) || down > 0 || eating) return
     if (g.spare <= 0) {
       w.sfx("tock")
       w.shout("Nothing left for that one", 900)
       return
     }
     loading = g.a.load
+    tried = false
+    g.crisp = 0
     w.sfx("click")
+  }
+  const load = () => {
+    const g = gun(),
+      want = min(magOf(g) - g.ammo, g.spare)
+    g.ammo += want
+    g.spare -= want
   }
   const quick = () =>
     (1 + has("hands") * 0.18 + w.worn.mitts * 0.08) * (sugar > 0 ? 1.2 : 1)
   const hold = (i: number) => {
-    if (i === arm || !kit[i]) return
+    if (i === arm || !kit[i] || (w.rule === "show" && !forced)) return
     gun().prop.show(false)
     arm = i
     loading = 0
@@ -1540,7 +1790,8 @@ export function siege(w: {
   // ---------------------------------------------------------------- building
   const near = (k: Built): boolean => {
     const b = builds[k]
-    if (scrap < b.price || phase === "over" || phase === "pick") return false
+    if (solo || scrap < b.price || phase === "over" || phase === "pick")
+      return false
     if (k === "turret") return towers.length < b.most
     if (k === "wall") return walls.length < b.most
     if (k === "field")
@@ -1667,6 +1918,8 @@ export function siege(w: {
       icy: false,
       to: null,
       stuck: false,
+      from: -1,
+      bit: false,
     })
     recoil = max(recoil, 0.6)
     w.sfx("toss")
@@ -1790,6 +2043,7 @@ export function siege(w: {
     slide = pace > 7.6
     dashT = slide ? 0.62 : 0.24
     safe = 0.3
+    slid = clock + (slide ? 0.4 : 0)
     dashWait = 2.3 * (1 - has("legs") * 0.15) * (1 - w.worn.boots * 0.1)
     w.sfx("swish")
     puff(x, y + 0.2, z, 7, snowy ? 0xffffff : 0xd8c8b8, 0.5, 0.18)
@@ -1843,8 +2097,8 @@ export function siege(w: {
   const charge = (e: Enemy, dt: number, near_: number, home_: number) => {
     const s = e.s,
       big = e.kind === "plow",
-      tx = e.mad && !down ? x : cx,
-      tz = e.mad && !down ? z : cz,
+      tx = e.mad && !down ? x : mx,
+      tz = e.mad && !down ? z : mz,
       far = hypot(tx - e.x, tz - e.z)
     e.t -= dt
     if (e.mode === 0) {
@@ -1852,7 +2106,7 @@ export function siege(w: {
         e.t <= 0 &&
         far < (big ? 34 : 20) &&
         far > 4 &&
-        sees(e, tx, (e.mad ? y : homeY) + 1.6, tz, 0.4)
+        sees(e, tx, (e.mad ? y : my) + 1.6, tz, 0.4)
       ) {
         e.mode = 1
         e.t = big ? 1.15 - e.rage * 0.2 : 1
@@ -1964,8 +2218,8 @@ export function siege(w: {
     if (e.mode === 0) {
       if (e.t > 0) return false
       const at = near_ < 34 && !down
-      let ax = at ? x : cx + (e.x - cx) * 0.12,
-        az = at ? z : cz + (e.z - cz) * 0.12
+      let ax = at ? x : mx + (e.x - mx) * 0.12,
+        az = at ? z : mz + (e.z - mz) * 0.12
       const l = hypot(ax - e.x, az - e.z)
       if (l > 26) {
         ax = e.x + ((ax - e.x) / l) * 26
@@ -1997,7 +2251,7 @@ export function siege(w: {
       const k = 1 - max(0, e.t) / 0.85
       e.x = e.wx + (e.ax - e.wx) * k
       e.z = e.wz + (e.az - e.wz) * k
-      e.y = floorAt(e.x, e.z, homeY)
+      e.y = floorAt(e.x, e.z, my)
       if (e.t <= 0) {
         e.mode = 0
         e.t = 7.5 - e.rage * 1.6
@@ -2021,7 +2275,7 @@ export function siege(w: {
           )
         }
         if (hypot(x - e.x, z - e.z) < 6.4 && y < e.y + 1.5) ouch(32, e.x, e.z)
-        if (hypot(cx - e.x, cz - e.z) < 8) chip(s.hurt * 1.3, e.x, e.z)
+        if (hypot(mx - e.x, mz - e.z) < 8) chip(s.hurt * 1.3, e.x, e.z)
         for (let i = walls.length - 1; i >= 0; i--)
           if (hypot(walls[i].x - e.x, walls[i].z - e.z) < 6) {
             walls[i].hp -= 260
@@ -2042,7 +2296,7 @@ export function siege(w: {
         for (let i = 0; i < 3 + e.rage && list.length < MOST - 4; i++) {
           const fx = e.x + random() * 5 - 2.5,
             fz = e.z + random() * 5 - 2.5
-          if (open(fx, fz, floorAt(fx, fz, homeY)))
+          if (open(fx, fz, floorAt(fx, fz, my)))
             set(random() < 0.6 ? "blip" : "skitter", fx, fz, 1)
         }
         return
@@ -2055,8 +2309,8 @@ export function siege(w: {
       return
     }
     // The beam walks after whoever is playing, a little slower than they run.
-    const tx = down ? cx : x,
-      tz = down ? cz : z,
+    const tx = down ? mx : x,
+      tz = down ? mz : z,
       l = hypot(tx - e.ax, tz - e.az) || 1,
       v = min(l, 5.4 * dt)
     e.ax += ((tx - e.ax) / l) * v
@@ -2067,14 +2321,14 @@ export function siege(w: {
         ouch(9, e.ax, e.az)
       }
     }
-    if (hypot(cx - e.ax, cz - e.az) < 5 && clock - e.wt > 0.5) {
+    if (hypot(mx - e.ax, mz - e.az) < 5 && clock - e.wt > 0.5) {
       e.wt = clock
       chip(9, e.ax, e.az)
     }
     if (random() < dt * 40)
       speck(
         e.ax,
-        floorAt(e.ax, e.az, homeY) + 0.2,
+        floorAt(e.ax, e.az, my) + 0.2,
         e.az,
         0,
         5,
@@ -2093,6 +2347,49 @@ export function siege(w: {
       boss = !!s.boss,
       cold = e.cold > 0
     let slow = cold ? (boss ? 0.75 : 0.42) : 1
+    e.lit -= dt
+    e.chill = max(0, e.chill - dt * 0.12)
+    if (e.burn > 0) {
+      e.burn -= dt
+      e.hp -= e.char * dt
+      if (random() < dt * 16)
+        speck(
+          e.x + (random() - 0.5) * s.wide,
+          mid(e) + random() * 0.6,
+          e.z + (random() - 0.5) * s.wide,
+          0,
+          2 + random() * 2,
+          0,
+          random() < 0.5 ? 0xff7a3a : 0xffd04a,
+          0.4,
+          0.2,
+        )
+      if (e.burn <= 0) e.char = 0
+      if (e.hp <= 0) return kill(e, true)
+    }
+    // The better ones don't stand and wait for it.
+    if (
+      hard.dodge &&
+      mark.hit === e &&
+      !boss &&
+      !s.high &&
+      e.dodge <= 0 &&
+      e.mode === 0 &&
+      random() < dt * hard.dodge
+    ) {
+      e.dodge = 0.34
+      e.side = random() < 0.5 ? -1 : 1
+    }
+    if (e.dodge > 0) {
+      e.dodge -= dt
+      const a = atan2(x - e.x, z - e.z) + (PI / 2) * e.side,
+        u = e.x + sin(a) * 7.5 * dt * slow,
+        v = e.z + cos(a) * 7.5 * dt * slow
+      if (open(u, v, e.y)) {
+        e.x = u
+        e.z = v
+      }
+    }
     e.cold -= dt
     e.hurt -= dt
     e.arm = max(0, e.arm - dt * 2.4)
@@ -2124,7 +2421,7 @@ export function siege(w: {
     }
     e.wait -= dt * (slow || 0.0)
     const near_ = hypot(x - e.x, z - e.z),
-      home_ = hypot(cx - e.x, cz - e.z)
+      home_ = hypot(mx - e.x, mz - e.z)
     if (e.fall > 0) {
       e.fall -= dt * 1.25
       if (e.fall <= 0) puff(e.x, e.y + 0.2, e.z, 8, s.ink, 0.7)
@@ -2155,9 +2452,9 @@ export function siege(w: {
     if (s.high) {
       if (e.kind === "gnat" || e.kind === "moth") {
         // At somebody's head, or at the brightest thing there is.
-        let tx = down ? cx : x,
-          tz = down ? cz : z,
-          ty = (down ? homeY : y) + 1.9,
+        let tx = down ? mx : x,
+          tz = down ? mz : z,
+          ty = (down ? my : y) + 1.9,
           tower: Tower | null = null
         if (e.kind === "moth") {
           let d = 40
@@ -2168,9 +2465,9 @@ export function siege(w: {
               tower = t
             }
           }
-          tx = tower ? tower.x : cx
-          tz = tower ? tower.z : cz
-          ty = (tower ? tower.y : homeY) + 2.6
+          tx = tower ? tower.x : mx
+          tz = tower ? tower.z : mz
+          ty = (tower ? tower.y : my) + 2.6
         }
         const wob = clock * 2.3 + e.id * 1.7,
           reach = e.kind === "moth" ? 1.2 : 0.9
@@ -2195,7 +2492,7 @@ export function siege(w: {
         if (l < 2 && e.wait <= 0 && phase === "wave") {
           e.wait = e.kind === "moth" ? 0.8 : 1.2
           if (tower) tower.hp -= s.hurt * 1.6
-          else if (e.kind === "moth" || down) chip(s.hurt, e.x, e.z)
+          else if ((e.kind === "moth" && !solo) || down) chip(s.hurt, e.x, e.z)
           else if (abs(e.y - y - 1.9) < 1.6) ouch(s.hurt, e.x, e.z)
         }
         return
@@ -2204,14 +2501,14 @@ export function siege(w: {
       const beaming = e.kind === "mother" && e.mode === 1,
         ring = boss ? 26 - e.rage * 4 : 15,
         a =
-          atan2(e.x - cx, e.z - cz) + e.spin * (home_ > ring + 6 ? 0.12 : 0.5),
+          atan2(e.x - mx, e.z - mz) + e.spin * (home_ > ring + 6 ? 0.12 : 0.5),
         r = max(ring, home_ - 8),
-        gx = beaming ? e.ax - e.x : cx + sin(a) * r - e.x,
-        gz = beaming ? e.az - e.z : cz + cos(a) * r - e.z,
+        gx = beaming ? e.ax - e.x : mx + sin(a) * r - e.x,
+        gz = beaming ? e.az - e.z : mz + cos(a) * r - e.z,
         l = hypot(gx, gz) || 1,
         lift = max(0, engine.height(e.x, e.z)) + (tops?.tall(e.x, e.z) ?? 0),
         want =
-          max(homeY + s.high - (boss ? e.rage * 2.5 : 0), lift + 4) +
+          max(my + s.high - (boss ? e.rage * 2.5 : 0), lift + 4) +
           sin(clock * 1.7 + e.id) * 0.7,
         k = min(l, v * dt * (beaming ? 1.8 : 1))
       e.x += (gx / l) * k
@@ -2226,9 +2523,9 @@ export function siege(w: {
         e.wait = boss ? 0.62 - e.rage * 0.08 : 2.1 + random()
         lob(
           e,
-          at ? x : cx,
-          (at ? y - duck * 0.7 : homeY + 0.4) + 1.6,
-          at ? z : cz,
+          at ? x : mx,
+          (at ? y - duck * 0.7 : my + 0.4) + 1.6,
+          at ? z : mz,
           s.hurt,
           24,
           0,
@@ -2261,9 +2558,9 @@ export function siege(w: {
         w.sfx("thud")
       }
     } else if (e.kind === "spotter") {
-      const tx = down ? cx : x,
-        tz = down ? cz : z,
-        ty = down ? homeY + 1.6 : y + 1.7 - duck * 0.7
+      const tx = down ? mx : x,
+        tz = down ? mz : z,
+        ty = down ? my + 1.6 : y + 1.7 - duck * 0.7
       e.t -= dt * slow
       if (e.mode === 1) {
         // The line trails a little way behind whoever it is on.
@@ -2355,7 +2652,7 @@ export function siege(w: {
         !digging &&
         (e.mad || (boss && near_ < 9)) &&
         !down &&
-        near_ < 22 &&
+        near_ < (solo ? 60 : 22) &&
         abs(y - e.y) < 3,
       tx = lure ? lure.x : prey ? prey.x : x,
       tz = lure ? lure.z : prey ? prey.z : z,
@@ -2390,7 +2687,7 @@ export function siege(w: {
         home_ < s.far * 0.8 &&
         !after &&
         e.tosses < 4 &&
-        sees(e, cx, homeY + 2, cz),
+        sees(e, mx, my + 2, mz),
       stop = there || !!wall || !!tower || throws
     // Wedged somewhere: picked up and set down nearer.
     if (stop || hypot(e.x - e.wx, e.z - e.wz) > 1.6) {
@@ -2401,7 +2698,7 @@ export function siege(w: {
       const d = doors[floor(random() * doors.length)]
       e.x = e.wx = d[0]
       e.z = e.wz = d[1]
-      e.y = floorAt(d[0], d[1], w.ground.low(d[0], d[1]) ?? homeY)
+      e.y = floorAt(d[0], d[1], w.ground.low(d[0], d[1]) ?? my)
       e.fall = 1
       e.wt = clock
       return
@@ -2411,7 +2708,7 @@ export function siege(w: {
       throws || there
         ? after
           ? atan2(tx - e.x, tz - e.z)
-          : atan2(cx - e.x, cz - e.z)
+          : atan2(mx - e.x, mz - e.z)
         : a,
       ease(7, dt),
     )
@@ -2485,9 +2782,9 @@ export function siege(w: {
       else {
         chip(hurt, e.x, e.z)
         puff(
-          cx + (e.x - cx) * 0.4,
-          homeY + 1.4,
-          cz + (e.z - cz) * 0.4,
+          mx + (e.x - mx) * 0.4,
+          my + 1.4,
+          mz + (e.z - mz) * 0.4,
           5,
           0x9fe8f0,
           0.7,
@@ -2505,9 +2802,9 @@ export function siege(w: {
       const at = !down && near_ < 24 && random() < 0.5
       lob(
         e,
-        at ? x : cx,
-        at ? y + 1.4 - duck * 0.7 : homeY + 1.6,
-        at ? z : cz,
+        at ? x : mx,
+        at ? y + 1.4 - duck * 0.7 : my + 1.6,
+        at ? z : mz,
         s.hurt,
         15,
         7,
@@ -2532,6 +2829,8 @@ export function siege(w: {
       dz = tz - e.z,
       t = (hypot(dx, dz) || 1) / v
     shots.push({
+      from: -1,
+      bit: false,
       kind: "foe",
       x: e.x,
       y: sy,
@@ -2551,7 +2850,33 @@ export function siege(w: {
     })
   }
   // ------------------------------------------------------------- in the air
+  // Three little ones, or a second bang, from where the first one went off.
+  const pieces = (b: Shot, many: number, share: number) => {
+    for (let i = 0; i < many; i++) {
+      const a = (i / many) * PI * 2 + random()
+      shots.push({
+        ...b,
+        seen: [],
+        y: b.y + 0.4,
+        vx: sin(a) * 6,
+        vy: 7 + random() * 2,
+        vz: cos(a) * 6,
+        life: 1.6,
+        hurt: b.hurt * share,
+        drop: 14,
+        to: null,
+        kind: "arc",
+        bit: true,
+      })
+    }
+  }
   const fly = (b: Shot, dt: number): boolean => {
+    using = b.from >= 0 ? kit[b.from] : null
+    const over = soar(b, dt)
+    using = null
+    return over
+  }
+  const soar = (b: Shot, dt: number): boolean => {
     b.life -= dt
     const arm_ = 1 + has("arm") * 0.25,
       grown = 1 + wave * 0.09
@@ -2642,7 +2967,8 @@ export function siege(w: {
         if (hit) {
           b.seen.push(hit.id)
           strike(hit, b.hurt, true, 0, b.x - b.vx, b.z - b.vz)
-          if (b.seen.length >= (b.arm?.through ?? 1)) return true
+          if (b.seen.length >= (b.arm?.through ?? 1) + (using?.smart ? 4 : 0))
+            return true
           // On to the next one, if there is a next one.
           const on = nearest(b.x, b.z, 14, b.seen)
           if (on) {
@@ -2662,7 +2988,26 @@ export function siege(w: {
       }
       if (!thrown_) {
         if (hit || hitsLand) {
-          blast(b.x, b.y, b.z, b.arm?.blast ?? 2, b.hurt, true, b.ink)
+          const wide = (b.arm?.blast ?? 2) * (b.bit ? 0.75 : 1)
+          if (using?.smart && !b.bit) {
+            if (b.kind === "orb")
+              for (const e of list)
+                if (
+                  !e.s.boss &&
+                  !e.gone &&
+                  hypot(e.x - b.x, e.z - b.z) < wide + 3
+                ) {
+                  const u = e.x + (b.x - e.x) * 0.5,
+                    v = e.z + (b.z - e.z) * 0.5
+                  if (e.s.high || open(u, v, e.y)) {
+                    e.x = u
+                    e.z = v
+                  }
+                }
+            if (b.kind === "arc") pieces(b, 3, 0.4)
+            if (b.kind === "rocket") pieces(b, 1, 0.5)
+          }
+          blast(b.x, b.y, b.z, wide, b.hurt, true, b.ink)
           return true
         }
         continue
@@ -2795,14 +3140,20 @@ export function siege(w: {
       down -= dt
       if (down <= 0 && playing) {
         hp = full()
-        x = cx + sin(yaw) * 5
-        z = cz + cos(yaw) * 5
-        if (!open(x, z, homeY)) {
+        if (!solo) {
+          x = cx + sin(yaw) * 5
+          z = cz + cos(yaw) * 5
+        }
+        if (!open(x, z, solo ? y : homeY)) {
           x = cx + 4
           z = cz
         }
-        y = floorAt(x, z, homeY)
+        y = floorAt(x, z, solo ? y : homeY)
         safe = 2
+        // Room to get up again.
+        if (solo)
+          for (const e of list)
+            if (!e.s.boss && hypot(e.x - x, e.z - z) < 9) e.lift = 2
         kit.forEach((k) => (k.ammo = magOf(k)))
       }
     }
@@ -2817,7 +3168,8 @@ export function siege(w: {
         (1 + has("legs") * 0.08 + w.worn.boots * 0.04) *
         (sugar > 0 ? 1.18 : 1) *
         (icy > 0 ? 0.62 : 1) *
-        (eating ? 0.75 : 1),
+        (eating ? 0.75 : 1) *
+        (1 - (g.a.heavy ?? 0)),
       go = push * (run ? 9.4 : h.aim ? 4 : 6.6) * legs
     let slick = false
     for (const p of patches)
@@ -2861,12 +3213,13 @@ export function siege(w: {
     }
     const step_ = floor(beat / PI),
       air = y > under + 0.12
+    aloft = y > under + 0.35
     beat += pace * dt * 1.7
     if (pace > 2 && !air && dashT <= 0 && floor(beat / PI) !== step_)
       w.sfx("step")
     sore -= dt
     // Half of it comes back by itself. The rest takes a brat.
-    if (sore <= 0 && stand && hp < full() * 0.5)
+    if (sore <= 0 && stand && hp < full() * 0.5 && w.rule !== "lone")
       hp = min(full() * 0.5, hp + 14 * dt)
     safe = max(0, safe - dt)
     icy = max(0, icy - dt)
@@ -2889,9 +3242,7 @@ export function siege(w: {
     if (loading > 0) {
       loading -= dt * quick()
       if (loading <= 0) {
-        const want = min(magOf(g) - g.ammo, g.spare)
-        g.ammo += want
-        g.spare -= want
+        load()
         w.sfx("click")
       }
     } else if (stand && !g.ammo && phase !== "over") {
@@ -2915,7 +3266,9 @@ export function siege(w: {
       (!g.a.wind || spin >= 1)
     ) {
       since = 0
+      using = g
       fire()
+      using = null
     }
     recoil *= exp(-dt * 11)
     shake *= exp(-dt * 5)
@@ -3300,6 +3653,15 @@ export function siege(w: {
     }
   }
   function paintRest(dt: number) {
+    if (w.rule === "zone" && phase === "wave") {
+      const c = inside ? 0x7ee0a0 : zt < 5 ? 0xff7a3a : gold
+      ring(zx, zy + 0.25, zz, 6.5, 44, c, 0.34, 0.25)
+      for (let k = 0; k < 9; k++)
+        dot(zx, zy + 3 + k * 1.6, zz, 0.5 - k * 0.03, c)
+    }
+    for (const e of list)
+      if (e.lit > 0 && !e.gone)
+        dot(e.x, e.y + e.s.tall + 0.7, e.z, 0.3, 0xff7a3a)
     for (let i = specks - 1; i >= 0; i--) {
       const k = i * 8
       sp[k + 6] -= dt
@@ -3426,7 +3788,7 @@ export function siege(w: {
     }
     // The shield, as a ring of light that thins out as it goes, with each post
     // showing how much of its side is left.
-    if (phase !== "over" || shield > 0) {
+    if (!solo && (phase !== "over" || shield > 0)) {
       const share = max(0.12, shield / most),
         c = shield < most * 0.3 ? 0xff5f78 : 0x9fe8f0
       for (let k = 0; k < 36 * share; k++) {
@@ -3470,12 +3832,118 @@ export function siege(w: {
     }
     dust.draw(n)
   }
+  // ------------------------------------------------ with nothing to defend
+  let forced = false
+  // On to the next blaster, or back to the last one.
+  const swapTo = (i: number) => {
+    forced = true
+    hold(i)
+    forced = false
+    held_ = 0
+    need = 5 + floor(w.level * 0.7)
+    gun().ammo = magOf(gun())
+  }
+  function climbUp() {
+    if (arm >= kit.length - 1) return end(true)
+    swapTo(arm + 1)
+    w.sfx("found")
+    w.shout(gun().a.name, 1300)
+  }
+  function stepBack() {
+    if (arm > 0) swapTo(arm - 1)
+  }
+  function moveRing() {
+    for (let i = 0; i < 60; i++) {
+      const a = random() * PI * 2,
+        r = 6 + random() * 36,
+        u = cx + sin(a) * r,
+        v = cz + cos(a) * r,
+        c = cellOf(u, v)
+      if (c < 0 || !(land.dist[c] < 1500) || hypot(u - zx, v - zz) < 14)
+        continue
+      const h = floorAt(u, v, w.ground.low(u, v) ?? homeY)
+      if (!open(u + 3, v, h) || !open(u - 3, v, h) || !open(u, v + 3, h))
+        continue
+      zx = u
+      zz = v
+      zy = h
+      break
+    }
+    zt = 26
+    w.shout("The ring has moved", 1300)
+    w.sfx("horn")
+  }
+  function free_(dt: number) {
+    if (phase !== "wave") return
+    played += dt
+    mx = x
+    mz = z
+    my = floorAt(x, z, y)
+    led -= dt
+    if (led < 0) {
+      led = 0.45
+      land.aim(x, z)
+    }
+    const now_ = 1 + floor(played / 24)
+    if (now_ > wave) {
+      wave = now_
+      front = random() * 6.28
+      kit.forEach((g) => {
+        refill(g, 0.35)
+        if (g.used) {
+          deed(g, "waves")
+          g.tab.xp += 8 + wave * 2
+          g.used = 0
+        }
+      })
+      for (const id of w.owned)
+        toss[id] = min(room(tossOf(id).most), (toss[id] ?? 0) + 1)
+      if (w.rule === "lone") {
+        w.shout("They’re getting tougher", 1300)
+        snack.brat = min(room(3), snack.brat + 1)
+      }
+    }
+    if (limit && played >= limit) return end(w.rule !== "show")
+    if (w.rule === "zone") {
+      zt -= dt
+      if (zt <= 0) moveRing()
+      const was = inside
+      inside = down <= 0 && hypot(x - zx, z - zz) < 6.5 && abs(y - zy) < 4
+      if (inside && !was) w.sfx("grab")
+      if (inside && floor(played * 2) !== floor((played - dt) * 2)) points += 5
+    }
+    if (queue.length < 6) {
+      const on = ways(w.seed, max(3, wave + 2)),
+        pick = on[floor(random() * on.length)]
+      node = pick && !pick.boss ? pick : { mod: "plain" }
+      queue.push(
+        ...crew(
+          min(12, wave + 1),
+          node,
+          w.when,
+          hard.many * 0.5 * (w.packed ? 1.25 : 1),
+          random,
+        ),
+      )
+    }
+    due -= dt
+    const cap = min(
+      thumbs ? 24 : 32,
+      round((8 + wave * 2.2) * hard.many * (w.packed ? 1.2 : 1)),
+    )
+    if (due <= 0 && list.length < cap) {
+      const many = min(cap - list.length, 1 + floor(random() * 3))
+      for (let i = 0; i < many && queue.length; i++) place(queue.shift()!)
+      due = max(0.35, 1.3 - wave * 0.09)
+    }
+  }
   function frame(dt: number, now: number, h: Hands): Free {
     clock += dt
     thumbs = h.touch
     void now
     // ------------------------------------------------------------- the waves
-    if (phase === "rest") {
+    if (solo) free_(dt)
+    else if (phase === "rest") {
       rest -= dt
       if (has("crew")) shield = min(most, shield + dt * 9 * has("crew"))
       if (rest <= 0) muster()
@@ -3498,7 +3966,7 @@ export function siege(w: {
         due = max(0.45, 2.4 - wave * 0.12)
       }
       if (!queue.length && !list.length) {
-        if (w.story && wave >= WAVES) end(true)
+        if (tale && wave >= WAVES) end(true)
         else calm()
       }
     }
@@ -3695,6 +4163,10 @@ export function siege(w: {
     soft: false,
     wide: 0,
     ads: 0,
+    // How far into a reload, less than nothing when there isn’t one, and
+    // whether the one try at snapping it shut has gone.
+    load: -1,
+    tried: false,
   }
   const on_: V3 = [0, 0, 0],
     out_: Free = {
@@ -3776,7 +4248,19 @@ export function siege(w: {
       if (down <= 0 && y <= floorAt(x, z, y) + 0.1) vy = 7
     },
     begin() {
-      calm()
+      if (!solo) return calm()
+      phase = "wave"
+      wave = 0
+      x = cx + sin(start) * 3
+      z = cz + cos(start) * 3
+      if (!open(x, z, homeY)) {
+        x = cx + sin(start) * 7
+        z = cz + cos(start) * 7
+      }
+      y = floorAt(x, z, homeY)
+      if (w.rule === "show") swapTo(0)
+      if (w.rule === "zone") moveRing()
+      w.sfx("whistle")
     },
     // Straight on with it.
     skip() {
@@ -3820,6 +4304,8 @@ export function siege(w: {
       hinted.wide =
         gun().a.loose * (1 - ads * 0.65) * (1 + min(1, pace / 9) * 0.5 + bloom)
       hinted.ads = ads
+      hinted.load = loading > 0 ? min(1, 1 - loading / gun().a.load) : -1
+      hinted.tried = tried
       return hinted
     },
     told: (): Told => {
@@ -3862,6 +4348,18 @@ export function siege(w: {
         fields: patches.filter((p) => p.kind === "fog").length,
         zaps,
         first,
+        rule: w.rule,
+        clock: limit ? max(0, Math.ceil(limit - played)) : floor(played),
+        points:
+          w.rule === "show"
+            ? arm * 100 + (done && arm === kit.length - 1 ? 100 : 0)
+            : points,
+        step: w.rule === "show" ? [arm + 1, kit.length, need - held_] : null,
+        ring:
+          w.rule === "zone"
+            ? { x: zx, z: zz, left: Math.ceil(zt), inside }
+            : null,
+        crisp: gun().crisp,
         use: prompt,
         boss: b
           ? {
@@ -3880,6 +4378,22 @@ export function siege(w: {
     },
     // How it went, for the stars.
     grade: (won: boolean) => stars(won, shield / most, downs),
+    // What every blaster did.
+    tabs: () =>
+      Object.fromEntries(
+        kit
+          .filter((g) => g.tab.xp > 0)
+          .map((g) => [g.a.id, { xp: g.tab.xp * hard.pay, d: g.tab.d }]),
+      ) as Record<string, Tab>,
+    // How well it went, in the terms of whichever game it was.
+    score: (won: boolean) =>
+      w.rule === "show"
+        ? arm * 100 + (won ? 100 + round(max(0, limit - played)) : 0)
+        : solo
+          ? points + (w.rule === "lone" ? floor(played) * 2 : 0)
+          : won || phase === "rest"
+            ? wave
+            : max(0, wave - 1),
     drop() {
       dust.drop()
       heart.drop()

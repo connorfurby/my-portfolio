@@ -94,11 +94,71 @@ const play: Shelf[] = [
         line: "He hides somewhere new every day.",
         go: "roam:bucky",
       },
+    ],
+  },
+  {
+    name: "With a blaster",
+    short: "Blasters",
+    items: [
       {
         id: "defend",
         name: "Hold the line",
         line: "Invaders want a landmark. Fifteen blasters say no.",
-        go: "defend",
+        go: "defend:story",
+      },
+      {
+        id: "tag-teams",
+        name: "Team tag",
+        line: "Five a side, first to thirty. They shoot back.",
+        go: "tag:teams",
+      },
+      {
+        id: "tag-flags",
+        name: "Two flags",
+        line: "Take theirs home before they take yours.",
+        go: "tag:flags",
+      },
+      {
+        id: "tag-free",
+        name: "Everybody for themselves",
+        line: "Eight people, one winner, no friends.",
+        go: "tag:free",
+      },
+      {
+        id: "tag-range",
+        name: "Target range",
+        line: "75 seconds. Aim for the gold, spare Bucky.",
+        go: "tag:range",
+      },
+      {
+        id: "rush",
+        name: "Zap rush",
+        line: "150 seconds, and streaks multiply everything.",
+        go: "defend:rush",
+      },
+      {
+        id: "show",
+        name: "Show and tell",
+        line: "All fifteen blasters, one after another.",
+        go: "defend:show",
+      },
+      {
+        id: "zone",
+        name: "Musical rings",
+        line: "Stay in a ring that won’t stay put.",
+        go: "defend:zone",
+      },
+      {
+        id: "lone",
+        name: "One life",
+        line: "Nothing to defend but yourself.",
+        go: "defend:lone",
+      },
+      {
+        id: "bosses",
+        name: "Boss parade",
+        line: "One, then two, then all three at once.",
+        go: "defend:bosses",
       },
       {
         id: "fight",
@@ -343,9 +403,9 @@ const famous = [
 // Three different things to put at the front every day.
 const picks = [
   ["roam", "craft:plane", "race:state"],
-  ["defend", "out:geese", "craft:jetski"],
+  ["tag-teams", "out:geese", "craft:jetski"],
   ["fight", "stunt", "scope"],
-  ["craft:train", "curds", "out:discs"],
+  ["craft:train", "rush", "out:discs"],
   ["dive", "craft:sail", "bucky"],
   ["craft:wake", "race:karts", "time"],
   ["day", "craft:jet", "out:photos"],
