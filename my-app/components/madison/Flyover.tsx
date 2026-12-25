@@ -295,6 +295,9 @@ export default function Flyover() {
           kit = m
           reach(0.5)
           const built = await m.createEngine(canvas)
+          // Lets scripts/studio frame a picture its own way.
+          if (location.hostname === "localhost")
+            Object.assign(window, { city: built })
           // Gone, or gave up waiting and is reading the plain page.
           const over = () => !alive || html.dataset.flight === "off"
           if (over()) return built.dispose()

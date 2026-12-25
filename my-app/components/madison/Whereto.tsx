@@ -363,8 +363,8 @@ export default function Whereto({ close }: { close: () => void }) {
       r.shot ? (
         <Image
           src={(r.shot[0] === "/" ? "" : "/imgs/explore/") + r.shot + ".webp"}
-          width={416}
-          height={234}
+          width={832}
+          height={468}
           unoptimized
           alt=""
         />

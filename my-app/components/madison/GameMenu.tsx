@@ -107,8 +107,8 @@ export function StartCard({
       <header>
         <Image
           src={"/imgs/explore/" + shot + ".webp"}
-          width={416}
-          height={234}
+          width={832}
+          height={468}
           unoptimized
           alt=""
         />

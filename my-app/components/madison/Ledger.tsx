@@ -124,8 +124,8 @@ const Bar = ({
 const Pic = ({ id }: { id: string }) => (
   <Image
     src={"/imgs/explore/" + id + ".webp"}
-    width={416}
-    height={234}
+    width={832}
+    height={468}
     unoptimized
     loading="lazy"
     alt=""
