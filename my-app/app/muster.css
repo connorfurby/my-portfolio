@@ -392,6 +392,11 @@
   .musterHead p {
     display: none;
   }
+  /* A long name gets smaller letters, not a second line. */
+  .musterHead h2 {
+    font-size: min(36px, calc((100vw - 140px) / (var(--n) * 0.62)));
+    white-space: nowrap;
+  }
   .roam .musterWay {
     left: var(--edge);
     top: auto;
@@ -508,6 +513,9 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
     grid-template-rows: minmax(0, 1fr) auto;
   }
+  .musterHead h2 {
+    font-size: min(34px, calc((48vw - 140px) / (var(--n) * 0.62)));
+  }
   .musterHead {
     grid-area: 1 / 1 / 3 / 2;
     align-self: end;
@@ -540,4 +548,149 @@
 }
 .musterPlaces [aria-pressed="true"] .musterStars svg:not([data-on="true"]) {
   opacity: 0.75;
+}
+/* How much harder somebody wants it. */
+.muster .musterHeat {
+  margin: 0 0 8px;
+  padding: 9px 12px 11px;
+  background: #161229e6;
+  pointer-events: auto;
+}
+.musterHeat p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 6px;
+  color: #ffb0c4;
+  font-size: 16px;
+}
+.musterHeat em {
+  color: #7ee0a0;
+  font-style: normal;
+}
+.musterHeat div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.roam .musterHeat button {
+  min-height: 32px;
+  padding: 3px 9px 6px;
+  color: #cbbfe4;
+  background: #2c2350;
+  font-size: 15px;
+}
+.roam .musterHeat button[aria-pressed="true"] {
+  color: #fff4e0;
+  background: #a81c38;
+  box-shadow: inset 0 -4px #6a1028;
+}
+.musterHeat small {
+  display: block;
+  margin-top: 6px;
+  color: #cbbfe4;
+  font-size: 15px;
+}
+/* What can be built, as a shelf that slides. */
+.holdWorks {
+  display: flex;
+  gap: 4px;
+  max-width: min(560px, calc(100vw - 560px));
+  overflow: auto hidden;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.holdWorks::-webkit-scrollbar {
+  display: none;
+}
+.roam .holdBuild .holdWorks button {
+  flex: 0 0 84px;
+  justify-items: center;
+  padding: 2px 4px 5px;
+  font-size: 14px;
+  line-height: 1.1;
+  white-space: nowrap;
+  box-shadow: none;
+}
+.roam .holdBuild .holdWorks button[data-short] {
+  opacity: 0.6;
+}
+.roam .holdBuild .holdWorks button[aria-pressed="true"] {
+  background: #453a78;
+  box-shadow: inset 0 0 0 3px #ffcf8a;
+}
+.holdWorks canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+.holdWorks small {
+  gap: 4px;
+  font-size: 13px;
+}
+.holdWorks small i {
+  color: #b9aed0;
+  font-style: normal;
+}
+.worksKeys {
+  position: absolute;
+  left: 0;
+  top: -30px;
+  margin: 0;
+  color: #cbbfe4;
+  font-size: 15px;
+  white-space: nowrap;
+}
+@media (max-width: 1000px) {
+  .muster .musterHeat {
+    background: #221a42;
+  }
+  .holdWorks {
+    max-width: calc(100vw - 110px);
+  }
+  .roam .holdBuild .holdWorks button {
+    flex-basis: 68px;
+  }
+}
+@media (max-width: 1000px) and (orientation: landscape) {
+  .holdWorks {
+    max-width: 40vw;
+  }
+}
+@media (hover: none) and (orientation: portrait) {
+  .holdBuild {
+    right: 84px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  /* The list of controls is on the pause screen too. */
+  .roam:has(.holdTop) .peekKey {
+    display: none;
+  }
+  .holdTop p {
+    padding-inline: 0 56px;
+  }
+  .holdWorks {
+    max-width: none;
+  }
+}
+@media (hover: none) and (orientation: landscape) and (max-height: 560px) {
+  .holdBuild {
+    grid-template-columns: 206px;
+  }
+  .holdWorks {
+    max-width: 206px;
+  }
+}
+/* Pockets stand between the radar and the thumb's buttons, clear of both. */
+@media (hover: none) and (orientation: portrait) {
+  .holdPocket {
+    top: auto;
+    bottom: calc(286px + env(safe-area-inset-bottom));
+    gap: 4px;
+  }
+  .roam .holdPocket button {
+    min-height: 44px;
+  }
+  .roam .holdPocket .holdMore {
+    min-height: 32px;
+    padding-block: 1px 4px;
+  }
 }

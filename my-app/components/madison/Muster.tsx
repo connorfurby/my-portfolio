@@ -114,7 +114,7 @@ export default function Muster({
   return (
     <div className="muster" role="group" aria-label={title}>
       <header className="musterHead" key={place}>
-        <h2>{title}</h2>
+        <h2 style={{ ["--n" as string]: title.length }}>{title}</h2>
         {stars}
         <p>{line}</p>
         {many && (
@@ -213,8 +213,8 @@ export default function Muster({
               Open the armory
             </button>
           </div>
-          {children}
           <Pips id={level} />
+          {children}
           {badge}
           <details>
             <summary>Controls</summary>

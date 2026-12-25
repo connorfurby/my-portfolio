@@ -1081,8 +1081,9 @@ export const halls: Edifice[] = [
     name: "COMPUTER SCIENCES",
     on: [-1830, 388],
     parts: [
-      {
-        at: lot("computer"),
+      // The two square rings, each round a court of its own.
+      ...(["computer", "computer2"] as const).map((k): Part => ({
+        at: lot(k),
         to: 19.4,
         floors: 5,
         c: 0xa8856a,
@@ -1091,7 +1092,28 @@ export const halls: Edifice[] = [
         bay: 2.6,
         piers: [5.2, 0.7, 0.45, 0xb8967a],
         crown: [1.4, 0.5, 0xc0b0a0],
-        plant: 11,
+        plant: 4,
+      })),
+      {
+        at: lot("computer3"),
+        to: 14.8,
+        floors: 4,
+        c: 0xb3a08c,
+        of: "brick",
+        win: "slot",
+        bay: 2.6,
+        crown: [1.2, 0.4, 0xc0b0a0],
+        plant: 14,
+      },
+      {
+        at: lot("computer4"),
+        to: 11,
+        floors: 3,
+        c: 0x9c7a60,
+        of: "brick",
+        win: "wide",
+        bay: 3,
+        crown: [0.8, 0.3, 0xc0b0a0],
       },
       {
         at: lot("stats"),
@@ -1105,11 +1127,11 @@ export const halls: Edifice[] = [
         plant: 3,
       },
     ],
-    doors: [{ at: [-1830, 377], n: 4, c: DARK, trim: CONC }],
+    doors: [{ at: [-1832, 376], n: 4, c: DARK, trim: CONC }],
     signs: [
       {
         text: "COMPUTER SCIENCES",
-        at: [-1855, 389],
+        at: [-1857.7, 396],
         y: 17.8,
         px: 0.24,
         c: 0x4a3c34,

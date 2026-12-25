@@ -627,9 +627,9 @@ export function buildDetails(k: Kit) {
     for (let i = 0; i < 6; i++) post(-2009, 283 + i * 5)
     // Red banners on the piers, doors under a glowing sign on the plaza side.
     for (const [x, z, turn] of [
-      [-1959, 326.2, -0.32],
-      [-1946, 332.4, -0.62],
-      [-1935.4, 340.6, -0.9],
+      [-1974.6, 326.4, -0.23],
+      [-1961, 331.2, -0.46],
+      [-1937.8, 356.4, -1.19],
     ] as const) {
       at(x, z, turn)
       for (const u of [-1.2, 1.2]) {
@@ -641,26 +641,11 @@ export function buildDetails(k: Kit) {
       lit(0, 3.44, 2.7, 4.4, 0.7, 0.14, RED, 0.7)
       k.reset()
     }
-    // The dish and the white radome on the roof, up on their frame.
-    k.place(-1930, 322, 0, height(-1930, 322) + 0.4)
-    box(0, 15.4, 0, 6, 0.6, 6, 0x6a6478)
-    for (const [u, v] of [
-      [-1.6, -1.6],
-      [1.6, -1.6],
-      [-1.6, 1.6],
-      [1.6, 1.6],
-    ])
-      box(u, 16, v, 0.24, 5.6, 0.24, 0x8a86a0)
-    for (const y of [17.6, 19.6]) box(0, y, 0, 3.4, 0.16, 3.4, 0x8a86a0)
-    ring(0, 21.6, 0, 1.3, 2, 1, 0xe8e4f0, 0, 14, PLAIN, 0.6)
-    ring(0, 22.6, 0, 2, 2, 1, 0xf4f0fa, 0, 14, PLAIN, 0.65)
-    ring(0, 23.6, 0, 2, 1.2, 1, 0xe8e4f0, 0xffffff, 14, PLAIN, 0.7)
-    k.reset()
-    // Tables out on the curve of the plaza, with bulbs strung over them.
-    const hub: [number, number] = [-1966, 366]
+    // Tables out on the plaza, with bulbs strung over them.
+    const hub: [number, number] = [-1962, 358]
     for (let i = 0; i < 9; i++) {
-      const a = -1.9 + i * 0.3,
-        r = 18 + (i % 2) * 7,
+      const a = -2.1 + i * 0.62,
+        r = 7.5 + (i % 2) * 4.5,
         x = hub[0] + cos(a) * r,
         z = hub[1] + sin(a) * r
       at(x, z)
@@ -669,8 +654,8 @@ export function buildDetails(k: Kit) {
     }
     for (let i = 0; i < 4; i++) {
       const a = -1.9 + i * 0.8,
-        x = hub[0] + cos(a) * 29,
-        z = hub[1] + sin(a) * 29
+        x = hub[0] + cos(a) * 14,
+        z = hub[1] + sin(a) * 14
       at(x, z)
       box(0, 0, 0, 0.24, 6.4, 0.24, IRON)
       k.reset()

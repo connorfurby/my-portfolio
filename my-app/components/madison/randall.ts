@@ -3,7 +3,8 @@
 // markings and benches the game needs. From photos, over the map.
 import { tools, type Kit } from "./avenue"
 import { glyphs } from "./glyphs"
-const { sin, cos, max, PI, floor, abs, hypot, round } = Math
+import { buildUnion } from "./union"
+const { sin, cos, max, PI, floor, abs, hypot } = Math
 type P2 = [number, number]
 
 export const RANDALL_X = -2021.5
@@ -29,7 +30,7 @@ export const johnson: P2[] = [
 export const plaza: P2 = [-1950, 366]
 export function onRandall(x: number, z: number) {
   if (abs(x - RANDALL_X) < 17 && z > 140 && z < 560) return true
-  if (x > -2012 && x < -1890 && z > 255 && z < 412) return true
+  if (x > -2012 && x < -1878 && z > 255 && z < 412) return true
   for (let i = 1; i < march.length; i++) {
     const [a, b] = march[i - 1],
       [c, d] = march[i],
@@ -246,187 +247,12 @@ export function buildRandall(k: Kit, fx: number, turf: number, fz: number) {
   }
 
   // ------------------------------------------------------------- Union South
-  // Buff stone piers, bronze shingles and glass under long prairie eaves. The
-  // south side curves around the plaza.
-  {
-    const stone = 0xa88f74,
-      pale = 0x978a8a,
-      bronze = 0x5e4650,
-      metal = 0x9a94a8,
-      wood = 0xa5663e,
-      red = 0x7c4238
-    const rim: P2[] = [
-      [-1991, 264],
-      [-1991, 280],
-      [-2000, 281],
-      [-2000, 319],
-      [-1984, 319],
-      [-1969, 321],
-      [-1953, 326],
-      [-1940, 334],
-      [-1932, 343],
-      [-1928, 353],
-      [-1925, 366],
-      [-1925, 378],
-      [-1909, 382],
-      [-1896, 379],
-      [-1895, 328],
-      [-1900, 305],
-      [-1932, 289],
-    ]
-    rim.forEach((a, e) => {
-      const b = rim[(e + 1) % rim.length],
-        long = hypot(b[0] - a[0], b[1] - a[1]),
-        n = max(2, round(long / 2.1)),
-        south = e >= 4 && e <= 10,
-        nx = -(b[1] - a[1]) / long,
-        nz = (b[0] - a[0]) / long
-      const A: P2 = [a[0], a[1]],
-        B: P2 = [b[0], b[1]]
-      if (e === 2) {
-        // The blank stone wall on Randall that carries the name.
-        wall(A, B, 0, 15.4, 12, 9, () => [
-          pick([pale, 0x9f9292, 0x8c8084]),
-          PLAIN,
-          0.08,
-        ])
-        return
-      }
-      wall(A, B, 0, 4.4, n, 1, (i) =>
-        i % 3 === 0
-          ? [south ? red : stone, PLAIN, 0.08]
-          : lamp(0.72, 0x35406a, 0.25),
-      )
-      wall(A, B, 4.4, 8.8, n, 2, (i, j) =>
-        south
-          ? j
-            ? lamp(0.5, 0x35618c, 0.3)
-            : [red, PLAIN, 0.08]
-          : i % 4 === 3
-            ? lamp(0.5, 0x35406a, 0.25)
-            : [i % 2 ? bronze : 0x6a4e58, PLAIN, 0.08],
-      )
-      wall(A, B, 8.8, 15.4, n, 3, (i, j) =>
-        south
-          ? j < 2
-            ? i % 3 === 2
-              ? [0x6f86a8, PLAIN, 0.2]
-              : lamp(0.45, 0x2f5a86, 0.35)
-            : [metal, PLAIN, 0.1]
-          : i % 5 === 4
-            ? [stone, PLAIN, 0.08]
-            : lamp(0.4, 0x35406a, 0.3),
-      )
-      // Stone piers stand clear of the wall and hold the eaves.
-      if (!south)
-        for (let u = 0; u <= long; u += 6.4) {
-          const x = a[0] + ((b[0] - a[0]) * u) / long - nx * -2.6 * -1,
-            z = a[1] + ((b[1] - a[1]) * u) / long - nz * -2.6 * -1
-          box(x, 0, z, 1.3, 13.6, 1.3, stone, stone)
-          for (let y = 0.6; y < 13; y += 1.1)
-            box(x, y, z, 1.36, 0.3, 1.36, pick([0xc0a688, 0x957c66, 0xb09a86]))
-        }
-      else {
-        // A deck runs along the curve above the plaza.
-        const p = (u: number, off: number): [number, number, number] => [
-          a[0] + (b[0] - a[0]) * u - nx * -off * -1,
-          4.5,
-          a[1] + (b[1] - a[1]) * u - nz * -off * -1,
-        ]
-        quad(p(0, 7), p(1, 7), p(1, 0), p(0, 0), 0x9a8c90, PAVE, 0.1)
-        const q0 = p(0, 7),
-          q1 = p(1, 7)
-        quad(
-          [q0[0], 3.8, q0[2]],
-          [q1[0], 3.8, q1[2]],
-          [q1[0], 5.7, q1[2]],
-          [q0[0], 5.7, q0[2]],
-          bronze,
-        )
-        box(q0[0], 0, q0[2], 0.7, 4, 0.7, bronze)
-      }
-    })
-    const plate = (pts: P2[], y: number, rgb: number) => {
-      for (let i = 1; i < pts.length - 1; i++)
-        quad(
-          [pts[0][0], y, pts[0][1]],
-          [pts[i][0], y, pts[i][1]],
-          [pts[i + 1][0], y, pts[i + 1][1]],
-          [pts[i + 1][0], y, pts[i + 1][1]],
-          rgb,
-        )
-    }
-    const west: P2[] = [
-        [-2006, 324],
-        [-1969, 326],
-        [-1936, 339],
-        [-1926, 284],
-        [-1990, 257],
-        [-2006, 272],
-      ],
-      east: P2[] = [
-        [-1933, 384],
-        [-1890, 386],
-        [-1889, 326],
-        [-1895, 300],
-        [-1938, 284],
-        [-1946, 330],
-        [-1936, 345],
-      ]
-    for (const pts of [west, east]) {
-      plate(pts, 14.2, wood)
-      plate(pts, 15.5, metal)
-      pts.forEach((a, i) => {
-        const b = pts[(i + 1) % pts.length]
-        quad(
-          [a[0], 14.2, a[1]],
-          [b[0], 14.2, b[1]],
-          [b[0], 15.5, b[1]],
-          [a[0], 15.5, a[1]],
-          metal,
-        )
-      })
-    }
-    // The hotel floor, set back, and a green roof.
-    box(-1912, 15.5, 340, 22, 6.4, 62, metal, 0x4a6a58, WINDOWS, 0.1)
-    box(-1968, 15.6, 298, 38, 0.4, 26, 0x4a7a58, 0x4a7a58)
-    box(-1956, 15.5, 306, 16, 4.6, 14, pale, 0x5a4d66)
-    // The sunburst and the name.
-    k.place(-2000.3, 300, 0, height(X, 300) + 0.4)
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * PI * 2
-      for (let r = 0.9; r < 2.6; r += 0.34)
-        box(-0.1, 10 + cos(a) * r, sin(a) * r, 0.2, 0.3, 0.3, 0x4a4060)
-    }
-    box(-0.14, 9.7, 0, 0.2, 0.9, 0.9, 0xffd166, 0xffd166, LIGHT, 0.8)
-    sign("UNION SOUTH", -0.2, 4.6, 0, 0.46, 0x3a3052, [0, 1], PLAIN, 0.2)
-    flat()
-  }
-  // The plaza on a game day: steps, tents, a screen and the band's banner.
+  buildUnion(k, X)
   k.reset()
-  lay(-1972, -1926, 322, 396, 0x9a8fae, 0.34)
-  lay(-2012, -1900, 386, 397, side, 0.36)
-  for (let i = 0; i < 30; i++) {
-    const x = -1970 + rand() * 42,
-      z = 330 + rand() * 62
-    lay(x, x + 5, z, z + 0.4, 0x6d6387, 0.4)
-  }
-  flat()
-  for (const [x, z] of [
-    [-1966, 336],
-    [-1964, 391],
-    [-1932, 391],
-    [-1942, 392],
-    [-2009, 330],
-    [-2009, 350],
-  ])
-    tree(x, z, 6)
+  // Tents for a game day, out on the open half of the plaza.
   for (const [x, z, c] of [
-    [-1960, 340, 0xb8283a],
-    [-1953, 345, 0xfff0dc],
-    [-1946, 351, 0xb8283a],
-    [-1938, 384, 0xfff0dc],
-    [-1946, 388, 0xb8283a],
+    [-1967, 341, 0xb8283a],
+    [-1967, 387, 0xfff0dc],
   ]) {
     for (const a of [-2.4, 2.4])
       for (const b of [-2.4, 2.4])

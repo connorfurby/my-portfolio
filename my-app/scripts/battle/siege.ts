@@ -10,6 +10,7 @@ import { topsOf } from "../../components/madison/tops"
 import { loadGround } from "../../components/madison/walk"
 import type { Quirk, Rule } from "../../components/madison/siege"
 import type { When } from "../../components/madison/waves"
+import type { Built } from "../../components/madison/works"
 import zlib from "node:zlib"
 
 const g_ = globalThis as unknown as { fetch: unknown; localStorage: unknown }
@@ -210,7 +211,21 @@ const main = async () => {
           if (told.snacks.brat < 2) g.buy("brat")
           g.buy("ammo")
           if (told.shield < told.most * 0.6) g.build("fix")
-          if (told.turrets < 4 && told.scrap > 130) g.build("turret")
+          // WORKS=1 puts up a bit of everything, and makes it better.
+          if (process.env.WORKS && told.scrap > 150) {
+            const all: Built[] = [
+              "snower",
+              "mortar",
+              "coil",
+              "nest",
+              "bubbler",
+              "drums",
+              "zapper",
+              "trap",
+            ]
+            g.build(all[Math.floor(rand() * all.length)])
+            h.turn = 0.6
+          } else if (told.turrets < 4 && told.scrap > 130) g.build("turret")
           else if (told.turrets && told.scrap > 260) g.buy("guns")
           else if (told.scrap > 330) g.buy("hot")
           if (told.fields < 1 && told.scrap > 200) g.build("field")
@@ -289,6 +304,8 @@ const main = async () => {
           told.scrap > 60 &&
           (told.phase === "rest" || !target)
         )
+          h.use = true
+        if (told.use === "Make it better" && told.scrap > 250 && rand() < 0.3)
           h.use = true
         if (told.loading > 0.5 && told.loading < 0.68 && rand() < sharp * 0.2)
           g.reload()

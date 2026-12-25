@@ -172,7 +172,16 @@ export const mods: Record<ModId, Mod> = {
   },
 }
 export type BossId =
-  "chief" | "mother" | "plow" | "professor" | "hodag" | "bozho" | "bigcheese"
+  | "chief"
+  | "mother"
+  | "plow"
+  | "professor"
+  | "hodag"
+  | "bozho"
+  | "bigcheese"
+  | "goose"
+  | "vending"
+  | "bus80"
 export type Node = { mod: ModId; boss?: BossId[]; name?: string; line?: string }
 export type When = "now" | "night" | "snow"
 // A small number maker, so a run can be had again from its seed.
@@ -185,10 +194,13 @@ export const dice = (seed: number) => {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
-const lineup: BossId[] = [
+export const lineup: BossId[] = [
   "chief",
   "bozho",
   "plow",
+  "vending",
+  "goose",
+  "bus80",
   "professor",
   "mother",
   "hodag",
@@ -349,6 +361,90 @@ export const stories: Record<string, Story> = {
       n("wreck", "Tearing down the goalposts", "And your turrets"),
       n("elite", "The coaching staff", "Bubbles and clipboards"),
       b("plow", "The Runaway Zamboni", "Wrong building"),
+    ],
+  },
+  union: {
+    title: "The backyard",
+    intro: "Movie night on the plaza. They brought their own chairs.",
+    nodes: [
+      n("plain", "Doors open", "The first few find a spot"),
+      n("swarm", "Previews", "Popcorn, with legs"),
+      n("plain", "Somebody’s phone", "It keeps ringing"),
+      n("flyby", "Over the terrace", "They skipped the line"),
+      b("vending", "Out of Order", "It took your dollar in September"),
+      n("rush", "Badger Bash", "The band is early and so are they"),
+      n("dig", "Under the lanes", "Somebody left the bowling alley open"),
+      n("wreck", "Closing crew", "They stack the turrets on the tables"),
+      n(
+        "heavy",
+        "Loading dock",
+        "Everything that wouldn’t fit in the elevator",
+      ),
+      b("bus80", "The other 80", "Not in service"),
+    ],
+  },
+  mall: {
+    title: "Under construction",
+    intro: "The lawn on Linden Drive. Tall windows, and nowhere to hide.",
+    nodes: [
+      n("plain", "Office hours", "One at a time, please"),
+      n("plain", "Lab section", "They came in groups"),
+      n("dig", "Test plots", "Somebody planted something"),
+      n("swarm", "Fruit flies", "It got out of hand"),
+      b("goose", "Mother Goose", "This was her lawn first"),
+      n("thick", "Thick skins", "Genetically improved"),
+      n("elite", "The review board", "They have some notes"),
+      n("flyby", "Pollinators", "Bigger than they should be"),
+      n("rush", "The 11 o’clock", "Everybody has ten minutes"),
+      b("hodag", "The Hodag", "It heard there was a biologist"),
+    ],
+  },
+  engineers: {
+    title: "Design review",
+    intro: "They want to see how the cranes work. From up there.",
+    nodes: [
+      n("plain", "Version one", "It mostly walks"),
+      n("wreck", "Teardown", "They want to know how your turrets work"),
+      n("plain", "Version two", "It walks better"),
+      n("rush", "Demo day", "Everything at once, before noon"),
+      b("plow", "The Runaway Zamboni", "Senior project"),
+      n("heavy", "Load testing", "They passed"),
+      n("elite", "Patent office", "Bubbles, properly filed"),
+      n("flyby", "The drone club", "No permits"),
+      n("thick", "Safety factor of three", "Overbuilt"),
+      b("vending", "Out of Order", "The one in the basement"),
+    ],
+  },
+  hill: {
+    title: "Lights out",
+    intro: "They followed the telescope back down.",
+    nodes: [
+      n("plain", "First light", "Something moved"),
+      n("flyby", "Shooting stars", "They aren’t"),
+      n("dig", "The mounds", "Leave those alone"),
+      n("swarm", "Fireflies", "Not fireflies"),
+      b("mother", "Mother Saucer", "It’s looking back"),
+      n("rush", "Down the hill", "Gravity is on their side"),
+      n("thick", "Dark matter", "Dense"),
+      n("elite", "The night shift", "Bubbles and clipboards"),
+      n("flyby", "A clear night", "The whole sky, this time"),
+      b("goose", "Mother Goose", "Up from the lakeshore"),
+    ],
+  },
+  market: {
+    title: "Everything must go",
+    intro: "East Campus Mall at lunch. They’re here for the carts.",
+    nodes: [
+      n("plain", "The line forms", "Orderly, for now"),
+      n("swarm", "Free samples", "Word got round"),
+      n("rush", "Ten to noon", "Class just let out"),
+      n("wreck", "Cart envy", "They want yours"),
+      b("bigcheese", "The Big Cheese", "It heard about the curds"),
+      n("dig", "The steam tunnels", "Warm down there"),
+      n("flyby", "Pigeons", "Organized ones"),
+      n("heavy", "Delivery day", "Pallets of them"),
+      n("elite", "Health inspectors", "They brought clipboards"),
+      b("bus80", "The other 80", "It doesn’t stop here either"),
     ],
   },
 }

@@ -37,8 +37,9 @@ import {
 } from "./mastery"
 import { earn, finished, starred } from "./purse"
 import {
-  builds,
   crispAt,
+  heated,
+  heats,
   loose_,
   quirks,
   quirksOn,
@@ -48,7 +49,7 @@ import {
   still,
   toughAt,
   WAVES,
-  type Built,
+  type Quirk,
   type Rule,
   type Siege,
   type Told,
@@ -64,10 +65,13 @@ import { mine } from "./wardrobe"
 import { Curd, usePurse } from "./Wallet"
 import Turntable from "./Turntable"
 import { stories, type When } from "./waves"
+import { workable, works, type Built } from "./works"
 
 // Hold a landmark for a story of ten waves, or for as long as you can. The game
 // itself is in siege.ts. This is everything on the glass in front of it.
-const kinds = Object.keys(builds) as Built[]
+const kinds = (Object.keys(works) as Built[]).filter(
+  (k): k is Exclude<Built, "fix"> => k !== "fix",
+)
 const keep = (k: string, v: string) => {
   try {
     localStorage.setItem(k, v)
@@ -184,6 +188,17 @@ export default function Defend({
     [first, view] = useState(() => kept("madison-view") === "first"),
     [cart, open] = useState(false),
     [wheel, spread] = useState(false),
+    // What Z puts up next, and how much harder than usual somebody wants it.
+    [work, ready] = useState<Built>("turret"),
+    [heat, turnUp] = useState<Quirk[]>(() => {
+      try {
+        const v = JSON.parse(kept("madison-heat") ?? "[]") as Quirk[]
+        return heats.filter((q) => v.includes(q))
+      } catch {
+        return []
+      }
+    }),
+    shelf = useRef<HTMLDivElement>(null),
     [end, finish] = useState<End | null>(null),
     p = usePurse(),
     game = useRef<Siege | null>(null),
@@ -206,6 +221,8 @@ export default function Defend({
       first,
       cart,
       wheel,
+      work,
+      heat,
     })
   parts.current = {
     site,
@@ -218,7 +235,19 @@ export default function Defend({
     first,
     cart,
     wheel,
+    work,
+    heat,
   }
+  useEffect(() => {
+    const it = shelf.current?.querySelector<HTMLElement>(
+      '[aria-pressed="true"]',
+    )
+    if (it && shelf.current)
+      shelf.current.scrollTo({
+        left: it.offsetLeft - (shelf.current.clientWidth - it.offsetWidth) / 2,
+        behavior: "smooth",
+      })
+  }, [work])
   useEffect(() => {
     void Promise.all([loadGround(), loadTops().catch(() => null)]).then(
       ([ground, tops]) => land({ ground, tops }),
@@ -285,7 +314,8 @@ export default function Defend({
         s.zaps * 0.4 +
         (held ? 120 : 0) +
         fresh * 50) *
-        toughAt(q.level).pay,
+        toughAt(q.level).pay *
+        heated(q.rule === "raid" ? 0 : q.heat.length),
       held ? `Held ${q.site.name}` : `${q.site.name}, ${waves} waves`,
       {
         waves,
@@ -339,7 +369,7 @@ export default function Defend({
       }
       const fresh = () => {
         g?.drop()
-        const { site, rule, when, first } = parts.current,
+        const { site, rule, when, first, heat } = parts.current,
           level = levelNow(gradeAs(rule)),
           twist = twistAt(gameOf(gradeAs(rule))!, level)
         parts.current.level = level
@@ -357,7 +387,11 @@ export default function Defend({
           packed: twist.includes("crowd"),
           when: when === "now" && current.theme.snow > 0.4 ? "snow" : when,
           seed: rule === "raid" ? dayNo() : Math.floor(Math.random() * 1e6) + 1,
-          quirks: rule === "raid" ? quirksOn(dayNo()) : [],
+          quirks:
+            rule === "raid"
+              ? quirksOn(dayNo())
+              : heat.filter((q) => !loose_(rule) || !landmark.has(q)),
+          heat: rule === "raid" ? 0 : heat.length,
           kit:
             rule === "show"
               ? [...arms].sort((a, b) => a.price - b.price).map((a) => a.id)
@@ -435,9 +469,15 @@ export default function Defend({
             if (g.told().use !== "Open the cart") return
             browse(true)
           } else {
-            const b = kinds.find((b) => builds[b].key.toLowerCase() === k)
-            if (!b) return
-            g.build(b)
+            const q = parts.current
+            if (k === "z") g.build(q.work)
+            else if (k === "x" || k === "v") {
+              const own: Built[] = kinds.filter(workable),
+                i = own.indexOf(q.work) + (k === "v" ? 1 : -1)
+              ready(own[(i + own.length) % own.length])
+              void flight.sfx("tap")
+            } else if (k === "b") g.build("fix")
+            else return
           }
           return true
         },
@@ -445,7 +485,7 @@ export default function Defend({
         second: (down) => void (aim = down),
         frame(dt, now) {
           const q = parts.current,
-            want = [q.site.id, q.rule, q.when, q.round].join()
+            want = [q.site.id, q.rule, q.when, q.round, q.heat].join()
           if (want !== key) {
             key = want
             finish(null)
@@ -622,7 +662,17 @@ export default function Defend({
               { k: " ", name: "Jump" },
               { k: "r", name: "Reload" },
               ...(t.use
-                ? [{ k: "e", name: t.use === "Mend" ? "Mend" : "Cart" }]
+                ? [
+                    {
+                      k: "e",
+                      name:
+                        t.use === "Mend"
+                          ? "Mend"
+                          : t.use === "Make it better"
+                            ? `Up ${t.worth}`
+                            : "Cart",
+                    },
+                  ]
                 : []),
             ]
           : undefined
@@ -872,15 +922,57 @@ export default function Defend({
             <b className="holdScrap">
               <Scrap /> {t.scrap}
             </b>
-            {kinds.map((k) => (
-              <button key={k} disabled={!g?.can(k)} onClick={() => g?.build(k)}>
-                {builds[k].name}
+            <div className="holdWorks" ref={shelf}>
+              {kinds.map((k) => {
+                const v = works[k],
+                  own = workable(k)
+                return (
+                  <button
+                    key={k}
+                    aria-pressed={k === work}
+                    disabled={!own}
+                    data-short={(own && !g?.can(k)) || undefined}
+                    aria-label={
+                      own
+                        ? `${v.name}, ${v.price} scrap. ${v.line}`
+                        : `${v.name}, from corps rank ${v.rank}`
+                    }
+                    title={v.line}
+                    onClick={() => {
+                      ready(k)
+                      g?.build(k)
+                    }}
+                  >
+                    <Turntable
+                      bits={pictures[k]}
+                      wide={52}
+                      high={40}
+                      dark={!own}
+                    />
+                    <span>{own ? v.name : `Rank ${v.rank}`}</span>
+                    <small>
+                      {own ? v.price : ""}
+                      {own && <i>{` ${g?.count(k) ?? 0}/${v.most}`}</i>}
+                    </small>
+                  </button>
+                )
+              })}
+              <button
+                className="worksMend"
+                data-short={!g?.can("fix") || undefined}
+                onClick={() => g?.build("fix")}
+              >
+                <Turntable bits={works.fix.base} wide={52} high={40} />
+                <span>Mend</span>
                 <small>
-                  {builds[k].price}
-                  <kbd>{builds[k].key}</kbd>
+                  {works.fix.price} <kbd>B</kbd>
                 </small>
               </button>
-            ))}
+            </div>
+            <p className="worksKeys forKeys">
+              <kbd>Z</kbd> build <kbd>X</kbd>
+              <kbd>V</kbd> change
+            </p>
             {t.phase === "rest" && t.wave > 0 && !cart && (
               <button className="main" onClick={() => open(true)}>
                 Cart
@@ -889,7 +981,12 @@ export default function Defend({
           </div>
           {t.use && !cart && (
             <p className="holdUse forKeys">
-              <kbd>E</kbd> {t.use === "Mend" ? "Hold to mend" : t.use}
+              <kbd>E</kbd>{" "}
+              {t.use === "Mend"
+                ? "Hold to mend"
+                : t.use === "Make it better"
+                  ? `Make it better, ${t.worth} scrap`
+                  : t.use}
             </p>
           )}
           {t.down > 0 && <p className="callout small">Back up in {t.down}</p>}
@@ -996,6 +1093,41 @@ export default function Defend({
               ))}
             </div>
           )}
+          {!raid && (
+            <div className="musterHeat">
+              <p>
+                <b>Make it harder</b>
+                {heat.length > 0 && (
+                  <em>
+                    Pays {Math.round((heated(heat.length) - 1) * 100)}% more
+                  </em>
+                )}
+              </p>
+              <div role="group" aria-label="Make it harder">
+                {heats
+                  .filter((q) => !solo || !landmark.has(q))
+                  .map((q) => (
+                    <button
+                      key={q}
+                      aria-pressed={heat.includes(q)}
+                      title={quirks[q][1]}
+                      onClick={() => {
+                        const v = heat.includes(q)
+                          ? heat.filter((o) => o !== q)
+                          : [...heat, q]
+                        turnUp(v)
+                        keep("madison-heat", JSON.stringify(v))
+                      }}
+                    >
+                      {quirks[q][0]}
+                    </button>
+                  ))}
+              </div>
+              {heat.length > 0 && (
+                <small>{quirks[heat[heat.length - 1]][1]}.</small>
+              )}
+            </div>
+          )}
           {story && (
             <div className="musterFoes">
               <p>Who’s in charge of them here</p>
@@ -1071,6 +1203,22 @@ export default function Defend({
     </Stage>
   )
 }
+// These only mean something with a landmark to hold.
+const landmark = new Set<Quirk>(["late", "frail", "bossy"])
+// Everything somebody can put up, small.
+const pictures = Object.fromEntries(
+  kinds.map((k) => [
+    k,
+    [
+      ...works[k].base,
+      ...(works[k].head ?? []).map((b): Bit => {
+        const v = [...b] as unknown as Bit
+        v[1] = b[1] + (works[k].up ?? 1.16)
+        return v
+      }),
+    ],
+  ]),
+) as Record<string, Bit[]>
 // A small thing to know each of them by.
 const emblem: Record<Rule, Bit[]> = {
     story: bitsOf("blip"),

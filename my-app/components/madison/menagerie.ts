@@ -48,6 +48,17 @@ export type Extra =
   | "hodag"
   | "bozho"
   | "bigcheese"
+  | "panda"
+  | "router"
+  | "airdrop"
+  | "hype"
+  | "meter"
+  | "scooter"
+  | "recycler"
+  | "cooler"
+  | "goose"
+  | "vending"
+  | "bus80"
 // What one does besides what it is like.
 export type Habit =
   // Goes off when it goes.
@@ -68,6 +79,14 @@ export type Habit =
   | "thorns"
   // Sets off quicker when it's hurt.
   | "panic"
+  // Helps itself to your scrap.
+  | "steal"
+  // Brings more of them along.
+  | "carry"
+  // Gets everybody near it going.
+  | "cheer"
+  // Shuts off whatever you have built.
+  | "jam"
 const ink = 0x1a1433,
   white = 0xffffff,
   gold = 0xffd04a,
@@ -905,6 +924,361 @@ const scholar: Limb[] = (() => {
   )
 })()
 
+const bandit = (): Limb[] => [
+  {
+    at: [0, 0.7, 0],
+    bits: [
+      [0, 0.5, -0.1, 1, 0.8, 1.2, 0x7a7488],
+      [0, 0.44, 0.1, 0.7, 0.5, 1, 0xb8b2c4],
+      ...[0, 1, 2, 3].map((i): Bit => [
+        0,
+        0.8 + i * 0.12,
+        -0.8 - i * 0.3,
+        0.42,
+        0.4,
+        0.32,
+        i % 2 ? ink : 0x9a94a8,
+      ]),
+      // What it got away with last time.
+      [0, 1.24, -0.3, 0.8, 0.7, 0.7, 0x5a4a3a],
+      [0, 1.9, -0.3, 0.3, 0.2, 0.3, 0x4a3a2a],
+      [0, 1.4, 0.07, 0.3, 0.3, 0.04, gold, 0.8],
+    ],
+  },
+  {
+    at: [0, 1.2, 0.6],
+    bits: [
+      [0, 1, 0.7, 0.9, 0.66, 0.66, 0x8a8498],
+      [0, 1.24, 1.04, 0.92, 0.24, 0.06, ink],
+      [0, 1.02, 1.1, 0.34, 0.24, 0.24, white],
+      [0, 1.14, 1.24, 0.14, 0.1, 0.06, ink],
+      ...eyes(1.27, 1.08, 0.24, 0xfff6a0, 0.16),
+      [-0.34, 1.62, 0.7, 0.24, 0.24, 0.16, 0x5a5468],
+      [0.34, 1.62, 0.7, 0.24, 0.24, 0.16, 0x5a5468],
+    ],
+  },
+  ...arms(0x7a7488, 0.46, 0.9, 0.4, 0.2),
+  ...legs(0x5a5468, 0.28, 0.5, 0.26),
+]
+const routed = (): Limb[] => [
+  {
+    at: [0, 0.8, 0],
+    bits: [
+      [0, 0.7, 0, 1.5, 0.5, 1, 0x2a2440],
+      [0, 1.2, 0, 1.3, 0.1, 0.84, 0x3a3358],
+      ...[-0.5, -0.25, 0, 0.25, 0.5].map((x, i): Bit => [
+        x,
+        0.86,
+        0.51,
+        0.12,
+        0.12,
+        0.03,
+        i % 2 ? 0x7eff9a : 0xff5f78,
+        1,
+      ]),
+      [0, 1.02, 0.51, 0.7, 0.05, 0.03, 0xff5f78, 0.9],
+    ],
+  },
+  {
+    at: [0, 1.3, 0],
+    bits: [
+      ...[-0.6, -0.2, 0.2, 0.6].map((x, i): Bit => [
+        x,
+        1.26,
+        -0.3,
+        0.12,
+        1.3 + (i % 2) * 0.24,
+        0.12,
+        0x4a4470,
+        0,
+        0,
+        (1.5 - i) * 0.12,
+      ]),
+      [0, 2.7, -0.3, 0.3, 0.3, 0.3, 0xff5f78, 1],
+      ...eyes(1.32, 0.3, 0.3, 0xff5f78, 0.2),
+    ],
+  },
+  ...arms(0x2a2440, 0.7, 1.1, 0.5, 0.16),
+  ...legs(0x2a2440, 0.4, 0.7, 0.18),
+]
+const lifter = (): Limb[] => [
+  {
+    at: [0, 0.6, 0],
+    bits: [
+      [0, 0.5, 0, 1.5, 0.6, 2.2, 0x4a6a4a],
+      [0, 1, 0.3, 1.1, 0.4, 1, 0x5a7a5a],
+      [0, 1.04, 0.82, 0.8, 0.26, 0.04, 0x9fe8f0, 0.8],
+      // The door they come out of.
+      [0, 0.4, 0, 0.9, 0.12, 1.1, 0xff9a4a, 1],
+      ...[-1, 1].flatMap((x): Bit[] =>
+        [-0.9, 0.9].flatMap((z): Bit[] => [
+          [x * 1.2, 0.96, z, 1, 0.12, 0.2, ink],
+          [x * 1.66, 1.08, z, 0.2, 0.24, 0.2, steel],
+          [x * 1.66, 1.34, z, 1.2, 0.05, 0.14, white, 0.3],
+          [x * 1.66, 1.34, z, 0.14, 0.05, 1.2, white, 0.3],
+        ]),
+      ),
+    ],
+  },
+]
+const cheers = (): Limb[] => [
+  {
+    at: [0, 0.8, 0],
+    bits: [
+      [0, 0.6, 0, 0.8, 0.9, 0.5, 0xffd04a],
+      [0, 0.5, 0, 1.1, 0.3, 0.8, 0xff5fa0],
+      [0, 0.9, 0.26, 0.4, 0.4, 0.03, 0xff5fa0, 0.4],
+    ],
+  },
+  {
+    at: [0, 1.5, 0],
+    bits: [
+      [0, 1.5, 0, 0.9, 0.76, 0.76, 0xffe07a],
+      [0, 2.2, 0, 1, 0.16, 0.84, 0xff5fa0],
+      [-0.5, 2.1, -0.1, 0.24, 0.5, 0.24, 0xff5fa0],
+      [0.5, 2.1, -0.1, 0.24, 0.5, 0.24, 0xff5fa0],
+      ...eyes(1.86, 0.39, 0.22, 0xffffff, 0.2),
+      [0, 1.62, 0.39, 0.36, 0.14, 0.03, 0xc5203a],
+    ],
+  },
+  ...two((s) => ({
+    at: [s * 0.46, 1.4, 0],
+    bits: [
+      [s * 0.52, 1, 0, 0.18, 0.5, 0.18, 0xffe07a],
+      [s * 0.54, 0.6, 0.04, 0.6, 0.6, 0.6, white, 0.4],
+      [s * 0.54, 0.66, 0.04, 0.68, 0.3, 0.42, 0xff5fa0, 0.6],
+    ],
+  })),
+  ...legs(0xffe07a, 0.2, 0.6, 0.2),
+]
+const meter = (): Limb[] => [
+  {
+    at: [0, 0.9, 0],
+    bits: [
+      [0, 0.5, 0, 0.3, 1.2, 0.3, steel],
+      [0, 1, 0, 0.44, 0.1, 0.44, ink],
+    ],
+  },
+  {
+    at: [0, 1.7, 0],
+    bits: [
+      [0, 1.7, 0, 1, 1, 0.6, 0x5a6a8a],
+      [0, 2.6, 0, 0.8, 0.24, 0.5, 0x6a7a9a],
+      [0, 2.1, 0.31, 0.76, 0.5, 0.03, ink],
+      [0, 2.4, 0.33, 0.6, 0.12, 0.02, 0xff3a4a, 1],
+      ...eyes(2.14, 0.34, 0.18, 0xff9a4a, 0.18),
+      [0, 1.86, 0.32, 0.24, 0.05, 0.02, gold, 0.8],
+    ],
+  },
+  ...arms(0x5a6a8a, 0.4, 1.6, 0.6, 0.16),
+  ...legs(0x4a5a7a, 0.2, 0.5, 0.2),
+]
+const rental = (): Limb[] => [
+  {
+    at: [0, 0.4, 0],
+    bits: [
+      [0, 0.34, 0, 0.44, 0.14, 1.9, 0x7eff5a, 0.3],
+      [0, 0, 1, 0.2, 0.6, 0.6, ink],
+      [0, 0, -1, 0.2, 0.6, 0.6, ink],
+      [0, 0.24, 1, 0.24, 0.14, 0.14, steel],
+      [0, 0.4, 0.94, 0.14, 1.7, 0.14, white],
+      [0, 2.06, 0.94, 1.1, 0.12, 0.12, ink],
+      [0, 1.8, 1.06, 0.3, 0.3, 0.1, 0xffe07a, 1],
+      [0, 0.44, -0.7, 0.36, 0.3, 0.3, 0xffe07a, 1],
+    ],
+  },
+  {
+    at: [0, 1.5, 0],
+    bits: [
+      [0, 0.48, -0.1, 0.5, 1, 0.4, 0x5a4a94],
+      [0, 1.5, -0.1, 0.7, 0.6, 0.6, 0x8aff6a],
+      [0, 2.06, -0.1, 0.76, 0.2, 0.7, white],
+      ...eyes(1.72, 0.22, 0.18, 0xffffff, 0.18),
+    ],
+  },
+]
+const sorted = (): Limb[] => [
+  {
+    at: [0, 0.6, 0],
+    bits: [
+      [0, 0.3, 0, 1.3, 1.5, 1.1, 0x3a7ad8],
+      [0, 1.8, 0, 1.44, 0.16, 1.24, 0x2f62a8],
+      [0, 0.8, 0.56, 0.6, 0.5, 0.03, white, 0.5],
+      [0, 0.94, 0.58, 0.3, 0.2, 0.02, 0x3a7ad8, 0.6],
+    ],
+  },
+  {
+    at: [0, 1.9, -0.5],
+    bits: [
+      [0, 1.96, 0, 1.4, 0.2, 1.2, 0x3a7ad8, 0, 0.2],
+      ...eyes(1.5, 0.58, 0.3, 0xfff6a0, 0.22),
+      [-0.3, 1.9, 0.1, 0.4, 0.3, 0.4, 0xb8915a],
+      [0.3, 1.9, 0, 0.3, 0.4, 0.3, 0x9fe8f0, 0.4],
+    ],
+  },
+  ...arms(0x3a7ad8, 0.66, 1.3, 0.6, 0.22),
+  ...legs(0x2f62a8, 0.36, 0.34, 0.26),
+]
+const igloo = (): Limb[] => [
+  {
+    at: [0, 0.7, 0],
+    bits: [
+      [0, 0.5, 0, 1.6, 1, 1.1, 0xe0483a],
+      [0, 0.44, 0, 1.64, 0.14, 1.14, 0xb03028],
+      [0, 1.5, 0, 1.7, 0.36, 1.2, white],
+      [0, 0.9, 0.56, 0.5, 0.2, 0.05, white],
+    ],
+  },
+  {
+    at: [0, 1.8, 0],
+    bits: [
+      ...eyes(1.2, 0.57, 0.4, 0x9fe8f0, 0.24),
+      [-0.4, 1.84, 0.1, 0.24, 0.4, 0.24, 0x9fe8f0, 0.6],
+      [0.1, 1.84, -0.1, 0.24, 0.5, 0.24, 0x7eff9a, 0.5],
+      [0.5, 1.84, 0.1, 0.24, 0.36, 0.24, 0xffd04a, 0.5],
+      [0, 1.86, 0.3, 1.2, 0.14, 0.4, 0xe4f6ff, 0.5],
+    ],
+  },
+  ...arms(0xe0483a, 0.86, 1.3, 0.7, 0.28),
+  ...legs(0xb03028, 0.4, 0.5, 0.36),
+]
+// ------------------------------------------------------------- more big ones
+const matriarch: Limb[] = [
+  {
+    at: [0, 0.4, 0],
+    bits: [
+      [0, 0, -0.2, 1.4, 1, 2.6, 0x6a5a48],
+      [0, -0.16, -0.1, 1.1, 0.4, 2.2, 0xd8ccb8],
+      [0, 0.6, -1.7, 0.9, 0.4, 0.9, ink],
+      [0, 0.4, 1.3, 0.5, 0.9, 0.6, ink],
+      [0, 1, 1.7, 0.44, 0.9, 0.44, ink],
+      [0, 1.7, 1.9, 0.6, 0.56, 0.7, ink],
+      [0, 1.66, 1.84, 0.64, 0.3, 0.4, 0xf6f0e4],
+      [0, 1.74, 2.44, 0.34, 0.24, 0.6, 0x3a3448],
+      [-0.31, 1.94, 2.1, 0.04, 0.16, 0.18, 0xff3a3a, 1],
+      [0.31, 1.94, 2.1, 0.04, 0.16, 0.18, 0xff3a3a, 1],
+      [0, 2.26, 1.9, 0.5, 0.14, 0.5, gold, 0.6],
+      ...[-0.2, 0, 0.2].map((x): Bit => [
+        x,
+        2.38,
+        1.9,
+        0.1,
+        0.2,
+        0.4,
+        gold,
+        0.8,
+      ]),
+      [0, -0.3, 0, 0.7, 0.24, 0.7, 0xff7a3a, 1],
+    ],
+  },
+  none,
+  ...two((s) => ({
+    at: [s * 0.7, 0.7, 0],
+    bits: [
+      [s * 1.6, 0.6, -0.1, 1.9, 0.2, 1.7, 0x7a6a56],
+      [s * 2.8, 0.62, -0.3, 1, 0.16, 1.3, 0x5a4a3a],
+      [s * 3.4, 0.64, -0.5, 0.6, 0.12, 0.9, ink],
+    ],
+  })),
+]
+const machine: Limb[] = [
+  {
+    at: [0, 0.8, 0],
+    bits: [
+      [0, 0.4, 0, 1.6, 2.6, 1.1, 0xc5203a],
+      [-0.2, 0.9, 0.56, 1, 1.8, 0.03, 0x1a2a4a],
+      ...[0, 1, 2, 3].flatMap((j): Bit[] =>
+        [-0.54, -0.2, 0.14].map((x, i) => [
+          x,
+          1 + j * 0.42,
+          0.58,
+          0.24,
+          0.28,
+          0.04,
+          [0xffd04a, 0x7eff9a, 0x9fe8f0, 0xff8ab0, 0xffa03a][(i + j * 2) % 5],
+          0.9,
+        ]),
+      ),
+      [0.56, 1.6, 0.57, 0.3, 0.6, 0.04, 0xe8e4ee, 0.4],
+      [0.56, 1.3, 0.58, 0.2, 0.1, 0.03, 0x7eff9a, 1],
+      [-0.1, 0.5, 0.57, 1, 0.26, 0.04, ink],
+      [0, 3, 0, 1.7, 0.16, 1.2, 0x8c1428],
+      // The plug, at the back.
+      [0, 0.7, -0.62, 0.6, 0.6, 0.16, 0xffe07a, 1],
+    ],
+  },
+  {
+    at: [0, 2.6, 0.5],
+    bits: [
+      [0, 2.76, 0.56, 1.4, 0.26, 0.05, 0xfff1e2, 0.9],
+      [-0.34, 2.5, 0.58, 0.3, 0.26, 0.05, 0xfff6a0, 1],
+      [0.34, 2.5, 0.58, 0.3, 0.26, 0.05, 0xfff6a0, 1],
+      [-0.32, 2.54, 0.62, 0.12, 0.16, 0.04, ink],
+      [0.36, 2.54, 0.62, 0.12, 0.16, 0.04, ink],
+    ],
+  },
+  ...arms(0xc5203a, 0.9, 2, 1.1, 0.34),
+  ...legs(0x8c1428, 0.46, 0.4, 0.44),
+]
+const runaway: Limb[] = [
+  {
+    at: [0, 0.8, 0],
+    bits: [
+      [0, 0.4, 0, 1.6, 0.6, 4.6, 0x2f62a8],
+      [0, 1, 0, 1.6, 0.66, 4.5, 0x1a2a4a],
+      ...[-1.8, -1.1, -0.4, 0.3, 1, 1.7].flatMap((z, i): Bit[] =>
+        [-0.81, 0.81].map((x) => [
+          x,
+          1.06,
+          z,
+          0.03,
+          0.5,
+          0.56,
+          i % 3 ? 0xffe5a0 : 0x9fe8f0,
+          0.8,
+        ]),
+      ),
+      [0, 1.66, 0, 1.62, 0.2, 4.6, 0xf2ead8],
+      [0, 0.76, 0, 1.63, 0.12, 4.62, 0xf2ead8],
+      [0, 1.86, -1.2, 1, 0.2, 1.4, 0xc8c0d0],
+      // The engine is in the back.
+      [0, 0.6, -2.32, 1.1, 0.7, 0.1, 0xffe07a, 1],
+    ],
+  },
+  {
+    at: [0, 1, 2],
+    bits: [
+      [0, 1, 2.3, 1.4, 0.6, 0.06, 0x24406a, 0.4],
+      [0, 1.64, 2.32, 0.9, 0.2, 0.06, ink],
+      [-0.14, 1.67, 2.36, 0.2, 0.15, 0.03, 0xffa03a, 1],
+      [0.14, 1.67, 2.36, 0.2, 0.15, 0.03, 0xffa03a, 1],
+      [-0.5, 0.56, 2.33, 0.34, 0.24, 0.06, 0xff3a3a, 1],
+      [0.5, 0.56, 2.33, 0.34, 0.24, 0.06, 0xff3a3a, 1],
+      ...[-0.45, -0.15, 0.15, 0.45].map((x): Bit => [
+        x,
+        0.34,
+        2.36,
+        0.2,
+        0.2,
+        0.06,
+        white,
+      ]),
+    ],
+  },
+  ...[
+    [-0.7, 1.5],
+    [0.7, 1.5],
+    [-0.7, -1.4],
+    [0.7, -1.4],
+  ].map(([x, z]): Limb => ({
+    at: [x, 0.4, z],
+    bits: [
+      [x, 0, z, 0.34, 0.8, 0.6, ink],
+      [x, 0.1, z, 0.34, 0.6, 0.8, ink],
+      [x * 1.24, 0.3, z, 0.04, 0.24, 0.24, steel],
+    ],
+  })),
+]
 const like = (
   base: Base,
   name: string,
@@ -1531,7 +1905,184 @@ export const extras: Record<Extra, FoeSpec> = {
     role: "Bigger every time you look",
     tell: "Only in the snow. Get it early",
   }),
+  // ----------------------------------------------- the ones with a plan
+  panda: like("skitter", "Trash panda", bandit(), 0xb8b2c4, {
+    hp: 70,
+    speed: 5.6,
+    hurt: 5,
+    wide: 0.7,
+    tall: 1.8,
+    size: 0.9,
+    scrap: 12,
+    from: 5,
+    cost: 1.5,
+    odds: 1.5,
+    habit: "steal",
+    role: "Takes your scrap and keeps coming back for more",
+    tell: "Zap it and you get it all back, with interest",
+  }),
+  router: like("lobber", "Dead zone", routed(), 0xff8a9a, {
+    hp: 120,
+    speed: 2.3,
+    hurt: 8,
+    wide: 0.8,
+    tall: 2.8,
+    scrap: 24,
+    from: 8,
+    cost: 2.6,
+    far: 24,
+    odds: 1.2,
+    habit: "jam",
+    weak: { y: 2.8, ahead: 0, r: 0.4, by: 2.4 },
+    role: "Shuts off everything you’ve built near it",
+    tell: "Four antennas and one red light. Shoot the light",
+  }),
+  airdrop: like("saucer", "Airdrop", lifter(), 0x9ac89a, {
+    hp: 170,
+    speed: 2.6,
+    hurt: 7,
+    wide: 1.4,
+    tall: 1.6,
+    size: 1.1,
+    scrap: 30,
+    from: 10,
+    cost: 3.4,
+    high: 8,
+    far: 20,
+    odds: 1,
+    habit: "carry",
+    role: "Keeps letting more of them out",
+    tell: "Four big propellers and an open door",
+  }),
+  hype: like("blip", "Hype squad", cheers(), 0xffd04a, {
+    hp: 76,
+    speed: 3.3,
+    hurt: 6,
+    wide: 0.7,
+    tall: 2.4,
+    scrap: 18,
+    from: 7,
+    cost: 2,
+    odds: 1.4,
+    habit: "cheer",
+    role: "Everybody near it runs half again as fast",
+    tell: "Pompoms. Do that one first",
+  }),
+  meter: like("lobber", "Parking meter", meter(), 0x9ab0d8, {
+    hp: 92,
+    speed: 2.5,
+    hurt: 12,
+    wide: 0.6,
+    tall: 2.9,
+    scrap: 17,
+    from: 6,
+    cost: 1.8,
+    far: 30,
+    odds: 1.6,
+    role: "Writes you up from across the street",
+    tell: "Expired",
+  }),
+  scooter: like("ram", "Rental scooter", rental(), 0x8aff6a, {
+    hp: 120,
+    speed: 3.6,
+    hurt: 18,
+    wide: 0.7,
+    tall: 2.3,
+    size: 0.95,
+    scrap: 20,
+    from: 8,
+    cost: 2.4,
+    odds: 1.3,
+    weak: { y: 0.6, ahead: -0.7, r: 0.5, by: 2.4 },
+    role: "Never on the sidewalk where it should be",
+    tell: "Small for something that charges. The battery is at the back",
+  }),
+  recycler: like("chewer", "Recycler", sorted(), 0x7ab8ff, {
+    hp: 170,
+    speed: 2.6,
+    hurt: 14,
+    wide: 0.9,
+    tall: 2.2,
+    scrap: 24,
+    from: 10,
+    cost: 2.8,
+    odds: 1.2,
+    habit: "grow",
+    role: "Eats what you build and gets bigger",
+    tell: "Bigger bin, bigger problem",
+  }),
+  cooler: like("boxer", "Tailgate cooler", igloo(), 0xff9a8a, {
+    hp: 240,
+    speed: 2.1,
+    hurt: 18,
+    wide: 1.1,
+    tall: 2.4,
+    size: 1.05,
+    scrap: 28,
+    from: 9,
+    cost: 3.4,
+    odds: 1.3,
+    plate: 0.4,
+    habit: "slick",
+    weak: { y: 1.9, ahead: 0, r: 0.5, by: 2.2 },
+    role: "Leaks. You slip, it doesn’t",
+    tell: "The lid is the soft part",
+  }),
   // ------------------------------------------------------------- the big ones
+  goose: like("mother", "Mother Goose", matriarch, 0xffb070, {
+    hp: 2600,
+    speed: 4.4,
+    hurt: 14,
+    wide: 3.6,
+    tall: 4,
+    size: 2.4,
+    scrap: 280,
+    from: 99,
+    odds: 0,
+    cost: 0,
+    boss: true,
+    high: 13,
+    far: 46,
+    habit: "carry",
+    weak: { y: -0.1, ahead: 0, r: 0.7, by: 1.8 },
+    role: "Boss. It has been waiting on that path for years",
+    tell: "Quicker than the saucer, and it never comes alone",
+  }),
+  vending: like("chief", "Out of Order", machine, 0xff7a8a, {
+    hp: 2900,
+    speed: 1.6,
+    hurt: 40,
+    wide: 2.6,
+    tall: 8.6,
+    size: 2.8,
+    scrap: 300,
+    from: 99,
+    odds: 0,
+    cost: 0,
+    boss: true,
+    habit: "carry",
+    weak: { y: 1, ahead: -0.7, r: 0.6, by: 2.2 },
+    role: "Boss. Took your dollar in September",
+    tell: "Keeps dispensing. Get behind it and pull the plug",
+  }),
+  bus80: like("plow", "The other 80", runaway, 0x7ab8ff, {
+    hp: 3000,
+    speed: 3.6,
+    hurt: 46,
+    wide: 3,
+    tall: 4.4,
+    size: 2,
+    scrap: 320,
+    from: 99,
+    odds: 0,
+    cost: 0,
+    boss: true,
+    plate: 0.35,
+    habit: "carry",
+    weak: { y: 0.95, ahead: -2.3, r: 0.6, by: 2.2 },
+    role: "Boss. Express service. People get off at every stop",
+    tell: "It backs up, then floors it. The engine is in the back",
+  }),
   professor: like("chief", "The Dean", scholar, 0xa8f07a, {
     hp: 2300,
     speed: 2.1,

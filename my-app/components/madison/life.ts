@@ -1386,7 +1386,7 @@ export function cast(
   // Badger Bash on the Union South plaza: the band in rows, fans all round.
   // A second one stands on the corner by the arch, where the line turns in.
   for (const [bx, bz, wide, deep] of [
-    [plaza[0] - 14, plaza[1] - 2, 9, 7],
+    [plaza[0] - 19.5, plaza[1] + 5, 8, 7],
     [-2050, 368, 8, 6],
   ])
     for (let i = 0; i < wide; i++)
@@ -1400,7 +1400,8 @@ export function cast(
       r = 14 + noise(i + 900) * 13,
       x = plaza[0] - 6 + cos(a) * r,
       z = plaza[1] + 4 + sin(a) * r * 0.8
-    if (x < -1970 || x > -1928) continue
+    // Nobody stands in the flower beds.
+    if (x < -1970 || x > -1938 || (x > -1955 && z > 356)) continue
     still(i % 3 ? K.cheer + (i % 2) : K.fan, 3, x, z, pavement(x, z))
   }
   // Two teams, the officials, and both benches.
