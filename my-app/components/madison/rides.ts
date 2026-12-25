@@ -2,6 +2,7 @@ import { middle } from "./avenue"
 import * as f from "./aloft"
 import * as a from "./autos"
 import * as b from "./cycles"
+import { circuits } from "./circuits"
 import type { Bit } from "./engine"
 import { bicycle } from "./finds"
 import * as w from "./flotilla"
@@ -1417,6 +1418,10 @@ export type Course = {
   wide: number
   // The road itself, where it bends more than the gates do.
   road?: P2[]
+  // Or every bend of it, start to finish, for one that crosses itself.
+  path?: P2[]
+  // In metres, where somebody has measured.
+  long?: number
 }
 const along = (from: number, to: number, n: number): P2[] =>
   Array.from({ length: n }, (_, i): P2 => {
@@ -1607,4 +1612,5 @@ export const courses: Course[] = [
     ]),
     wide: 9,
   },
+  ...circuits.map((c): Course => ({ ...c, wide: 12 })),
 ]

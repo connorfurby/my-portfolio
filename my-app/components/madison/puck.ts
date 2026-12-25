@@ -1,5 +1,6 @@
 import { edge, saw, twisted } from "./ladder"
-import { FLOOR, RINK } from "./bakke"
+import { FLOOR, RINK as HALL } from "./bakke"
+import { clearIce, ICE, onLake } from "./pond"
 import type { Bit } from "./engine"
 import { outfit, person } from "./figures"
 import {
@@ -22,12 +23,14 @@ import {
 // Skate in, make him move, and put it where he was. After a while somebody
 // starts skating back.
 const { sin, cos, abs, min, max, PI, hypot, atan2, exp } = Math
-const Y = FLOOR + 0.13,
-  // The goal at the east end, and which way is up the ice.
+// The sheet at the Bakke, or one cleared on the lake.
+let RINK = HALL,
+  Y = FLOOR + 0.13,
   GOAL = RINK.x + 26.7,
-  HALF = 1,
-  BAR = 1.35,
   W = RINK.d - 1.2
+// The goal is at the east end.
+const HALF = 1,
+  BAR = 1.35
 const stick: Bit[] = [
   [0, 0, 0, 0.07, 1.5, 0.07, 0x2a2440],
   [0.02, -0.02, 0.24, 0.07, 0.14, 0.5, 0xffd04a, 0.3],
@@ -46,6 +49,10 @@ export const goalieOf = (n: number) => {
   }
 }
 export function shootout(w: Field): Sport {
+  RINK = onLake(w.spot)
+  Y = w.spot ? ICE : FLOOR + 0.13
+  GOAL = RINK.x + 26.7
+  W = RINK.d - 1.2
   const { engine: e, hands: k } = w,
     kit = bag(e),
     f = frame(52),
@@ -79,6 +86,7 @@ export function shootout(w: Field): Sport {
     cage = kit.swarm(260),
     p = posed(0.9)
   const most = twisted("one") ? 1 : 3
+  if (w.spot) clearIce(kit, w.spot)
   // Everybody else gets off the ice for this.
   e.empty([RINK.x - RINK.w, RINK.x + RINK.w, RINK.z - RINK.d, RINK.z + RINK.d])
   // A net that shows from a long way down the ice.
@@ -452,7 +460,7 @@ export function shootout(w: Field): Sport {
         mix(z, RINK.z, 0.72),
         1 - exp(-real * 6),
       )
-      f.room = true
+      f.room = !w.spot
       f.score = score
       f.big = String(score)
       f.small = `${goals} ${goals === 1 ? "goal" : "goals"} · ${"●".repeat(max(0, lives))}${"○".repeat(most - lives)}`

@@ -1,4 +1,5 @@
 "use client"
+import { heats } from "./heats"
 import dynamic from "next/dynamic"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { flight, riding, type Track } from "./flight"
@@ -109,8 +110,11 @@ const halves = (v: string): [string, string | undefined] => {
 }
 // Races and the like have a stage of their own. Anything else asked for as
 // "drive:" is a vehicle, and those are taken out in free roam.
-const staged =
-  /^(state|drive|regatta|mall|avenue|langdon|square|cross|karts|curds|stunt)(@|$)/
+const staged = new RegExp(
+  "^(state|drive|regatta|mall|avenue|langdon|square|cross|karts|curds|stunt|" +
+    heats.map((h) => h.id).join("|") +
+    ")(@|$)",
+)
 // The old arcade cabinets, for links that still ask for one. Every one of them is
 // played out in the world now.
 const moved: Record<string, string> = {

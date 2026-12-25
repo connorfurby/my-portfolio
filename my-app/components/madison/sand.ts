@@ -55,7 +55,7 @@ export function volley(w: Field): Sport {
     kit = bag(e),
     f = frame(46),
     // The Lakeshore courts, or the floor of the Field House.
-    [CX, CZ]: P2 = w.at ? [w.at[0], w.at[2]] : COURT,
+    [CX, CZ]: P2 = w.at ? [w.at[0], w.at[2]] : (w.spot ?? COURT),
     gy = w.at?.[1] ?? (g.low(CX, CZ + 4) ?? e.height(CX, CZ)) + 0.02,
     X = (u: number) => CX + u,
     // The home side is the one by the path, so the lake is over the net.

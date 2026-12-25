@@ -1,3 +1,4 @@
+import { heats } from "./heats"
 import { runs } from "./planks"
 import { arms } from "./arms"
 import { read } from "./best"
@@ -24,7 +25,8 @@ export const races = [
   ["square", "Capitol Square 500"],
   ["cross", "Crosstown"],
   ["karts", "Kart night"],
-] as const
+  ...heats.map((c): [string, string] => [c.id, c.name]),
+] as readonly (readonly [id: string, name: string])[]
 export type Sheet = ReturnType<typeof tally>
 // What has been bought, straight out of the wallet's own notes.
 const stash = () => {

@@ -1,3 +1,4 @@
+import { keyOf, turfs } from "./turfs"
 import { doors } from "./interiors"
 import { pastimes } from "./pastimes"
 import { regulars } from "./roster"
@@ -643,6 +644,16 @@ export const pois = (): Poi[] =>
         go: "roam:out-" + p.id,
         label: p.label,
       })),
+    // And the same ones again, somewhere else.
+    ...turfs.map((t): Poi => ({
+      id: "out-" + keyOf(t),
+      name: t.name,
+      kind: "do",
+      at: t.start,
+      line: t.line,
+      go: "roam:out-" + keyOf(t),
+      label: t.label,
+    })),
     ...people
       .filter((p) => !p.room)
       .map((p): Poi => ({

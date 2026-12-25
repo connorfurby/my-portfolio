@@ -28,14 +28,15 @@ import { COURTS } from "./west"
 // right; v is up the court, with the net at nought and the far side positive.
 // The court runs downhill a little, as it does, so heights are the city's own.
 const { sin, cos, abs, min, max, PI, hypot, exp } = Math
-const [CX, CZ] = COURTS[4],
-  WIDE = 5.5,
+let [CX, CZ] = COURTS[4]
+const   WIDE = 5.5,
   LONG = 12,
   G = 11,
   R = 0.12,
   // How long after the press the racket gets there, and how far off is forgiven.
   MEET = 0.15,
   SLACK = 0.29
+const BASE_: P2 = [CX, CZ]
 export const BASE: P2 = [CX, CZ + 10.4]
 export const NET: P2 = [CX, CZ]
 export type Rival = {
@@ -76,6 +77,7 @@ const racket: Bit[] = [
   [0, 0.56, 0, 0.4, 0.5, 0.02, 0xfff6ec, 0.2],
 ]
 export function rally(w: Field): Sport {
+  ;[CX, CZ] = w.spot ?? BASE_
   const { engine: e, ground: g, hands: k } = w,
     kit = bag(e),
     f = frame(46),

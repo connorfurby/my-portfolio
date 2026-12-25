@@ -22,7 +22,7 @@ import {
 } from "./arms"
 import { corps } from "./corps"
 import CorpsPage from "./Barracks"
-import Visitors from "./Visitors"
+import Visitors from "./FieldGuide"
 import { count } from "./count"
 import {
   dressArm,

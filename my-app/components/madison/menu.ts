@@ -1,3 +1,4 @@
+import { keyOf, turfs } from "./turfs"
 import {
   depts,
   gameOf,
@@ -9,7 +10,7 @@ import {
 } from "./ladder"
 import { read } from "./best"
 import { fleet } from "./fleet"
-import { courses, rides } from "./rides"
+import { courses, rides, type Course } from "./rides"
 import { caught } from "./hunt"
 import { pastimes } from "./pastimes"
 import { most, type Sheet } from "./records"
@@ -44,6 +45,13 @@ const craft = (id: CraftId, name: string, line = fleet[id].line): Item => ({
     line,
     go: "roam:out-" + id,
     shot: "o-" + id,
+  }),
+  race = (c: Course): Item => ({
+    id: "race:" + c.id,
+    name: c.name,
+    line: c.line + ".",
+    go: "drive:" + c.id,
+    shot: "r-" + c.id,
   }),
   // Sets you down at the door of somewhere you can walk into.
   door = (id: string, name: string, line: string): Item => ({
@@ -228,13 +236,12 @@ const play: Shelf[] = [
   {
     name: "Race day",
     short: "Races",
-    items: courses.map((c) => ({
-      id: "race:" + c.id,
-      name: c.name,
-      line: c.line + ".",
-      go: "drive:" + c.id,
-      shot: "r-" + c.id,
-    })),
+    items: courses.filter((c) => !c.path).map(race),
+  },
+  {
+    name: "Street races",
+    short: "Streets",
+    items: courses.filter((c) => c.path).map(race),
   },
   {
     name: "Out in the city",
@@ -251,6 +258,14 @@ const play: Shelf[] = [
   {
     name: "Sports",
     items: Object.values(pastimes).map((p) => out(p.id, p.name, p.line)),
+  },
+  {
+    name: "Same games, other places",
+    short: "More courts",
+    items: turfs.map((t) => ({
+      ...out(keyOf(t), t.name, t.line),
+      shot: "t-" + t.id,
+    })),
   },
 ]
 // Rooms worth walking into, with a picture of each.

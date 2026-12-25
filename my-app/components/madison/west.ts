@@ -19,8 +19,21 @@ export const COURTS: [number, number, number, boolean][] = [
   [-2461, -224, 0x3f7a5a, false],
   [-2447.4, -224, 0x3f7a5a, false],
 ]
+// The asphalt behind Sellery and the sand behind Witte, off the aerial photo.
+export const SELLERY: [number, number, number, boolean][] = [
+  [-1263, 384.6, 0x4c5a78, true],
+  [-1247.4, 384.6, 0x4c5a78, true],
+]
+export const WITTE = { x0: -1001, x1: -973, z0: 384.6, z1: 410.4 }
+// The middle of each court on it.
+export const BEACH: [number, number][] = [
+  [-994, 397.5],
+  [-980, 397.5],
+]
 export function onWest(x: number, z: number) {
   return (
+    (x > -1273 && x < -1237 && z > 370 && z < 399) ||
+    (x > WITTE.x0 - 2 && x < WITTE.x1 + 2 && z > 382 && z < 412) ||
     (x > TURF.x0 - 4 && x < TURF.x1 + 4 && z > TURF.z0 && z < TURF.z1) ||
     (x > -2578 && x < GARDEN.x1 + 2 && z > GARDEN.z0 && z < GARDEN.z1) ||
     (x < -2050 && z > -240 && z < -188 && z > -217 - (x > -2215 ? 22 : 0))
@@ -89,17 +102,20 @@ export function buildWest(k: Kit) {
   // ---------------------------------------------------------- the Cole courts
   lay(-2566, -2481, -268, -236, 0x4a4660, 0.36, PLAIN, 0.5)
   lay(-2469, -2440, -280, -207, 0x4a4660, 0.32, PLAIN, 0.5)
-  for (const [x, z, c, hoops] of COURTS) {
+  lay(-1271.4, -1239, 371.6, 397.6, 0x3e3c54, 0.3, PLAIN, 0.5)
+  for (const [x, z, c, hoops] of [...COURTS, ...SELLERY]) {
+    // Twice as many to the block downtown, so there is less room behind a hoop.
+    const end = z > 0 ? 12.9 : 15
     const y = up(x, z) + 0.46
     const line = (a: number, b: number, d: number, e: number) =>
       lay(x + a, x + b, z + d, z + e, white, 0.6, PAVE, 0.5)
-    lay(x - 6.6, x + 6.6, z - 15, z + 15, c, 0.44, PLAIN, 0.7)
+    lay(x - 6.6, x + 6.6, z - end, z + end, c, 0.44, PLAIN, 0.7)
     lay(
       x - 5.5,
       x + 5.5,
       z - 12,
       z + 12,
-      hoops ? 0xa05c50 : 0x3f5f9a,
+      hoops ? (z > 0 ? 0x5a6a8a : 0xa05c50) : 0x3f5f9a,
       0.5,
       PLAIN,
       0.7,
@@ -171,6 +187,47 @@ export function buildWest(k: Kit) {
     for (const q of [-4.6, 4.6])
       box(x + q, up(x, -221), -221, 0.16, 2.9, 0.16, iron)
     box(x, up(x, -221) + 1.7, -221, 9.2, 0.8, 0.05, 0xd8d0dc, white, PLAIN, 0.3)
+  }
+  // Witte's: one big square of sand with a wooden edge, and two nets.
+  {
+    const { x0, x1, z0, z1 } = WITTE,
+      edge = 0x8a6a4c
+    lay(x0, x1, z0, z1, 0xdcc99c, 0.34, PLAIN, 0.4)
+    lay(x0 - 0.3, x1 + 0.3, z0 - 0.3, z0, edge, 0.5, PLAIN, 0.3)
+    lay(x0 - 0.3, x1 + 0.3, z1, z1 + 0.3, edge, 0.5, PLAIN, 0.3)
+    lay(x0 - 0.3, x0, z0, z1, edge, 0.5, PLAIN, 0.3)
+    lay(x1, x1 + 0.3, z0, z1, edge, 0.5, PLAIN, 0.3)
+    for (const [x, z] of BEACH) {
+      for (const q of [-4.6, 4.6])
+        box(x + q, up(x, z), z, 0.16, 2.9, 0.16, iron)
+      box(x, up(x, z) + 1.7, z, 9.2, 0.8, 0.05, 0xd8d0dc, white, PLAIN, 0.3)
+      // The lines are blue tape, pegged at the corners.
+      for (const q of [-1, 1]) {
+        lay(
+          x + q * 4.4 - 0.05,
+          x + q * 4.4 + 0.05,
+          z - 8.4,
+          z + 8.4,
+          0x3f7ac0,
+          0.4,
+        )
+        lay(
+          x - 4.4,
+          x + 4.4,
+          z + q * 8.4 - 0.05,
+          z + q * 8.4 + 0.05,
+          0x3f7ac0,
+          0.4,
+        )
+      }
+    }
+    // Somewhere to sit out a game, and somewhere to leave your shoes.
+    for (const z of [390, 403]) {
+      const x = x0 - 2.2,
+        y = up(x, z)
+      box(x, y + 0.42, z, 0.5, 0.1, 2.6, 0xa07a54)
+      for (const q of [-1, 1]) box(x, y, z + q, 0.4, 0.42, 0.12, iron)
+    }
   }
   // ------------------------------------------------------ the recreation fields
   {

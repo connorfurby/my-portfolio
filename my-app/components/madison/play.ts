@@ -29,6 +29,11 @@ export type Hands = {
   dy: number
   // Which of the row of choices was just asked for, or -1.
   pick: number
+  // The one still being held down, or -1.
+  held: number
+  // Shift, and how many times Q went down, for the games with that much to do.
+  fast: boolean
+  away: number
   // Width over height.
   aspect: number
 }
@@ -44,6 +49,9 @@ export const hands = (): Hands => ({
   dx: 0,
   dy: 0,
   pick: -1,
+  held: -1,
+  fast: false,
+  away: 0,
   aspect: 1.6,
 })
 // Written over every frame rather than made again.
@@ -112,6 +120,10 @@ export type Field = {
   // Indoors, where in the building it is played.
   at?: V3
   from?: From
+  // Somewhere other than where it is usually played, outdoors.
+  spot?: P2
+  // And which of those places it is.
+  turf?: string
   sound(s: SoundName): void
   // A word in the middle of the screen.
   shout(text: string, bad?: boolean): void

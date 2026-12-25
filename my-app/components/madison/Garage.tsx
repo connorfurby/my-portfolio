@@ -372,8 +372,8 @@ export default function Drive({
         return true
       }
       const lay = (c: Course) => {
-        const pts: P2[] = []
-        c.gates.forEach((g, i) => {
+        const pts: P2[] = c.path ? [...c.path] : []
+        ;(c.path ? [] : c.gates).forEach((g, i) => {
           if (!i) return void pts.push(g)
           const was = c.gates[i - 1],
             near = (p: P2) =>

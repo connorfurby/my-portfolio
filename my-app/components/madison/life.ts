@@ -34,7 +34,7 @@ import {
   FLOOR as LOBBY,
 } from "./morgridge"
 import { stroll as gardenWalk } from "./garden"
-import { COURTS, TURF } from "./west"
+import { BEACH, COURTS, SELLERY, TURF } from "./west"
 import { eased, traffic as driven, type Network } from "./roads"
 import { homeward, lakePath, STAIR, willow } from "./dorm"
 import { across, at237, langdon, LONG, spot } from "./langdon"
@@ -1489,7 +1489,7 @@ export function cast(
       o[3] = 1
       o[4] = 0
     })
-  COURTS.forEach(([x, z, , hoops], c) => {
+  ;[...COURTS, ...SELLERY].forEach(([x, z, , hoops], c) => {
     if (c % 3 === 2 && !hoops) return
     for (const q of [-1, 1])
       add(
@@ -1511,6 +1511,32 @@ export function cast(
       o[0] = x + sin(t * 1.1 + c) * 2.4
       o[2] = z + u * 9
       o[1] = height(x, z) + 1.8 + (1 - u * u) * 2.4
+      o[3] = 1
+      o[4] = 0
+    })
+  })
+  // Two on two behind Witte, and the ball going back and forth.
+  BEACH.forEach(([x, z], c) => {
+    for (let i = 0; i < 4; i++)
+      add(
+        K.walk + ((c + i) % 3) * 4,
+        3,
+        (t, o) => {
+          const s = i < 2 ? -1 : 1
+          o[0] = x + (i % 2 ? 2 : -2) + sin(t * 0.9 + i * 2 + c) * 1.2
+          o[2] = z + s * (4.6 + sin(t * 0.7 + i) * 1.8)
+          o[1] = height(o[0], o[2]) + max(0, sin(t * 1.7 + i * 1.6)) ** 8 * 0.7
+          o[3] = 0
+          o[4] = -s
+        },
+        2,
+        4,
+      )
+    add(K.ball, 0.9, (t, o) => {
+      const u = sin(t * 1.5 + c * 2)
+      o[0] = x + sin(t * 0.9 + c) * 2
+      o[2] = z + u * 5
+      o[1] = height(x, z) + 2.4 + (1 - u * u) * 3.2
       o[3] = 1
       o[4] = 0
     })

@@ -538,3 +538,39 @@
     opacity: 1;
   }
 }
+/* On an upright phone the choices sit just over both thumbs. */
+@media (hover: none) and (orientation: portrait) {
+  .spPicks {
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: calc(240px + env(safe-area-inset-bottom));
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+    max-width: none;
+  }
+  .roam .spPicks button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    min-width: 0;
+    min-height: 62px;
+    padding: 7px 6px 10px;
+    touch-action: none;
+  }
+  .spPicks b {
+    font-size: 16px;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+  .spPicks small {
+    display: block;
+    font-size: 14px;
+  }
+  .spHud:has(.spPicks) .spHint {
+    display: none;
+  }
+}

@@ -1,5 +1,6 @@
 import { edge as rough, saw, twisted } from "./ladder"
-import { FLOOR, RINK } from "./bakke"
+import { FLOOR, RINK as HALL } from "./bakke"
+import { clearIce, ICE, onLake } from "./pond"
 import type { Bit } from "./engine"
 import { outfit, person } from "./figures"
 import {
@@ -23,11 +24,12 @@ import {
 // Open skate at the Bakke, against the clock. Skates only go the way they are
 // pointed, so turning is a matter of edges, and everything keeps moving.
 const { sin, cos, abs, min, max, PI, hypot, atan2, exp, floor } = Math
-const Y = FLOOR + 0.13,
-  // A little inside the boards.
+// The sheet at the Bakke, or one cleared on the lake.
+let RINK = HALL,
+  Y = FLOOR + 0.13,
   W = RINK.w - 0.7,
-  D = RINK.d - 0.7,
-  CORNER = 7.4
+  D = RINK.d - 0.7
+const CORNER = 7.4
 // How far either side of the middle the posts stand, which gets tighter.
 export const gapOf = (n: number) => mix(2.7, 1.75, 1 - exp(-n / 18))
 // How far past the boards a point is, and which way back in.
@@ -60,10 +62,15 @@ const post = (ink: number): Bit[] => [
   [0, 1.02, 0, 0.2, 0.7, 0.2, ink, 1],
 ]
 export function skate(w: Field): Sport {
+  RINK = onLake(w.spot)
+  Y = w.spot ? ICE : FLOOR + 0.13
+  W = RINK.w - 0.7
+  D = RINK.d - 0.7
   const { engine: e, hands: k } = w,
     kit = bag(e),
     f = frame(50)
-  f.room = true
+  f.room = !w.spot
+  if (w.spot) clearIce(kit, w.spot)
   // Off the ice, everyone.
   e.empty([RINK.x - RINK.w, RINK.x + RINK.w, RINK.z - RINK.d, RINK.z + RINK.d])
   const pair = [0xffd04a, 0x7addd6].map((c) => [

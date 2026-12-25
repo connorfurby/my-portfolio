@@ -75,8 +75,8 @@ export function pickup(w: Field): Sport {
     kit = bag(e),
     f = frame(48),
     // Outside by Kronshage, or under the lights at the Kohl Center.
-    CX = w.at?.[0] ?? OX,
-    HZ = w.at?.[2] ?? OH,
+    CX = w.at?.[0] ?? w.spot?.[0] ?? OX,
+    HZ = w.at?.[2] ?? w.spot?.[1] ?? OH,
     CZ = HZ - 11.7,
     // The hoop is hung from the height of the middle of the court.
     rim = w.at ? w.at[1] + 4.14 : e.height(CX, CZ) + 3.3 * LIFT,

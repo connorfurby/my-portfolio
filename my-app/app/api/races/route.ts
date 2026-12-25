@@ -1,3 +1,4 @@
+import { heats } from "@/components/madison/heats"
 import { allowed, body, change, clean, fine, read, say } from "@/lib/shared"
 
 // The last ten runs of each course, to race against, and the ten fastest.
@@ -12,6 +13,8 @@ const courses = {
   square: 20,
   cross: 40,
   karts: 26,
+  // Nothing goes 50 metres a second round a corner.
+  ...Object.fromEntries(heats.map((c) => [c.id, c.long / 50])),
 } as Record<
   string,
   // Nobody honest is quicker than this, in seconds.

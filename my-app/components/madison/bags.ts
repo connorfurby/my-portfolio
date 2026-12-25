@@ -21,8 +21,9 @@ import {
 // both sides get cancels out. First to seven. Win, and somebody better steps up.
 const { sin, cos, abs, min, max, PI, hypot, exp, sqrt } = Math
 export const LINE: [number, number] = [-1247, -68]
-const [X, Z] = LINE,
-  // The board, seen from the line: how far to its foot, how long and how wide.
+// Moved before a game when it's played somewhere else.
+let [X, Z] = LINE
+const   // The board, seen from the line: how far to its foot, how long and how wide.
   FOOT = 7.4,
   LONG = 1.22,
   WIDE = 0.61,
@@ -157,6 +158,7 @@ const board: Bit[] = flat([
 ])
 const foes = ["Theo", "Grace", "A guy in jorts", "The league champ", "His dad"]
 export function cornhole(w: Field): Sport {
+  ;[X, Z] = w.spot ?? LINE
   const { engine: e, ground: g, hands: k } = w,
     kit = bag(e),
     f = frame(44),

@@ -1,4 +1,5 @@
 "use client"
+import { turfOf } from "./turfs"
 import {
   endless,
   gameOf,
@@ -216,7 +217,7 @@ export default function Roam({
     [ended, card] = useState<Ended | null>(null),
     // Held still while the card before a game is up.
     cardOn = useRef(false),
-    choice = useRef<(n: number) => void>(() => {})
+    choice = useRef<(n: number, on?: boolean) => void>(() => {})
   const pad = useRef<HTMLDivElement>(null),
     knob = useRef<HTMLElement>(null),
     view = useRef<HTMLDivElement>(null),
@@ -257,7 +258,10 @@ export default function Roam({
       () => {},
     ),
     sit = useRef<() => void>(() => {}),
-    again = useRef<() => void>(() => {})
+    again = useRef<() => void>(() => {}),
+    // To the same game somewhere else.
+    shift = useRef<(key: string) => void>(() => {}),
+    [turf, ground_] = useState("")
   const cardUp = useRef(false)
   cardUp.current = !!ended
   const tellMap = useCallback(() => told.current(), [])
@@ -385,7 +389,7 @@ export default function Roam({
       // The sport being played, and what both hands are doing.
       after: ((to?: { x: number; z: number; yaw: number }) => void) | null =
         null,
-      match: { id: Playing; sport: Sport | null; hands: Hands } | null = null,
+      match: { id: Playing; where?: string; sport: Sport | null; hands: Hands } | null = null,
       // Something going on around them while they walk.
       outing: Outing | null = null,
       outId: OutingId | null = null,
@@ -728,7 +732,8 @@ export default function Roam({
     // A sport, played where it is played. It has the camera and both thumbs
     // until it is over, and whoever it was is still standing where they were.
     let thawed: (() => void) | null = null
-    const kick = (id: Playing) => {
+    const kick = (id: Playing, where?: string) => {
+      const turf = turfOf(where)
       if (!engine || !city || game) return
       // Some are played in a room of their own.
       const { room: hall, spot } = specOf(id)
@@ -782,15 +787,24 @@ export default function Roam({
       const e = engine,
         g = city,
         spec = specOf(id),
-        mine_: NonNullable<typeof match> = { id, sport: null, hands: idle() }
+        mine_: NonNullable<typeof match> = {
+          id,
+          where,
+          sport: null,
+          hands: idle(),
+        }
       match = mine_
       // Nobody swims in February. The lake thaws for as long as this lasts.
-      if (spec.wet && !thawed && current.theme.ice >= 0.35) {
+      if ((spec.wet || turf?.wet) && !thawed && current.theme.ice >= 0.35) {
         const was = { id: current.theme.id, live: current.live }
         setTheme("summer", false, false)
         thawed = () => setTheme(was.id, was.live, false)
       }
-      if (spec.snowy && !thawed && current.theme.snow < 0.4) {
+      if (
+        !thawed &&
+        ((spec.snowy && current.theme.snow < 0.4) ||
+          (turf?.icy && current.theme.ice < 0.4))
+      ) {
         const was = { id: current.theme.id, live: current.live }
         setTheme("winter", false, false)
         thawed = () => setTheme(was.id, was.live, false)
@@ -800,6 +814,7 @@ export default function Roam({
       toastUp("")
       card(null)
       field(id)
+      ground_(where ?? "")
       shown.current.frame = null
       flight.sfx("whistle")
       count("/out/" + id)
@@ -818,7 +833,7 @@ export default function Roam({
             fresh = keepBest(name, r.score),
             g = long ? null : grade(id, r.score),
             won = paid("out-" + id, r.score, spec.name, fresh, g)
-          find("out-" + id)
+          find("out-" + (where ?? id))
           count("/out/" + id + "/done")
           // A moment to see how it ended.
           setTimeout(() => {
@@ -841,6 +856,7 @@ export default function Roam({
           const f = mine_.sport.frame(step, clock)
           h.hits = h.lets = h.hits2 = h.hitsL = h.dx = h.dy = 0
           h.pick = -1
+          h.away = 0
           // Everything the level asked for. That's the end of it, not the start
           // of waiting to lose.
           if (!told && !long && !spec.loose && (f.score ?? 0) >= top) {
@@ -875,6 +891,8 @@ export default function Roam({
             body: dressed({ ...outfit, hand: "none" }),
             hands: mine_.hands,
             from,
+            spot: turf?.spot,
+            turf: turf?.id,
             endless: long,
             at: spot && [
               PLACE[0] + spot[0],
@@ -927,12 +945,21 @@ export default function Roam({
     }
     sit.current = () => leaveSport()
     again.current = () => {
-      const id = match?.id
-      if (!id) return
+      if (!match) return
+      const { id, where } = match
       game?.drop()
       game = null
       match = null
-      kick(id)
+      kick(id, where)
+    }
+    // The same game on another court.
+    shift.current = (key) => {
+      const id = match?.id
+      if (!id || !isSport(id)) return
+      leaveSport()
+      const { start, see } = turfOf(key) ?? pastimes[id]
+      if (land(...start)) turn(...see)
+      kick(id, key || undefined)
     }
     thumbs.current = (which, on) => {
       const h = match?.hands
@@ -948,8 +975,11 @@ export default function Roam({
         h.main = on
       }
     }
-    choice.current = (n) => {
-      if (match) match.hands.pick = n
+    choice.current = (n, on = true) => {
+      const h = match?.hands
+      if (!h) return
+      if (on) h.pick = h.held = n
+      else if (h.held === n) h.held = -1
     }
     // Keys while one is on: which hand they belong to.
     const handOf = (k: string) => {
@@ -1203,6 +1233,10 @@ export default function Roam({
           if (id === "discs") {
             land(TEE[0], TEE[1])
             tee()
+          } else if (turfOf(id)) {
+            const t = turfOf(id)!
+            if (land(...t.start)) turn(...t.see)
+            kick(t.of, id)
           } else if (isSport(id)) {
             const { start, see } = pastimes[id]
             if (land(...start)) turn(...see)
@@ -1963,7 +1997,9 @@ export default function Roam({
                 find(p.id)
                 if (p.go === "roam:out-discs") return tee()
                 if (p.go?.startsWith("roam:out-")) {
-                  const id = p.go.slice(9)
+                  const id = p.go.slice(9),
+                    t = turfOf(id)
+                  if (t) return kick(t.of, id)
                   return isSport(id) ? kick(id) : begin(id as OutingId)
                 }
                 launch(p.go!)
@@ -2492,6 +2528,11 @@ export default function Roam({
         // The card at the end has buttons of its own.
         if (cardUp.current || cardOn.current) return
         if (/^[1-9]$/.test(k) && !e.repeat) return choice.current(+k - 1)
+        if (specOf(match.id).more && (k === "q" || k === "shift")) {
+          if (k === "shift") match.hands.fast = true
+          else if (!e.repeat) match.hands.away++
+          return
+        }
         const hand = handOf(k)
         if (hand) {
           e.preventDefault()
@@ -2561,6 +2602,8 @@ export default function Roam({
       const k = e.key.toLowerCase(),
         hand = match && handOf(k)
       held.delete(k)
+      if (match && k === "shift") match.hands.fast = false
+      if (/^[1-9]$/.test(k)) choice.current(+k - 1, false)
       if ((k === "b" || k === "g") && keyed) {
         keyed = 0
         if (!busy() && !match) rideKeys.current?.choose()
@@ -2871,7 +2914,9 @@ export default function Roam({
           press={(which, on) => thumbs.current(which, on)}
           stop={() => sit.current()}
           again={() => again.current()}
-          choose={(n) => choice.current(n)}
+          turf={turf}
+          shift={(key) => shift.current(key)}
+          choose={(n, on) => choice.current(n, on)}
           wait={(on) => (cardOn.current = on)}
         />
       )}

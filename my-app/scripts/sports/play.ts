@@ -1,22 +1,8 @@
 // Bots for the sports played out in the city, without a picture. Checks that
 // each one can be played, won and finished, and that every golf hole goes in.
 // npx esbuild scripts/sports/play.ts --bundle --platform=node --format=esm --outfile=/tmp/sports.mjs && node /tmp/sports.mjs
-Object.assign(globalThis, {
-  localStorage: { getItem: () => null, setItem() {} },
-  document: { documentElement: { dataset: {} } },
-  innerWidth: 1200,
-  innerHeight: 800,
-  addEventListener() {},
-  dispatchEvent() {},
-})
-import {
-  hands,
-  type Field,
-  type Frame,
-  type Hands,
-  type Sport,
-} from "../../components/madison/play"
-import { course, HIT, roll, type Ball } from "../../components/madison/putt"
+import { made, people, play } from "./rig"
+import { type Field, type Sport } from "../../components/madison/play"
 import { keeping } from "../../components/madison/saves"
 import { volley } from "../../components/madison/sand"
 import { shootout } from "../../components/madison/puck"
@@ -53,96 +39,6 @@ import {
 } from "../../components/madison/tables"
 import { rally } from "../../components/madison/rally"
 
-const thing = () => ({ at() {}, show() {}, drop() {}, pose() {} })
-const bascom = (x: number) => 27 - 17 * Math.tanh((x + 1462) / 62) * 1
-// Where the last game's things were put, so a bot can see them.
-let made: number[][] = [],
-  people: { x: number; y: number; z: number }[] = []
-const engine = {
-  make: () => {
-    const at: number[] = []
-    made.push(at)
-    return { ...thing(), at: (...a: number[]) => void Object.assign(at, a) }
-  },
-  figure: () => {
-    const p = { x: 0, y: 0, z: 0 }
-    people.push(p)
-    return {
-      ...thing(),
-      pose: (q: typeof p) => void Object.assign(p, { x: q.x, y: q.y, z: q.z }),
-    }
-  },
-  swarm: () => ({
-    set(...a: number[]) {
-      if (a.some((v) => !Number.isFinite(v))) throw new Error("not a number")
-    },
-    draw() {},
-    drop() {},
-  }),
-  height: (x: number, z: number) =>
-    x > -1620 && x < -1300 && z > -140 && z < 0 ? bascom(x) : 10.8,
-  empty() {},
-  fell() {},
-}
-function play(
-  name: string,
-  make: (w: Field) => Sport,
-  brain: (
-    f: Frame,
-    t: number,
-    k: Hands,
-    said: string[],
-  ) => {
-    x?: number
-    y?: number
-    main?: boolean
-    second?: boolean
-    pick?: number
-  },
-  most = 900,
-) {
-  made = []
-  people = []
-  const said: string[] = [],
-    k = hands()
-  let end: { score: number; rows: [string, string][] } | null = null
-  const s = make({
-    engine,
-    ground: { low: () => null },
-    body: [],
-    hands: k,
-    sound() {},
-    shout: (x: string) => said.push(x),
-    done: (r: typeof end) => (end = r),
-  } as unknown as Field)
-  let t = 0,
-    f = s.frame(1 / 60, 0)
-  for (; t < most && !end; t += 1 / 60) {
-    const b = brain(f, t, k, said),
-      main = !!b.main,
-      second = !!b.second
-    k.x = b.x ?? 0
-    k.y = b.y ?? 0
-    k.hits = main && !k.main ? 1 : 0
-    k.lets = !main && k.main ? 1 : 0
-    k.hits2 = second && !k.second ? 1 : 0
-    k.main = main
-    k.second = second
-    k.pick = b.pick ?? -1
-    f = s.frame(1 / 60, t)
-    if (![...f.eye, ...f.look, f.fov].every(Number.isFinite))
-      throw new Error(name + " camera")
-  }
-  const e = end as { score: number; rows: [string, string][] } | null
-  console.log(
-    name.padEnd(24),
-    e ? e.score : "NO END",
-    Math.round(t) + "s",
-    JSON.stringify(e?.rows),
-    said.slice(-7).join(" / "),
-  )
-  s.drop()
-}
 const rnd = (a: number, b: number) => a + Math.random() * (b - a)
 // ------------------------------------------------- the newest five, by level
 const ONLY = (globalThis as unknown as { process: { argv: string[] } }).process
@@ -256,59 +152,7 @@ for (const id of ["bat", "bags", "lanes", "drill", "jump"])
 if (ONLY === "new")
   (globalThis as unknown as { process: { exit(): void } }).process.exit()
 // ---------------------------------------------------------------------- golf
-for (const h of course) {
-  // The fewest strokes a patient search can find.
-  let best = 99
-  for (let go = 0; go < 60; go++) {
-    const b: Ball = { x: h.tee[0], z: h.tee[1], vx: 0, vz: 0 }
-    let time = rnd(0, 20),
-      n = 0
-    while (n < 7) {
-      let pick: Ball | null = null,
-        near = 1e9,
-        inn = false
-      for (let i = 0; i < 60; i++) {
-        const q = { ...b },
-          a = rnd(-Math.PI, Math.PI),
-          v = 0.7 + rnd(0.1, 1) ** 2 * HIT
-        q.vx = Math.sin(a) * v
-        q.vz = Math.cos(a) * v
-        let r = ""
-        for (let j = 0; j < 1400; j++) {
-          r = roll(h, q, 1 / 120, time + j / 120)
-          if (r === "cup" || r === "water") break
-          if (j > 60 && Math.hypot(q.vx, q.vz) < 0.09) break
-        }
-        if (r === "water") continue
-        if (r === "cup") {
-          pick = q
-          inn = true
-          break
-        }
-        // Round corners, straight-line distance lies a little; good enough.
-        const round = h.name === "The Terrace" && q.x < 0.6 && q.z < 7,
-          d = round ? 20 - q.z : Math.hypot(q.x - h.cup[0], q.z - h.cup[1])
-        if (d < near) {
-          near = d
-          pick = q
-        }
-      }
-      n++
-      time += 5
-      if (inn) break
-      if (pick) Object.assign(b, { x: pick.x, z: pick.z, vx: 0, vz: 0 })
-    }
-    best = Math.min(best, n)
-  }
-  console.log(
-    "hole".padEnd(10),
-    h.name.padEnd(18),
-    "par",
-    h.par,
-    "best found",
-    best,
-  )
-}
+// Has a script of its own: scripts/sports/golf.ts.
 // -------------------------------------------------------------------- sports
 for (const good of [true, false]) {
   const tag = good ? ", good" : ", clumsy"

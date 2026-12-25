@@ -1,3 +1,4 @@
+import { heats } from "./heats"
 import { count } from "./count"
 
 // How hard every game is, and how good somebody is at each. A game has ten
@@ -97,6 +98,13 @@ export const games: Game[] = [
     [150, 320, 520],
     ["quick", "wind"],
   ),
+  {
+    ...sport("ball", "gridiron", "Quarterback", [20, 60, 84], [
+      "quick",
+      "wind",
+    ]),
+    words: ["Put up a fight", "Win", "Win by three scores"],
+  },
   sport("ball", "bat", "Home run derby", [25, 60, 100], ["quick", "small"]),
   sport("ball", "lanes", "Ten pins", [80, 120, 165], ["slick", "dark"]),
   match("ball", "bags", "Cornhole", ["wind", "slick"]),
@@ -112,7 +120,7 @@ export const games: Game[] = [
     ["small", "quick"],
   ),
   match("ball", "barn", "Volleyball in the Barn", ["quick"]),
-  sport("ball", "putt", "Mini golf", [60, 110, 170], ["slick"]),
+  sport("ball", "putt", "Mini golf", [60, 95, 130], ["slick"]),
   g("ball", "discs", "Disc golf", [34, 38, 41], "roam:out-discs"),
   sport("lake", "swim", "Dock to dock", [80, 170, 300], ["heavy"]),
   sport("lake", "crew", "Eights", [80, 180, 320], ["heavy"]),
@@ -137,6 +145,7 @@ export const games: Game[] = [
   race("square", "Capitol Square 500"),
   race("cross", "Crosstown"),
   race("karts", "Kart night"),
+  ...heats.map((c) => race(c.id, c.name)),
   g("wheels", "curds", "Curd run", [25, 50, 80], "drive:curds", [
     "quick",
     "crowd",

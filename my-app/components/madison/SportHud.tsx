@@ -9,7 +9,8 @@ import {
   type Graded,
 } from "./ladder"
 import { Outcome } from "./Levels"
-import { Paused, StartCard } from "./GameMenu"
+import { Paused, StartCard, type Mode } from "./GameMenu"
+import { keyOf, turfsOf } from "./turfs"
 import { bestOf, book, choose as setCourse, menu } from "./planks"
 import { useEffect, useRef, useState } from "react"
 import dynamic from "next/dynamic"
@@ -41,6 +42,8 @@ export default function SportHud({
   press,
   stop,
   again,
+  turf,
+  shift,
   choose: take,
   wait,
 }: {
@@ -50,8 +53,11 @@ export default function SportHud({
   press(which: "main" | "second" | "left", down: boolean): void
   stop(): void
   again(): void
+  // Which court it is on, and how to go to another.
+  turf: string
+  shift(key: string): void
   // One of the numbered choices.
-  choose(n: number): void
+  choose(n: number, on: boolean): void
   // Hold everything still behind a card.
   wait(on: boolean): void
 }) {
@@ -77,7 +83,6 @@ export default function SportHud({
       gone = 0
     const was: Record<string, string> = {}
     let had: HTMLElement | null = null
-    const chips_ = () => row.current?.children.length ?? 0
     const put = (k: string, v: string, set: (v: string) => void) => {
       if (was[k] === v) return
       was[k] = v
@@ -136,12 +141,14 @@ export default function SportHud({
         f.picks.forEach((v, i) => {
           const b = row.current!.children[i] as HTMLElement | undefined
           if (!b) return
-          put("p" + i, `${v.note ?? ""}|${f.picked === i}|${chips_()}`, () => {
-            b.dataset.on = String(f.picked === i)
-            b.dataset.out = String(v.note === "x")
-            b.lastElementChild!.textContent =
-              v.note === "x" ? "" : (v.note ?? "")
-          })
+          // Straight off the page, since the buttons themselves come and go.
+          const note = v.note === "x" ? "" : (v.note ?? ""),
+            on = String(f.picked === i),
+            out = String(v.note === "x"),
+            word = b.lastElementChild!
+          if (word.textContent !== note) word.textContent = note
+          if (b.dataset.on !== on) b.dataset.on = on
+          if (b.dataset.out !== out) b.dataset.out = out
         })
       if (shown.calls !== calls && word.current) {
         calls = shown.calls
@@ -186,6 +193,7 @@ export default function SportHud({
     // The card before it starts, and whenever they want another level.
     [brief, open] = useState(!spec.loose && !spec.lines),
     now = game ? playing() : 0,
+    elsewhere = spec.loose ? [] : turfsOf("" + spec.id),
     // Which course, before the first one and whenever they like after that.
     [course, courses] = useState(!!spec.lines),
     [fresh, begun] = useState(true),
@@ -235,6 +243,16 @@ export default function SportHud({
           keys={"" + spec.id}
           thumbs={spec.thumbs}
           leave={stop}
+          modes={
+            elsewhere.length
+              ? [
+                  ["", spec.name, spec.line],
+                  ...elsewhere.map((t): Mode => [keyOf(t), t.name, t.line]),
+                ]
+              : undefined
+          }
+          mode={turf}
+          choose={(key) => key !== turf && shift(key)}
           start={() => {
             open(false)
             again()
@@ -249,8 +267,12 @@ export default function SportHud({
               style={{ "--ink": c.ink ?? "#ffcf8a" } as React.CSSProperties}
               onPointerDown={(e) => {
                 e.preventDefault()
-                take(i)
+                e.currentTarget.setPointerCapture(e.pointerId)
+                take(i, true)
               }}
+              onPointerUp={() => take(i, false)}
+              onPointerCancel={() => take(i, false)}
+              onContextMenu={(e) => e.preventDefault()}
             >
               <kbd>{i + 1}</kbd>
               <b>{c.name}</b>
@@ -299,8 +321,13 @@ export default function SportHud({
                   Stars at {goalsAt(game, now).join(", ")}
                 </span>
               )}
-              <span className="forKeys">{spec.keys}</span>
-              <span className="forThumbs">{spec.thumbs}</span>
+              {/* The card it started from already said how. */}
+              {(!game || spec.lines) && (
+                <>
+                  <span className="forKeys">{spec.keys}</span>
+                  <span className="forThumbs">{spec.thumbs}</span>
+                </>
+              )}
             </p>
           )}
         </>

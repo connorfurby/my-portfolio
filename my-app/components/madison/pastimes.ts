@@ -12,6 +12,7 @@ export type SportId =
   | "bags"
   | "lanes"
   | "drill"
+  | "gridiron"
   | "jump"
   | "hoops"
   | "rally"
@@ -54,6 +55,8 @@ export type Pastime = {
   mouse?: boolean
   // The left hand's button, when each hand has one.
   left?: string
+  // Shift and Q do something too.
+  more?: boolean
   // Needs open water.
   wet?: boolean
   // Needs snow on the ground.
@@ -125,7 +128,7 @@ export const pastimes: Record<SportId, Pastime> = {
     label: "Grab a bat",
     start: [-1287, -258],
     see: [-1287, -280],
-    goal: "Put as many as you can past the buoys. The rafts pay extra.",
+    goal: "Put as many as you can over the fence. Hit a target for more.",
     keys: "Mouse or WASD moves the bat’s ring. Space or click swings. Get the ring where the ball’s going, and swing as it gets there. Swing under it to lift it.",
     thumbs:
       "Drag or use the pad to move the ring. Tap Swing as the ball gets there. Aim a touch under it to lift it.",
@@ -178,6 +181,22 @@ export const pastimes: Record<SportId, Pastime> = {
       "Hike, then pick who to throw to. Tap Throw for a dart, hold it for a rainbow. Your left thumb moves in the pocket, and runs after the catch.",
     pads: "stick",
     begin: () => import("./drill").then((m) => m.twoMinutes),
+  },
+  gridiron: {
+    id: "gridiron",
+    name: "Quarterback",
+    line: "Eleven on eleven at Camp Randall. You call the plays.",
+    sign: "Starting tonight",
+    label: "Play quarterback",
+    start: [-2338, 530],
+    see: [-2322, 500],
+    goal: "Four drives each. Finish ahead of them.",
+    keys: "Pick a play with 1 to 5. Space snaps it. Then 1 to 5 throws to that man: tap for a bullet, hold for a lob. WASD moves, Shift sprints. With the ball, E jukes and Space dives or hurdles. Q throws it away.",
+    thumbs:
+      "Tap a play, then Snap. Tap a receiver for a bullet, or hold him for a lob. Your left thumb moves you, and runs after the catch. Juke and Hurdle beat a tackler.",
+    pads: "stick",
+    more: true,
+    begin: () => import("./gridiron").then((m) => m.quarterback),
   },
   jump: {
     id: "jump",
@@ -274,14 +293,15 @@ export const pastimes: Record<SportId, Pastime> = {
   putt: {
     id: "putt",
     name: "Mini golf",
-    line: "Nine holes of Madison in painted plywood.",
+    line: "Three courses, twenty-seven holes of Madison in painted plywood.",
     sign: "Nine holes, one ball",
     label: "Play mini golf",
     start: [-2738, -250],
     see: [-2738, -264],
     goal: "Nine holes in as few as you can.",
-    keys: "A and D aim. Hold Space for power, let go to putt.",
-    thumbs: "The pad aims. Hold for power, let go to putt.",
+    keys: "A and D aim, or drag. Hold Space for power and let go to putt. Hold E for a gentle one. W looks down the hole.",
+    thumbs:
+      "The pad or a drag aims, and pushing up looks down the hole. Hold for power, let go to putt. The other button is for a gentle one.",
     pads: "stick",
     begin: () => import("./putt").then((m) => m.minigolf),
   },

@@ -23,8 +23,8 @@ import {
 // Early pulls it, late pushes it, under it lifts and over it buries it.
 const { sin, cos, abs, min, max, PI, hypot, exp } = Math
 export const HOME: [number, number] = [-1287, -259]
-const [X, Z] = HOME,
-  MOUND = 17,
+let [X, Z] = HOME
+const   MOUND = 17,
   R = 0.075,
   G = 9.8,
   FENCE = 76
@@ -69,6 +69,10 @@ const prize = (ink: number): Bit[] => [
   [0.6, 3.1, 0, 1.2, 0.8, 0.06, ink, 0.7],
 ]
 export function derby(w: Field): Sport {
+  ;[X, Z] = w.spot ?? HOME
+  // What is out there: the lake, or somebody's seats.
+  const lie = (x: number, z: number) =>
+    w.engine.height(x, z) < 0 ? 0 : (w.engine.foot(x, z) ?? 0)
   const { engine: e, ground: g, hands: k } = w,
     kit = bag(e),
     f = frame(46),
@@ -81,7 +85,7 @@ export function derby(w: Field): Sport {
       person({ ...outfit(21), coat: 0x2f74c0, hat: 0x2f74c0, pack: undefined }),
     ),
     p = posed(0.9)
-  kit.make(raft).at(X, 0, Z - MOUND)
+  kit.make(raft).at(X, lie(X, Z - MOUND), Z - MOUND)
   kit.make([[0, 0, 0, 0.5, 0.05, 0.5, 0xfff6ec, 0.5]]).at(X, y0, Z, PI / 4)
   // The fence is a string of buoys.
   for (let i = -8; i <= 8; i++) {
@@ -91,7 +95,11 @@ export function derby(w: Field): Sport {
         [0, -0.2, 0, 0.9, 0.8, 0.9, i % 2 ? 0xc5203a : 0xfff6ec, 0.5],
         [0, 0.6, 0, 0.2, 0.7, 0.2, 0x2a2440],
       ])
-      .at(X + sin(a) * FENCE, 0, Z - cos(a) * FENCE)
+      .at(
+        X + sin(a) * FENCE,
+        lie(X + sin(a) * FENCE, Z - cos(a) * FENCE),
+        Z - cos(a) * FENCE,
+      )
   }
   const lv = edge(1),
     marks = [
@@ -103,6 +111,7 @@ export function derby(w: Field): Sport {
       hit: 0,
       x: X + sin(q.a) * q.d,
       z: Z - cos(q.a) * q.d,
+      y: lie(X + sin(q.a) * q.d, Z - cos(q.a) * q.d),
       prop: kit.make(prize(q.ink)),
     })),
     reach = twisted("small") ? 0.21 : 0.29,
@@ -234,7 +243,7 @@ export function derby(w: Field): Sport {
         }
         bits.add(X + bx, y0 + by, Z + bz, 0, 0, 0, 0xfff6ec, 0.16, 0.7, 0)
         const wet = e.height(X + bx, Z + bz) < 0,
-          at = wet ? -y0 : 0
+          at = wet ? -y0 : lie(X + bx, Z + bz) - y0
         if (by < at) {
           const d = Math.round(hypot(bx, bz) * 1.094 * 3.35),
             m = hypot(bx, bz),
@@ -243,12 +252,12 @@ export function derby(w: Field): Sport {
           for (let i = 0; i < 40; i++)
             bits.add(
               X + bx,
-              0.2,
+              wet ? 0.2 : y0 + at + 0.2,
               Z + bz,
               any(-3, 3),
               any(3, 11),
               any(-3, 3),
-              i % 3 ? 0xe8f6ff : 0x7ab8e8,
+              wet ? (i % 3 ? 0xe8f6ff : 0x7ab8e8) : i % 3 ? 0xffe0a0 : 0xc5203a,
               0.28,
               1.2,
             )
@@ -331,8 +340,7 @@ export function derby(w: Field): Sport {
       const up = phase === "wind" ? t / 0.75 : phase === "pitch" ? 1 : 0
       p.x = X
       p.z = Z - MOUND - 0.4 + up * 0.5
-      p.y = 0.42
-      p.floor = 0.42
+      p.y = p.floor = lie(X, Z - MOUND) + 0.42
       p.yaw = 0
       p.swing[3] = phase === "wind" ? up * 3 : phase === "pitch" ? 0.6 : 0
       p.swing[4] = phase === "wind" ? sin(up * PI) * 1.4 : 0
@@ -345,7 +353,8 @@ export function derby(w: Field): Sport {
         q.hit = max(0, q.hit - dt * 0.4)
         q.prop.at(
           q.x,
-          sin(time * 1.4 + i * 2) * 0.12 + sin(q.hit * 20) * q.hit * 0.8,
+          q.y +
+            sin(time * 1.4 + i * 2) * 0.12 + sin(q.hit * 20) * q.hit * 0.8,
           q.z,
           time * 0.1 + i,
         )

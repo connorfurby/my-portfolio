@@ -146,7 +146,7 @@ const lake =
     /^craft-(jetski|wake|ski|surf|scuba|angle|kayak|windsurf|sail)|^out-(crew|swim)$/,
   air = /^craft-(plane|jet)|^dive$/,
   cabinets =
-    /^out-(kicks|saves|boot|bat|bags|lanes|drill|jump|hoops|rally|volley|puck|hill|putt|swim|skate|climb|crew|kohl|barn|vault|pool|pong)$/
+    /^out-(kicks|saves|boot|bat|bags|lanes|drill|gridiron|jump|hoops|rally|volley|puck|hill|putt|swim|skate|climb|crew|kohl|barn|vault|pool|pong)$/
 // Something finished. `mode` is what it was, and `did` is what else happened.
 export function earn(
   mode: string,
