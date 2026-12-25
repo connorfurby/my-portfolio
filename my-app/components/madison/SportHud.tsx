@@ -8,7 +8,7 @@ import {
   twists,
   type Graded,
 } from "./ladder"
-import { Outcome } from "./Levels"
+import Finale from "./Finale"
 import { Paused, StartCard, type Mode } from "./GameMenu"
 import { keyOf, turfsOf } from "./turfs"
 import { bestOf, book, choose as setCourse, menu } from "./planks"
@@ -333,47 +333,34 @@ export default function SportHud({
         </>
       )}
       {end && !held && (
-        <div className="finale spEnd" role="dialog" aria-label="How it went">
-          <b>{end.score}</b>
-          <p>{end.text}</p>
-          {!spec.lines && <Outcome g={end.g} next={again} />}
-          {after && (
-            <button
-              className="nextUp"
-              onClick={() => {
-                setCourse(after.id)
-                again()
-              }}
-            >
-              Next course: {after.name}
-            </button>
-          )}
-          <ol>
-            {end.rows.map(([k, v]) => (
-              <li key={k}>
-                <span>{k}</span>
-                <span>{v}</span>
-              </li>
-            ))}
-            <li>
-              <span>{end.fresh ? "New best" : "Your best"}</span>
-              <span>{end.best}</span>
-            </li>
-            <li>
-              <span>Curds</span>
-              <span>+{end.paid}</span>
-            </li>
-          </ol>
-          <div className="resultKeys">
-            <button className="main" autoFocus onClick={again}>
-              Again
-            </button>
-            <button onClick={() => (spec.lines ? courses(true) : open(true))}>
-              {spec.lines ? "Courses" : "Levels"}
-            </button>
-            <button onClick={stop}>Done</button>
-          </div>
-        </div>
+        <Finale
+          name={spec.name}
+          big={end.score}
+          line={end.text}
+          fresh={end.fresh}
+          g={spec.lines ? null : end.g}
+          next={again}
+          rows={[...end.rows, ["Your best", end.best]]}
+          pay={end.paid}
+          again={{ label: "Again", go: again }}
+          others={[
+            ...(after
+              ? [
+                  {
+                    label: "Next: " + after.name,
+                    go: () => {
+                      setCourse(after.id)
+                      again()
+                    },
+                  },
+                ]
+              : []),
+            spec.lines
+              ? { label: "Courses", go: () => courses(true) }
+              : { label: "Levels", go: () => open(true) },
+            { label: "Done", go: stop },
+          ]}
+        />
       )}
     </div>
   )

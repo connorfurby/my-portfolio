@@ -7,7 +7,8 @@ import {
   step as startLevel,
   type Graded,
 } from "./ladder"
-import { Outcome, Pips } from "./Levels"
+import Finale from "./Finale"
+import { Pips } from "./Levels"
 import { starred } from "./purse"
 import { useRef, useState } from "react"
 import type { Bit, Figure, Prop } from "./engine"
@@ -1809,18 +1810,22 @@ export default function Fight({ leave }: { leave: () => void }) {
         </div>
       )}
       {phase === "over" && end && (
-        <div className="finale" role="status">
-          <b>
-            {end.score[0]} to {end.score[1]}
-          </b>
-          <p>
-            {end.score[0] === end.score[1]
+        <Finale
+          name="Snowball fight"
+          big={`${end.score[0]} to ${end.score[1]}`}
+          won={!!won}
+          line={
+            end.score[0] === end.score[1]
               ? "A draw. Nobody is happy."
               : won
                 ? "Your side holds the hill."
-                : `${team ? "Red" : "Blue"} takes the hill.`}
-          </p>
-          <Outcome g={end.g} next={() => begin.current(false)} />
+                : `${team ? "Red" : "Blue"} takes the hill.`
+          }
+          g={end.g}
+          next={() => begin.current(false)}
+          again={{ label: "Play again", go: () => pick.current() }}
+          others={[{ label: "Leave", go: leave }]}
+        >
           <table className="ranks">
             <thead>
               <tr>
@@ -1839,13 +1844,7 @@ export default function Fight({ leave }: { leave: () => void }) {
               ))}
             </tbody>
           </table>
-          <div className="resultKeys">
-            <button className="main" onClick={() => pick.current()}>
-              Play again
-            </button>
-            <button onClick={leave}>Leave</button>
-          </div>
-        </div>
+        </Finale>
       )}
     </Stage>
   )

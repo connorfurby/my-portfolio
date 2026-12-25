@@ -47,7 +47,7 @@ import type { Dial } from "./motor"
 import RideHud, { lessons } from "./RideHud"
 import { garage, type Ride } from "./rides"
 import type { Look } from "./rig"
-import { bed, launch as slip } from "./slipway"
+import { bed, floats, inLake, launch as slip } from "./slipway"
 import { lastRide, stable, type Stable } from "./stable"
 import { TicketCard, Wanted, type Fined } from "./Ticket"
 import Valet from "./Valet"
@@ -1219,13 +1219,17 @@ export default function Roam({
     }
     // Looking through the page for an open dialog is slow enough to notice.
     let shut = false,
-      wading = 0,
       prints: Traces | null = null,
       footed = false,
       // How many looks in a row there has been nothing under their feet.
       astray = 0
     const busy = () => shut || asked.current,
       touch = () => matchMedia("(hover: none)").matches
+    // For tests: somewhere to stand, and what they are doing.
+    if (/^local/.test(location.hostname))
+      Object.assign(window, {
+        walker: { me, land, turn, held, riding: () => riding },
+      })
     const track: Track = (e, leg, dt) => {
       if (leg !== "roam" || !e || !ground) return
       engine = e
@@ -1368,8 +1372,24 @@ export default function Roam({
         }
         return null
       }
+      // The lakes: water to drop into, or ice to walk out on.
+      const lake = (x: number, z: number) =>
+          !room &&
+          inLake(x, z) &&
+          e.height(x, z) < -0.25 &&
+          g0.low(x, z) === null,
+        ice = current.theme.ice >= 0.35,
+        // The bank is a step down, so a foot may be on either.
+        brink = (x: number, z: number) =>
+          [0, 0.28, -0.28].every((q) =>
+            [
+              [x + q, z],
+              [x, z + q],
+            ].every(([u, w]) => lake(u, w) || g0.floor(u, w, me.y) !== null),
+          )
       const can = (x: number, z: number) =>
-        !(!room && walled(x, z)) && footing(g0, x, z, me.y) !== null
+        !(!room && walled(x, z)) &&
+        (footing(g0, x, z, me.y) !== null || (!riding && brink(x, z)))
       // Traffic stops for people, on their feet or not.
       if (ticks % 2 === 0 && !riding)
         e.crossing(
@@ -1416,16 +1436,43 @@ export default function Roam({
           mercy = 1.6
         }
       } else if (me.pace > 0.05 && !riding) {
-        const hit = over_ ? 0 : walk(can, me, me.dx, me.dz, me.pace * dt),
-          clear =
-            hit > 0.55 &&
-            me.pace > 3.4 &&
-            push > 0.6 &&
-            !riding &&
-            !room &&
-            grounded
-              ? hurdle(e, me.x, me.y, me.z, me.dx, me.dz)
-              : null
+        const hit = over_ ? 0 : walk(can, me, me.dx, me.dz, me.pace * dt)
+        // Rocks and reeds along the bank are something to dive over.
+        if (hit > 0.5 && !over_ && !room && push > 0.4 && !lake(me.x, me.z))
+          for (let d = 0.6; d < 8; d += 0.4) {
+            const u = me.x + me.dx * d,
+              w = me.z + me.dz * d
+            if (lake(u, w)) {
+              if (!lake(u + me.dx * 0.8, w + me.dz * 0.8)) continue
+              const to: V3_ = [u + me.dx * 0.5, ice ? 0.04 : 0, w + me.dz * 0.5]
+              over_ = { t: 0, from: [me.x, me.y, me.z], to }
+              flight.sfx("swish")
+              break
+            }
+            // Not over a wall, or through anything tall.
+            if (e.height(u, w) > me.y + 1.5) break
+          }
+        // Off the ice and back up the bank.
+        if (hit > 0.5 && !over_ && lake(me.x, me.z))
+          for (let d = 0.4; d < 3.4; d += 0.3) {
+            const u = me.x + me.dx * d,
+              w = me.z + me.dz * d,
+              up = g0.low(u, w)
+            if (up === null || up - me.y > 3.4) continue
+            if (footing(g0, u, w, up) === null || walled(u, w)) continue
+            over_ = { t: 0, from: [me.x, me.y, me.z], to: [u, up, w] }
+            flight.sfx("grab")
+            break
+          }
+        const clear =
+          hit > 0.55 &&
+          me.pace > 3.4 &&
+          push > 0.6 &&
+          !riding &&
+          !room &&
+          grounded
+            ? hurdle(e, me.x, me.y, me.z, me.dx, me.dz)
+            : null
         if (clear) {
           over_ = { t: 0, from: [me.x, me.y, me.z], to: clear }
           flight.sfx("grab")
@@ -1541,33 +1588,29 @@ export default function Roam({
         high = me.y
         flight.sfx("swish")
       }
-      // At the edge of the lake and still walking: in they go.
-      if (
-        !room &&
-        !riding &&
-        !spill &&
-        push > 0.4 &&
-        current.theme.ice < 0.35
-      ) {
-        const u = me.x + me.dx * 2.4,
-          w = me.z + me.dz * 2.4
-        wading =
-          hypot(me.x - fromX, me.z - fromZ) < me.pace * dt * 0.5 &&
-          e.height(u, w) < -0.3 &&
-          ground.low(u, w) === null
-            ? wading + dt
-            : 0
-        if (wading > 0.25) {
-          wading = 0
-          bring("swim")
+      // Off the bank, a pier or a boat ramp and into the lake.
+      const over = !riding && !over_ && lake(me.x, me.z)
+      if (over && !ice && me.y < 0.1) {
+        const { x, z } = me
+        spill = null
+        me.pace = 0
+        rise = 0
+        if (floats(e.height, ground, x, z) && bring("swim")) {
+          prints ??= traces(e)
+          prints.puff(x, 0, z, 18, 2.2, "wet")
+          return
         }
+        // Somebody is in the middle of something, so back to where they were.
+        const back = openSpot(ground, x, z)
+        if (back) [me.x, me.y, me.z] = back
+        high = me.y
       }
       // Whatever got them there, nobody stays inside a wall or falls for good.
       if (!room && !riding && !over_ && !game && ticks % 12 === 0) {
         const lost =
           ground.floor(me.x, me.z, me.y + 0.3) === null ||
           me.y < (ground.low(me.x, me.z) ?? -1e9) - 1.2
-        astray = lost && !wading ? astray + 1 : 0
+        astray = lost && !lake(me.x, me.z) ? astray + 1 : 0
         if (astray > 5) {
           astray = 0
           const to = openSpot(ground, me.x, me.z)
@@ -1583,7 +1626,10 @@ export default function Roam({
           }
         }
       }
-      const floor = riding ? me.y : (ground.floor(me.x, me.z, me.y) ?? me.y)
+      const floor = riding
+        ? me.y
+        : (ground.floor(me.x, me.z, me.y) ??
+          (over ? (ice ? 0.04 : -0.6) : me.y))
       if (over_) {
         // Hands down, legs through.
         over_.t += dt / (skill("hands") > 1 ? 0.34 : 0.46)
@@ -1674,6 +1720,8 @@ export default function Roam({
           ground.floor(x, z, me.y) ??
           (bank !== null && bank < me.y + 6 ? bank : null),
         y = max(min(ey - fy * boom, lid), (under ?? high) + 0.6)
+      const wasIn: V3_ | null =
+        riding && steed?.on?.ride === "swim" ? [me.x, me.y, me.z] : null
       const now_ = riding
         ? steed?.frame(
             dt,
@@ -1681,6 +1729,12 @@ export default function Roam({
             busy() || !!talk.current || choosing.current,
           )
         : game?.frame(dt)
+      // Out of the water by their hands, rather than all at once.
+      if (wasIn && !riding && hypot(me.x - wasIn[0], me.z - wasIn[2]) < 6) {
+        over_ = { t: 0, from: wasIn, to: [me.x, me.y, me.z] }
+        ;[me.x, me.y, me.z] = wasIn
+        high = me.y
+      }
       if (riding) yaw = atan2(me.dx, me.dz)
       flight.free = {
         eye: now_

@@ -6,6 +6,7 @@ import {
   type CSSProperties,
   type RefObject,
 } from "react"
+import Finale from "./Finale"
 import { rarity } from "./arms"
 import Bag from "./Bag"
 import { paint } from "./atlas"
@@ -18,7 +19,6 @@ import { wonOne } from "./gliders"
 import Hangar from "./Hangar"
 import { X } from "./icons"
 import { gameOf, grade, levelNow, twistAt, type Graded } from "./ladder"
-import { Outcome } from "./Levels"
 import {
   bitsOf,
   boxes,
@@ -499,15 +499,13 @@ export default function LastBus({ leave }: { leave: () => void }) {
               <b>
                 {t.high} m <small>{t.fast} mph</small>
               </b>
-              <span data-hot={t.stall || undefined}>
+              <span>
                 {t.glide
-                  ? t.stall
-                    ? "Too slow. Nose down"
-                    : t.rising
-                      ? "Warm air. Circle in it to climb"
-                      : "Nose down for speed, pull up to climb"
-                  : t.high > 60
-                    ? "Look down and push forward to dive"
+                  ? t.rising
+                    ? "Warm air. Circle in it to climb"
+                    : "Forward to go, back to float in softly"
+                  : t.high > 90
+                    ? "Forward to cover ground, back to slow down"
                     : "Glider opens by itself"}
               </span>
             </p>
@@ -725,44 +723,36 @@ export default function LastBus({ leave }: { leave: () => void }) {
         </StartCard>
       )}
       {end && !watching && (
-        <div className="finale lbEnd" data-won={end.place === 1} role="status">
-          <b>{end.place === 1 ? "Last one standing" : nth(end.place)}</b>
-          <p>
-            {end.place === 1
+        <Finale
+          name="Last one off the 80"
+          big={end.place === 1 ? "Last one standing" : nth(end.place)}
+          won={end.place === 1}
+          line={
+            end.place === 1
               ? "Forty-nine people want a rematch and the 80 is running late."
               : end.place <= 5
                 ? "So close. You could hear them breathing."
                 : end.place <= 15
                   ? `You outlasted ${RIDERS - end.place} of them.`
-                  : "It’s a long walk to the next stop."}
-          </p>
-          <Outcome g={end.g} next={begin} />
-          <dl className="lbStats">
-            {(
-              [
-                ["Sent home", end.tally.outs],
-                ["Damage", end.tally.dealt],
-                ["Chests", end.tally.chests],
-                ["Lasted", mmss(end.tally.secs)],
-                ["On foot", `${end.tally.ran} m`],
-              ] as const
-            ).map(([k, v]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="resultKeys">
-            <button className="main" onClick={begin}>
-              Next bus
-            </button>
-            {end.place > 1 && !winner && (
-              <button onClick={() => sit(true)}>Watch the rest</button>
-            )}
-            <button onClick={back}>Change level</button>
-          </div>
-        </div>
+                  : "It’s a long walk to the next stop."
+          }
+          g={end.g}
+          next={begin}
+          rows={[
+            ["Sent home", end.tally.outs],
+            ["Damage", end.tally.dealt],
+            ["Chests", end.tally.chests],
+            ["Lasted", mmss(end.tally.secs)],
+            ["On foot", `${end.tally.ran} m`],
+          ]}
+          again={{ label: "Next bus", go: begin }}
+          others={[
+            ...(end.place > 1 && !winner
+              ? [{ label: "Watch the rest", go: () => sit(true) }]
+              : []),
+            { label: "Change level", go: back },
+          ]}
+        />
       )}
       {end && watching && t && (
         <div className="lbWatch" role="status">

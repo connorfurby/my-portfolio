@@ -7,7 +7,7 @@ import {
   twisted,
   type Graded,
 } from "./ladder"
-import { Outcome } from "./Levels"
+import Finale from "./Finale"
 import { StartCard } from "./GameMenu"
 import { starred } from "./purse"
 import { useEffect, useRef, useState } from "react"
@@ -1486,48 +1486,41 @@ export default function Drive({
         </StartCard>
       )}
       {bow && (
-        <div className="finale" role="status">
-          <b>{bow.score.toLocaleString("en-US")}</b>
-          <p>
-            {bow.score === 0
+        <Finale
+          name="Trick show"
+          big={bow.score}
+          fresh={bow.score >= bow.best && bow.score > 0}
+          line={
+            bow.score === 0
               ? "Ninety seconds on two wheels, both of them on the ground."
-              : `Best run: ${bow.top || "still going at the bell"}.`}{" "}
-            {bow.score >= bow.best && bow.score > 0
-              ? "That’s your best show."
-              : bow.best > 0
-                ? `Your best is ${bow.best.toLocaleString("en-US")}.`
-                : ""}
-          </p>
-          <Outcome g={bow.g} next={go} />
-          <div className="resultKeys">
-            <button className="main" onClick={go}>
-              Again
-            </button>
-            <button onClick={choose}>Change ride</button>
-          </div>
-        </div>
+              : `Best run: ${bow.top || "still going at the bell"}.`
+          }
+          g={bow.g}
+          next={go}
+          rows={bow.best > 0 ? [["Your best", bow.best]] : []}
+          again={{ label: "Again", go }}
+          others={[{ label: "Change ride", go: choose }]}
+        />
       )}
       {tally && (
-        <div className="finale" role="status">
-          <b>${tally.cash}</b>
-          <p>
-            {tally.n === 0
+        <Finale
+          name="Curd run"
+          big={"$" + tally.cash}
+          fresh={tally.cash >= tally.best && tally.cash > 0}
+          line={
+            tally.n === 0
               ? "Nobody got their curds. It happens."
-              : `${tally.n} ${tally.n === 1 ? "delivery" : "deliveries"} before the clock ran out.`}{" "}
-            {tally.cash >= tally.best && tally.cash > 0
-              ? "That’s your best night."
-              : tally.best > 0
-                ? `Your best night is $${tally.best}.`
-                : ""}
-          </p>
-          <Outcome g={tally.g} next={go} />
-          <div className="resultKeys">
-            <button className="main" onClick={go}>
-              Work another shift
-            </button>
-            <button onClick={roam}>Just drive</button>
-          </div>
-        </div>
+              : "That’s the clock. Everything still in the back is yours."
+          }
+          g={tally.g}
+          next={go}
+          rows={[
+            [tally.n === 1 ? "Delivery" : "Deliveries", tally.n],
+            ["Best night", "$" + Math.max(tally.best, tally.cash)],
+          ]}
+          again={{ label: "Work another shift", go }}
+          others={[{ label: "Just drive", go: roam }]}
+        />
       )}
       {call && !end && (
         <p
@@ -1538,74 +1531,79 @@ export default function Drive({
         </p>
       )}
       {end && course && (
-        <div className="finale" role="status">
-          <b>{clock(end.time)}</b>
-          <p>
-            {end.place === 1
+        <Finale
+          name={course.name}
+          big={clock(end.time)}
+          won={end.place === 1}
+          fresh={!end.was || end.time < end.was}
+          line={
+            (end.place === 1
               ? "First across the line. "
-              : `${nth(end.place)} of five. `}
-            {!end.was
+              : `${nth(end.place)} of five. `) +
+            (!end.was
               ? "That’s the time to beat."
               : end.time < end.was
                 ? `Your best, by ${(end.was - end.time).toFixed(1)} seconds.`
-                : `${(end.time - end.was).toFixed(1)} seconds off your best.`}
-          </p>
-          <Outcome g={end.g} next={go} />
-          {board.length > 0 && ride === course.ride && (
-            <ol>
-              {board.slice(0, 5).map((r, i) => (
-                <li key={i}>
-                  {r.name} <span>{clock(r.time)}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-          {ride !== course.ride ? (
-            <p>
-              The shared board is for the{" "}
-              {garage[course.ride].name.toLowerCase()}. This one is your own
-              record.
-            </p>
-          ) : !plain && !isStock(ride) ? (
-            <p>
-              The shared board is for factory parts, and yours are better than
-              that.{" "}
-              <button className="plainKey" onClick={() => stock(true)}>
-                Race it stock
-              </button>
-            </p>
-          ) : sent === "sent" ? (
-            <p>You’re one of the ghosts now.</p>
-          ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                void send()
-              }}
-            >
-              <input
-                value={name}
-                maxLength={18}
-                placeholder="Name on the board"
-                aria-label="Name on the board"
-                onChange={(e) => sign(e.target.value)}
-              />
-              <button disabled={sent === "sending"}>Post it</button>
-            </form>
-          )}
-          {sent && sent !== "sent" && sent !== "sending" && (
-            <p className="oops">{sent}</p>
-          )}
-          <div className="resultKeys">
-            <button className="main" onClick={go}>
-              Race again
-            </button>
-            {plain && !isStock(ride) && (
-              <button onClick={() => stock(false)}>Use my parts</button>
+                : `${(end.time - end.was).toFixed(1)} seconds off your best.`)
+          }
+          g={end.g}
+          next={go}
+          again={{ label: "Race again", go }}
+          others={[
+            ...(plain && !isStock(ride)
+              ? [{ label: "Use my parts", go: () => stock(false) }]
+              : []),
+            { label: "Change ride", go: choose },
+          ]}
+        >
+          <section className="fnBoard">
+            {board.length > 0 && ride === course.ride && (
+              <ol>
+                {board.slice(0, 5).map((r, i) => (
+                  <li key={i}>
+                    {r.name} <span>{clock(r.time)}</span>
+                  </li>
+                ))}
+              </ol>
             )}
-            <button onClick={choose}>Change ride</button>
-          </div>
-        </div>
+            {ride !== course.ride ? (
+              <p>
+                The shared board is for the{" "}
+                {garage[course.ride].name.toLowerCase()}. This one is your own
+                record.
+              </p>
+            ) : !plain && !isStock(ride) ? (
+              <p>
+                The shared board is for factory parts, and yours are better than
+                that.{" "}
+                <button className="plainKey" onClick={() => stock(true)}>
+                  Race it stock
+                </button>
+              </p>
+            ) : sent === "sent" ? (
+              <p>You’re one of the ghosts now.</p>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void send()
+                }}
+              >
+                <input
+                  value={name}
+                  maxLength={18}
+                  placeholder="Name on the board"
+                  aria-label="Name on the board"
+                  onChange={(e) => sign(e.target.value)}
+                />
+                <button disabled={sent === "sending"}>Post it</button>
+              </form>
+            )}
+            {sent && sent !== "sent" && sent !== "sending" && (
+              <p className="oops">{sent}</p>
+            )}
+          </section>
+        </Finale>
       )}
     </Stage>
   )

@@ -349,14 +349,15 @@ to `sums.ts` so progress counts it, and an entry in `gear` in `kitbag.tsx` if it
 screen.
 
 ### A picture for the Explore menu
-Pictures are 832×468 webp in `public/imgs/explore`, with a 416×234 copy in `s/` for the
-small cards, posed in the real city by
-`scripts/studio`. Describe the shot in `shots.js` or `sports.js`, then run `shoot.py`
-(how is at the top of it). The subject should fill a third of the frame, mid-action,
+Three sizes of webp in `public/imgs/explore`: `b/` (1664×936) for the big screen, which
+`Vista.tsx` opens over the small one, the plain folder (832×468), and `s/` (416×234) for
+cards. They are posed in the real city by `scripts/studio`. Describe the shot in `shots.js`
+or `sports.js`, run `shoot.py` with `-r/tmp/big` (how is at the top of it), look at the
+sheet, then `keep.py /tmp/big` cuts all three. The subject should fill a third of the frame, mid-action,
 with the real place behind it.
 
 ### A new mode
-Only if it can't be a sport. A `.ts` for the game, a `.tsx` for the glass, a case in
+Only if it can't be a sport. It ends with `Finale.tsx`, like every other game. A `.ts` for the game, a `.tsx` for the glass, a case in
 `Explore.tsx`, an item in `menu.ts`, an entry in `ladder.ts` and `controls.ts`. Start
 from `StageFrame` and `GameMenu`.
 
@@ -396,6 +397,11 @@ jump in `ground.low()` first. That was the invisible wall on Breese Terrace: two
 didn't agree.
 
 **The camera** goes through `guard.ts`, which keeps it out of walls and above the ground.
+
+The shore is a step: `engine.height` drops from the bank (1.6) straight to the lake bed
+(-1.4). Use that for anything in the water, never `engine.foot`, which slopes on under it.
+On foot, `lake()` in `Roam.tsx` lets people off the bank and swims them from where they
+land, or walks them out on the ice. `scripts/water/shore.py` walks in and out all along it.
 
 ## 8. Checking your work
 

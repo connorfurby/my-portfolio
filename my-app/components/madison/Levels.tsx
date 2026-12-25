@@ -21,7 +21,8 @@ export const useLadder = () => {
   useEffect(() => heard(() => tick((v) => v + 1)), [])
   return n
 }
-const STAR = "M4 0h1v2h1v1h3v1H8v1H7v2h1v2H6V8H3v1H1V7h1V5H1V4H0V3h3V2h1z"
+export const STAR =
+  "M4 0h1v2h1v1h3v1H8v1H7v2h1v2H6V8H3v1H1V7h1V5H1V4H0V3h3V2h1z"
 export const Stars = ({ n, size = 18 }: { n: number; size?: number }) => (
   <span className="stars" role="img" aria-label={`${n} of 3 stars`}>
     {[0, 1, 2].map((i) => (

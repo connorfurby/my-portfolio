@@ -4,15 +4,10 @@ import type { Ground } from "./walk"
 // uses these, whoever is building it.
 const { sin, cos, hypot, PI, max, min } = Math
 type Height = (x: number, z: number) => number
-// How high the bottom is for a hull: the smooth hill or the drawn one, whichever
-// comes up first, so nothing sails through a bank it can see.
-export const bed =
-  (engine: { height: Height; foot: Height }): Height =>
-  (x, z) => {
-    const drawn = engine.foot(x, z)
-    // Out on the open lake that one only ever says "about the surface".
-    return drawn > 0.4 ? max(drawn, engine.height(x, z)) : engine.height(x, z)
-  }
+// How high the bottom is for a hull. Never engine.foot: that sheet slopes on out
+// under the water for as much as thirty metres past the bank, and a swimmer who
+// believes it can't get within reach of the shore.
+export const bed = (engine: { height: Height }): Height => engine.height
 export type Berth = { x: number; z: number; yaw: number; far: number }
 // The two lakes as far as they are drawn.
 export const inLake = (x: number, z: number) =>

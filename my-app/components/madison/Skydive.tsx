@@ -1,6 +1,6 @@
 "use client"
 import { edge, grade, off, saw, step, twisted, type Graded } from "./ladder"
-import { Outcome } from "./Levels"
+import Finale from "./Finale"
 import { useRef, useState } from "react"
 import type { Bit, Prop } from "./engine"
 import { count } from "./count"
@@ -749,35 +749,23 @@ export default function Skydive({
         </p>
       )}
       {stage === "down" && (
-        <div className="finale" role="status">
-          <b>{end.total}</b>
-          <p>
-            {end.fresh ? "Your best yet. " : ""}
-            {ranks.find(([far]) => end.off < far)![1]}
-          </p>
-          <Outcome g={end.g} next={() => again((n) => n + 1)} />
-          <ol>
-            <li>
-              Rings{" "}
-              <span>
-                {end.rings} of {FALL + GLIDE}
-              </span>
-            </li>
-            <li>
-              From the bullseye <span>{end.off.toFixed(1)} m</span>
-            </li>
-            <li>
-              Best score <span>{end.best}</span>
-            </li>
-          </ol>
+        <Finale
+          name="Skydive"
+          big={end.total}
+          fresh={end.fresh}
+          line={ranks.find(([far]) => end.off < far)![1]}
+          g={end.g}
+          next={() => again((n) => n + 1)}
+          rows={[
+            ["Rings", `${end.rings} of ${FALL + GLIDE}`],
+            ["From the bullseye", `${end.off.toFixed(1)} m`],
+            ["Best score", end.best],
+          ]}
+          again={{ label: "Go again", go: () => again((n) => n + 1) }}
+          others={[{ label: "Walk from here", go: walk }]}
+        >
           <Picks goal={goal} pick={aim} />
-          <div className="resultKeys">
-            <button className="main" onClick={() => again((n) => n + 1)}>
-              Go again
-            </button>
-            <button onClick={walk}>Walk from here</button>
-          </div>
-        </div>
+        </Finale>
       )}
     </Stage>
   )

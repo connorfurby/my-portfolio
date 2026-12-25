@@ -1,0 +1,636 @@
+/* The end of every game (Finale.tsx). The city stays in view on one side, and
+   the score, stars, grade and winnings land on it one after another. */
+.finale.grand {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  width: auto;
+  max-height: none;
+  padding: 0;
+  translate: none;
+  overflow: hidden;
+  background: linear-gradient(
+    100deg,
+    #100b22f7 0 38%,
+    #100b22d9 62%,
+    #100b2270 100%
+  );
+  box-shadow: none;
+  color: #fff4e0;
+  font-size: 18px;
+}
+/* A wide stripe in the game's own color, leaning. */
+.finale.grand::before {
+  content: "";
+  position: absolute;
+  inset: -10% auto -10% -16%;
+  width: 20%;
+  transform: skewX(-12deg);
+  background:
+    repeating-linear-gradient(0deg, #0000 0 6px, #100b2226 6px 12px), var(--ink);
+}
+.fnPaper {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.fnSheet {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template:
+    "top body" minmax(0, 1fr)
+    "keys keys" auto / minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 0 40px;
+  max-width: 1180px;
+  padding: calc(28px + env(safe-area-inset-top)) 40px
+    calc(26px + env(safe-area-inset-bottom)) 11vw;
+}
+.fnTop {
+  grid-area: top;
+  align-self: center;
+  min-width: 0;
+}
+.finale .fnName {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-size: 22px;
+}
+.fnName span {
+  color: #cbbfe4;
+  font-size: 18px;
+}
+.fnScore {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 22px;
+}
+.fnScore b {
+  color: #fff9ec;
+  font:
+    400 clamp(60px, 10.5vw, 136px) / 0.95 var(--font-shore),
+    monospace;
+  text-shadow:
+    0.05em 0.05em #100b22,
+    0.09em 0.09em var(--ink);
+}
+.fnScore b[data-long] {
+  font-size: clamp(42px, 6.4vw, 84px);
+}
+.fnScore small {
+  margin-left: 0.4em;
+  color: #cbbfe4;
+  font: 400 24px var(--font-pixel);
+  text-shadow: none;
+}
+.fnScore em {
+  padding: 5px 14px 8px;
+  rotate: -5deg;
+  background: #ffd04a;
+  color: #2a1230;
+  font:
+    400 26px/1 var(--font-shore),
+    monospace;
+  box-shadow: 5px 5px #100b22;
+}
+.fnStars {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0 0;
+}
+.fnStars i {
+  position: relative;
+  width: clamp(48px, 5.6vw, 76px);
+  aspect-ratio: 1;
+}
+.fnStars i:nth-child(2) {
+  translate: 0 -8px;
+}
+.fnStars svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: #3a3060;
+}
+.fnStars i[data-on] svg {
+  fill: #ffd04a;
+  filter: drop-shadow(0 4px #a8641e);
+}
+/* What flies off when one lands. */
+.fnStars i[data-on]::before {
+  content: "";
+  position: absolute;
+  inset: 34%;
+  opacity: 0;
+  background: #fff4e0;
+}
+.fnStars > span {
+  margin-left: 10px;
+  color: #cbbfe4;
+}
+.finale .fnLine {
+  max-width: 26em;
+  margin: 20px 0 0;
+  color: #e8dff8;
+  font-size: 20px;
+  line-height: 1.35;
+}
+.fnBody {
+  grid-area: body;
+  align-self: center;
+  display: grid;
+  gap: 10px;
+  max-height: 100%;
+  padding: 4px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.fnBody > :is(section, dl),
+.fnGains > * {
+  margin: 0;
+}
+.fnGrade,
+.fnCorps {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px 14px;
+  background: #251b47;
+}
+.fnGrade > em,
+.fnCorps > em {
+  display: grid;
+  place-items: center;
+  min-width: 68px;
+  height: 68px;
+  padding: 0 10px;
+  background: #ffd04a;
+  color: #2a1230;
+  font:
+    400 42px/1 var(--font-shore),
+    monospace;
+  box-shadow: inset 0 -6px #d99430;
+}
+.fnCorps > em {
+  background: #8f7ae0;
+  color: #fff;
+  box-shadow: inset 0 -6px #6250b0;
+}
+.finale .fnBody p {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0 0 7px;
+}
+.fnBody p b {
+  font-weight: 400;
+  font-size: 20px;
+}
+.fnBody p span {
+  color: #7ce0a0;
+}
+.fnBody p span[data-down] {
+  color: #ff9a8a;
+}
+.fnBody p span i {
+  color: #cbbfe4;
+  font-style: normal;
+}
+/* Ten squares' worth, so a bar reads as so many out of ten. */
+.fnBar {
+  display: flex;
+  height: 14px;
+  background: #120c26;
+  -webkit-mask: repeating-linear-gradient(
+    90deg,
+    #000 0 calc(10% - 3px),
+    #0000 0 10%
+  );
+  mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), #0000 0 10%);
+}
+.fnBar i {
+  background: #8f7ae0;
+}
+.fnBar u {
+  background: var(--tone, #7ce0a0);
+}
+.fnBody small {
+  display: block;
+  margin-top: 7px;
+  color: #cbbfe4;
+  font-size: 16px;
+}
+.fnBody small b {
+  color: #7ce0a0;
+  font-weight: 400;
+}
+.fnRows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 10px;
+}
+.fnRows > div {
+  padding: 10px 14px 12px;
+  background: #251b47;
+}
+.fnRows dd {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font:
+    400 27px/1.1 var(--font-shore),
+    monospace;
+}
+.fnRows dt {
+  margin-top: 4px;
+  color: #cbbfe4;
+  font-size: 16px;
+}
+.fnRows [data-pay] {
+  background: #4a3418;
+}
+.fnRows [data-pay] dd {
+  color: #ffd04a;
+}
+.fnGains {
+  display: grid;
+  gap: 10px;
+}
+.fnArm {
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 8px 16px 12px 8px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tone) 30%, #251b47),
+    #251b47 46%
+  );
+}
+.fnArm canvas {
+  width: 132px;
+  height: 72px;
+}
+.fnBody ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fnArm ul {
+  grid-column: 1 / -1;
+  padding-left: 8px;
+}
+.finale.grand .fnBody li {
+  display: block;
+  padding: 3px 9px 5px;
+  background: #7ce0a0;
+  color: #10241a;
+  font-size: 16px;
+}
+.finale.grand .fnBody li[data-more] {
+  background: none;
+  color: #a8ecc0;
+}
+.finale.grand .fnDone li {
+  background: #251b47;
+  color: #e8dff8;
+}
+.fnDone li b {
+  margin-right: 5px;
+  color: #ffd04a;
+  font-weight: 400;
+}
+.fnBoard {
+  padding: 12px 16px;
+  background: #251b47;
+}
+.finale.grand .fnBoard ol {
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.finale.grand .fnBoard li {
+  display: flex;
+  padding: 2px 0;
+  background: none;
+  color: inherit;
+  font-size: 18px;
+}
+.fnBoard form {
+  margin-top: 10px;
+}
+.fnBody .ranks,
+.fnBody .divePicks {
+  margin: 0;
+  background: #251b47;
+}
+.fnKeys {
+  grid-area: keys;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+.explore .fnKeys button {
+  min-width: 168px;
+  min-height: 58px;
+  padding: 6px 24px 10px;
+  font-size: 20px;
+}
+/* Until everything has landed, a thumb still on Fire picks nothing. */
+.finale.grand:not([data-ready]) .fnKeys {
+  pointer-events: none;
+}
+/* The rest of the screen gets out of its way. */
+.explore:has(.finale.grand)
+  :is(.roamTop, .pauseKeys, .roamPlace, .hereBar, .lbHigh) {
+  visibility: hidden;
+}
+@media (max-width: 860px), (max-aspect-ratio: 1) {
+  .finale.grand {
+    background: linear-gradient(#100b22d0, #100b22f5 34%);
+  }
+  .finale.grand::before {
+    inset: 0 0 auto;
+    width: auto;
+    height: calc(8px + env(safe-area-inset-top));
+    transform: none;
+  }
+  .fnSheet {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: calc(24px + env(safe-area-inset-top)) 16px 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .fnTop {
+    align-self: stretch;
+    text-align: center;
+  }
+  .finale .fnName,
+  .fnScore,
+  .fnStars {
+    justify-content: center;
+  }
+  .fnScore b {
+    font-size: clamp(52px, 19vw, 104px);
+  }
+  .fnScore b[data-long] {
+    font-size: clamp(34px, 11vw, 64px);
+  }
+  .fnStars {
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  .fnStars i {
+    width: 58px;
+  }
+  .fnStars > span {
+    flex-basis: 100%;
+    margin: 0;
+  }
+  .finale .fnLine {
+    margin: 10px auto 0;
+    font-size: 18px;
+  }
+  .fnBody {
+    align-self: stretch;
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+    gap: 8px;
+  }
+  .fnRows {
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    gap: 8px;
+  }
+  .fnRows > div {
+    padding: 8px 10px 9px;
+  }
+  .fnRows dd {
+    font-size: 22px;
+  }
+  .fnArm {
+    grid-template-columns: 96px 1fr;
+    padding-right: 12px;
+  }
+  .fnArm canvas {
+    width: 96px;
+    height: 53px;
+  }
+  .fnGrade > em,
+  .fnCorps > em {
+    min-width: 54px;
+    height: 54px;
+    font-size: 32px;
+  }
+  .fnKeys {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: auto -16px 0;
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+    background: linear-gradient(#100b2200, #100b22 26%);
+  }
+  .explore .fnKeys button {
+    flex: 1 1 40%;
+    min-width: 0;
+    min-height: 52px;
+    padding: 4px 10px 8px;
+    font-size: 18px;
+  }
+  .explore .fnKeys .nextUp {
+    flex-basis: 100%;
+  }
+}
+/* A phone on its side. */
+@media (max-height: 480px) and (min-aspect-ratio: 1) {
+  .fnSheet {
+    display: grid;
+    gap: 0 20px;
+    padding: 12px 16px 10px calc(16px + env(safe-area-inset-left));
+    overflow: hidden;
+  }
+  .fnTop {
+    text-align: left;
+  }
+  .finale .fnName,
+  .fnScore,
+  .fnStars {
+    justify-content: flex-start;
+  }
+  .fnScore b {
+    font-size: 54px;
+  }
+  .fnStars i {
+    width: 38px;
+  }
+  .fnStars > span {
+    flex-basis: auto;
+  }
+  .finale .fnLine {
+    margin: 6px 0 0;
+    font-size: 16px;
+  }
+  .fnBody {
+    max-height: 100%;
+    overflow: auto;
+  }
+  .fnKeys {
+    position: static;
+    margin: 8px 0 0;
+    padding: 0;
+    background: none;
+  }
+  .explore .fnKeys button {
+    flex: 1;
+    min-height: 44px;
+  }
+}
+/* ------------------------------------------------------------- the entrance */
+html[data-motion="on"] .finale.grand {
+  animation: fnDim 0.3s steps(5);
+}
+html[data-motion="on"] .finale.grand::before {
+  animation: fnStripe 0.4s cubic-bezier(0.2, 1, 0.3, 1);
+}
+html[data-motion="on"] .fnScore b {
+  animation: fnDrop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+html[data-motion="on"] .fnScore em {
+  animation: fnStamp 0.3s 1s steps(4) both;
+}
+html[data-motion="on"] .fnStars i[data-on] svg {
+  animation: fnStar 0.34s var(--at) cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+html[data-motion="on"] .fnStars i[data-on]::before {
+  animation: fnBurst 0.5s calc(var(--at) + 0.12s) steps(7) forwards;
+}
+html[data-motion="on"] .fnLine {
+  animation: fnRise 0.3s 0.7s steps(5) both;
+}
+html[data-motion="on"] .fnBody > *,
+html[data-motion="on"] .fnGains > * {
+  animation: fnSlide 0.3s steps(6) both;
+  animation-delay: calc(0.65s + var(--n, 0) * 0.09s);
+}
+html[data-motion="on"] .fnBody > :nth-child(2),
+html[data-motion="on"] .fnGains > :nth-child(2) {
+  --n: 1;
+}
+html[data-motion="on"] .fnBody > :nth-child(3),
+html[data-motion="on"] .fnGains > :nth-child(3) {
+  --n: 2;
+}
+html[data-motion="on"] .fnGains > :nth-child(n + 4) {
+  --n: 3;
+}
+html[data-motion="on"] .fnGrade[data-up] > em,
+html[data-motion="on"] .fnCorps[data-up] > em {
+  animation: fnStamp 0.35s 1.5s steps(5) both;
+}
+html[data-motion="on"] .fnBar u {
+  animation: fnFill 0.7s 1.2s steps(14) both;
+  transform-origin: left;
+}
+html[data-motion="on"] .fnKeys {
+  animation: fnRise 0.3s 0.55s steps(5) both;
+}
+html[data-motion="on"] .finale.grand .nextUp {
+  animation: fnGlow 1.4s 1.6s steps(6) infinite alternate;
+}
+@keyframes fnDim {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fnStripe {
+  from {
+    transform: skewX(-12deg) translateX(-120%);
+  }
+}
+@keyframes fnDrop {
+  from {
+    transform: translateY(-0.5em) scale(1.25);
+    opacity: 0;
+  }
+}
+@keyframes fnStamp {
+  from {
+    transform: scale(2.6) rotate(12deg);
+    opacity: 0;
+  }
+}
+@keyframes fnStar {
+  from {
+    transform: scale(3.4) rotate(-50deg);
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes fnBurst {
+  from {
+    opacity: 1;
+    box-shadow:
+      0 0,
+      0 0,
+      0 0,
+      0 0,
+      0 0,
+      0 0;
+  }
+  to {
+    opacity: 0;
+    box-shadow:
+      64px -18px #ffd04a,
+      -64px -18px #ffd04a,
+      0 -70px #fff4e0,
+      46px 50px #ff9a5a,
+      -46px 50px #ff9a5a,
+      0 64px #fff4e0;
+  }
+}
+@keyframes fnRise {
+  from {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+}
+@keyframes fnSlide {
+  from {
+    transform: translateX(46px);
+    opacity: 0;
+  }
+}
+@keyframes fnFill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes fnGlow {
+  to {
+    filter: brightness(1.14);
+  }
+}

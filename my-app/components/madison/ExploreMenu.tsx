@@ -54,6 +54,7 @@ import { tally, trophies } from "./records"
 import SceneRow from "./SceneRow"
 import { ledger } from "./sums"
 import { town } from "./town"
+import Vista from "./Vista"
 import { Balance, Curd, Level, usePurse } from "./Wallet"
 import { EVENT, mine } from "./wardrobe"
 import { gear, Mark } from "./kitbag"
@@ -287,7 +288,7 @@ export default function ExploreMenu({
     return (
       <section className="hubStage" style={tint(inkOf(it))}>
         <div className="hubScreen" key={it.id}>
-          <Shot big id={it.shot ?? it.id} />
+          <Vista id={it.shot ?? it.id} />
         </div>
         <div className="hubTold">
           <h3>{it.name}</h3>

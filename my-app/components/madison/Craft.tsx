@@ -1,6 +1,6 @@
 "use client"
 import { grade, off, step, type Graded } from "./ladder"
-import { Outcome } from "./Levels"
+import Finale from "./Finale"
 import { StartCard } from "./GameMenu"
 import { useEffect, useRef, useState } from "react"
 import dynamic from "next/dynamic"
@@ -443,33 +443,18 @@ export default function CraftStage({
         </StartCard>
       )}
       {end && (
-        <div className="finale" role="status">
-          <b>
-            {end.score.toLocaleString("en-US")} <small>{spec.unit}</small>
-          </b>
-          <p>
-            {end.text}{" "}
-            {end.fresh
-              ? "That’s your best yet."
-              : `Your best is ${end.best.toLocaleString("en-US")}.`}
-          </p>
-          <Outcome g={end.g} next={replay} />
-          {end.rows && (
-            <ol>
-              {end.rows.map(([a, b]) => (
-                <li key={a}>
-                  {a} <span>{b}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-          <div className="resultKeys">
-            <button className="main" onClick={replay}>
-              Again
-            </button>
-            <button onClick={() => begin(id)}>Something else</button>
-          </div>
-        </div>
+        <Finale
+          name={spec.name}
+          big={end.score}
+          unit={spec.unit}
+          line={end.text}
+          fresh={end.fresh}
+          g={end.g}
+          next={replay}
+          rows={[...(end.rows ?? []), ["Your best", end.best]]}
+          again={{ label: "Again", go: replay }}
+          others={[{ label: "Something else", go: () => begin(id) }]}
+        />
       )}
     </Stage>
   )

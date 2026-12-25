@@ -5,7 +5,8 @@
 import sys,json,base64,cv2,numpy as np,time
 from playwright.sync_api import sync_playwright
 R='./'
-a=[x for x in sys.argv[1:] if x!='-w'];W='-w' in sys.argv;out=a[0];shots=open(R+'scripts/studio/shots.js').read()+chr(10)+open(R+'scripts/studio/sports.js').read();ids=a[2:]
+P=next((x[2:] for x in sys.argv if x[:2]=='-p'),'3111');RAW=next((x[2:] for x in sys.argv if x[:2]=='-r'),'')
+a=[x for x in sys.argv[1:] if x[:1]!='-' or x=='-'];W='-w' in sys.argv;out=a[0];shots=open(R+'scripts/studio/shots.js').read()+chr(10)+open(R+'scripts/studio/sports.js').read();ids=a[2:]
 hook=open(R+'scripts/studio/hook.js').read();kit=open('/tmp/kit.js').read();rows=[]
 def keys(g,s):
     for k in filter(None,s.split(',')):
@@ -30,7 +31,7 @@ with sync_playwright() as p:
                 if j.get('store'): c.add_init_script(";".join("localStorage.setItem(%s,%s)"%(json.dumps(k),json.dumps(v)) for k,v in j['store'].items()))
                 g=c.new_page();g.on("pageerror",lambda e:print("ERR",str(e)[:300]));g.on("console",lambda m:m.type=='error' and 'ailed to load' not in m.text and print("CON",m.text[:300]))
                 sp=j.get('spot') or ([-12300,-600,11,157] if id in based else None)
-                g.goto("http://localhost:3111/"+("?spot=walk_%d_%d_%d_%d"%tuple(sp) if sp else ""));g.wait_for_function("()=>window.city&&document.documentElement.dataset.flight==='on'",timeout=90000);g.wait_for_timeout(5000 if sp else 800)
+                g.goto("http://localhost:"+P+"/"+("?spot=walk_%d_%d_%d_%d"%tuple(sp) if sp else ""));g.wait_for_function("()=>window.city&&document.documentElement.dataset.flight==='on'",timeout=90000);g.wait_for_timeout(5000 if sp else 800)
                 if id in based: keep=th
             g.evaluate("([j,id])=>{studio.job=shots[id];studio.crowd=!!j.crowd;studio.quiet=!j.cars;studio.play(true);if(j.go)dispatchEvent(new CustomEvent('explore',{detail:j.go}))}",[j,id])
             if j.get('card'):
@@ -44,7 +45,9 @@ with sync_playwright() as p:
             S=g.evaluate("studio.out");L=g.evaluate("studio.last");print(id,round(time.time()-t0),'',flush=True)
             I=[cv2.imdecode(np.frombuffer(base64.b64decode(s.split(',')[1]),np.uint8),1) for s in S]
             K=len(j['cams']);pk=j.get('pick',[0,0]);n=min(pk[0]*K+pk[1],len(I)-1)
-            if W or j.get('keep'):
+            # The untouched picture, for scripts/studio/keep.py to cut to size.
+            if RAW: cv2.imwrite(RAW+'/'+j.get('name',id)+'.png',I[n])
+            if W or (j.get('keep') and not RAW):
                 cv2.imwrite(R+'public/imgs/explore/'+j.get('name',id)+'.webp',cv2.resize(I[n],(832,468),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,84]);cv2.imwrite(R+'public/imgs/explore/s/'+j.get('name',id)+'.webp',cv2.resize(I[n],(416,234),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,82])
             for k,i in enumerate(I):
                 cv2.imwrite('/tmp/shots/%s_%d.jpg'%(id,k),cv2.resize(i,(832,468),interpolation=cv2.INTER_AREA),[1,93])

@@ -1,5 +1,6 @@
 "use client"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
+import Finale from "./Finale"
 import { armOf, armPaint, arms, carried, modelOf, rarity } from "./arms"
 import { read, won } from "./best"
 import { count } from "./count"
@@ -25,7 +26,6 @@ import Muster from "./Muster"
 import type { Bit } from "./engine"
 import { foes, sites, type Foe, type Site } from "./invaders"
 import { gameOf, grade, levelNow, twistAt, type Graded } from "./ladder"
-import { Outcome } from "./Levels"
 import {
   bank,
   learned,
@@ -62,7 +62,7 @@ import { current, setTheme } from "./themes"
 import { loadTops, type Tops } from "./tops"
 import { loadGround, type Ground } from "./walk"
 import { mine } from "./wardrobe"
-import { Curd, usePurse } from "./Wallet"
+import { usePurse } from "./Wallet"
 import Turntable from "./Turntable"
 import { stories, type When } from "./waves"
 import { workable, works, type Built } from "./works"
@@ -1147,58 +1147,43 @@ export default function Defend({
         </Muster>
       )}
       {end && (
-        <div className="finale" role="status">
-          <b>
-            {solo
-              ? end.score.toLocaleString("en-US")
+        <Finale
+          name={solo ? rules.find((q) => q.id === rule)?.name : site.name}
+          big={
+            solo
+              ? end.score
               : end.won
                 ? "Held"
-                : `${end.waves} ${end.waves === 1 ? "wave" : "waves"}`}
-          </b>
-          {story && (
-            <p className="holdStars" aria-label={`${end.stars} of 3 stars`}>
-              {[1, 2, 3].map((n) => (
-                <Star key={n} on={end.stars >= n} />
-              ))}
-            </p>
-          )}
-          <p>
-            {solo
+                : `${end.waves} ${end.waves === 1 ? "wave" : "waves"}`
+          }
+          won={solo ? undefined : end.won}
+          fresh={solo && end.score > 0 && end.score >= end.best}
+          g={end.g}
+          next={replay}
+          line={
+            solo
               ? said(rule, end)
               : end.won
                 ? `${site.name} is still there. Somebody should tell the news.`
                 : end.waves
                   ? `They got the shield, but not until wave ${end.waves + 1}.`
-                  : "That was quick. Try staying near the shield, and put a turret up first."}
-          </p>
-          <Outcome g={end.g} next={replay} />
-          <Paper r={end.corps} />
-          <Rises list={end.rises} />
-          <ol>
-            <li>
-              Invaders zapped <span>{end.zaps}</span>
-            </li>
-            <li>
-              {solo ? "Your best" : "Best here"}{" "}
-              <span>
-                {end.best.toLocaleString("en-US")}{" "}
-                {solo ? "" : end.best === 1 ? "wave" : "waves"}
-              </span>
-            </li>
-            <li>
-              Earned{" "}
-              <span>
-                <Curd size={15} /> {end.pay}
-              </span>
-            </li>
-          </ol>
-          <div className="resultKeys">
-            <button className="main" onClick={replay}>
-              Again
-            </button>
-            <button onClick={back}>Something else</button>
-          </div>
-        </div>
+                  : "That was quick. Try staying near the shield, and put a turret up first."
+          }
+          rows={[
+            ["Invaders zapped", end.zaps],
+            [
+              solo ? "Your best" : "Best here",
+              solo
+                ? end.best
+                : `${end.best} ${end.best === 1 ? "wave" : "waves"}`,
+            ],
+          ]}
+          pay={end.pay}
+          again={{ label: "Again", go: replay }}
+          others={[{ label: "Something else", go: back }]}
+        >
+          <Gains r={end.corps} list={end.rises} />
+        </Finale>
       )}
     </Stage>
   )
@@ -1277,88 +1262,108 @@ export function Badge() {
     </button>
   )
 }
-export function Paper({ r }: { r: Report }) {
-  const c = corps()
+// What the Corps and each blaster got out of that, as cards rather than a list.
+export function Gains({ r, list }: { r: Report; list: Rise[] }) {
+  const c = corps(),
+    up = r.to - r.from,
+    done = [
+      ...r.orders.map((o) => ["Order", o]),
+      ...r.feats.map((o) => ["Manual", o]),
+    ]
   return (
-    <div className="corpsPaper">
-      <p>
-        <b>
-          {r.to > r.from
-            ? `Corps rank ${r.to}. ${c.title}`
-            : `Corps rank ${r.to}`}
-        </b>
-        <span>+{r.xp.toLocaleString("en-US")}</span>
-      </p>
-      <i aria-hidden>
-        <i
-          style={{
-            width:
-              Math.min(100, ((c.xp - c.from) / (c.to - c.from)) * 100) + "%",
-          }}
-        />
-      </i>
-      {r.to > r.from && (
-        <p>
-          {r.to - r.from === 1 ? "A point" : `${r.to - r.from} points`} to spend
-          in the Armory, under Corps.
-        </p>
-      )}
-      {r.orders.map((o) => (
-        <p key={o}>Order done: {o}</p>
-      ))}
-      {r.feats.slice(0, 3).map((o) => (
-        <p key={o}>In the manual: {o}</p>
-      ))}
-    </div>
-  )
-}
-// What each blaster learned from that.
-export function Rises({ list }: { list: Rise[] }) {
-  if (!list.length) return null
-  return (
-    <ul className="rises">
-      {list.slice(0, 4).map((r) => {
-        const now = recordOf(r.id).xp,
-          from = xpAt(r.to),
-          to = xpAt(r.to + 1),
-          a = armOf(r.id)
+    <section className="fnGains">
+      <div className="fnCorps" data-up={up > 0 || undefined}>
+        <em>{r.to}</em>
+        <div>
+          <p>
+            <b>{up > 0 ? c.title : "Corps rank"}</b>
+            <span>+{r.xp.toLocaleString("en-US")}</span>
+          </p>
+          <span className="fnBar" aria-hidden>
+            <u
+              style={{
+                width:
+                  Math.min(100, ((c.xp - c.from) / (c.to - c.from)) * 100) +
+                  "%",
+              }}
+            />
+          </span>
+          {up > 0 && (
+            <small>
+              {up === 1 ? "A point" : `${up} points`} to spend in the Armory
+            </small>
+          )}
+        </div>
+      </div>
+      {list.slice(0, 4).map((v) => {
+        const now = recordOf(v.id).xp,
+          from = xpAt(v.to),
+          to = xpAt(v.to + 1),
+          a = armOf(v.id)
         return (
-          <li key={r.id}>
-            <b>
-              {a.name}{" "}
-              <small>
-                Rank {r.to}
-                {r.to > r.from ? ", up from " + r.from : ""}
-              </small>
-            </b>
-            <i aria-hidden>
-              <i
-                style={{
-                  width:
-                    r.to >= RANKS
-                      ? "100%"
-                      : ((now - from) / (to - from)) * 100 + "%",
-                }}
-              />
-            </i>
-            {r.from < LEARNS && r.to >= LEARNS && (
-              <span>
-                Learned {learned[a.kind][0]}. {learned[a.kind][1]}.
+          <div
+            key={v.id}
+            className="fnArm"
+            data-up={v.to > v.from || undefined}
+            style={
+              {
+                "--tone": "#" + a.ink.toString(16).padStart(6, "0"),
+              } as CSSProperties
+            }
+          >
+            <Turntable bits={modelOf(a)} wide={132} high={72} />
+            <div>
+              <p>
+                <b>{a.name}</b>
+                <span>
+                  {v.to > v.from ? (
+                    <>
+                      {v.from} <i aria-label="to">▸</i> {v.to}
+                    </>
+                  ) : (
+                    v.to
+                  )}
+                </span>
+              </p>
+              <span className="fnBar" aria-hidden>
+                <u
+                  style={{
+                    width:
+                      v.to >= RANKS
+                        ? "100%"
+                        : ((now - from) / (to - from)) * 100 + "%",
+                  }}
+                />
               </span>
+              {v.from < LEARNS && v.to >= LEARNS && (
+                <small>
+                  <b>{learned[a.kind][0]}</b> {learned[a.kind][1]}
+                </small>
+              )}
+            </div>
+            {v.done.length > 0 && (
+              <ul aria-label="New parts">
+                {v.done.slice(0, 5).map((d) => (
+                  <li key={d}>{fittings.find((f) => f.id === d)?.name}</li>
+                ))}
+                {v.done.length > 5 && (
+                  <li data-more>and {v.done.length - 5} more parts</li>
+                )}
+              </ul>
             )}
-            {r.done.length > 0 && (
-              <span>
-                New for it:{" "}
-                {r.done
-                  .map((d) => fittings.find((f) => f.id === d)?.name)
-                  .join(", ")}
-                . Fit it in the Armory.
-              </span>
-            )}
-          </li>
+          </div>
         )
       })}
-    </ul>
+      {done.length > 0 && (
+        <ul className="fnDone">
+          {done.slice(0, 4).map(([k, o]) => (
+            <li key={o}>
+              <b>{k}</b> {o}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 const scoped = (g: Siege) => g.told().reticle === "scope"

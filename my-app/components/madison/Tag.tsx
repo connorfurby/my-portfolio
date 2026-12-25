@@ -1,12 +1,12 @@
 "use client"
 import { useEffect, useMemo, useRef, useState } from "react"
+import Finale from "./Finale"
 import { armOf, armPaint, arms, carried, modelOf, rarity } from "./arms"
 import { read, won as keep_ } from "./best"
 import { count } from "./count"
 import { flight } from "./flight"
 import { asked, dressArm, fitted } from "./gear"
 import { gameOf, grade, levelNow, twistAt, type Graded } from "./ladder"
-import { Outcome } from "./Levels"
 import { bank, type Rise } from "./mastery"
 import { sites, type Site } from "./invaders"
 import { finished } from "./purse"
@@ -20,7 +20,7 @@ import Turntable from "./Turntable"
 import { loadGround, type Ground } from "./walk"
 import { mine } from "./wardrobe"
 import Muster from "./Muster"
-import { Badge, Paper, Rises } from "./Defend"
+import { Badge, Gains } from "./Defend"
 
 // Laser tag around town, with whatever is in the armory. The game itself is in
 // tag.ts. This is the glass in front of it.
@@ -545,16 +545,23 @@ export default function TagStage({
         />
       )}
       {end && (
-        <div className="finale" role="status">
-          <b>
-            {range
-              ? end.told.points.toLocaleString("en-US")
+        <Finale
+          name={
+            range
+              ? "Target range"
+              : `${solo ? "Everybody for themselves" : play === "flags" ? "Two flags" : "Team tag"}, ${site.name}`
+          }
+          big={
+            range
+              ? end.told.points
               : solo
-                ? `${end.told.ranks.find((r) => r.me)!.tags} tags`
-                : `${end.told.score[0]} to ${end.told.score[1]}`}
-          </b>
-          <p>
-            {range
+                ? end.told.ranks.find((r) => r.me)!.tags
+                : `${end.told.score[0]} to ${end.told.score[1]}`
+          }
+          unit={!range && solo ? "tags" : undefined}
+          won={range ? undefined : end.won}
+          line={
+            range
               ? end.told.points > 4000
                 ? "The targets have asked for a transfer."
                 : "Aim for the gold. It’s worth twice as much."
@@ -566,11 +573,14 @@ export default function TagStage({
                     : "Red takes it. Laps of the fountain all round."
                   : solo
                     ? `${end.told.ranks[0].name} got there first.`
-                    : "Blue takes it. They’ll bring this up in class."}
-          </p>
-          <Outcome g={end.g} next={() => again((n) => n + 1)} />
-          <Paper r={end.corps} />
-          <Rises list={end.rises} />
+                    : "Blue takes it. They’ll bring this up in class."
+          }
+          g={end.g}
+          next={() => again((n) => n + 1)}
+          again={{ label: "Again", go: () => again((n) => n + 1) }}
+          others={[{ label: "Something else", go: back }]}
+        >
+          <Gains r={end.corps} list={end.rises} />
           {!range && (
             <table className="ranks">
               <thead>
@@ -595,13 +605,7 @@ export default function TagStage({
               </tbody>
             </table>
           )}
-          <div className="resultKeys">
-            <button className="main" onClick={() => again((n) => n + 1)}>
-              Again
-            </button>
-            <button onClick={back}>Something else</button>
-          </div>
-        </div>
+        </Finale>
       )}
     </Stage>
   )

@@ -1,5 +1,4 @@
 "use client"
-import Image from "next/image"
 import {
   useEffect,
   useRef,
@@ -21,6 +20,7 @@ import {
   TOP,
   unending,
 } from "./ladder"
+import Vista from "./Vista"
 import { Pips, useLadder } from "./Levels"
 
 // What stands between somebody and a game: the card before it starts, the pause
@@ -105,13 +105,7 @@ export function StartCard({
       style={{ "--ink": ink } as CSSProperties}
     >
       <header>
-        <Image
-          src={"/imgs/explore/" + shot + ".webp"}
-          width={832}
-          height={468}
-          unoptimized
-          alt=""
-        />
+        <Vista id={shot} />
         <div>
           <h2>{name}</h2>
           <p>{line}</p>

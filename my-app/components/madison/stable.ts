@@ -4,7 +4,7 @@ import { motor, pad, type Dial, type Motor, type Ticket } from "./motor"
 import { earn, pay } from "./purse"
 import { garage, type Ride } from "./rides"
 import { keepLook, looks, savedLook, type Look } from "./rig"
-import { ashore, bed, launch } from "./slipway"
+import { ashore, bed, floats, launch } from "./slipway"
 import type { SoundName } from "./sound"
 import { current, setTheme } from "./themes"
 import { builds, cost, TUNED, unlocked } from "./tuning"
@@ -154,7 +154,9 @@ export function stable(engine: Engine, map: Ground, yard: Yard) {
     let x = me.x,
       z = me.z,
       a = yaw
-    if (g.wet) {
+    // Swimming starts right where they went in.
+    if (ride === "swim" && floats(height, map, x, z)) a = yaw
+    else if (g.wet) {
       const here = on?.spec.wet
       let to = here
         ? launch(height, map, x, z, g.long, g.wide, 60)
@@ -330,9 +332,16 @@ export function stable(engine: Engine, map: Ground, yard: Yard) {
       if (on.ride === "swim" && !still) {
         ashoreIn += dt
         if (
-          ashoreIn > 1.5 &&
+          ashoreIn > 0.7 &&
           p.gas > 0.2 &&
-          ashore(height, map, m.x + sin(m.yaw) * 1.3, m.z + cos(m.yaw) * 1.3, 2)
+          ashore(
+            height,
+            map,
+            m.x + sin(m.yaw) * 1.3,
+            m.z + cos(m.yaw) * 1.3,
+            // Up against rocks, they reach further for something to hold.
+            abs(m.v) < 0.8 ? 5 : 1.8,
+          )
         )
           off(false)
       }

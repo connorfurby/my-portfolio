@@ -52,7 +52,7 @@ type P2 = [number, number]
 type V3 = [number, number, number]
 export const RIDERS = 50
 export const SLOTS = 5
-const HIGH = 230,
+const HIGH = 480,
   NEAR = 150,
   // How long each ring waits, how long it closes for, how wide it ends up, and
   // what the cold does to anybody outside it, a second.
@@ -285,9 +285,8 @@ export type Told = {
   busy: { word: string; at: number } | null
   high: number
   glide: boolean
-  // Miles an hour, whether it is about to stall, and whether it is going up.
+  // Miles an hour, and whether it is going up.
   fast: number
-  stall: boolean
   rising: boolean
   car: { name: string; hp: number; kmh: number } | null
   watch: string | null
@@ -879,7 +878,9 @@ export function royale(w: {
     air_ = 18,
     head = 0,
     bank = 0,
-    nose = 0.1,
+    nose = 0,
+    // How far open it is.
+    opened = 0,
     lifted = 0,
     crowded = false,
     vault: { t: number; from: V3; to: V3 } | null = null,
@@ -1909,9 +1910,11 @@ export function royale(w: {
     me.x = bus.x
     me.y = bus.y - 2
     me.z = bus.z
-    me.vy = -6
-    vx = sin(line.yaw) * 30
-    vz = cos(line.yaw) * 30
+    me.vy = 0
+    me.pitch = 0.4
+    bank = nose = 0
+    vx = sin(line.yaw) * 46
+    vz = cos(line.yaw) * 46
     glide = crowded = false
     w.sfx("swish")
   }
@@ -1942,67 +1945,48 @@ export function royale(w: {
     )
   }
   // -------------------------------------------------------- the one who plays
-  // Falling is falling: arms out is slow, head down is fast. A wing is a trade.
-  // Nose down turns height into speed, and pulling up turns speed back into
-  // height until there isn't any left and it stalls. Leaning over is what turns
-  // it, and leaning hard costs height.
+  // The same air as Skydive.tsx: left and right turn the whole body, forward
+  // tucks and goes, back spreads out and slows. Under a glider it is the same
+  // hands, and pulling back flares it.
   function sky(dt: number, h: Hands) {
-    const push = hypot(h.x, h.y)
-    me.pitch = max(-1.1, min(1.25, me.pitch + h.tip))
-    me.yaw -= h.turn
+    me.pitch = max(-0.5, min(1.25, me.pitch + h.tip))
+    const swung = h.turn / max(dt, 0.004)
+    me.yaw -= h.turn + h.x * (glide ? 1.25 : 1.5) * dt
+    head = me.yaw
+    lifted = 0
+    // How far over: from the keys, or from how fast the mouse is swinging it.
+    const lean = max(-1, min(1, h.x + swung * 0.45)),
+      px = sin(me.yaw),
+      pz = cos(me.yaw)
     if (glide) {
-      me.yaw -= h.x * 1.15 * dt
-      const lift = max(0, min(1, (air_ - 6) / 6)),
-        round_ = ((((head - me.yaw + PI) % (PI * 2)) + PI * 2) % (PI * 2)) - PI,
-        // Where the nose is being held.
-        want = max(
-          -0.55,
-          min(
-            1.15,
-            me.pitch * 0.85 +
-              (h.y > 0 ? h.y * 0.22 : h.y * 0.5) +
-              (h.run ? 0.75 : 0) +
-              (1 - lift) * 0.7,
-          ),
-        )
-      nose += (want - nose) * ease(3.2, dt)
-      bank +=
-        (max(-1.05, min(1.05, round_ * 1.7 + h.x * 0.35)) - bank) *
-        ease(4.2, dt)
-      head -= ((Math.tan(bank) * 15) / max(10, air_)) * dt
-      air_ += (14.7 * sin(nose + 0.17) - 0.0142 * air_ * air_) * dt
-      air_ = max(4, air_)
+      opened = min(1, opened + dt * 1.2)
+      bank += (lean * 0.5 - bank) * min(1, dt * 2.8)
+      nose += (h.y * 0.24 - nose) * min(1, dt * 3)
       // Warm air going up. It carries anybody who circles in it.
-      lifted = 0
       for (const t of warm)
         if (me.y < t.top) {
           const d = hypot(me.x - t.x, me.z - t.z)
-          if (d < t.r) lifted = max(lifted, 11 * (1 - (d / t.r) ** 2))
+          if (d < t.r) lifted = max(lifted, 13 * (1 - (d / t.r) ** 2))
         }
-      const sink =
-          (4 + (1 - lift) * 8) * (1 + bank * bank * 0.55) +
-          air_ * sin(nose) * (nose < 0 ? lift : 1),
-        fwd = air_ * cos(nose)
-      me.vy += (lifted - sink - me.vy) * ease(4, dt)
-      vx += (sin(head) * fwd - vx) * ease(5, dt)
-      vz += (cos(head) * fwd - vz) * ease(5, dt)
+      const run = (22 + h.y * 10) * (h.run && h.y > 0 ? 1.15 : 1),
+        sink = 6.4 + h.y * 3.2 + abs(bank) * 3 + (h.run ? 3 : 0)
       if (w.gusty) {
-        gust.x += (sin(clock * 0.31) * 6 - gust.x) * dt
-        gust.z += (cos(clock * 0.23) * 6 - gust.z) * dt
+        gust.x += (sin(clock * 0.31) * 5 - gust.x) * dt
+        gust.z += (cos(clock * 0.23) * 5 - gust.z) * dt
       } else gust.x = gust.z = 0
+      vx += (px * run - vx) * min(1, dt * 1.8)
+      vz += (pz * run - vz) * min(1, dt * 1.8)
+      me.vy += (lifted - sink - me.vy) * min(1, dt * (0.6 + opened * 2.4))
     } else {
-      const a = me.yaw - (push > 0.05 ? atan2(h.x, h.y) : 0),
-        dive = h.y > 0.2 ? max(0, sin(me.pitch)) : 0,
-        go = 34 * push * (1 - dive * 0.55),
-        // Drag goes up with the square of it, so it settles by itself.
-        limit = 34 + dive * 34 - (h.y < -0.2 ? 6 : 0)
-      vx += (sin(a) * go - vx) * ease(push > 0.05 ? 1.3 : 0.35, dt)
-      vz += (cos(a) * go - vz) * ease(push > 0.05 ? 1.3 : 0.35, dt)
-      me.vy += (-19 + (19 * me.vy * me.vy) / (limit * limit)) * dt
-      nose += (0.9 - nose) * ease(2, dt)
-      bank += (h.x * 0.6 - bank) * ease(4, dt)
-      gust.x = gust.z = lifted = 0
+      bank += (lean * 0.7 - bank) * min(1, dt * 4)
+      nose += (h.y * 0.7 - nose) * min(1, dt * 4)
+      const run = 13 + h.y * 24
+      vx += (px * run - pz * h.x * 9 - vx) * min(1, dt * 1.5)
+      vz += (pz * run + px * h.x * 9 - vz) * min(1, dt * 1.5)
+      me.vy += (-(46 + abs(h.y) * 9) - me.vy) * min(1, dt * 0.8)
+      gust.x = gust.z = 0
     }
+    air_ = hypot(vx, vz)
     const nx = me.x + (vx + gust.x) * dt,
       nz = me.z + (vz + gust.z) * dt,
       roof = roofAt(nx, nz)
@@ -2016,9 +2000,10 @@ export function royale(w: {
           w.sfx("thud")
           shake = max(shake, 0.5)
         }
-        air_ = max(7, air_ * 0.45)
-        head = atan2(vx, vz)
-        me.yaw = turned(me.yaw, head, 0.5)
+        air_ = hypot(vx, vz)
+        // Swings round to face the way it bounced.
+        if (air_ > 3) me.yaw = turned(me.yaw, atan2(vx, vz), 0.6)
+        head = me.yaw
       }
     } else {
       me.x = max(EDGE.x0 + 6, min(EDGE.x1 - 6, nx))
@@ -2027,7 +2012,7 @@ export function royale(w: {
     me.y = min(HIGH + 60, me.y + me.vy * dt)
     sideways = max(-1, min(1, bank))
     const up = high()
-    if (!glide && up < 24 + -me.vy * 0.5 && me.vy < -14) open()
+    if (!glide && up < 38 + -me.vy && me.vy < -14) open()
     if (!crowded && up < 90) {
       crowded = true
       elbows(me.x, me.z)
@@ -2081,11 +2066,8 @@ export function royale(w: {
   // The wing goes up, and catches them.
   function open() {
     glide = true
-    head = hypot(vx, vz) > 3 ? atan2(vx, vz) : me.yaw
-    // Some of the fall comes out as speed.
-    air_ = max(13, min(30, hypot(vx, vz) * 0.8 + max(0, -me.vy) * 0.25))
-    nose = 0.35
-    bank = 0
+    head = me.yaw
+    opened = 0
     shake = max(shake, 0.35)
     w.sfx("canopy")
   }
@@ -2914,6 +2896,19 @@ export function royale(w: {
       swing[3] = ((mine_ ? loading : f.load) > 0 ? 0.9 : 1.3) - f.pitch
     }
     if (open) swing[2] = swing[3] = 2.8
+    let side = st.side
+    if (mine_ && air) {
+      const flap = sin(clock * 21) * 0.09,
+        kick = sin(clock * 2.2) * 0.12
+      // Flat out on the wind, or hanging with the legs trailing.
+      const pose = open
+        ? [0, 0, 2.9, 2.9, 0.3 + kick, 0.3 - kick]
+        : [0, -0.7, 0.5 + flap, 0.5 - flap, -0.5 - flap, -0.5 + flap]
+      pose.forEach((v, i) => (swing[i] = v))
+      side = open
+        ? [0, 0, -0.2, 0.2, 0, 0]
+        : [0, 0, -1.25 + flap, 1.25 + flap, -0.3, 0.3]
+    }
     body.pose({
       x: f.x + (seat ? sin(car!.yaw) * seat[1] : 0),
       y: f.y + bob - f.duck * 0.42 + (seat ? seat[0] - 0.3 : 0),
@@ -2922,22 +2917,24 @@ export function royale(w: {
       pitch:
         air && !open
           ? mine_
-            ? 1.25 + nose * 0.4
+            ? PI * 0.46 + nose * 0.5
             : 1.35
           : open
             ? 0.12 + (mine_ ? nose * 0.5 : 0)
             : lean - (mine_ && skid > 0 ? 0.55 : 0),
       roll: mine_
         ? open
-          ? sideways * 0.6
-          : -sideways * 0.06
+          ? -bank * 0.8
+          : air
+            ? -bank * 0.9
+            : -sideways * 0.06
         : open
           ? sin(clock * 0.7 + f.id) * 0.3
           : 0,
       floor: air ? -99 : f.y,
       frost: f.slow > 0 ? 0.6 : outside(f.x, f.z) ? 0.3 : 0,
       swing,
-      side: st.side,
+      side,
     })
     if (open)
       f.silk!.at(
@@ -2945,8 +2942,8 @@ export function royale(w: {
         f.y - 0.4,
         f.z,
         mine_ ? head : f.yaw,
-        mine_ ? nose * 0.55 : 0.05,
-        mine_ ? bank * 0.6 : sin(clock * 0.7 + f.id) * 0.3,
+        mine_ ? nose * 0.5 : 0.05,
+        mine_ ? -bank : sin(clock * 0.7 + f.id) * 0.3,
       )
     if (mine_) return
     if (f.held !== f.arm.id) {
@@ -3209,7 +3206,7 @@ export function royale(w: {
       if (glide) {
         // Off the tips, thicker the faster it goes.
         const ink = mine_.wake,
-          n_ = floor(max(0, min(10, (air_ - 12) * 0.6)))
+          n_ = floor(max(0, min(10, (air_ - 14) * 0.5)))
         for (const s of [-1, 1])
           for (let k = 0; k < n_; k++) {
             const b = 0.6 + k * 0.7 + ((clock * 9) % 0.7),
@@ -3340,6 +3337,9 @@ export function royale(w: {
     out_.on = on_
     out_.roll = 0
   }
+  // How far back the camera hangs in the air, and how far down it looks.
+  let hang = 0,
+    slope = 0.6
   const camera = (dt: number): Free => {
     gp.grip(false)
     const [fx, fy, fz] = face(me),
@@ -3382,24 +3382,27 @@ export function royale(w: {
     }
     if (phase === "air") {
       showHeld(null)
+      // From behind and above, further back once there is a wing to see.
+      const wide = glide ? opened : 0,
+        down = glide ? me.pitch * 0.7 + 0.1 : me.pitch * 0.8 + 0.4
+      hang += (wide - hang) * ease(3, dt)
+      slope += (down - slope) * ease(8, dt)
       behind(
-        me.x,
-        me.y + 2.4,
-        me.z,
-        glide ? 11.5 + air_ * 0.06 : 8.5,
-        fx,
-        fy,
-        fz,
-        me.y < 80,
+        me.x + vx * 0.06 * (1 - hang),
+        me.y + 1.5 + hang * 2.4,
+        me.z + vz * 0.06 * (1 - hang),
+        9 + hang * 8,
+        sin(me.yaw) * cos(slope),
+        -sin(slope),
+        cos(me.yaw) * cos(slope),
+        high() < 90,
       )
-      // The faster it goes, the wider it looks.
       lens +=
-        ((glide ? 58 + min(20, air_ * 0.5) : 60 + min(24, -me.vy * 0.36)) -
-          lens) *
-        ease(3, dt)
+        ((glide ? 56 + air_ * 0.12 : 62 + min(14, -me.vy * 0.22)) - lens) *
+        ease(4, dt)
       out_.fov = lens + (up ? 8 : 0)
-      out_.roll = -bank * (glide ? 0.2 : 0.06)
-      const rush = max(0, (glide ? air_ - 24 : -me.vy - 40) * 0.004)
+      out_.roll = bank * (glide ? 0.14 : 0.24)
+      const rush = glide ? 0 : max(0, (-me.vy - 44) * 0.004)
       eye[0] += (random() - 0.5) * (rush + shake * 0.2)
       eye[1] += (random() - 0.5) * (rush + shake * 0.2)
       return out_
@@ -4023,7 +4026,6 @@ export function royale(w: {
           phase === "air"
             ? round((glide ? air_ : hypot(vx, vz, me.vy)) * 0.45) * 5
             : 0,
-        stall: phase === "air" && glide && air_ < 9,
         rising: phase === "air" && glide && lifted > 2,
         car: car
           ? {

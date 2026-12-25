@@ -224,24 +224,61 @@
   );
   box-shadow: inset 0 -5px var(--ink);
 }
-.hubScreen img {
-  position: absolute;
-  right: 0;
+.hubScreen .vista {
+  left: auto;
   width: 78%;
+}
+/* The big pictures. The small one shows straight away and the sharp one opens
+   over it in columns, left to right. */
+@property --slat {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+.vista {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.vista img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: 50% 45%;
-  image-rendering: pixelated;
 }
-html[data-motion="on"] .hubScreen img {
-  animation: hubTune 0.28s steps(6);
+.vista img + img {
+  opacity: 0;
 }
-@keyframes hubTune {
+.vista[data-in] img + img {
+  opacity: 1;
+}
+html[data-motion="on"] .vista img {
+  animation: vistaIn 7s cubic-bezier(0.1, 0.7, 0.2, 1) both;
+}
+html[data-motion="on"] .vista[data-in] img + img {
+  -webkit-mask: linear-gradient(90deg, #000 var(--slat), #0000 0) 0 0 / 24px
+    100%;
+  mask: linear-gradient(90deg, #000 var(--slat), #0000 0) 0 0 / 24px 100%;
+  animation:
+    vistaIn 7s cubic-bezier(0.1, 0.7, 0.2, 1) both,
+    vistaSlat 0.45s steps(8) both;
+}
+@keyframes vistaIn {
   from {
-    clip-path: inset(0 0 100% 0);
+    transform: scale(1.07);
   }
   to {
-    clip-path: inset(0);
+    transform: none;
+  }
+}
+@keyframes vistaSlat {
+  from {
+    --slat: 0%;
+  }
+  to {
+    --slat: 100%;
   }
 }
 .hubTold {
@@ -889,7 +926,7 @@ html[data-motion="on"] .hubTile:is(:hover, :focus-visible) img {
     position: relative;
     height: 196px;
   }
-  .hubScreen img {
+  .hubScreen .vista {
     width: 100%;
   }
   .hubScreen::after {

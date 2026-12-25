@@ -24,24 +24,25 @@ or the city behind it.
 | `Coast.tsx` | 179 | The wipe follows a staircase of pixel columns across the horizon. |
 | `Collection.tsx` | 268 | The museum without the walk: every case, what's in it, and a hint for whatever isn't. |
 | `Contact.tsx` | 99 |  |
-| `Craft.tsx` | 476 | Whatever isn't a car. One frame for all of them: a card that says how it is worked, the numbers while it goes, and how it went. |
+| `Craft.tsx` | 461 | Whatever isn't a car. One frame for all of them: a card that says how it is worked, the numbers while it goes, and how it went. |
 | `Credits.tsx` | 19 |  |
-| `Defend.tsx` | 1413 | Hold a landmark for a story of ten waves, or for as long as you can. The game itself is in siege.ts. This is everything on the glass in front of it. |
+| `Defend.tsx` | 1418 | Hold a landmark for a story of ten waves, or for as long as you can. The game itself is in siege.ts. This is everything on the glass in front of it. |
 | `Demo.tsx` | 162 |  |
 | `Eggs.tsx` | 485 | -------------------------------------------------------------------- effects |
 | `Encore.tsx` | 185 | Closes on a pixel iris, changes the city while nobody can see, and opens at the very top of the page on the new one. |
 | `Explore.tsx` | 529 | Everything here that needs the city drawn. |
-| `ExploreMenu.tsx` | 833 | The front desk. Where to go is down the side, what somebody owns is along the bottom, and the big screen at the top shows whatever is being looked at. The big screen gets the big picture. Everything else is drawn from small ones. |
+| `ExploreMenu.tsx` | 834 | The front desk. Where to go is down the side, what somebody owns is along the bottom, and the big screen at the top shows whatever is being looked at. The big screen gets the big picture. Everything else is drawn from small ones. |
 | `FaunaBook.tsx` | 355 | The wildlife book: everybody there is to meet, a shelf at a time. The ones who haven't been met yet are only shapes, with a word about where to look. |
 | `FieldGuide.tsx` | 168 | The field guide: everybody who has landed, how many of each have been zapped, and what is worth knowing about them. Nobody is named until they've been met. |
-| `Fight.tsx` | 1852 | Bascom Hill, five a side, first to fifteen. Snowballs go where the crosshair points, walls of snow stop them until they are worn down, and three hits put anybody on their back. The regulars play either way: against one person, or filling in around whoever… |
+| `Fight.tsx` | 1851 | Bascom Hill, five a side, first to fifteen. Snowballs go where the crosshair points, walls of snow stop them until they are worn down, and three hits put anybody on their back. The regulars play either way: against one person, or filling in around whoever… |
+| `Finale.tsx` | 303 | How it went, for every game there is: the score running up, the stars landing one after another, the grade getting stamped, and then what it was worth. |
 | `Finding.tsx` | 76 | The card that comes up when something is found: what it is, why it's worth having, and how the set is coming along. |
 | `Fireworks.tsx` | 131 | A short ascent, then ballistic sparks with drag. No idle render loop. |
 | `FishBook.tsx` | 314 | Every fish there is to catch, by the water it belongs in, and the other things down there that don't go on a line. |
 | `Flock.tsx` | 258 | The guestbook. In 1979 a thousand and eight pink flamingos turned up on this hill overnight. These come one at a time, each with a note. |
 | `Flyover.tsx` | 866 | Menus that sit over the city. Music and the scene picker are left out, since watching the city change is the point of those. |
-| `GameMenu.tsx` | 362 | What stands between somebody and a game: the card before it starts, the pause screen in the middle, and a list of the keys whenever Tab is held. |
-| `Garage.tsx` | 1612 | Things to do with a set of wheels, or a hull: ten timed courses with the last ten people who ran each one, a shift delivering curds, and ninety seconds of tricks. Just driving about happens in free roam. All of them drive the same way there as here. See… |
+| `GameMenu.tsx` | 356 | What stands between somebody and a game: the card before it starts, the pause screen in the middle, and a list of the keys whenever Tab is held. |
+| `Garage.tsx` | 1610 | Things to do with a set of wheels, or a hull: ten timed courses with the last ten people who ran each one, a shift delivering curds, and ninety seconds of tricks. Just driving about happens in free roam. All of them drive the same way there as here. See… |
 | `Hangar.tsx` | 84 | What to wear and what to hang from, before getting on the bus. |
 | `Here.tsx` | 253 | Everyone else with the city open. Each page says where it is every few seconds, and shows the others as people standing where they are looking from. |
 | `Hero.tsx` | 434 | Without WebGL the painted skyline stays put. |
@@ -53,11 +54,11 @@ or the city behind it.
 | `Jukebox.tsx` | 899 | Every tick redraws, so anything reading the deck reads it from here. |
 | `Keeper.tsx` | 81 | Where Connor reads notes before they go up on the hill. The key lives in the project's settings as GUESTBOOK_KEY and is only ever checked on the server. |
 | `kitbag.tsx` | 87 | What everybody carries: the way to the map, the clothes, the vehicles and the shops. The same list shows up in the pack, on the front desk and on foot. |
-| `LastBus.tsx` | 1182 | The glass in front of the last game on the 80: health, pockets, the storm and a map with nothing on it but places to land. The game itself is in royale.ts. |
+| `LastBus.tsx` | 1172 | The glass in front of the last game on the 80: health, pockets, the storm and a map with nothing on it but places to land. The game itself is in royale.ts. |
 | `LastTrain.tsx` | 80 | The last bus home, crossing the Monona causeway under the opening skyline. |
 | `late.tsx` | 26 | A screen that is fetched ahead of time and then simply there. next/dynamic waits a third of a second before showing something for the first time even when it already has it, and that is most of what a slow menu feels like. |
 | `Ledger.tsx` | 646 | Everything there is to finish, on one screen: how far along it all is, what every game has been graded, how much of the city has been walked, and the records. The Capitol lights up a block at a time as the number goes up. |
-| `Levels.tsx` | 171 | The ten levels of a game, wherever one is about to start or has just ended. |
+| `Levels.tsx` | 172 | The ten levels of a game, wherever one is about to start or has just ended. |
 | `Lines.tsx` | 90 | Which course to run, marked the way ski hills mark theirs. |
 | `Links.tsx` | 34 | Every link inside the page goes through here first, so it can drive to a board instead of scrolling to a section that isn't laid out. |
 | `LiveCity.tsx` | 111 | Real buses on the streets, and the real score over the stadium. |
@@ -79,20 +80,20 @@ or the city behind it.
 | `Radio.tsx` | 245 | Six stations on a dial, static in between, and a few buttons a student DJ would be told not to press. |
 | `RideHud.tsx` | 295 | What is on the screen while somebody is on something in free roam: the speed, the boost, how a wheelie is going, and a key under each thumb. |
 | `RideStill.tsx` | 96 | Little pictures of vehicles, each drawn once and kept. A few are drawn at a time, so opening the garage never holds up the city. |
-| `Roam.tsx` | 3285 | Off the rides and on foot. The camera follows a pixel person who can go anywhere there is a floor, indoors included. |
+| `Roam.tsx` | 3339 | Off the rides and on foot. The camera follows a pixel person who can go anywhere there is a floor, indoors included. |
 | `SceneRow.tsx` | 47 | Every scene in one row to swipe through, changing the city as they are tapped. |
 | `Scenes.tsx` | 556 | A stage select. The city itself is the preview: it stays in sight above the panel and changes the moment a card is picked. |
 | `Shelves.tsx` | 406 | What stands on the jukebox's shelves besides the tapes: mixes made out of them, charts, posters, and a way to find one song among all of them. |
 | `Showroom.tsx` | 914 | The garage: every vehicle on a turntable, what it can do, and everything that can be done to it. Anything can be tried on first, and driven first too. |
-| `Skydive.tsx` | 805 | Out of the door at three thousand feet, down through a string of rings, and onto Bascom Hill as gently as possible. |
-| `SportHud.tsx` | 380 | What goes over the picture during a sport: the score, a bar for the timing, the buttons, and how it went. The numbers change every frame, so they are written straight to the page and only when they are different. |
+| `Skydive.tsx` | 793 | Out of the door at three thousand feet, down through a string of rings, and onto Bascom Hill as gently as possible. |
+| `SportHud.tsx` | 367 | What goes over the picture during a sport: the score, a bar for the timing, the buttons, and how it went. The numbers change every frame, so they are written straight to the page and only when they are different. |
 | `Spotted.tsx` | 76 | The card that comes up when somebody wild has had their picture taken. |
 | `Sprite.tsx` | 166 | Each row is a scanline. Keep the artwork crisp at small sizes. |
 | `StageFrame.tsx` | 123 | The frame every full-screen thing shares: the picture to drag, a title, a way out, and everything a pair of thumbs needs on a touch screen. `aim` keys turn the view as well, for a trigger under a thumb. |
 | `Stages.tsx` | 665 | Small pixel stages that sit inside the chapters. Each one answers the controls around it and holds still when motion is off. |
 | `Store.tsx` | 474 | One place for everything there is to buy for yourself. Try it on first; it's all paid for in curds, and nothing here costs real money. |
 | `Swap.tsx` | 105 | The four places somebody's things live, and a way straight from one to the next. Each opens the same way as it would from the front desk. |
-| `Tag.tsx` | 650 | Laser tag around town, with whatever is in the armory. The game itself is in tag.ts. This is the glass in front of it. |
+| `Tag.tsx` | 654 | Laser tag around town, with whatever is in the armory. The game itself is in tag.ts. This is the glass in front of it. |
 | `Tally.tsx` | 33 | Which stops people reach, which scenes they try and whether they open the resume. See count.ts for what is and isn't kept. |
 | `Telescope.tsx` | 267 | The 15.6-inch refractor at Washburn, pointed at the sky as it really is. |
 | `Ticket.tsx` | 96 | Which way they are coming from, since it's nearly always from behind. |
@@ -102,6 +103,7 @@ or the city behind it.
 | `TrueSky.tsx` | 52 | Hangs the sky the way it is over Madison at some moment. |
 | `Turntable.tsx` | 119 | Anything made of boxes, drawn small and by hand rather than by the city: on a turntable to be spun, or as a still. |
 | `Valet.tsx` | 197 | Bring out anything from the garage, right where you are standing. One row to thumb through, and it never leaves free roam. |
+| `Vista.tsx` | 34 | A big picture. The tile's small one is up at once, since it is nearly always loaded already, and the sharp one comes in over it a column at a time. |
 | `Wallet.tsx` | 105 | A cheese curd, which is what everything here costs. |
 | `Whereto.tsx` | 513 | Everything on the site, one search away. The list is on the left, and whatever is picked shows itself on the right. |
 | `Work.tsx` | 359 | The product window floats above its print and leans toward the pointer. |
@@ -289,7 +291,7 @@ or the city behind it.
 | `rooftop.ts` | 398 | What stands on a flat roof: the stair head, air handlers and their ducts, skylights, panels, planting and pipes. It is laid out on a grid square to the building, clear of the edge and of everything else already up there. |
 | `rooms.ts` | 1051 | Four rooms that aren't part of the city model. Each one sits by itself a long way out over nothing, built from boxes, and you get there through a door that is where the real one is. x and z are metres from the middle of the room. |
 | `roster.ts` | 1293 | The regulars: who they are, where they go, and what they think about. Only words and places in here. neighbors.ts gets them up and walking. |
-| `royale.ts` | 4079 | Fifty people get on the 80. It flies over the city, everybody jumps, and one of them walks home. The glass in front of it is LastBus.tsx, and what there is to find is in loot.ts. |
+| `royale.ts` | 4081 | Fifty people get on the 80. It flies over the city, everybody jumps, and one of them walks home. The glass in front of it is LastBus.tsx, and what there is to find is in loot.ts. |
 | `safari.ts` | 292 | A photo safari from the stand on Curtis Prairie. One roll of film. Hold to bring the camera up and in, let go to take the picture. The animals are the ones who really live there, and anybody new goes in the book. |
 | `samples.ts` | 283 | Every sound in the city: short recordings cut by scripts/sound/city.py and kept in public/audio. A file is only fetched once the camera gets near something that needs it. |
 | `sand.ts` | 653 | Two on two in the sand by the Lakeshore dorms. Three touches a side: dig it up, get it set, and put it away. Across is u, to the right; v is toward the net and over it, with the far side positive. |
@@ -309,14 +311,14 @@ or the city behind it.
 | `signboards.ts` | 241 | A picture for every shop to hang over the sidewalk, nine pixels across. |
 | `sky.ts` | 409 | The sky over Bascom Hill, worked out from the clock: where the sun, the moon, four planets and the bright stars stand right now. Good to about a quarter of a degree, which is half the width of the moon. |
 | `skyswitch.ts` | 15 | Whether the real sky is wanted. Apart from the sky itself, which is only fetched when it is. Off unless somebody turns it on. |
-| `slipway.ts` | 131 | Getting from the shore onto the water, and off it again. Anything that floats uses these, whoever is building it. |
+| `slipway.ts` | 126 | Getting from the shore onto the water, and off it again. Anything that floats uses these, whoever is building it. |
 | `slope.ts` | 711 | Bascom Hill, with snow on it. Down from Abe on skis or a board, through the gates and over whatever has been built, and back up on the end of a rope. |
 | `solid.ts` | 135 | Where townspeople can't stand: walls, benches, planters and trunks, one bit for every metre. scripts/walk works it out along with the walking map. |
 | `sound.ts` | 963 | The sound of the ride. Every source sits at a real spot in the city. It fades in as the camera comes near, moves between the speakers as the camera turns, and drops to a murmur on the far side of a wall. |
 | `spawns.ts` | 32 | Where the free walk can start. scripts/walk makes sure each one has a floor. |
 | `species.ts` | 438 | Everybody who lives here, one to a line: name, where, when, how rare, how big, what they look like (see beasts.ts), and something true about them. Where: l lawn, w woods, s shore, o open water, r street, g flowers, n lamps after dark, a in the air, t on a… |
 | `spots.ts` | 222 | The parts of the portfolio that stand in the city. Each one is a flat panel with a place on the map. The camera stops square in front of it, and Boards.tsx lays a real, clickable page over it, corner to corner. frames.ts builds whatever holds it up. |
-| `stable.ts` | 368 | Whatever somebody has brought out of the garage while they are out walking. Free roam keeps going around it: this only takes over the feet and the camera for as long as they are on it, and gives both back where they got off. |
+| `stable.ts` | 377 | Whatever somebody has brought out of the garage while they are out walking. Free roam keeps going around it: this only takes over the feet and the camera for as long as they are on it, and gives both back where they got off. |
 | `stage.ts` | 327 | Takes the city away from the scroll bar for as long as something else is using it: driving, falling out of a plane, building. Whoever takes it draws the camera, and the ride is back where it was afterwards. |
 | `stock.ts` | 393 | Everything there is to buy for yourself, in one list: what it is, what it costs today, and what happens once it's yours. Engines and blasters keep their own shops. |
 | `stops.ts` | 80 | The boards in the order the rides reach them. This much is all the page needs before the city has loaded; spots.ts says where each one stands. |
