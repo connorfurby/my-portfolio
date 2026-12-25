@@ -564,3 +564,116 @@
 .snapBar {
   pointer-events: none;
 }
+
+/* Which course to run. */
+.roam .spLines {
+  top: calc(112px + env(safe-area-inset-top));
+}
+.lines {
+  display: flex;
+  flex-direction: column;
+  width: min(660px, calc(100vw - 24px));
+  max-height: calc(100% - 28px);
+  padding: 16px;
+}
+.lines header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-bottom: 10px;
+}
+.lines header b {
+  color: #ffcf8a;
+  font:
+    400 26px/1.1 var(--font-shore),
+    monospace;
+}
+.explore .lines header button {
+  min-height: 44px;
+  padding: 0 16px 3px;
+  background: #34295c;
+}
+.lines ul {
+  display: grid;
+  gap: 4px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  touch-action: pan-y;
+}
+.lines li {
+  display: block;
+}
+.explore .lines li button {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 58px;
+  padding: 7px 14px 10px;
+  color: #cbbfe4;
+  text-align: left;
+  font-size: 16px;
+  line-height: 1.2;
+  background: #241c40;
+}
+.explore .lines li button:is(:hover, :focus-visible),
+.explore .lines li button[aria-current="true"] {
+  color: #e8dff8;
+  background: #453a78;
+}
+.lines li svg {
+  width: 22px;
+  height: 22px;
+}
+.lines li button > span {
+  display: block;
+}
+.lines li b {
+  display: block;
+  color: #fff4e0;
+  font:
+    400 19px/1.2 var(--font-shore),
+    monospace;
+}
+.lines em {
+  color: #fff4e0;
+  font-style: normal;
+  font-size: 18px;
+  text-align: right;
+  white-space: nowrap;
+}
+.lines em i {
+  display: block;
+  color: #a99cc8;
+  font-size: 15px;
+  font-style: normal;
+}
+.lines [data-medal="1"] em i {
+  color: #e09a6a;
+}
+.lines [data-medal="2"] em i {
+  color: #dfe2f0;
+}
+.lines [data-medal="3"] em i {
+  color: #ffd04a;
+}
+.lines > p {
+  margin: 10px 2px 0;
+  color: #a99cc8;
+  font-size: 16px;
+  line-height: 1.25;
+}
+@media (hover: none) and (max-height: 560px) {
+  .lines > p {
+    display: none;
+  }
+}
+.roam:has(.lines) .roamPad {
+  visibility: hidden;
+}

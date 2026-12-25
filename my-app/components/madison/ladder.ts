@@ -142,7 +142,7 @@ export const games: Game[] = [
   sport("feet", "tray", "Traying", [250, 600, 1100], ["crowd"]),
   sport("feet", "climb", "Mt. Mendota", [50, 110, 190], ["heavy", "one"]),
   sport("feet", "jump", "Jump Around", [250, 500, 800], ["quick", "small"]),
-  sport("feet", "vault", "Free run", [80, 180, 320], ["quick"]),
+  sport("feet", "vault", "Free run", [120, 300, 560], ["quick"]),
   g("feet", "sprint", "Hill sprint", [12, 22, 32], "roam:out-sprint"),
   g("feet", "geese", "Goose patrol", [20, 55, 95], "roam:out-geese", ["quick"]),
   g("feet", "papers", "Blown away", [24, 44, 62], "roam:out-papers", ["wind"]),

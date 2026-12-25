@@ -63,6 +63,8 @@ export type Pastime = {
   spot?: V3
   // One of several in the same room, so the map only needs the door.
   tucked?: boolean
+  // Has more than one course, picked before it starts.
+  lines?: boolean
   // Starts and stops without a card.
   loose?: boolean
   begin(): Promise<(w: Field) => Sport>
@@ -430,17 +432,23 @@ export const pastimes: Record<SportId, Pastime> = {
   vault: {
     id: "vault",
     name: "Free run",
-    line: "Parkour over State Street, off the Terrace and down Bascom Hill.",
+    line: "Parkour, on nine courses. One goes up Van Hise by the outside.",
     sign: "Mind the gaps",
     label: "Start a free run",
     start: [-318, -6],
     see: [-340, -9],
-    goal: "Reach the end before the clock does. Every checkpoint adds time.",
-    keys: "WASD runs. Space jumps, and again to kick off a wall. E slides under bars, or flips in the air. Run at ledges and crates and you’ll climb them.",
+    goal: "Reach the end before the clock does. Every checkpoint adds time, and it starts when you do.",
+    keys: "WASD runs. Space jumps, kicks off walls and lets go of bars. E slides on the ground, flips in the air, and rolls out of a long drop. Keep moving and flow makes you faster.",
     thumbs:
-      "Left thumb runs. Jump, and again to kick off a wall. Slide goes under bars, and turns into Flip in the air. Run at ledges and crates and you’ll climb them.",
+      "Left thumb runs. Jump also kicks off walls and lets go of bars. The other key slides, flips, and rolls out of a long drop. Keep moving and flow makes you faster.",
     pads: "stick",
-    begin: () => import("./vault").then((m) => m.freerun),
+    lines: true,
+    begin: () =>
+      Promise.all([
+        import("./vault"),
+        // Its legs stop at whatever roof is under them.
+        import("./tops").then((m) => m.knowTops()).catch(() => {}),
+      ]).then(([m]) => m.freerun),
   },
   dig: {
     id: "dig",

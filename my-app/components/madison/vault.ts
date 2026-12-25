@@ -14,14 +14,27 @@ import {
   posed,
   stride,
   type Field,
-  type P2,
   type Sport,
 } from "./play"
+import {
+  bestOf,
+  book,
+  ghostOf,
+  keepRun,
+  medalAt,
+  planOf,
+  type Block,
+  type Kind,
+  type Line,
+  type Plan,
+} from "./planks"
+import { tallAt } from "./tops"
 
-// Free running over the top of town: planks and scaffolding above State Street,
-// rafts off the Terrace, and all the way down Bascom Hill. Everything is worked
-// out along the line of the course: a is how far down it, s is off to the right.
-const { sin, cos, abs, min, max, PI, exp, hypot, floor } = Math
+// Free running over the top of town. Everything is worked out along the line of
+// the course, which planks.ts lays out: a is how far down it, s is off to the
+// right. One thing done after another without stopping builds up flow, and flow
+// is speed.
+const { sin, cos, abs, min, max, PI, exp, hypot, floor, ceil, round } = Math
 export const RUN = 8.6,
   LEAP = 8.3,
   PULL = 20,
@@ -30,205 +43,13 @@ export const RUN = 8.6,
 const HIGH = 1.85,
   LOW = 0.85,
   LIP = 0.32,
-  R = 0.26
-export type Kind =
-  "deck" | "beam" | "crate" | "bar" | "wall" | "pad" | "sway" | "loose"
-export type Block = {
-  kind: Kind
-  a0: number
-  a1: number
-  s: number
-  w: number
-  top: number
-  h: number
-  // Moving ones: how far to each side, and where in the swing they start.
-  way?: number
-  at?: number
-  // Loose ones: since when somebody has stood on it.
-  gone?: number
-}
-export type Line = {
-  from: [number, number, number]
-  to: [number, number, number]
-}
-export type Plan = {
-  name: string
-  blocks: Block[]
-  lines: Line[]
-  // Where they come back to, and what is worth picking up.
-  gates: [number, number, number][]
-  curds: [number, number, number][]
-  long: number
-  origin: P2
-  yaw: number
-  // Above the lowest ground, or following it.
-  follow: boolean
-  wet?: boolean
-}
-// What comes next, how far off, how much higher, how long, how wide, and how far
-// to the right. A bang on the end is a place to come back to.
-type Step = [string, number, number, number, number, number]
-const lay = (
-  steps: Step[],
-): Omit<Plan, "name" | "origin" | "yaw" | "follow"> => {
-  const blocks: Block[] = [],
-    lines: Line[] = [],
-    gates: Plan["gates"] = [],
-    curds: Plan["curds"] = []
-  let a = 0,
-    y = 0,
-    s = 0
-  for (const [raw, gap, rise, long, wide, shift] of steps) {
-    const what = raw.replace("!", ""),
-      put = (kind: Kind, top: number, h: number, more: Partial<Block> = {}) =>
-        blocks.push({ kind, a0: a, a1: a + long, s, w: wide, top, h, ...more })
-    const b = a,
-      was = y,
-      from = s
-    a += gap
-    y += rise
-    s += shift
-    if (what === "zip")
-      lines.push({
-        from: [b - 0.6, was + 2.5, from],
-        to: [a + 1.2, y + 2.7, s],
-      })
-    if (what === "run")
-      // Something to run along, on whichever side the next one isn't.
-      blocks.push({
-        kind: "wall",
-        a0: b + 0.6,
-        a1: a - 0.6,
-        s: (from + s) / 2 + (shift < 0 ? 1.9 : -1.9),
-        w: 0.4,
-        top: was + 5.4,
-        h: 5.2,
-      })
-    if (what === "sway")
-      put("sway", y, 0.4, { way: 2.6, at: blocks.length * 1.3 })
-    else if (what === "loose") put("loose", y, 0.3, { gone: 0 })
-    else if (what === "beam") put("beam", y, 0.3)
-    else if (what === "pad") put("pad", y, 0.5)
-    else put("deck", y, 0.4)
-    if (what === "crates")
-      for (let u = a + 5; u < a + long - 3; u += 6.5)
-        blocks.push({
-          kind: "crate",
-          a0: u,
-          a1: u + 1,
-          s,
-          w: wide,
-          top: y + 1,
-          h: 1,
-        })
-    if (what === "bars")
-      for (let u = a + 5; u < a + long - 3; u += 8)
-        blocks.push({
-          kind: "bar",
-          a0: u,
-          a1: u + 0.5,
-          s,
-          w: wide + 0.6,
-          top: y + 2.6,
-          h: 1.5,
-        })
-    if (raw.endsWith("!") || !gates.length)
-      gates.push([a + min(2, long / 2), y, s])
-    // One on the ground, and one at the top of the jump there.
-    if (gap > 2 && what !== "zip" && what !== "run")
-      curds.push([a - gap / 2, max(was, y) + 1.9, s - shift / 2])
-    if (long > 9)
-      curds.push([a + long * 0.5, y + (what === "crates" ? 1.9 : 0.9), s])
-    a += long
-  }
-  return { blocks, lines, gates, curds, long: a }
-}
-export const plans: Plan[] = [
-  {
-    name: "Over State Street",
-    origin: [-330, -5.6],
-    yaw: -PI / 2,
-    follow: false,
-    ...lay([
-      ["deck", 0, 5, 14, 5, 0],
-      ["deck", 3, 0, 8, 4, 0],
-      ["deck", 4, 0.6, 8, 3.4, 1.4],
-      ["crates", 3.4, 0, 21, 3.4, 0],
-      ["deck!", 0.4, 2, 7, 4, 0],
-      ["deck", 5, 0, 6, 3, -2.4],
-      ["beam", 2.4, 0, 9, 0.8, 0],
-      ["run", 11, 0, 7, 4, 1.2],
-      ["bars!", 3, 0, 22, 3.4, 0],
-      ["pad", 3.4, 0, 5, 2.4, 0],
-      ["deck", 3, 4.4, 8, 4, 0],
-      ["sway", 4, 0, 5, 3.4, 0],
-      ["deck!", 4, 0, 7, 4, 1.4],
-      ["loose", 4.4, 0, 4, 2.6, 0],
-      ["loose", 4.4, 0.3, 4, 2.6, -1],
-      ["loose", 4.4, 0.3, 4, 2.6, 0],
-      ["deck", 3, 0, 6, 4, 0],
-      ["zip!", 30, -7, 10, 5, 0],
-      ["crates", 3, 0.6, 15, 3.4, 0],
-      ["deck", 0.4, 2.2, 5, 4, 0],
-      ["deck", 0.4, 2.2, 5, 4, 0],
-      ["run", 12, 0.4, 8, 4, -1.4],
-      ["deck!", 5.4, 0, 12, 5, 0],
-    ]),
-  },
-  {
-    name: "Off the Terrace",
-    origin: [-1330, -300],
-    yaw: -PI / 2,
-    follow: false,
-    wet: true,
-    ...lay([
-      ["deck", 0, 1.4, 12, 5, 0],
-      ["sway", 4, 0, 5, 3.6, 0],
-      ["deck", 4, 0, 5, 3, 0],
-      ["loose", 4.4, 0, 4, 2.8, 1.4],
-      ["loose", 4.4, 0, 4, 2.8, 1.4],
-      ["loose", 4.4, 0, 4, 2.8, -1.4],
-      ["deck!", 3.4, 0.6, 7, 4, -1.4],
-      ["pad", 3.4, -0.6, 5, 2.6, 0],
-      ["deck", 3.4, 4.2, 6, 3.6, 0],
-      ["beam", 1.6, 0, 11, 0.8, 0],
-      ["run", 12, 0, 6, 3.6, 1.6],
-      ["run!", 12, 0, 8, 3.6, -1.6],
-      ["sway", 4.4, 0, 4.4, 3, 0],
-      ["sway", 4.6, 0, 4.4, 3, 0],
-      ["bars", 4, 0.4, 14, 3.4, 0],
-      ["pad!", 3.4, 0, 5, 3, 0],
-      ["pad", 6, 3, 5, 3, 1.4],
-      ["deck", 6, 3.4, 7, 4, 0],
-      ["zip", 38, -9, 9, 5, 0],
-      ["crates!", 4, 0.6, 22, 3.2, 0],
-      ["loose", 4.4, 0, 4, 2.4, 0],
-      ["loose", 4.4, 0.4, 4, 2.4, 0],
-      ["deck!", 4, 0.6, 12, 5, 0],
-    ]),
-  },
-  {
-    name: "Down Bascom Hill",
-    origin: [-1512, -73],
-    yaw: PI / 2,
-    follow: true,
-    ...lay([
-      ["deck", 0, 4.4, 12, 5, 0],
-      ["crates", 4, 0, 22, 3, 0],
-      ["beam", 3, 0, 10, 0.8, 1.4],
-      ["loose", 4.4, 0, 4, 2.4, 0],
-      ["sway", 4, 0, 4.4, 3, 0],
-      ["deck!", 4.4, 0.4, 7, 4, 0],
-      ["run", 12.4, 0.2, 6, 3.4, 1.8],
-      ["run", 12.4, 0.2, 6, 3.4, -1.8],
-      ["pad!", 3.4, 0, 5, 2.4, 0],
-      ["loose", 5.4, 3.4, 4, 2.4, 0],
-      ["loose", 4.4, 0.4, 4, 2.4, 1.4],
-      ["bars", 4, 0, 14, 3, 0],
-      ["deck!", 5.4, 1.2, 12, 5, 0],
-    ]),
-  },
-]
+  R = 0.26,
+  // The arm that goes round: how long, how high, and how fast.
+  ARM = 4.1,
+  ARM_Y = 0.5,
+  FAST = 2.1
+// Where the runner is, for anything that wants to watch.
+export const seen = { a: 0, s: 0, plan: null as Plan | null }
 const inks: Record<Kind, number> = {
   deck: 0xc08a58,
   beam: 0xffd04a,
@@ -238,14 +59,27 @@ const inks: Record<Kind, number> = {
   pad: 0x4fce72,
   sway: 0x7a5ac0,
   loose: 0xff8a3a,
+  ice: 0x9adcf4,
+  lift: 0x5ab4ff,
+  spin: 0x8f88a0,
+  rail: 0xe8ecf8,
+  fan: 0x7addd6,
 }
-const looks = (b: Block, drop: number): Bit[] => {
-  const l = b.a1 - b.a0,
+// One piece of one, `l` long. On a bend a thing is made of several.
+const looks = (
+  b: Block,
+  l: number,
+  drop: number,
+  plan: Plan,
+  end: boolean,
+): Bit[] => {
+  if (b.kind === "fan") return []
+  const [one, two, trim] = plan.skin ?? [0xc8925e, 0xb8804e, 0xc5203a],
+    hung = plan.hung,
+    flat = b.kind === "deck" || b.kind === "spin",
     ink = inks[b.kind],
-    out: Bit[] = [
-      [0, -b.h, 0, b.w, b.h, l, b.kind === "deck" ? 0x7a5238 : ink, 0.12],
-    ]
-  if (b.kind === "deck") {
+    out: Bit[] = [[0, -b.h, 0, b.w, b.h, l, flat ? 0x7a5238 : ink, 0.12]]
+  if (flat) {
     const n = max(1, Math.round(l / 1.1))
     for (let i = 0; i < n; i++)
       out.push([
@@ -255,12 +89,12 @@ const looks = (b: Block, drop: number): Bit[] => {
         b.w,
         0.06,
         l / n - 0.1,
-        i % 2 ? 0xc8925e : 0xb8804e,
+        i % 2 ? one : two,
         0.15,
       ])
     for (const q of [-1, 1]) {
-      out.push([q * (b.w / 2), -0.34, 0, 0.12, 0.34, l, 0xc5203a, 0.3])
-      for (const e of [-1, 1])
+      out.push([q * (b.w / 2), -0.34, 0, 0.12, 0.34, l, trim, 0.3])
+      for (const e of hung || !end ? [] : [-1, 1])
         out.push([
           q * (b.w / 2 - 0.14),
           -drop,
@@ -271,7 +105,13 @@ const looks = (b: Block, drop: number): Bit[] => {
           0x8f88a0,
         ])
     }
-    if (drop > 4)
+    // Held off the side of a tower: an arm each end, and a stay under it.
+    if (hung && end)
+      out.push(
+        [b.w / 2 + hung / 2, -0.5, 0, hung + 0.4, 0.22, 0.26, 0x8f88a0],
+        [b.w / 2 + hung * 0.72, -1.5, 0, hung * 0.5, 0.18, 0.2, 0x8f88a0],
+      )
+    if (drop > 4 && !hung && end)
       for (const e of [-1, 1])
         out.push([0, -drop * 0.55, e * (l / 2 - 0.3), b.w, 0.1, 0.1, 0x8f88a0])
   }
@@ -310,39 +150,191 @@ const looks = (b: Block, drop: number): Bit[] => {
       [0, 0, 0, b.w - 0.4, 0.08, l - 0.4, 0xc8ffd8, 1],
       [0, -drop, 0, 0.5, drop - 0.4, 0.5, 0x8f88a0],
     )
-  if (b.kind === "beam")
+  if (b.kind === "ice")
+    out.push(
+      [0, 0, 0, b.w - 0.3, 0.05, l, 0xe8faff, 0.8],
+      [-b.w * 0.2, 0.05, 0, 0.12, 0.02, l * 0.6, 0xffffff, 1],
+    )
+  if (b.kind === "lift")
+    out.push(
+      [0, 0, 0, b.w - 0.5, 0.06, l - 0.5, 0xc8e6ff, 0.9],
+      [0, -0.9, 0, 0.8, 0.5, 0.8, 0x3a4a7a],
+    )
+  if (b.kind === "beam" && !hung)
     for (const e of [-1, 1])
       out.push([0, -drop, e * (l / 2 - 0.4), 0.2, drop - 0.2, 0.2, 0x8f88a0])
   return out
 }
+const solid = (b: Block) => b.kind !== "bar" && b.kind !== "fan"
+// How high the top of a thing is, partway along it.
+const crest = (b: Block, a: number) =>
+  b.end === undefined
+    ? b.top
+    : b.top + (b.end - b.top) * clamp((a - b.a0) / (b.a1 - b.a0))
 export function freerun(w: Field): Sport {
   const { engine: e, hands: k } = w,
     kit = bag(e),
     f = frame(52),
     p = posed(0.82),
+    q_ = posed(0.82),
     me = kit.figure(w.body),
-    bits = kit.keep(dust(e, 160, 160)),
-    boxes = kit.keep({
-      now: [] as Prop[],
-      drop() {
-        this.now.splice(0).forEach((v) => v.drop())
-      },
+    bits = kit.keep(dust(e, 220, 320)),
+    plan = planOf(book().at),
+    { road } = plan,
+    seed = plan.ever ? 0 : edge(9),
+    // Harder levels give less time from one checkpoint to the next.
+    pace =
+      (4.1 + seed * 0.2 + (plan.tier === 0 ? 0.3 : 0)) *
+      (twisted("quick") ? 1.18 : 1)
+  // The highest ground anywhere under it.
+  let base = plan.base ?? 0
+  if (plan.base === undefined && !plan.wet && !plan.follow) {
+    base = -1e9
+    for (let u = 0; u < plan.long; u += 10)
+      base = max(base, e.height(...road.at(u, 0)))
+  }
+  const lie = (a_: number) => (plan.follow ? e.height(...road.at(a_, 0)) : base)
+  const blocks = plan.blocks.map((b) => {
+      const up = lie((b.a0 + b.a1) / 2)
+      return {
+        ...b,
+        gone: 0,
+        top: b.top + up,
+        rest: b.top + up,
+        end: b.end === undefined ? undefined : b.end + up,
+      }
+    }),
+    bars = plan.bars.map(([a, y, s]) => [a, y + lie(a), s]),
+    curds = plan.curds.map(([a, y, s]) => [a, y + lie(a), s])
+  // What is standing: only what is near enough to see is built.
+  type Piece = { prop: Prop; a: number; still: boolean }
+  const up: (Piece[] | null)[] = blocks.map(() => null),
+    arms = new Map<number, Prop>(),
+    poles: (Prop | null)[] = bars.map(() => null)
+  kit.keep({
+    drop() {
+      up.forEach((v) => v?.forEach((q) => q.prop.drop()))
+      arms.forEach((v) => v.drop())
+      poles.forEach((v) => v?.drop())
+    },
+  })
+  const under = (a_: number, s_: number, top: number) => {
+    const [x, z] = road.at(a_, s_),
+      floor_ = plan.wet ? -1.4 : e.height(x, z) + tallAt(x, z)
+    return min(13, max(0.5, top - floor_))
+  }
+  const near = (from: number, to: number, a_: number) =>
+    to > a_ - 45 && from < a_ + 120
+  const raise = (a_: number) => {
+    let made = 0
+    blocks.forEach((b, i) => {
+      const on = near(b.a0, b.a1, a_)
+      if (!on) {
+        if (up[i]) {
+          up[i]!.forEach((v) => v.prop.drop())
+          up[i] = null
+          arms.get(i)?.drop()
+          arms.delete(i)
+        }
+        return
+      }
+      // A few at a time, so none of them is ever felt.
+      if (up[i] || b.kind === "fan" || made > 5) return
+      made++
+      const l = b.a1 - b.a0,
+        bend = abs(road.yaw(b.a1) - road.yaw(b.a0)),
+        n =
+          b.kind === "sway" || b.kind === "lift"
+            ? 1
+            : max(1, ceil(bend / 0.14), b.end === undefined ? 1 : 1),
+        still = !/sway|lift|loose/.test(b.kind)
+      up[i] = Array.from({ length: n }, (_, j) => {
+        const a1 = b.a0 + ((j + 0.5) * l) / n,
+          prop = e.make(
+            looks(
+              b,
+              l / n + (n > 1 ? 0.12 : 0),
+              under(a1, b.s, crest(b, a1)),
+              plan,
+              j === 0 || j === n - 1,
+            ),
+          )
+        const [x, z] = road.at(a1, b.s)
+        prop.at(
+          x,
+          crest(b, a1),
+          z,
+          road.yaw(a1),
+          b.end === undefined ? 0 : Math.atan2(b.top - b.end, l),
+        )
+        return { prop, a: a1, still }
+      })
+      if (b.kind === "spin")
+        arms.set(
+          i,
+          e.make([
+            [0, -0.5, 0, 0.7, 1.5, 0.7, 0x4a3f70],
+            [0, 0, 0, ARM * 2, 0.3, 0.3, 0xff6a5a, 0.7],
+            [ARM - 0.5, -0.02, 0, 0.9, 0.34, 0.34, 0xfff6ec, 0.9],
+            [0.5 - ARM, -0.02, 0, 0.9, 0.34, 0.34, 0xfff6ec, 0.9],
+          ]),
+        )
     })
-  let n = 0,
-    plan = plans[0],
-    blocks: Block[] = [],
-    base = 0,
-    under: number[] = [],
-    got = new Set<number>(),
-    left = twisted("quick") ? 30 : 45 - edge(12),
+    bars.forEach(([a1, y1, s1], i) => {
+      const on = near(a1, a1, a_)
+      if (!on) {
+        poles[i]?.drop()
+        poles[i] = null
+        return
+      }
+      if (poles[i]) return
+      const [x, z] = road.at(a1, s1),
+        legs = min(5.4, under(a1, s1, y1))
+      poles[i] = e.make([
+        [0, -0.07, 0, 3.4, 0.14, 0.14, 0xffd04a, 0.8],
+        ...[-1, 1].map((q): Bit => [
+          q * 1.7,
+          -legs,
+          0,
+          0.16,
+          legs + 0.2,
+          0.16,
+          0xc5203a,
+          0.3,
+        ]),
+      ])
+      poles[i]!.at(x, y1, z, road.yaw(a1))
+    })
+  }
+  const got = new Set<number>(),
+    old = plan.ever ? [] : ghostOf(plan.id),
+    rival = old.length > 9 ? kit.figure(w.body) : null,
+    track: number[] = []
+  // How long there is to get from one checkpoint to the next.
+  const allow = (i: number) => {
+    const g = plan.gates[i],
+      n = plan.gates[i + 1]
+    // It gives a little less every time on the one that never ends.
+    return n
+      ? (n[0] - g[0]) / (plan.ever ? 4.1 + min(6, i * 0.2) : pace) + 1.6
+      : 0
+  }
+  let left = allow(0) + (plan.ever ? 9 : 14 - seed * 0.8),
     score = 0,
     picked = 0,
-    best = 0,
     tricks = 0,
+    falls = 0,
+    moves = 0,
     done = 0,
     over = 0,
     gate = 0,
     clock = 0,
+    going = false,
+    // One thing after another.
+    flow = 0,
+    since_ = 0,
+    lastMove = "",
+    most = 0,
     // Where they are, and how fast.
     a = 1,
     s = 0,
@@ -355,8 +347,11 @@ export function freerun(w: Field): Sport {
     since = 0,
     want = 9,
     slide = 0,
+    under_ = 9,
+    long_ = false,
     wall = 0,
     wallAt = 0,
+    wallOf: Block | null = null,
     climb: {
       t: number
       long: number
@@ -364,64 +359,54 @@ export function freerun(w: Field): Sport {
       to: [number, number, number]
     } | null = null,
     zip: { line: Line; t: number } | null = null,
+    hang: { i: number; t: number; w: number; da: number; dy: number } | null =
+      null,
+    bar_ = -1,
+    barAt = 0,
+    grind: Block | null = null,
     flip = 0,
     flips = 0,
+    turn: "front" | "back" | "side" = "front",
+    tuck = 0,
+    rolled = 0,
+    dazed = 0,
     air = 0,
     beat = 0,
-    lost = 0
-  const world = (a_: number, s_: number): P2 => [
-      plan.origin[0] + sin(plan.yaw) * a_ - cos(plan.yaw) * s_,
-      plan.origin[1] + cos(plan.yaw) * a_ + sin(plan.yaw) * s_,
-    ],
-    lie = (a_: number) => {
-      if (!plan.follow) return base
-      const [x, z] = world(a_, 0)
-      return e.height(x, z)
-    }
-  const open = () => {
-    boxes.drop()
-    plan = plans[n % plans.length]
-    base = 0
-    if (!plan.wet) {
-      base = -1e9
-      for (let u = 0; u < plan.long; u += 10)
-        base = max(base, e.height(...world(u, 0)))
-    }
-    blocks = plan.blocks.map((b) => ({
-      ...b,
-      gone: 0,
-      top: b.top + lie((b.a0 + b.a1) / 2),
-    }))
-    under = blocks.map((b) => {
-      const [x, z] = world((b.a0 + b.a1) / 2, b.s)
-      return b.top - (plan.wet ? -1.4 : e.height(x, z))
-    })
-    boxes.now = blocks.map((b, i) => e.make(looks(b, under[i])))
-    got = new Set()
-    gate = 0
-    clock = 0
-    done = 0
-    lost = 0
-    e.empty(null)
-    back()
-    w.shout(n < plans.length ? plan.name : plan.name + ", faster")
-  }
-  const top = (g: [number, number, number]) => g[1] + (plan.follow ? 0 : base)
+    lost = 0,
+    stamp = 0,
+    lift_ = 0
   function back() {
     const g = plan.gates[gate]
     a = g[0]
     s = g[2]
-    // Following ground, a deck's own top is what counts.
     const b = blocks.find(
-      (v) => v.kind !== "bar" && v.kind !== "crate" && a >= v.a0 && a <= v.a1,
+      (v) =>
+        solid(v) &&
+        v.kind !== "crate" &&
+        v.kind !== "wall" &&
+        a >= v.a0 &&
+        a <= v.a1,
     )
-    y = b ? b.top : top(g)
+    y = b ? b.top : g[1] + lie(g[0])
     va = vs = vy = 0
     ground = true
-    climb = zip = null
-    slide = wall = flip = 0
+    climb = zip = hang = grind = null
+    slide = wall = flip = tuck = rolled = dazed = 0
     flips = 0
+    flow = 0
+    lastMove = ""
     blocks.forEach((v) => (v.gone = 0))
+  }
+  // Something done well. The longer they keep it up, the more it is worth.
+  const did = (what: string, points: number, say = "") => {
+    flow = min(5, flow + (what === lastMove ? 0.18 : 0.5))
+    most = max(most, flow)
+    lastMove = what
+    since_ = 0
+    moves++
+    const won = round(points * (1 + flow))
+    score += won
+    if (say) w.shout(`${say} +${won}`)
   }
   const at = (b: Block, time: number) =>
     b.kind === "sway" ? b.s + sin(time * 1.1 + (b.at ?? 0)) * (b.way ?? 0) : b.s
@@ -430,13 +415,13 @@ export function freerun(w: Field): Sport {
     let best_: Block | null = null
     for (const b of blocks)
       if (
-        b.kind !== "bar" &&
-        (b.gone ?? 0) < 0.75 &&
         a > b.a0 - R &&
         a < b.a1 + R &&
-        abs(s - at(b, time)) < b.w / 2 + R &&
-        b.top <= y + LIP &&
-        (!best_ || b.top > best_.top)
+        solid(b) &&
+        (b.gone ?? 0) < 0.75 &&
+        abs(s - at(b, time)) < (b.kind === "rail" ? 0.75 : b.w / 2 + R) &&
+        crest(b, a) <= y + LIP &&
+        (!best_ || crest(b, a) > crest(best_, a))
       )
         best_ = b
     return best_
@@ -444,63 +429,129 @@ export function freerun(w: Field): Sport {
   const stops = (u: number, v: number, tall: number, time: number) =>
     blocks.find(
       (b) =>
-        (b.gone ?? 0) < 0.75 &&
         u > b.a0 - R &&
         u < b.a1 + R &&
+        b.kind !== "fan" &&
+        b.kind !== "rail" &&
+        (b.gone ?? 0) < 0.75 &&
         abs(v - at(b, time)) < b.w / 2 + R &&
         b.top > y + LIP &&
         b.top - b.h < y + tall,
     )
-  open()
+  // Where the arm of a spinner is pointing.
+  const swung = (b: Block, time: number) =>
+    time * (FAST + seed * 0.08) + (b.at ?? 0)
+  const finish = (won: boolean) => {
+    const far = floor(a),
+      medal = won && !plan.ever ? medalAt(clock, plan.par) : 0,
+      was = bestOf(plan.id)
+    if (won) score += 80 + medal * 40 + plan.tier * 35
+    else score += floor((a / plan.long) * 60)
+    if (plan.ever) score += floor(far / 3)
+    const fresh = won || plan.ever ? keepRun(plan, clock, far, track) : false,
+      gap = was?.t && won ? clock - was.t : 0
+    w.done({
+      score: floor(score),
+      text: plan.ever
+        ? far > 700
+          ? "The fish have started following you."
+          : far > 300
+            ? "People on the pier are filming this."
+            : "The lake wins again. It always does."
+        : !won
+          ? a > plan.long * 0.7
+            ? "So close that the finish could hear you."
+            : "Everyone falls off the first few planks."
+          : medal === 3
+            ? "People on the sidewalk have stopped pretending not to watch."
+            : medal === 2
+              ? "Clean. A gold is in there somewhere."
+              : "You got there, which is more than most people try.",
+      rows: [
+        ["Course", plan.name],
+        plan.ever
+          ? ["Distance", far + " m"]
+          : [
+              "Time",
+              won
+                ? clock.toFixed(1) +
+                  " s" +
+                  (gap ? ` (${gap > 0 ? "+" : ""}${gap.toFixed(1)})` : "")
+                : floor((a / plan.long) * 100) + " of 100 there",
+            ],
+        ...(plan.ever
+          ? []
+          : ([
+              ["Medal", ["None", "Bronze", "Silver", "Gold"][medal]],
+              ["Gold is", plan.par + " s"],
+            ] as [string, string][])),
+        ["Moves", `${moves}, ${tricks} ${tricks === 1 ? "flip" : "flips"}`],
+        ["Best flow", most.toFixed(1)],
+        ["Curds found", String(picked)],
+        ["Falls", String(falls)],
+        ...(fresh && was
+          ? ([["Record", "Yours, just now"]] as [string, string][])
+          : []),
+      ],
+    })
+  }
+  e.empty(null)
+  back()
+  for (let i = 0; i < 40; i++) raise(a)
+  w.shout(plan.name)
+  seen.plan = plan
   return {
     frame(dt, time) {
-      clock += dt
+      if (!going && (abs(k.x) > 0.1 || abs(k.y) > 0.1 || k.hits)) going = true
       since += dt
       want += dt
+      since_ += dt
+      under_ += dt
       if (over) over += dt
-      else if (!done) left -= dt
+      else if (!done && going) {
+        clock += dt
+        left -= dt
+      }
       if (k.hits) want = 0
+      if (k.hits2) under_ = 0
       const on = !over && !done,
         kx = on ? k.x : 0,
         ky = on ? k.y : 0
+      // It drains if nothing happens for a while.
+      if (since_ > 2.4 || (ground && hypot(va, vs) < 3))
+        flow = max(0, flow - dt * (since_ > 2.4 ? 0.9 : 2.4))
       if (on && left <= 0) {
         over = dt
         w.sound("horn")
-        w.done({
-          score: score + floor(a / 4),
-          text:
-            n > 3
-              ? "People on the sidewalk have stopped pretending not to watch."
-              : n > 1
-                ? "The scaffolding company would like its planks back, and your autograph."
-                : n
-                  ? "One whole course, and only a few splinters."
-                  : "Everyone falls off the first plank.",
-          rows: [
-            ["Courses finished", String(n)],
-            ["Fastest", best ? best.toFixed(1) + " s" : "None"],
-            ["Curds", String(picked)],
-            ["Flips landed", String(tricks)],
-          ],
-        })
+        finish(false)
       }
+      // The ones that go up and down.
+      blocks.forEach((b) => {
+        if (b.kind !== "lift") return
+        const was = b.top
+        b.top = b.rest + sin(time * 1.15 + (b.at ?? 0)) * (b.way ?? 0)
+        if (ground && a > b.a0 - R && a < b.a1 + R && abs(y - was) < 0.05)
+          y = b.top
+      })
+      raise(a)
       // ------------------------------------------------------------- moving
-      const steps = max(1, Math.ceil(dt / 0.012)),
-        h = dt / steps
+      const steps = max(1, ceil(dt / 0.012)),
+        h = dt / steps,
+        top_ = RUN * (1 + flow * 0.034)
       for (let i = 0; i < steps; i++) {
         if (climb) {
           climb.t += h
           const q = min(1, climb.t / climb.long),
-            up = min(1, q * 1.5),
+            up1 = min(1, q * 1.5),
             in_ = max(0, (q - 0.35) / 0.65)
           a = mix(climb.from[0], climb.to[0], in_)
           s = mix(climb.from[2], climb.to[2], in_)
-          y = mix(climb.from[1], climb.to[1], up * up * (3 - 2 * up))
+          y = mix(climb.from[1], climb.to[1], up1 * up1 * (3 - 2 * up1))
           if (q >= 1) {
             climb = null
             ground = true
             vy = 0
-            va = max(va, 4)
+            va = max(va, 4 + flow * 0.5)
           }
           continue
         }
@@ -510,25 +561,68 @@ export function freerun(w: Field): Sport {
           zip.t += ((9 + zip.t * 9) / l) * h
           const q = zip.t
           a = mix(from[0], to[0], q)
-          y = mix(from[1], to[1], q) + (plan.follow ? 0 : base) - 2.35
+          y = mix(from[1] + lie(from[0]), to[1] + lie(to[0]), q) - 2.35
           s = mix(from[2], to[2], q)
-          if (q >= 0.985 || (k.hits && q > 0.2)) {
+          if (q >= 0.985 || (want < 0.05 && q > 0.2)) {
+            vy = want < 0.05 ? 5 : 0
+            want = 9
             zip = null
             va = 8
-            vy = k.hits ? 5 : 0
             vs = 0
             ground = false
+            did("zip", 5)
           }
           continue
         }
+        if (hang) {
+          const [ba, by, bs] = bars[hang.i]
+          hang.w -= (PULL / 2.3) * sin(hang.t) * h
+          // Pushing forward on the way through keeps it going.
+          if (ky > 0.2 && abs(hang.t) < 0.5)
+            hang.w += Math.sign(hang.w || 1) * 1.5 * h
+          // Never so hard that they go over the top.
+          const most_ = Math.sqrt(max(0.01, 17.4 * (cos(hang.t) - cos(1.3))))
+          hang.w = clamp(hang.w, -most_, most_)
+          hang.t += hang.w * h
+          hang.da *= exp(-14 * h)
+          hang.dy *= exp(-14 * h)
+          a = ba + 2.3 * sin(hang.t) + hang.da
+          y = by - 2.3 * cos(hang.t) + hang.dy
+          s = ease(s, bs, 10, h)
+          if (want < 0.14) {
+            want = 9
+            const good = hang.t > 0.42 && hang.w > 0
+            va = max(4.5, hang.w * 2.3 * cos(hang.t) + 1.4)
+            vy = clamp(hang.w * 2.3 * sin(hang.t) + 3.6, 2.4, 7)
+            vs = kx * 3
+            ground = false
+            bar_ = hang.i
+            barAt = 0
+            hang = null
+            w.sound("swish")
+            did("bar", good ? 7 : 3)
+          }
+          continue
+        }
+        barAt += h
         slide = max(0, slide - h)
-        const quick = RUN * (slide > 0 ? 1.12 : 1),
-          grip = ground ? 11 : 4.6
-        if (slide <= 0 || !ground) {
+        dazed = max(0, dazed - h)
+        rolled = max(0, rolled - h)
+        const below = stood(time),
+          ice = ground && below?.kind === "ice",
+          quick = top_ * (slide > 0 ? 1.12 : 1) * (dazed > 0 ? 0.35 : 1),
+          grip = ice ? 1.7 : ground ? 11 : 4.6
+        if (grind) {
+          // Feet locked on, and downhill is quicker.
+          const drop =
+            (grind.top - (grind.end ?? grind.top)) / (grind.a1 - grind.a0)
+          va = ease(va, 11 + drop * 14, 3, h)
+          vs = 0
+          s = ease(s, grind.s, 14, h)
+        } else if (slide <= 0 || !ground) {
           va += (ky * quick - va) * (1 - exp(-grip * h))
           vs += (kx * 6.2 - vs) * (1 - exp(-grip * h))
         }
-        const under_ = stood(time)
         // Along the side of something, feet on the bricks.
         const side = blocks.find(
           (b) =>
@@ -539,27 +633,59 @@ export function freerun(w: Field): Sport {
             y < b.top - 1 &&
             y > b.top - b.h - 0.6,
         )
+        // Another wall is a fresh start.
+        if (side && side !== wallOf) {
+          wallOf = side
+          wallAt = 0
+        }
         if (side && !ground && va > 4 && wallAt < 1.35 && vy < 5.5) {
+          if (!wall) did("wall", 3)
           wall = s > side.s ? -1 : 1
           wallAt += h
           vy = max(vy - 5.5 * h, -1.2 - wallAt)
           vs = 0
           s = ease(s, side.s - wall * (side.w / 2 + R + 0.02), 14, h)
           va = max(va, RUN)
-          if (want < 0.12) {
+          if (want < 0.14) {
             want = 9
-            vy = LEAP * 0.94
-            vs = -wall * 5.4
+            vy = LEAP * 0.98
+            vs = -wall * 6
             wall = 0
             wallAt = 9
             w.sound("swish")
+            did("kick", 4)
           }
         } else {
           wall = 0
-          vy -= PULL * (vy > 0 && !k.main && !flip && vy < LEAP ? 1.35 : 1) * h
+          // Air coming up from below.
+          const fan = blocks.find(
+            (b) =>
+              b.kind === "fan" &&
+              a > b.a0 &&
+              a < b.a1 &&
+              abs(s - b.s) < b.w / 2 &&
+              y < b.top &&
+              y > b.top - b.h,
+          )
+          if (fan) {
+            if (lift_ <= 0) did("fan", 3)
+            lift_ = 0.6
+            vy = min(5.6, vy + 58 * h)
+          } else lift_ -= h
+          if (!fan)
+            vy -=
+              PULL * (vy > 0 && !k.main && !flip && vy < LEAP ? 1.35 : 1) * h
         }
-        if (want < 0.13 && (ground || since < 0.11) && slide < 0.5) {
-          vy = LEAP
+        if (want < 0.13 && (ground || since < 0.11)) {
+          // Out of a slide it goes further and not as high.
+          long_ = slide > 0.05
+          vy = long_ ? LEAP * 0.86 : LEAP
+          if (long_) {
+            va = max(va, top_ * 1.28)
+            did("long", 3)
+          }
+          if (grind) did("rail", 6)
+          grind = null
           want = 9
           ground = false
           since = 9
@@ -571,22 +697,31 @@ export function freerun(w: Field): Sport {
           na = a + va * h,
           hitA = stops(na, s, tall, time)
         const pull = (b: Block, u: number, v: number) => {
-          const up = b.top - y
-          if (b.kind === "bar" || b.kind === "wall" || up > GRAB || up < LIP)
+          const rise = b.top - y
+          if (
+            b.kind === "bar" ||
+            b.kind === "wall" ||
+            rise > GRAB ||
+            rise < LIP
+          )
             return false
+          const quickly = 1 - flow * 0.05
           climb = {
             t: 0,
-            long: up < 1.25 && ground ? 0.24 : 0.2 + up * 0.13,
+            long: (rise < 1.25 && ground ? 0.22 : 0.18 + rise * 0.12) * quickly,
             from: [a, y, s],
             to: [u, b.top, v],
           }
-          if (up < 1.25) score += 2
+          flips = 0
+          flip = 0
+          did(b.kind === "crate" ? "vault" : "climb", 2)
           w.sound("grab")
           return true
         }
         if (hitA) {
           if (!(va > 1 && on && pull(hitA, na + 0.6, s))) {
             if (va > 6 && hitA.kind === "bar") w.shout("Duck", true)
+            if (va > 5) flow = max(0, flow - 1.5)
             va = min(0, va) - (va > 5 ? 2 : 0)
           }
         } else a = na
@@ -605,14 +740,17 @@ export function freerun(w: Field): Sport {
         if (climb) continue
         const fell = vy
         y += vy * h
-        const b = stood(time)
-        if (b && vy <= 0 && y <= b.top + (ground ? 0.3 : 0)) {
-          y = b.top
+        const b = stood(time),
+          up1 = b ? crest(b, a) : 0
+        if (b && vy <= 0 && y <= up1 + (ground ? 0.3 : 0)) {
+          y = up1
           if (b.kind === "pad") {
             vy = 14.2
             ground = false
             since = 9
             w.sound("pop")
+            did("pad", 2)
+            flip = flips = 0
             for (let j = 0; j < 12; j++) spray(0xc8ffd8, 3)
           } else {
             if (!ground) {
@@ -620,73 +758,173 @@ export function freerun(w: Field): Sport {
                 if (flip < flips * PI * 2 - 1.1) {
                   w.shout("Not all the way round", true)
                   va *= 0.2
+                  flow = 0
+                  dazed = 0.5
                   w.sound("thud")
                 } else {
                   tricks += flips
-                  score += 25 * flips
-                  w.shout(
-                    flips > 1 ? "Double front flip +50" : "Front flip +25",
+                  did(
+                    "flip" + turn + flips,
+                    16 * flips,
+                    (flips > 1 ? "Double " : "") +
+                      {
+                        front: "front flip",
+                        back: "back flip",
+                        side: "side flip",
+                      }[turn].replace(/^./, (v) =>
+                        flips > 1 ? v : v.toUpperCase(),
+                      ),
                   )
                   w.sound("coin")
                 }
-              } else if (fell < -11) w.sound("thud")
-              else w.sound("step")
+              } else if (fell < -12.4) {
+                // From high up it wants a roll.
+                if (tuck > 0 || under_ < 0.3) {
+                  rolled = 0.5
+                  va = max(va, top_)
+                  did("roll", 8, "Roll")
+                  w.sound("swish")
+                } else {
+                  va *= 0.25
+                  dazed = 0.55
+                  flow = max(0, flow - 2)
+                  w.shout("Roll out of the big ones", true)
+                  w.sound("thud")
+                }
+              } else w.sound("step")
               for (let j = 0; j < 5; j++) spray(0xd8c8b8, 1.4)
             }
             flip = 0
             flips = 0
+            tuck = 0
             vy = 0
             ground = true
             since = 0
             wallAt = 0
+            wallOf = null
+            bar_ = -1
+            if (b.kind === "rail") {
+              if (grind !== b) w.sound("skid")
+              grind = b
+              slide = 0
+            } else {
+              if (grind) did("rail", 6)
+              grind = null
+            }
             if (b.kind === "loose") b.gone = max(b.gone ?? 0, 0.001)
           }
-        } else if (ground && !under_) {
+        } else if (ground && !b) {
           ground = false
-        } else if (!b) ground = false
+          if (grind) did("rail", 6)
+          grind = null
+        } else if (ground && b && y > up1 + 0.3) {
+          ground = false
+          grind = null
+        }
+        // Round it comes. Over or under.
+        if (b?.kind === "spin" && !dazed && going) {
+          const t = swung(b, time),
+            u = a - (b.a0 + b.a1) / 2,
+            v = s - b.s,
+            along = u * sin(t) + v * cos(t),
+            off = u * cos(t) - v * sin(t),
+            feet = y - b.top
+          if (
+            abs(along) < ARM &&
+            abs(off) < 0.42 &&
+            feet < ARM_Y + 0.75 &&
+            feet + (slide > 0 ? 0.7 : 1.7) > ARM_Y + 0.35 &&
+            !(slide > 0 && feet < 0.1)
+          ) {
+            va = -5
+            vy = 4.6
+            ground = false
+            dazed = 0.7
+            flow = 0
+            flips = flip = 0
+            w.shout("Jump it, or slide under", true)
+            w.sound("thud")
+          }
+        }
         // Anything overhead to grab hold of.
-        if (!ground && on)
-          for (const l of plan.lines) {
-            const up = y + 2.35 - (plan.follow ? 0 : base)
+        if (!ground && on) {
+          for (const l of plan.lines)
             if (
               abs(a - l.from[0]) < 0.9 &&
               abs(s - l.from[2]) < 1.5 &&
-              abs(up - l.from[1]) < 1.7
+              abs(y + 2.35 - lie(l.from[0]) - l.from[1]) < 1.7
             ) {
               zip = { line: l, t: 0 }
               flip = flips = 0
               w.sound("grab")
               break
             }
-          }
+          if (!zip)
+            for (let j = 0; j < bars.length; j++) {
+              const [ba, by, bs] = bars[j]
+              if (
+                (j !== bar_ || barAt > 0.8) &&
+                abs(a + 0.2 - ba) < 0.9 &&
+                abs(s - bs) < 1.7 &&
+                y + 2.3 - by > -1.05 &&
+                y + 2.3 - by < 1.9 &&
+                vy < 5
+              ) {
+                const t = Math.asin(clamp((a - ba) / 2.3, -0.9, 0.9))
+                hang = {
+                  i: j,
+                  t,
+                  w: max(3.3, va / 2.3),
+                  // How far off the bar they were, gone in a moment.
+                  da: a - ba - 2.3 * sin(t),
+                  dy: y - by + 2.3 * cos(t),
+                }
+                flip = flips = 0
+                w.sound("grab")
+                break
+              }
+            }
+        }
       }
-      function spray(ink: number, up: number) {
-        const [x, z] = world(a, s)
+      function spray(ink: number, up1: number) {
+        const [x, z] = road.at(a, s)
         bits.add(
           x,
           y + 0.1,
           z,
           any(-2, 2),
-          any(0.4, up),
+          any(0.4, up1),
           any(-2, 2),
           ink,
           any(0.07, 0.14),
           0.5,
         )
       }
+      // Close to a hard landing, the same button is a roll.
+      const under1 = !ground ? stood(time) : null,
+        soon = !!under1 && vy < -9 && y - crest(under1, a) < 5 && !flips
       if (k.hits2 && on) {
-        if (ground && (va > 3 || k.y > 0.2)) {
+        if (ground && !grind && (va > 3 || k.y > 0.2)) {
+          if (slide <= 0) w.sound("skid")
           slide = 0.72
-          va = max(va, RUN * 1.12)
-          w.sound("skid")
-        } else if (
+          va = max(va, top_ * 1.12)
+        } else if (soon) tuck = 1
+        else if (
           !ground &&
           !wall &&
           !zip &&
+          !hang &&
           !climb &&
           flips < 2 &&
           flip >= (flips - 0.3) * PI * 2
         ) {
+          if (!flips)
+            turn =
+              abs(kx) > 0.55 && abs(kx) > ky
+                ? "side"
+                : ky < -0.3
+                  ? "back"
+                  : "front"
           flips++
           w.sound("swish")
         }
@@ -697,53 +935,46 @@ export function freerun(w: Field): Sport {
         if (b.kind === "loose" && b.gone) b.gone += dt
       })
       // ------------------------------------------------------ what they reach
-      plan.curds.forEach((c, i) => {
-        if (got.has(i)) return
-        const cy = c[1] + (plan.follow ? lie(c[0]) : base)
-        if (hypot(a - c[0], s - c[2]) < 1.1 && abs(y + 1 - cy) < 1.7) {
+      curds.forEach((c, i) => {
+        if (got.has(i) || abs(a - c[0]) > 1.2) return
+        if (hypot(a - c[0], s - c[2]) < 1.1 && abs(y + 1 - c[1]) < 1.7) {
           got.add(i)
           picked++
-          score += 5
+          score += 4
           w.sound("coin")
         }
       })
-      plan.gates.forEach((g, i) => {
-        if (i > gate && a > g[0] - 0.8 && ground && on) {
-          gate = i
-          left = min(75, left + max(3.4, 12 - (n + edge(6)) * 1.2))
-          if (i === plan.gates.length - 1) {
-            done = dt
-            const fast = max(0, floor(70 - clock) * 2)
-            score += 100 + fast
-            best = best ? min(best, clock) : clock
-            n++
-            w.shout(`${clock.toFixed(1)} seconds +${100 + fast}`)
-            w.sound("roar")
-            const [x, z] = world(a, s)
-            cheer(bits, x, y + 2, z, 60)
-          } else {
-            w.shout("Checkpoint")
-            w.sound("found")
-          }
-        }
-      })
-      if (done) {
-        done += dt
-        if (done > 2.6) {
-          left = min(75, left + max(5, 20 - (n + edge(6)) * 2))
-          open()
+      for (let i = gate + 1; i < plan.gates.length; i++) {
+        if (!(a > plan.gates[i][0] - 0.8 && ground && on)) break
+        gate = i
+        left = min(plan.ever ? 32 : 75, left + allow(i))
+        if (i === plan.gates.length - 1) {
+          done = dt
+          w.shout(clock.toFixed(1) + " seconds")
+          w.sound("roar")
+          const [x, z] = road.at(a, s)
+          cheer(bits, x, y + 2, z, 60)
+          finish(true)
+        } else {
+          w.shout(plan.ever ? floor(a) + " metres" : "Checkpoint")
+          w.sound("found")
         }
       }
-      const lowest = plan.wet ? -0.3 : e.height(...world(a, s)) + 0.1
+      if (done) done += dt
+      // Out of reach of everything, whatever is down there.
+      const [gx, gz] = road.at(a, s),
+        lowest = plan.wet
+          ? -0.3
+          : max(e.height(gx, gz) + 0.1, min(...near3(blocks, a)) - 9)
       if (y < lowest && on) {
         lost = 0.5
+        falls++
         left -= 3
-        const [x, z] = world(a, s)
         for (let j = 0; j < 26; j++)
           bits.add(
-            x,
+            gx,
             max(0, y) + 0.1,
-            z,
+            gz,
             any(-3, 3),
             any(2, 6),
             any(-3, 3),
@@ -756,34 +987,71 @@ export function freerun(w: Field): Sport {
         back()
       }
       lost = max(0, lost - dt)
+      seen.a = a
+      seen.s = s
+      // Where they were, eight times a second, for next time.
+      if (going && on && clock >= stamp && track.length < 4500) {
+        stamp += 0.125
+        track.push(round(a * 20), round(s * 20), round((y - base) * 20))
+      }
       // ------------------------------------------------------------- drawing
-      blocks.forEach((b, i) => {
-        const g = b.gone ?? 0,
-          [x, z] = world((b.a0 + b.a1) / 2, at(b, time)),
-          drop = g > 0.75 ? (g - 0.75) ** 2 * 9 : 0
-        boxes.now[i]?.at(
-          x + (g && g < 0.75 ? sin(time * 60) * 0.05 : 0),
-          b.top - drop,
-          z,
-          plan.yaw,
-          0,
-          drop * 0.05,
-        )
+      up.forEach((v, i) => {
+        if (!v) return
+        const b = blocks[i],
+          g = b.gone ?? 0
+        if (b.kind === "spin") {
+          const m = (b.a0 + b.a1) / 2,
+            [x, z] = road.at(m, b.s)
+          // Its own right is the course's right when it points across.
+          arms
+            .get(i)
+            ?.at(x, b.top + ARM_Y, z, road.yaw(m) + PI - swung(b, time))
+        }
+        for (const q of v) {
+          if (q.still) continue
+          const [x, z] = road.at(q.a, at(b, time)),
+            drop = g > 0.75 ? (g - 0.75) ** 2 * 9 : 0
+          q.prop.at(
+            x + (g && g < 0.75 ? sin(time * 60) * 0.05 : 0),
+            b.top - drop,
+            z,
+            road.yaw(q.a),
+            0,
+            drop * 0.05,
+          )
+        }
       })
       const v = hypot(va, vs)
-      if (v > 0.6) {
+      if (v > 0.6 && !dazed) {
         const to = Math.atan2(vs, va)
         yaw = ease(yaw, abs(va) < 0.5 && va < 0 ? yaw : to, 12, dt)
       }
       beat += v * dt * 1.65
       stride(p, beat, ground ? min(1.9, v / 4.6) : 0, time)
-      const [x, z] = world(a, s)
+      const [x, z] = road.at(a, s),
+        way = road.yaw(a)
       p.x = x
       p.z = z
       p.y = y + (ground ? bob(beat, v / 5) : 0)
-      p.yaw = plan.yaw - yaw
+      p.yaw = way - yaw
       p.flex = ground && v > 3 ? 1.2 : -1
-      p.floor = stood(time)?.top ?? y - 3
+      const floor_ = stood(time)
+      p.floor = floor_ ? crest(floor_, a) : y - 3
+      // Turned about the middle, not the feet.
+      const spin = (by: number, sideways = false) => {
+        if (sideways) {
+          p.roll = by
+          p.x -= sin(by) * cos(p.yaw) * -0.95
+          p.z -= sin(by) * sin(p.yaw) * 0.95
+        } else {
+          p.pitch = by
+          p.x -= sin(by) * sin(p.yaw) * 0.95
+          p.z -= sin(by) * cos(p.yaw) * 0.95
+        }
+        p.y += (1 - cos(by)) * 0.95
+        p.swing[4] = p.swing[5] = 1.7
+        p.swing[2] = p.swing[3] = 1.1
+      }
       if (climb) {
         const c = climb as {
             t: number
@@ -803,6 +1071,26 @@ export function freerun(w: Field): Sport {
         p.swing[4] = 0.9
         p.swing[5] = 0.5
         p.pitch = -0.2
+      } else if (hang) {
+        const c = hang as { t: number; w: number }
+        p.yaw = way
+        p.pitch = -c.t
+        p.swing[2] = p.swing[3] = 3.05
+        p.swing[4] = p.swing[5] = clamp(c.w * 0.22, -0.5, 0.9)
+      } else if (grind) {
+        p.yaw = way - PI / 2
+        p.roll = sin(time * 5) * 0.07
+        p.swing[4] = 0.4
+        p.swing[5] = -0.4
+        p.swing[2] = p.swing[3] = 0
+        p.side[2] = -1.2 + sin(time * 5) * 0.2
+        p.side[3] = 1.2 + sin(time * 5) * 0.2
+        p.side[4] = -0.3
+        p.side[5] = 0.3
+        spray(0xffe06a, 2)
+      } else if (rolled > 0) {
+        spin((1 - rolled / 0.5) * PI * 2)
+        p.y -= 0.55 * sin((rolled / 0.5) * PI)
       } else if (slide > 0 && ground) {
         p.pitch = -1.05
         p.y += 0.1
@@ -811,7 +1099,6 @@ export function freerun(w: Field): Sport {
         p.swing[2] = -0.5
         p.swing[3] = 1.4
       } else if (wall) {
-        p.roll = -wall * 0.55
         stride(p, beat * 1.2, 1.8, time)
         p.roll = -wall * 0.55
         p.side[wall < 0 ? 3 : 2] = wall < 0 ? 1.2 : -1.2
@@ -823,60 +1110,97 @@ export function freerun(w: Field): Sport {
         p.side[3] = 0.5 * q
         p.swing[4] = 1.2 * q
         p.swing[5] = -0.5 * q
-        if (flip && flips) {
-          p.pitch = flip
-          // Turned about the middle, not the feet.
-          p.y += (1 - cos(flip)) * 0.95
-          p.x -= sin(flip) * sin(p.yaw) * 0.95
-          p.z -= sin(flip) * cos(p.yaw) * 0.95
-          p.swing[4] = p.swing[5] = 1.7
-          p.swing[2] = p.swing[3] = 1.1
+        if (long_) {
+          p.pitch = -0.35 * q
+          p.swing[4] = p.swing[5] = 1.3 * q
         }
+        if (lift_ > 0) {
+          p.side[2] = -1.4
+          p.side[3] = 1.4
+          p.side[4] = -0.4
+          p.side[5] = 0.4
+          p.pitch = 0.5
+        }
+        if (flip && flips)
+          spin(
+            turn === "back"
+              ? -flip
+              : turn === "side"
+                ? flip * Math.sign(kx || 1)
+                : flip,
+            turn === "side",
+          )
+      } else if (dazed > 0.05) {
+        p.pitch = 0.7
+        p.swing[2] = p.swing[3] = 1.3
       }
       if (done) p.swing[2] = p.swing[3] = 2.9
       me.pose(p)
+      if (flow > 2.5 && v > 6 && Math.random() < dt * 26)
+        spray(flow > 4 ? 0xffd04a : 0x7addd6, 1)
+      if (rival) {
+        // The best run so far, a little see-through and always in a hurry.
+        const n = clock / 0.125,
+          i = min(old.length / 3 - 2, floor(n)),
+          t = min(1, n - i),
+          g = (j: number) => mix(old[i * 3 + j], old[i * 3 + 3 + j], t) / 20,
+          ga = g(0),
+          [u, q] = road.at(ga, g(1)),
+          gone = (old[i * 3 + 3] - old[i * 3]) / 20 / 0.125,
+          rise = (old[i * 3 + 5] - old[i * 3 + 2]) / 20
+        stride(q_, n * 1.7, abs(rise) > 0.12 ? 0 : min(1.9, gone / 4.6), time)
+        q_.x = u
+        q_.z = q
+        q_.y = g(2) + base
+        q_.yaw = road.yaw(ga)
+        q_.frost = 0.85
+        q_.floor = q_.y - 3
+        // Out of the way when it would only be in the picture.
+        const far = abs(ga - a)
+        q_.size = far < 1.6 || far > 70 ? 0.001 : 0.82
+        rival.pose(q_)
+      }
       bits.draw(dt, -1e9, (put) => {
-        plan.curds.forEach((c, i) => {
-          if (got.has(i) || abs(c[0] - a) > 60) return
-          const [u, q] = world(c[0], c[2])
-          put(
-            u,
-            c[1] + (plan.follow ? lie(c[0]) : base) + sin(time * 3 + i) * 0.1,
-            q,
-            0.42,
-            0xffc53a,
-            0.8,
-          )
+        curds.forEach((c, i) => {
+          if (got.has(i) || c[0] < a - 12 || c[0] > a + 60) return
+          const [u, q] = road.at(c[0], c[2])
+          put(u, c[1] + sin(time * 3 + i) * 0.1, q, 0.42, 0xffc53a, 0.8)
         })
-        plan.gates.forEach((g, i) => {
-          if (i <= gate || i > gate + 2) return
+        for (const b of blocks) {
+          if (b.kind !== "fan" || b.a1 < a - 10 || b.a0 > a + 60) continue
+          for (let j = 0; j < 34; j++) {
+            const t = (time * 0.8 + j * 0.37) % 1,
+              [u, q] = road.at(
+                mix(b.a0, b.a1, (j * 0.618) % 1),
+                b.s + (((j * 0.387) % 1) - 0.5) * b.w,
+              )
+            put(u, b.top - b.h * (1 - t), q, 0.1 + t * 0.08, 0xc8fff8, 0.8)
+          }
+        }
+        for (let i = gate + 1; i < min(gate + 3, plan.gates.length); i++) {
+          const g = plan.gates[i]
+          if (g[0] > a + 90) break
           const gy =
-            (plan.follow
-              ? (blocks.find((b) => g[0] >= b.a0 && g[0] <= b.a1)?.top ?? 0)
-              : g[1] + base) + 0.1
+              (blocks.find((b) => solid(b) && g[0] >= b.a0 && g[0] <= b.a1)
+                ?.top ?? g[1] + lie(g[0])) + 0.1,
+            last = i === plan.gates.length - 1
           for (let j = 0; j < 13; j++) {
             const t = (j / 12) * PI,
-              [u, q] = world(g[0], g[2] + cos(t) * 1.9)
-            put(
-              u,
-              gy + sin(t) * 3.2,
-              q,
-              0.2,
-              i === plan.gates.length - 1 ? 0xffd04a : 0x7addd6,
-              1,
-            )
+              [u, q] = road.at(g[0], g[2] + cos(t) * 1.9)
+            put(u, gy + sin(t) * 3.2, q, 0.2, last ? 0xffd04a : 0x7addd6, 1)
           }
-        })
+        }
         plan.lines.forEach((l) => {
+          if (l.to[0] < a - 20 || l.from[0] > a + 70) return
           for (let j = 0; j <= 40; j++) {
             const t = j / 40,
-              [u, q] = world(
+              [u, q] = road.at(
                 mix(l.from[0], l.to[0], t),
                 mix(l.from[2], l.to[2], t),
               )
             put(
               u,
-              mix(l.from[1], l.to[1], t) + (plan.follow ? 0 : base),
+              mix(l.from[1] + lie(l.from[0]), l.to[1] + lie(l.to[0]), t),
               q,
               0.09,
               0xfff6ec,
@@ -886,8 +1210,10 @@ export function freerun(w: Field): Sport {
         })
       })
       const slim = k.aspect < 1,
-        [ex, ez] = world(a - (slim ? 8.6 : 7.4), s * 0.72),
-        [lx, lz] = world(a + 7, s * 0.8)
+        // Outside the bend, so a tower is never in the way.
+        bow = plan.hung ? 2.6 : 0,
+        [ex, ez] = road.at(a - (slim ? 8.6 : 7.4), s * 0.72 + bow),
+        [lx, lz] = road.at(a + 7, s * 0.8 + bow * 0.2)
       aim(
         f,
         ex,
@@ -899,18 +1225,34 @@ export function freerun(w: Field): Sport {
         lost ? 0.35 : 1 - exp(-dt * 8),
       )
       f.roll = ease(f.roll, wall * 0.06, 6, dt)
-      f.fov = ease(f.fov, 52 + v * 0.7, 3, dt)
-      f.big = String(score)
-      f.small = `${Math.ceil(max(0, left))} s · ${plan.name}`
-      f.bar = clamp(a / plan.long)
+      f.fov = ease(f.fov, 52 + v * 0.7 + flow * 0.8, 3, dt)
+      f.big = plan.ever ? floor(a) + " m" : clock.toFixed(1)
+      f.small = `${going ? ceil(max(0, left)) + " s left" : plan.name}${flow >= 0.5 ? ` · flow ×${(1 + flow).toFixed(1)}` : ""}`
+      f.bar = plan.ever ? clamp(flow / 5) : clamp(a / plan.long)
       f.lo = f.hi = 0
-      f.main = on ? (wall ? "Jump off" : zip ? "Let go" : "Jump") : ""
-      f.second = on ? (ground ? "Slide" : "Flip") : ""
+      f.main = on ? (wall ? "Kick off" : zip || hang ? "Let go" : "Jump") : ""
+      f.second =
+        !on || grind || hang || zip
+          ? ""
+          : ground
+            ? "Slide"
+            : soon
+              ? "Roll"
+              : "Flip"
       return f
     },
     drop() {
       e.empty(null)
+      seen.plan = null
       kit.drop()
     },
   }
+}
+// How high the nearest things to stand on are.
+const near3 = (blocks: Block[], a: number) => {
+  const out: number[] = []
+  for (const b of blocks)
+    if (solid(b) && b.kind !== "wall" && b.a1 > a - 14 && b.a0 < a + 14)
+      out.push(min(b.top, b.end ?? b.top))
+  return out.length ? out : [-1e9]
 }

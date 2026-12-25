@@ -9,10 +9,12 @@ import {
 } from "./ladder"
 import { Outcome, Pips } from "./Levels"
 import { useEffect, useRef, useState } from "react"
+import dynamic from "next/dynamic"
 import { X } from "./icons"
 import type { Spec } from "./pastimes"
 import type { Frame, Result } from "./play"
 
+const Lines = dynamic(() => import("./Lines"), { ssr: false })
 // What goes over the picture during a sport: the score, a bar for the timing,
 // the buttons, and how it went. The numbers change every frame, so they are
 // written straight to the page and only when they are different.
@@ -150,7 +152,10 @@ export default function SportHud({
     game = spec.loose ? undefined : gameOf("" + spec.id),
     // Picking another level stops the clock and starts over.
     [picking, choose] = useState(false),
-    now = game ? playing() : 0
+    now = game ? playing() : 0,
+    // Which course, before the first one and whenever they like after that.
+    [course, courses] = useState(!!spec.lines),
+    [fresh, begun] = useState(true)
   return (
     <div className="spHud" data-pads={spec.pads} data-over={!!end}>
       <div className="spScore">
@@ -183,6 +188,21 @@ export default function SportHud({
           </div>
         </div>
       )}
+      {spec.lines && !end && !picking && (
+        <button className="spLevel spLines" onClick={() => courses((v) => !v)}>
+          Courses
+        </button>
+      )}
+      {spec.lines && course && (
+        <Lines
+          pick={() => {
+            courses(false)
+            begun(false)
+            again()
+          }}
+          close={fresh ? undefined : () => courses(false)}
+        />
+      )}
       <p className="spCall" ref={word} aria-live="polite" />
       {!end && (
         <>
@@ -201,7 +221,7 @@ export default function SportHud({
           <button className="spSecond" ref={second} {...hold("second")}>
             <kbd>{sides ? "Space" : "E"}</kbd> <span />
           </button>
-          {hint && (
+          {hint && !course && (
             <p className="roamHint spHint">
               <b>{spec.goal}</b>
               {game && (
@@ -218,7 +238,7 @@ export default function SportHud({
           )}
         </>
       )}
-      {end && (
+      {end && !course && (
         <div className="finale spEnd" role="dialog" aria-label="How it went">
           <b>{end.score}</b>
           <p>{end.text}</p>
@@ -243,6 +263,9 @@ export default function SportHud({
             <button className="main" autoFocus onClick={again}>
               Again
             </button>
+            {spec.lines && (
+              <button onClick={() => courses(true)}>Courses</button>
+            )}
             <button onClick={stop}>Done</button>
           </div>
         </div>

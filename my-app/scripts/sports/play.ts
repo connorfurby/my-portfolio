@@ -38,7 +38,6 @@ import { eights, rhythm } from "../../components/madison/crew"
 import { scooping } from "../../components/madison/cone"
 import { digging } from "../../components/madison/bones"
 import { skate } from "../../components/madison/rink"
-import { freerun, plans, type Plan } from "../../components/madison/vault"
 import {
   eightBall,
   choose,
@@ -445,70 +444,6 @@ play("skate flips", skate, (f, t) => ({
   main: t % 4 < 0.6,
   second: t % 4 > 0.68 && t % 4 < 0.72,
 }))
-
-// ------------------------------------------------- free running, by the drawings
-let runs = 0
-const seen: string[] = []
-play("free run", freerun, (f, t, k, said) => {
-  const plan = plans.find((q: Plan) => f.small.includes(q.name))!,
-    p = people[0],
-    dx = p.x - plan.origin[0],
-    dz = p.z - plan.origin[1],
-    a = dx * Math.sin(plan.yaw) + dz * Math.cos(plan.yaw),
-    s = -dx * Math.cos(plan.yaw) + dz * Math.sin(plan.yaw),
-    decks = plan.blocks.filter(
-      (b) => b.kind !== "bar" && b.kind !== "crate" && b.kind !== "wall",
-    ),
-    here = decks.find((b) => a > b.a0 - 0.3 && a < b.a1 + 0.3),
-    next = decks.find((b) => b.a0 > a),
-    sway = (b: (typeof decks)[0]) =>
-      b.s +
-      (b.kind === "sway" ? Math.sin(t * 1.1 + (b.at ?? 0)) * (b.way ?? 0) : 0),
-    bar = plan.blocks.find(
-      (b) => b.kind === "bar" && b.a0 > a && b.a0 - a < 2.4,
-    ),
-    wall = plan.blocks.find(
-      (b) => b.kind === "wall" && a > b.a0 - 2 && a < b.a1,
-    ),
-    line = plan.lines.find((l) => l.from[0] > a - 1 && l.from[0] - a < 6),
-    edge = here ? here.a1 - a : 0,
-    want =
-      wall && f.main !== "Jump off"
-        ? wall.s + Math.sign((here ?? next)!.s - wall.s) * 0.4
-        : line
-          ? line.from[2]
-          : here && edge > 1.5
-            ? sway(here)
-            : next
-              ? sway(next)
-              : 0,
-    // Off a wall as late as it allows.
-    off = f.main === "Jump off" && !!next && next.a0 - a < 5,
-    jump =
-      off ||
-      (!!here &&
-        !!next &&
-        edge < 0.7 &&
-        next.a0 - here.a1 > 0.6 &&
-        f.second === "Slide")
-  if (f.small.includes(plan.name) && !seen.includes(plan.name))
-    seen.push(plan.name)
-  runs = Math.max(runs, a)
-  const wait =
-    !!next &&
-    next.kind === "sway" &&
-    edge < 1.4 &&
-    Math.abs(sway(next) - s) > 1.6
-  return {
-    y: wait ? 0 : 1,
-    x: Math.max(-1, Math.min(1, (want - s) * 1.4)),
-    main:
-      (jump && !wait) ||
-      (k.main && f.second === "Flip" && f.main === "Jump" && t % 1 < 0.9),
-    second: !!bar && t % 0.4 < 0.2,
-  }
-})
-console.log("courses reached", seen)
 
 // ------------------------------------------------------------- the games room
 {

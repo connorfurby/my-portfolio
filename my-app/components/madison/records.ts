@@ -1,3 +1,4 @@
+import { runs } from "./planks"
 import { arms } from "./arms"
 import { read } from "./best"
 import { crafts } from "./fleet"
@@ -117,6 +118,7 @@ export function tally() {
     swim: read("madison-best-out-swim"),
     skate: read("madison-best-out-skate"),
     tray: read("madison-best-out-tray"),
+    ...runs(),
     birds: read("madison-best-out-birds"),
     hoops: read("madison-best-out-kohl"),
     serve: read("madison-best-out-barn"),
@@ -419,6 +421,34 @@ export const trophies = (t: Sheet): Trophy[] => [
     now: t.skate,
     goal: 300,
     go: "roam:out-skate",
+  },
+  {
+    name: "Every line",
+    line: "Finish all seven free running courses",
+    now: t.lines,
+    goal: 7,
+    go: "roam:out-vault",
+  },
+  {
+    name: "Gold feet",
+    line: "Win gold on three of them",
+    now: t.linesGold,
+    goal: 3,
+    go: "roam:out-vault",
+  },
+  {
+    name: "The outside stairs",
+    line: "Get to the top of Van Hise without going in",
+    now: t.hise,
+    goal: 1,
+    go: "roam:out-vault",
+  },
+  {
+    name: "Long way out",
+    line: "Run 750 metres on the course that never ends",
+    now: t.ever,
+    goal: 750,
+    go: "roam:out-vault",
   },
   {
     name: "Return your tray",

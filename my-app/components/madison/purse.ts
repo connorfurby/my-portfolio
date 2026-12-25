@@ -230,7 +230,7 @@ const pars: Record<string, number> = {
   "out-barn": 120,
   "out-scoop": 160,
   "out-dig": 80,
-  "out-vault": 450,
+  "out-vault": 620,
   "out-pool": 150,
   "out-pong": 120,
   "out-chess": 130,
