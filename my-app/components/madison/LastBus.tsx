@@ -7,17 +7,28 @@ import {
   type RefObject,
 } from "react"
 import { rarity } from "./arms"
+import Bag from "./Bag"
 import { paint } from "./atlas"
 import { read, won as keep_ } from "./best"
 import { arrow } from "./CityMap"
 import { count } from "./count"
 import { flight } from "./flight"
 import { StartCard } from "./GameMenu"
+import { wonOne } from "./gliders"
+import Hangar from "./Hangar"
 import { X } from "./icons"
 import { gameOf, grade, levelNow, twistAt, type Graded } from "./ladder"
 import { Outcome } from "./Levels"
-import { bitsOf, feeds, landings, lineOf, nameOf, type Feed } from "./loot"
-import { finished } from "./purse"
+import {
+  bitsOf,
+  boxes,
+  feeds,
+  landings,
+  lineOf,
+  nameOf,
+  type Feed,
+} from "./loot"
+import { finished, gift } from "./purse"
 import { RIDERS, royale, type Royale, type Told } from "./royale"
 import { still } from "./siege"
 import { useStage } from "./stage"
@@ -71,6 +82,7 @@ export default function LastBus({ leave }: { leave: () => void }) {
     [auto, trigger] = useState(() => kept("madison-autofire") !== "off"),
     [first, view] = useState(() => kept("madison-view") === "first"),
     [map, open] = useState(false),
+    [bag, unzip] = useState(false),
     [end, finish] = useState<End | null>(null),
     [watching, sit] = useState(false),
     [winner, crown] = useState(""),
@@ -82,8 +94,8 @@ export default function LastBus({ leave }: { leave: () => void }) {
     load = useRef<HTMLDivElement>(null),
     pain = useRef<HTMLDivElement>(null),
     cold = useRef<HTMLDivElement>(null),
-    parts = useRef({ on, round: round_, auto, first, map })
-  parts.current = { on, round: round_, auto, first, map }
+    parts = useRef({ on, round: round_, auto, first, map, bag })
+  parts.current = { on, round: round_, auto, first, map, bag }
   useEffect(() => {
     void Promise.all([loadGround(), loadTops().catch(() => null)]).then(
       ([ground, tops]) => {
@@ -97,13 +109,25 @@ export default function LastBus({ leave }: { leave: () => void }) {
     const down = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || !parts.current.on) return
       const k = e.key.toLowerCase(),
-        up = parts.current.map
+        up = parts.current.map,
+        carrying = parts.current.bag
+      if (k === "i" || (carrying && k === "escape")) {
+        if (!carrying && document.querySelector("dialog[open]")) return
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        if (e.repeat) return
+        if (!carrying) document.exitPointerLock?.()
+        open(false)
+        unzip(!carrying)
+        return
+      }
       if (k !== "m" && !(up && (k === "escape" || k === " "))) return
       if (!up && document.querySelector("dialog[open]")) return
       e.preventDefault()
       e.stopImmediatePropagation()
       if (e.repeat) return
       if (!up) document.exitPointerLock?.()
+      unzip(false)
       open(!up)
     }
     addEventListener("keydown", down, true)
@@ -131,6 +155,7 @@ export default function LastBus({ leave }: { leave: () => void }) {
         crown("")
         sit(false)
         open(false)
+        unzip(false)
         g = royale({
           engine: stage.engine,
           ground: world!.ground,
@@ -157,6 +182,11 @@ export default function LastBus({ leave }: { leave: () => void }) {
           },
           over: (place) => {
             const own = g!
+            unzip(false)
+            if (place === 1) {
+              wonOne()
+              gift("who:champ")
+            }
             count("/royale/" + (place === 1 ? "won" : "out"))
             window.setTimeout(
               () => {
@@ -234,19 +264,21 @@ export default function LastBus({ leave }: { leave: () => void }) {
             z = stage.zoom(),
             m = g.marks(),
             shut = busy || q.map,
+            // Hands in the bag: they can still run, but not look or fire.
+            full = shut || q.bag,
             fine = (touch ? 0.0062 : 0.0024) * (1 - m.ads * 0.45)
-          if (Math.abs(z) > 0.14 && !touch && !shut) g.next(z > 0 ? -1 : 1)
+          if (Math.abs(z) > 0.14 && !touch && !full) g.next(z > 0 ? -1 : 1)
           h.x = shut ? 0 : s.x
           h.y = shut ? 0 : s.y
-          h.turn = shut ? 0 : d.x * fine
-          h.tip = shut ? 0 : d.y * fine * 0.85
+          h.turn = full ? 0 : d.x * fine
+          h.tip = full ? 0 : d.y * fine * 0.85
           h.fire =
-            !shut &&
+            !full &&
             (g.driving() ? stage.held.has(" ") : fire || stage.held.has("fire"))
-          h.aim = aim
+          h.aim = aim && !full
           h.run = stage.held.has("shift") || (touch && s.y > 0.92)
           h.touch = touch
-          h.auto = touch && q.auto && !shut
+          h.auto = touch && q.auto && !full
           stage.view(g.frame(busy ? 0.0001 : Math.min(dt, 0.05), h))
           const el = sights.current
           if (el) {
@@ -343,13 +375,13 @@ export default function LastBus({ leave }: { leave: () => void }) {
         name: "Last one off the 80",
         keys: "royale",
         thumbs,
-        live: playing && !map,
+        live: playing && !map && !bag,
         again: begin,
         choose: back,
       }}
       pad={playing && t.phase !== "bus" && !map}
       right={
-        !playing || map
+        !playing || map || bag
           ? undefined
           : t.phase === "bus"
             ? [{ k: " ", name: "Jump", big: true }]
@@ -464,10 +496,16 @@ export default function LastBus({ leave }: { leave: () => void }) {
           )}
           {t.phase === "air" && (
             <p className="lbHigh">
-              <b>{t.high} m</b>
-              <span>
+              <b>
+                {t.high} m <small>{t.fast} mph</small>
+              </b>
+              <span data-hot={t.stall || undefined}>
                 {t.glide
-                  ? "Glider open"
+                  ? t.stall
+                    ? "Too slow. Nose down"
+                    : t.rising
+                      ? "Warm air. Circle in it to climb"
+                      : "Nose down for speed, pull up to climb"
                   : t.high > 60
                     ? "Look down and push forward to dive"
                     : "Glider opens by itself"}
@@ -581,6 +619,23 @@ export default function LastBus({ leave }: { leave: () => void }) {
                 </small>
               </p>
               <div>
+                <button
+                  className="lbBag"
+                  aria-label="Open the bag"
+                  onClick={() => {
+                    document.exitPointerLock?.()
+                    unzip(true)
+                  }}
+                >
+                  <svg
+                    viewBox="0 0 9 9"
+                    shapeRendering="crispEdges"
+                    aria-hidden
+                  >
+                    <path d="M3 0h3v1h1v1h1v7H1V2h1V1h1zM3 1v1h3V1zM3 4v2h3V4z" />
+                  </svg>
+                  <kbd className="forKeys">I</kbd>
+                </button>
                 {t.slots.map((v, i) => (
                   <button
                     key={i}
@@ -633,6 +688,9 @@ export default function LastBus({ leave }: { leave: () => void }) {
           )}
         </div>
       )}
+      {bag && g && down && !map && t && (
+        <Bag g={g} t={t} shut={() => unzip(false)} />
+      )}
       {map && g && playing && <BigMap g={g} shut={() => open(false)} />}
       {!on && state === "ready" && g && (
         <StartCard
@@ -647,6 +705,7 @@ export default function LastBus({ leave }: { leave: () => void }) {
           leave={leave}
           verb="Board at"
         >
+          <Hangar />
           <h3>How it goes</h3>
           <ol className="lbHow">
             <li>
@@ -654,8 +713,8 @@ export default function LastBus({ leave }: { leave: () => void }) {
               whenever you like and glide to anywhere on the map.
             </li>
             <li>
-              Open chests for better blasters, food and parkas. Gold is as good
-              as it gets.
+              Red trunks have blasters, blue coolers have food, green boxes have
+              ammo. Golden trunks have the good stuff.
             </li>
             <li>
               The blizzard closes in seven times. Be inside the ring, on foot or
@@ -845,7 +904,14 @@ function little(el: HTMLCanvasElement | null, g: Royale) {
       // Only the ones close enough to hear.
       if (hypot(q.x - m.x, q.z - m.z) > 42) continue
       const [x, y, in_] = on(q.x, q.z)
-      if (in_) chip(c, x, y, 5, "#ffd04a")
+      if (in_)
+        chip(
+          c,
+          x,
+          y,
+          5,
+          "#" + boxes[q.kind as "trunk"].ink.toString(16).padStart(6, "0"),
+        )
     }
   for (const q of g.cars) {
     if (q.dead || hypot(q.x - m.x, q.z - m.z) > 170) continue

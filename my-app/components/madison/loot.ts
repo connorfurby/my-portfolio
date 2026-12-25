@@ -362,10 +362,29 @@ export const loose = (): Item[] => {
     ]
   return [r < 0.88 ? aHeal() : aLob()]
 }
-export const inside = (crate = false): Item[] => {
-  const a = anArm(crate ? "crate" : "chest"),
+// What a chest can be. Which one it is says what is likely to be in it.
+export type Box = "trunk" | "cooler" | "locker" | "gold" | "crate"
+export const inside = (box: Box): Item[] => {
+  if (box === "cooler") {
+    const out = [aHeal(), aHeal()]
+    if (random() < 0.45) out.push(aHeal())
+    return out
+  }
+  if (box === "locker") {
+    const all: Feed[] = ["light", "medium", "shells", "heavy"],
+      one = floor(random() * 4),
+      out = [cells(all[one], 1.5), cells(all[(one + 1) % 4], 1.2), aLob()]
+    if (random() < 0.4) out.push(anArm("floor"))
+    return out
+  }
+  const crate = box === "crate",
+    a = anArm(crate ? "crate" : "chest"),
     out: Item[] = [a, cells(feedOf(a.id), crate ? 2 : 1.4), aHeal()]
-  if (crate)
+  if (box === "gold") {
+    // Never anything ordinary.
+    a.rare = Math.max(a.rare, random() < 0.3 ? 4 : 3) as 3 | 4
+    out.push(aLob(), { kind: "heal", id: "parka", rare: 2, n: 1 })
+  } else if (crate)
     out.push(
       { kind: "heal", id: "custard", rare: 3, n: 1 },
       { kind: "lob", id: "spring", rare: 3, n: 2 },
@@ -373,14 +392,61 @@ export const inside = (crate = false): Item[] => {
   else if (random() < 0.5) out.push(aLob())
   return out
 }
-export const chestBits: Bit[] = [
-  [0, 0, 0, 1.5, 0.62, 0.92, 0xc5203a],
-  [0, 0.62, -0.02, 1.56, 0.36, 0.96, 0x9a1830],
-  [0, 0.54, 0, 1.6, 0.12, 1, 0xffd04a, 0.9],
-  [-0.6, 0, 0, 0.14, 0.98, 1, 0xffd04a, 0.4],
-  [0.6, 0, 0, 0.14, 0.98, 1, 0xffd04a, 0.4],
-  [0, 0.4, 0.49, 0.32, 0.34, 0.06, 0xfff1c0, 1],
+// Two halves each, so the lid can open. The lid is drawn from its hinge.
+const trunk = (
+  body: number,
+  lid: number,
+  band: number,
+  glow: number,
+): [Bit[], Bit[]] => [
+  [
+    [0, 0, 0, 1.5, 0.1, 0.92, body],
+    [0, 0, 0.42, 1.5, 0.6, 0.08, body],
+    [0, 0, -0.42, 1.5, 0.6, 0.08, body],
+    [-0.71, 0, 0, 0.08, 0.6, 0.92, body],
+    [0.71, 0, 0, 0.08, 0.6, 0.92, body],
+    [0, 0.1, 0, 1.3, 0.3, 0.74, glow, 1],
+    [-0.6, 0, 0.44, 0.14, 0.62, 0.1, band, 0.4],
+    [0.6, 0, 0.44, 0.14, 0.62, 0.1, band, 0.4],
+    [0, 0.5, 0.45, 1.56, 0.1, 0.1, band, 0.6],
+  ],
+  [
+    [0, 0, 0.46, 1.56, 0.34, 0.96, lid],
+    [0, 0.34, 0.46, 1.3, 0.1, 0.74, lid],
+    [-0.6, -0.02, 0.46, 0.14, 0.42, 1, band, 0.4],
+    [0.6, -0.02, 0.46, 0.14, 0.42, 1, band, 0.4],
+    [0, -0.2, 0.96, 0.32, 0.36, 0.08, glow, 1],
+  ],
 ]
+export const boxes: Record<
+  Exclude<Box, "crate">,
+  { name: string; ink: number; hinge: [number, number]; bits: [Bit[], Bit[]] }
+> = {
+  trunk: {
+    name: "trunk",
+    ink: 0xffd04a,
+    hinge: [0.6, -0.46],
+    bits: trunk(0xc5203a, 0x9a1830, 0xffd04a, 0xfff1c0),
+  },
+  gold: {
+    name: "golden trunk",
+    ink: 0xff8a3a,
+    hinge: [0.6, -0.46],
+    bits: trunk(0xffb82a, 0xffd04a, 0xc5203a, 0xffffff),
+  },
+  cooler: {
+    name: "cooler",
+    ink: 0x9fe8f0,
+    hinge: [0.6, -0.46],
+    bits: trunk(0x2f7fc8, 0xfff6e4, 0xfff6e4, 0xc8f4ff),
+  },
+  locker: {
+    name: "parts box",
+    ink: 0xa8e05a,
+    hinge: [0.6, -0.46],
+    bits: trunk(0x4a6a4a, 0x3a543c, 0x2a2440, 0xd8ffa0),
+  },
+}
 export const crateBits: Bit[] = [
   [0, 0, 0, 2.2, 1.9, 2.2, 0x3f7fd8],
   [0, 0.8, 0, 2.26, 0.3, 2.26, 0xfff6e4, 0.6],

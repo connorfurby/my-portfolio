@@ -76,7 +76,7 @@ const list: Record<string, string> = {
     "|1 2 3=Change blaster|4=Your blaster’s special|G=Throw a grenade|T=Change which one|H=Eat something|E=Mend it, or make it better|Z=Build|X V=Change what|B=Mend the shield|J=Jump Around when it’s full|Y=First or third person",
   tag: shoot + "|1 2=Change blaster|G=Throw a grenade|Y=First or third person",
   royale:
-    "W A S D=Run, steer, glide|Shift=Sprint, or boost|Space=Jump out, open the glider, cut it again, jump|Mouse=Fire, eat or throw|Right=Look down the sights|1 2 3 4 5=Pick a slot|Q=Last one|E=Open, pick up, drive|R=Reload|C=Dash|G=Throw something|H=Use the best heal|F=Put it down|M=The map|Y=First or third person",
+    "W A S D=Run, steer, glide|Shift=Sprint, or boost|Space=Jump out, open the glider, cut it again, jump|Mouse=Fire, eat or throw|Right=Look down the sights|1 2 3 4 5=Pick a slot|Q=Last one|E=Open, pick up, drive|R=Reload|C=Dash. While sprinting, slide|G=Throw something|H=Use the best heal|F=Put it down|I=Your bag|M=The map|Y=First or third person",
   dive: "A D=Steer|W=Dive|S=Hold back|Space=Open the canopy",
   fight:
     "W A S D=Run|Shift=Sprint|Mouse=Aim, hold to throw harder|C=Duck behind a wall|Space=Jump|R=Pack more snow",

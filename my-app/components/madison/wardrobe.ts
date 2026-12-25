@@ -49,6 +49,12 @@ export type Body =
   | "knight"
   | "skeleton"
   | "wedge"
+  | "yeti"
+  | "diver"
+  | "ninja"
+  | "bee"
+  | "ghost"
+  | "champ"
 type Choice = { id: string; name: string }
 const list = (s: string): Choice[] =>
   s.split(",").map((v) => {
@@ -56,7 +62,7 @@ const list = (s: string): Choice[] =>
     return { id, name }
   })
 export const bodies = list(
-  "person:Person,bucky:Bucky,goose:Goose,rover:Lunch rover,turkey:Turkey,snowman:Snowman,robot:Robot,golden:Golden Bucky,dino:Dinosaur,cow:Dairy cow,astronaut:Astronaut,knight:Knight,skeleton:Skeleton,wedge:Cheese wedge",
+  "person:Person,bucky:Bucky,goose:Goose,rover:Lunch rover,turkey:Turkey,snowman:Snowman,robot:Robot,golden:Golden Bucky,dino:Dinosaur,cow:Dairy cow,astronaut:Astronaut,knight:Knight,skeleton:Skeleton,wedge:Cheese wedge,yeti:Yeti,diver:Deep-sea diver,ninja:Ninja,bee:Honeybee,ghost:Science Hall ghost,champ:The champion",
 ) as { id: Body; name: string }[]
 export const options = {
   hair: list(
@@ -442,7 +448,7 @@ export function dressed(l: Look): Limb[] {
     // Nothing sits on top of a dinosaur or a wedge, but they can carry things.
     return withTrim(
       suit,
-      /dino|wedge|astronaut/.test(l.who)
+      /dino|wedge|astronaut|diver|bee|champ|ninja/.test(l.who)
         ? { ...l, hat: "none", face: "none" }
         : { ...l, face: "none" },
     )

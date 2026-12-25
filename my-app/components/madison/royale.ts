@@ -14,10 +14,9 @@ import {
 import { gliders, myGlider } from "./gliders"
 import {
   aHeal,
-  anArm,
   bitsOf,
+  boxes,
   cells,
-  chestBits,
   crateBits,
   feedOf,
   feeds,
@@ -29,6 +28,7 @@ import {
   nameOf,
   pad,
   worth,
+  type Box,
   type Feed,
   type Item,
 } from "./loot"
@@ -117,11 +117,18 @@ export type Who = {
   stuck: number
   heal: number
   nerve: number
+  // Shoved by something, and wearing off.
+  kx: number
+  kz: number
+  // Sent flying on the way out.
+  fling: { vx: number; vy: number; vz: number; t: number } | null
   body: Figure | null
   gun: Prop | null
   silk: Prop | null
   held: string
   duel: { foe: Who; left: number } | null
+  // When they touched down.
+  landed: number
 }
 export type Chest = {
   x: number
@@ -129,14 +136,26 @@ export type Chest = {
   z: number
   yaw: number
   crate: boolean
+  kind: Box
+  // On a roof, where only somebody with a glider gets to it.
+  up: boolean
   // Still coming down.
   high: number
   open: boolean
+  // How far up the lid is, and whether what was in it is out yet.
+  lift: number
+  out: Item[] | null
   prop: Prop | null
+  lid: Prop | null
   silk: Prop | null
 }
 type Lying = {
+  id: number
   item: Item
+  // Where it is off to, while it is still in the air.
+  vx?: number
+  vz?: number
+  bounced?: boolean
   x: number
   y: number
   z: number
@@ -263,6 +282,10 @@ export type Told = {
   busy: { word: string; at: number } | null
   high: number
   glide: boolean
+  // Miles an hour, whether it is about to stall, and whether it is going up.
+  fast: number
+  stall: boolean
+  rising: boolean
   car: { name: string; hp: number; kmh: number } | null
   watch: string | null
   where: string
@@ -323,7 +346,7 @@ export function royale(w: {
         if (g < 0) h = -1.25
         else {
           const up = g + max(1.4, tops?.tall(x, z) ?? 0)
-          if (y > up - 0.15) h = up
+          if (y > up - 0.6) h = up
         }
       }
       for (const b of walls)
@@ -474,61 +497,139 @@ export function royale(w: {
     outside = (x: number, z: number) =>
       hypot(x - storm.x, z - storm.z) > storm.r
   // ------------------------------------------------------------ what's lying
+  let serial = 0,
+    clock = 0
   const chests: Chest[] = [],
     lying: Lying[] = [],
     cars: Car[] = [],
     pads: { x: number; y: number; z: number; prop: Prop }[] = []
-  const chestAt = (x: number, z: number) => {
-    if (chests.some((c) => hypot(c.x - x, c.z - z) < 9)) return
+  const chestAt = (x: number, z: number, kind: Box = "trunk", roof = false) => {
+    if (chests.some((c) => hypot(c.x - x, c.z - z) < 9)) return null
     // Backed up against a wall, if there is one.
     let yaw = random() * PI * 2,
       px = x,
       pz = z
-    find: for (let r = 1; r < 6; r += 0.5)
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * PI * 2
-        if (ground.low(x + sin(a) * r, z + cos(a) * r) !== null) continue
-        yaw = a + PI
-        px = x + sin(a) * max(0, r - 1.1)
-        pz = z + cos(a) * max(0, r - 1.1)
-        break find
-      }
-    const y = ground.low(px, pz)
-    if (y === null) return
-    chests.push({
+    if (!roof)
+      find: for (let r = 1; r < 6; r += 0.5)
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * PI * 2
+          if (ground.low(x + sin(a) * r, z + cos(a) * r) !== null) continue
+          yaw = a + PI
+          px = x + sin(a) * max(0, r - 1.1)
+          pz = z + cos(a) * max(0, r - 1.1)
+          break find
+        }
+    const y = roof ? roofAt(px, pz) : ground.low(px, pz)
+    if (y === null) return null
+    const c: Chest = {
       x: px,
       y,
       z: pz,
       yaw,
       crate: false,
+      kind,
+      up: roof,
       high: 0,
       open: false,
+      lift: 0,
+      out: null,
       prop: null,
+      lid: null,
       silk: null,
-    })
+    }
+    chests.push(c)
+    return c
   }
   const lay = (item: Item, x: number, z: number, y?: number, born = -9) => {
     const f = y ?? ground.low(x, z)
     if (f === null) return
-    lying.push({ item, x, y: f, z, vy: 0, born, prop: null, floor: f })
+    lying.push({
+      id: ++serial,
+      item,
+      x,
+      y: f,
+      z,
+      vy: 0,
+      born,
+      prop: null,
+      floor: f,
+    })
+  }
+  // Thrown from one place to another, along a proper curve.
+  const toss = (item: Item, from: V3, to: V3, up = 4, left = false): Lying => {
+    const long =
+        (up + sqrt(max(0, up * up + 2 * 16 * (from[1] - to[1])))) / 16 || 0.3,
+      l: Lying = {
+        id: ++serial,
+        item,
+        x: from[0],
+        y: from[1],
+        z: from[2],
+        vx: (to[0] - from[0]) / long,
+        vz: (to[2] - from[2]) / long,
+        vy: up,
+        born: clock,
+        prop: null,
+        floor: to[1],
+        left: left || undefined,
+      }
+    lying.push(l)
+    return l
   }
   const strew = (x: number, z: number) =>
     loose().forEach((i, k) => lay(i, x + k * 1.1, z + k * 0.5))
+  // One golden trunk at each of the good stops, and a couple more besides.
   for (const s of landings) {
-    for (let i = 0; i < s.hot; i++) {
-      const p = town.any(...s.at, 75)
+    for (let i = 0; i < (s.hot > 6 ? 2 : 1); i++) {
+      const p = town.any(...s.at, 60)
+      if (p) chestAt(...p, i ? "trunk" : "gold")
+    }
+    for (let i = 0; i < s.hot * 0.5; i++) {
+      const p = town.any(...s.at, 80)
       if (p) chestAt(...p)
     }
-    for (let i = 0; i < s.hot * 2.6; i++) {
+    for (let i = 0; i < s.hot * 0.7; i++) {
       const p = town.any(...s.at, 85)
       if (p) strew(...p)
     }
   }
-  for (let i = 0; i < 110; i++) {
-    const p = town.any(-1400, 0, 1900)
-    if (!p) continue
-    if (i < 60) chestAt(...p)
-    else strew(...p)
+  // Then something in every block of the map, so nowhere is a bad place to land.
+  {
+    const each = 96
+    for (let x = EDGE.x0 + each / 2; x < EDGE.x1; x += each)
+      for (let z = EDGE.z0 + each / 2; z < EDGE.z1; z += each) {
+        const p = town.any(x, z, each * 0.45)
+        if (!p || hypot(p[0] - x, p[1] - z) > each * 0.6) continue
+        const r = random()
+        chestAt(
+          ...p,
+          r < 0.56
+            ? "trunk"
+            : r < 0.77
+              ? "cooler"
+              : r < 0.97
+                ? "locker"
+                : "gold",
+        )
+        if (random() < 0.12) strew(...p)
+      }
+    // And some up on the flat roofs, for people who aim.
+    for (let i = 0, n = 0; i < 4000 && n < 44; i++) {
+      const x = -2900 + random() * 3200,
+        z = -420 + random() * 1100,
+        h = roofAt(x, z)
+      if (h < 7 || h > 70) continue
+      if (
+        [
+          [2, 0],
+          [-2, 0],
+          [0, 2],
+          [0, -2],
+        ].some(([u, v]) => abs(roofAt(x + u, z + v) - h) > 0.2)
+      )
+        continue
+      if (chestAt(x, z, n % 3 ? "trunk" : "gold", true)) n++
+    }
   }
   for (let i = 0; i < 1400 && cars.length < 46; i++) {
     const s = landings[floor(random() * landings.length)],
@@ -623,11 +724,15 @@ export function royale(w: {
     stuck: 0,
     heal: 0,
     nerve: random(),
+    kx: 0,
+    kz: 0,
+    fling: null,
     body: null,
     gun: null,
     silk: null,
     held: "",
     duel: null,
+    landed: 1e9,
   }))
   const me = folk[0],
     // How far along the line somebody should jump for a spot.
@@ -640,31 +745,71 @@ export function royale(w: {
             line.long,
         ),
       )
-  // Somewhere near the line, and mostly somewhere the storm will be kind to.
+  // Everybody lands beside a chest of their own, spread over the whole city, with
+  // only so many to a stop. Nobody comes down on top of anybody.
+  const full = new Map<string, number>(),
+    bound: P2[] = [],
+    spare = () => {
+      let best: Chest | null = null,
+        most = -1e9,
+        name = ""
+      for (let i = 0; i < 26; i++) {
+        const c = chests[floor(random() * chests.length)]
+        if (c.up || c.open || c.crate) continue
+        if (bound.some((p) => hypot(p[0] - c.x, p[1] - c.z) < 34)) continue
+        const u = along(c.x, c.z),
+          off = hypot(
+            c.x - line.a[0] - (line.b[0] - line.a[0]) * u,
+            c.z - line.a[1] - (line.b[1] - line.a[1]) * u,
+          ),
+          stop = landings.find(
+            (s) => hypot(s.at[0] - c.x, s.at[1] - c.z) < 110,
+          ),
+          had = stop ? (full.get(stop.name) ?? 0) : 0
+        if (stop && had >= 1 + floor(stop.hot / 4)) continue
+        const v =
+          (stop ? stop.hot * 7 : 0) -
+          had * 26 -
+          max(0, off - 650) * 0.5 -
+          hypot(c.x - circles[1].x, c.z - circles[1].z) * 0.05 +
+          random() * 130
+        if (v > most) {
+          most = v
+          best = c
+          name = stop?.name ?? ""
+        }
+      }
+      if (best && name) full.set(name, (full.get(name) ?? 0) + 1)
+      return best as Chest | null
+    },
+    send_ = (f: Who, c: Chest | null) => {
+      const [x, z] = c
+        ? [c.x + sin(c.yaw) * 1.6, c.z + cos(c.yaw) * 1.6]
+        : (town.any(-1400, 0, 1500) ?? [-1500, 0])
+      bound.push([x, z])
+      f.to = [x, ground.low(x, z) ?? c?.y ?? 0, z]
+      f.chest = c
+      return [x, z] as P2
+    }
   for (const f of folk) {
     if (f.me) continue
-    let best = landings[0],
-      most = -1e9
-    for (let i = 0; i < 5; i++) {
-      const s = landings[floor(random() * landings.length)],
-        u = along(...s.at),
-        off = hypot(
-          s.at[0] - line.a[0] - (line.b[0] - line.a[0]) * u,
-          s.at[1] - line.a[1] - (line.b[1] - line.a[1]) * u,
-        ),
-        v =
-          s.hot * 12 -
-          max(0, off - 500) * 0.9 -
-          hypot(s.at[0] - circles[1].x, s.at[1] - circles[1].z) * 0.11 +
-          random() * 160
-      if (v > most) {
-        most = v
-        best = s
-      }
-    }
-    const [x, z] = town.any(...best.at, 80) ?? best.at
-    f.to = [x, ground.low(x, z) ?? 0, z]
+    const [x, z] = send_(f, spare())
     f.leap = along(x, z) - random() * 0.05
+  }
+  // Whoever is still in the air and headed for the same corner as the player goes
+  // somewhere else, past the first two.
+  const elbows = (x: number, z: number) => {
+    const near = folk
+      .filter(
+        (f) => !f.me && f.at === "air" && hypot(f.to[0] - x, f.to[2] - z) < 80,
+      )
+      .sort((a, b) => b.drop - a.drop)
+    for (const f of near.slice(2)) {
+      send_(f, spare())
+      f.from = [f.x, f.y, f.z]
+      f.drop = 0
+      f.long = max(4, f.long * 0.6)
+    }
   }
   // ------------------------------------------------------------- how it goes
   const kit: {
@@ -700,7 +845,6 @@ export function royale(w: {
     }
   ping.prop.show(false)
   let phase: Told["phase"] = "lobby",
-    clock = 0,
     since = 9,
     loading = 0,
     recoil = 0,
@@ -721,6 +865,20 @@ export function royale(w: {
     glide = false,
     vx = 0,
     vz = 0,
+    // On the ground: which way they are really going, however they are pushing.
+    ux = 0,
+    uz = 0,
+    skid = 0,
+    // How far their knees have given, and how fast.
+    sag = 0,
+    sagV = 0,
+    // Under a wing: how fast, which way it points, how far over and how far down.
+    air_ = 18,
+    head = 0,
+    bank = 0,
+    nose = 0.1,
+    lifted = 0,
+    crowded = false,
     vault: { t: number; from: V3; to: V3 } | null = null,
     car: Car | null = null,
     busy: { t: number; full: number; slot: number } | null = null,
@@ -753,6 +911,15 @@ export function royale(w: {
     drops = 0,
     done = false
   const gust = { x: 0, z: 0 },
+    // Where the ground is warm enough to fly on.
+    warm = [...landings]
+      .filter((s) => s.hot > 6)
+      .map((s) => ({
+        x: s.at[0] + (random() - 0.5) * 60,
+        z: s.at[1] + (random() - 0.5) * 60,
+        r: 24,
+        top: 125,
+      })),
     eye: V3 = [bus.x, bus.y + 12, bus.z],
     muzzle: V3 = [0, 0, 0],
     eyes = () => watch ?? me,
@@ -829,16 +996,7 @@ export function royale(w: {
         x = f.x + sin(a) * 1.3,
         z = f.z + cos(a) * 1.3,
         y = under(x, z, f.y + 0.3) ?? f.y
-      lying.push({
-        item,
-        x,
-        y: f.y + 1.2,
-        z,
-        vy: 4,
-        born: clock,
-        prop: null,
-        floor: y,
-      })
+      toss(item, [f.x, f.y + 1.2, f.z], [x, y, z], 4 + random() * 1.5)
     })
   }
   const gone = (f: Who, by: Who | null, how: string, weak = false) => {
@@ -846,9 +1004,21 @@ export function royale(w: {
     f.place = alive--
     f.at = "out"
     f.duel = null
-    puff(f.x, f.y + 1.4, f.z, 40, 0xffd04a, 1.3)
     spill(f)
-    f.body?.show(false)
+    if (f.body && !f.me && by && by !== f) {
+      // Off their feet and over, before they come apart.
+      const l = hypot(f.x - by.x, f.z - by.z) || 1,
+        k = 4.5 + min(7, hypot(f.kx, f.kz))
+      f.fling = {
+        vx: ((f.x - by.x) / l) * k,
+        vy: 5.4,
+        vz: ((f.z - by.z) / l) * k,
+        t: 0,
+      }
+    } else {
+      puff(f.x, f.y + 1.4, f.z, 40, 0xffd04a, 1.3)
+      f.body?.show(false)
+    }
     f.gun?.show(false)
     f.silk?.show(false)
     if (by && by !== f) {
@@ -936,6 +1106,12 @@ export function royale(w: {
       dealtAt = lastHit = clock
       if (weak) lastWeak = clock
       w.sfx(soaked > 0 && f.warm <= 0 ? "shatter" : weak ? "crit" : "hit")
+    }
+    if (by && by !== f) {
+      const l = hypot(f.x - by.x, f.z - by.z) || 1,
+        k = min(3.4, by_ * 0.045)
+      f.kx += ((f.x - by.x) / l) * k
+      f.kz += ((f.z - by.z) / l) * k
     }
     if (f.hp <= 0) gone(f, by, "sent home", weak)
   }
@@ -1043,11 +1219,41 @@ export function royale(w: {
     for (const f of folk) {
       if (f.at === "out" || f.at === "bus") continue
       const d = hypot(f.x - x, f.y + 1.2 - y, f.z - z) - 0.5
-      if (d < wide && clear([x, y + 0.6, z], [f.x, f.y + 1.4, f.z]))
+      if (d < wide && clear([x, y + 0.6, z], [f.x, f.y + 1.4, f.z])) {
+        // Up and away from the middle of it. Handy, for somebody in a hurry.
+        const l = hypot(f.x - x, f.z - z) || 1,
+          k = (1 - max(0, d) / wide) * min(1.4, 0.5 + n / 90)
+        f.kx += ((f.x - x) / l) * 11 * k
+        f.kz += ((f.z - z) / l) * 11 * k
+        if (f.at === "ground") {
+          f.vy = max(f.vy, 8.5 * k)
+          f.y += 0.05
+          if (f.me) off = max(off, 0.1)
+        }
         hurt(f, n * (f === by ? 0.5 : 1) * (1 - 0.5 * max(0, d / wide)), by)
+      }
     }
-    for (const c of cars)
-      if (!c.dead && hypot(c.x - x, c.z - z) < wide + 1.5) c.hp -= n
+    for (const c of cars) {
+      const l = hypot(c.x - x, c.z - z)
+      if (c.dead || l > wide + 1.5) continue
+      c.hp -= n
+      const k = (1 - l / (wide + 1.5)) * 7,
+        a = atan2(c.x - x, c.z - z) - c.yaw
+      c.v += cos(a) * k
+      c.slip += sin(a) * k
+    }
+  }
+  // Whatever has shoved somebody, until it wears off.
+  const shoved = (f: Who, dt: number) => {
+    const k = hypot(f.kx, f.kz)
+    if (k < 0.15) {
+      f.kx = f.kz = 0
+      return
+    }
+    if (!step(f, f.kx * dt, f.kz * dt)) f.kx = f.kz = 0
+    const e = exp(-dt * (f.vy ? 1.6 : 5.5))
+    f.kx *= e
+    f.kz *= e
   }
   const wreck = (c: Car) => {
     if (c.dead) return
@@ -1355,17 +1561,27 @@ export function royale(w: {
         x = me.x + fx * 1.6,
         z = me.z + fz * 1.6,
         y = under(x, z, me.y + 0.3)
-      lying.push({
-        item: i,
-        x: y === null ? me.x : x,
-        y: me.y + 1,
-        z: y === null ? me.z : z,
-        vy: 2.4,
-        born: clock,
-        prop: null,
-        floor: y ?? me.y,
-        left: true,
-      })
+      toss(
+        i,
+        [me.x, me.y + 1.2, me.z],
+        [y === null ? me.x : x, y ?? me.y, y === null ? me.z : z],
+        2.6,
+        true,
+      )
+    },
+    onGround = (i: Item) => {
+      const a = me.yaw + (random() - 0.5) * 1.4,
+        x = me.x + sin(a) * 1.8,
+        z = me.z + cos(a) * 1.8,
+        y = under(x, z, me.y + 0.3)
+      toss(
+        i,
+        [me.x, me.y + 1.2, me.z],
+        [y === null ? me.x : x, y ?? me.y, y === null ? me.z : z],
+        2.6,
+        true,
+      )
+      w.sfx("toss")
     },
     hold = (at: number) => {
       if (at === kit.slot || at < 0 || at >= SLOTS || busy) return
@@ -1432,39 +1648,61 @@ export function royale(w: {
     if (c.open || c.high > 0) return
     c.open = true
     by.chests++
-    c.prop?.drop()
-    c.prop = null
-    const a = c.yaw
+    const a = c.yaw,
+      lot = inside(c.kind)
+    if (c.crate) {
+      c.prop?.drop()
+      c.prop = null
+    }
     if (!by.me) {
       // Whatever suits them best goes with them, and the rest is left.
-      const lot = inside(c.crate),
-        i = lot[0]
-      if (i.kind === "arm" && i.rare >= f_(by)) {
-        lay({ ...by.arm }, c.x + sin(a) * 1.4, c.z + cos(a) * 1.4, c.y)
-        by.arm = i
-        by.ammo = armOf(i.id).mag
-      } else lay(i, c.x + sin(a) * 1.4, c.z + cos(a) * 1.4, c.y)
-      by.warm = min(100, by.warm + (c.crate ? 100 : 25 + random() * 30))
+      c.lift = 1
+      let k = 0
+      for (const i of lot) {
+        if (i.kind === "arm" && i.rare >= f_(by)) {
+          const had = by.arm
+          by.arm = i
+          by.ammo = armOf(i.id).mag
+          if (had.rare || had.id !== "zapper")
+            lay({ ...had }, c.x + sin(a) * 1.4, c.z + cos(a) * 1.4, c.y)
+        } else if (i.kind === "heal") {
+          by.hp = min(100, by.hp + heals[i.id].hp * i.n)
+          by.warm = min(100, by.warm + heals[i.id].warm * i.n)
+        } else if (random() < 0.4) {
+          const q = a + (k++ - 0.5) * 0.7
+          lay(i, c.x + sin(q) * 1.7, c.z + cos(q) * 1.7, c.y)
+        }
+      }
       return
     }
-    puff(c.x, c.y + 0.8, c.z, 34, 0xffd04a, 1)
-    engine.flash?.(c.x, c.y + 1.4, c.z, 0xffd04a, 11, 0.9)
     w.sfx("chest")
-    inside(c.crate).forEach((item, i, all) => {
+    c.out = lot
+    if (c.crate) spew(c)
+  }
+  // Once the lid is up, out it comes.
+  const spew = (c: Chest) => {
+    const lot = c.out,
+      a = c.yaw,
+      ink = c.crate ? 0x7ab8ff : boxes[c.kind as "trunk"].ink
+    c.out = null
+    if (!lot) return
+    puff(c.x, c.y + 0.8, c.z, c.kind === "gold" ? 60 : 30, ink, 1)
+    engine.flash?.(c.x, c.y + 1.4, c.z, ink, 12, 0.9)
+    lot.forEach((item, i, all) => {
       const q = a + (i - (all.length - 1) / 2) * 0.62,
         x = c.x + sin(q) * 1.9,
         z = c.z + cos(q) * 1.9,
         y = under(x, z, c.y + 0.4)
-      lying.push({
+      toss(
         item,
-        x: y === null ? c.x + sin(a) : x,
-        y: c.y + 0.9,
-        z: y === null ? c.z + cos(a) : z,
-        vy: 5,
-        born: clock,
-        prop: null,
-        floor: y ?? c.y,
-      })
+        [c.x, c.y + 0.7, c.z],
+        [
+          y === null ? c.x + sin(a) : x,
+          y ?? c.y,
+          y === null ? c.z + cos(a) : z,
+        ],
+        5 + i * 0.3,
+      )
     })
   }
   const f_ = (f: Who) => f.arm.rare
@@ -1508,6 +1746,8 @@ export function royale(w: {
     if (!c) return
     car = null
     me.at = "ground"
+    ux = sin(c.yaw) * c.v * 0.6
+    uz = cos(c.yaw) * c.v * 0.6
     for (const q of [-1, 1, -1.6, 1.6, 0])
       for (const l of [0, c.long + 1, -c.long - 1]) {
         const x = c.x + cos(c.yaw) * q * (c.wide + 0.9) + sin(c.yaw) * l,
@@ -1581,9 +1821,11 @@ export function royale(w: {
       const hard = f.vy
       f.y += (u - f.y) * (abs(u - f.y) < 0.7 ? min(1, dt * 22) : 1)
       f.vy = 0
+      if (f.me && hard < -4) sagV -= min(7, -hard * 0.42)
       if (f.me && hard < -9) {
         w.sfx("landing")
         shake = max(shake, 0.4)
+        puff(f.x, f.y, f.z, 10, 0xe8e0d0, 0.6)
         // Off a roof is a long way to go without a glider.
         if (hard < -17) hurt(f, (-hard - 16) * 3, null)
       }
@@ -1621,7 +1863,7 @@ export function royale(w: {
     me.vy = -6
     vx = sin(line.yaw) * 30
     vz = cos(line.yaw) * 30
-    glide = false
+    glide = crowded = false
     w.sfx("swish")
   }
   const jump = () => {
@@ -1631,20 +1873,16 @@ export function royale(w: {
       if (glide) {
         glide = false
         w.sfx("slip")
-      } else if (high() > 9) {
-        glide = true
-        w.sfx("canopy")
-      }
+      } else if (high() > 9) open()
     } else if (phase === "ground") {
       if (car) return
       if (off > 0.35 && high() > 11) {
         // Any long way down is a chance to open it again.
         phase = "air"
         me.at = "air"
-        glide = true
-        vx = sin(me.yaw) * 12
-        vz = cos(me.yaw) * 12
-        w.sfx("canopy")
+        vx = ux + sin(me.yaw) * 5
+        vz = uz + cos(me.yaw) * 5
+        open()
       } else hop = 0
     }
   }
@@ -1655,50 +1893,113 @@ export function royale(w: {
     )
   }
   // -------------------------------------------------------- the one who plays
+  // Falling is falling: arms out is slow, head down is fast. A wing is a trade.
+  // Nose down turns height into speed, and pulling up turns speed back into
+  // height until there isn't any left and it stalls. Leaning over is what turns
+  // it, and leaning hard costs height.
   function sky(dt: number, h: Hands) {
-    me.yaw -= h.turn
+    const push = hypot(h.x, h.y)
     me.pitch = max(-1.1, min(1.25, me.pitch + h.tip))
-    const push = hypot(h.x, h.y),
-      a = me.yaw - (push > 0.05 ? atan2(h.x, h.y) : 0),
-      dive = !glide && h.y > 0.2 ? max(0, sin(me.pitch)) : 0,
-      go = glide
-        ? h.y < -0.3
-          ? 9
-          : 13 + 9 * push
-        : 12 + 22 * push - dive * 14,
-      sink = glide ? (h.run ? -10.5 : -5.6) : -36 - dive * 30,
-      k = ease(glide ? 1.5 : 1.1, dt)
-    vx += (sin(a) * go * (push > 0.05 || glide ? 1 : 0.2) - vx) * k
-    vz += (cos(a) * go * (push > 0.05 || glide ? 1 : 0.2) - vz) * k
-    if (glide && w.gusty) {
-      gust.x += (sin(clock * 0.31) * 6 - gust.x) * dt
-      gust.z += (cos(clock * 0.23) * 6 - gust.z) * dt
-    } else gust.x = gust.z = 0
-    me.vy += (sink - me.vy) * ease(glide ? 3.2 : 1.6, dt)
+    me.yaw -= h.turn
+    if (glide) {
+      me.yaw -= h.x * 1.15 * dt
+      const lift = max(0, min(1, (air_ - 6) / 6)),
+        round_ = ((((head - me.yaw + PI) % (PI * 2)) + PI * 2) % (PI * 2)) - PI,
+        // Where the nose is being held.
+        want = max(
+          -0.55,
+          min(
+            1.15,
+            me.pitch * 0.85 +
+              (h.y > 0 ? h.y * 0.22 : h.y * 0.5) +
+              (h.run ? 0.75 : 0) +
+              (1 - lift) * 0.7,
+          ),
+        )
+      nose += (want - nose) * ease(3.2, dt)
+      bank +=
+        (max(-1.05, min(1.05, round_ * 1.7 + h.x * 0.35)) - bank) *
+        ease(4.2, dt)
+      head -= ((Math.tan(bank) * 15) / max(10, air_)) * dt
+      air_ += (14.7 * sin(nose + 0.17) - 0.0142 * air_ * air_) * dt
+      air_ = max(4, air_)
+      // Warm air going up. It carries anybody who circles in it.
+      lifted = 0
+      for (const t of warm)
+        if (me.y < t.top) {
+          const d = hypot(me.x - t.x, me.z - t.z)
+          if (d < t.r) lifted = max(lifted, 11 * (1 - (d / t.r) ** 2))
+        }
+      const sink =
+          (4 + (1 - lift) * 8) * (1 + bank * bank * 0.55) +
+          air_ * sin(nose) * (nose < 0 ? lift : 1),
+        fwd = air_ * cos(nose)
+      me.vy += (lifted - sink - me.vy) * ease(4, dt)
+      vx += (sin(head) * fwd - vx) * ease(5, dt)
+      vz += (cos(head) * fwd - vz) * ease(5, dt)
+      if (w.gusty) {
+        gust.x += (sin(clock * 0.31) * 6 - gust.x) * dt
+        gust.z += (cos(clock * 0.23) * 6 - gust.z) * dt
+      } else gust.x = gust.z = 0
+    } else {
+      const a = me.yaw - (push > 0.05 ? atan2(h.x, h.y) : 0),
+        dive = h.y > 0.2 ? max(0, sin(me.pitch)) : 0,
+        go = 34 * push * (1 - dive * 0.55),
+        // Drag goes up with the square of it, so it settles by itself.
+        limit = 34 + dive * 34 - (h.y < -0.2 ? 6 : 0)
+      vx += (sin(a) * go - vx) * ease(push > 0.05 ? 1.3 : 0.35, dt)
+      vz += (cos(a) * go - vz) * ease(push > 0.05 ? 1.3 : 0.35, dt)
+      me.vy += (-19 + (19 * me.vy * me.vy) / (limit * limit)) * dt
+      nose += (0.9 - nose) * ease(2, dt)
+      bank += (h.x * 0.6 - bank) * ease(4, dt)
+      gust.x = gust.z = lifted = 0
+    }
     const nx = me.x + (vx + gust.x) * dt,
       nz = me.z + (vz + gust.z) * dt,
       roof = roofAt(nx, nz)
-    // Into the side of a building: slide off it.
+    // Into the side of a building: bounce off it, and lose most of the speed.
     if (roof > me.y + 1.2) {
-      vx *= -0.3
-      vz *= -0.3
+      const side = roofAt(nx, me.z) > me.y + 1.2
+      if (side) vx *= -0.4
+      if (!side || roofAt(me.x, nz) > me.y + 1.2) vz *= -0.4
+      if (glide) {
+        if (air_ > 12) {
+          w.sfx("thud")
+          shake = max(shake, 0.5)
+        }
+        air_ = max(7, air_ * 0.45)
+        head = atan2(vx, vz)
+        me.yaw = turned(me.yaw, head, 0.5)
+      }
     } else {
       me.x = max(EDGE.x0 + 6, min(EDGE.x1 - 6, nx))
       me.z = max(EDGE.z0 + 6, min(EDGE.z1 - 6, nz))
     }
-    me.y += me.vy * dt
-    sideways += (h.x - sideways) * ease(4, dt)
-    if (!glide && high() < 42 && me.vy < -14) {
-      // It opens itself before it's too late.
-      glide = true
-      w.sfx("canopy")
+    me.y = min(HIGH + 60, me.y + me.vy * dt)
+    sideways = max(-1, min(1, bank))
+    const up = high()
+    if (!glide && up < 24 + -me.vy * 0.5 && me.vy < -14) open()
+    if (!crowded && up < 90) {
+      crowded = true
+      elbows(me.x, me.z)
     }
     const u = under(me.x, me.z, me.y + 0.6)
     if (me.y <= (u ?? max(0, engine.height(me.x, me.z))) + 0.1) {
+      const down = me.vy
       phase = "ground"
       me.at = "ground"
       glide = false
       me.vy = 0
+      // They hit the ground running, or sliding if they came in hot.
+      const fast = hypot(vx, vz),
+        k = min(1, 14 / (fast || 1))
+      ux = vx * k
+      uz = vz * k
+      if (fast > 15) {
+        skid = 0.9
+        w.sfx("slip")
+      }
+      sagV -= min(8, -down * 0.5)
       if (u === null) {
         const p = town.near(me.x, me.z, 90)
         if (p) {
@@ -1710,8 +2011,34 @@ export function royale(w: {
       me.pitch = 0.05
       w.sfx("landing")
       puff(me.x, me.y, me.z, 16, 0xe8e0d0, 0.8)
-      if (!turns++) w.shout(where || "Find a blaster", 1700)
+      if (!turns++) {
+        me.landed = clock
+        w.shout(where || "Find a blaster", 1700)
+        // Never out in the open with nothing to find.
+        if (
+          !chests.some((c) => !c.open && hypot(c.x - me.x, c.z - me.z) < 45) &&
+          me.y - (ground.low(me.x, me.z) ?? me.y) < 2
+        ) {
+          const p = town.any(
+            me.x - sin(me.yaw) * 18,
+            me.z - cos(me.yaw) * 18,
+            14,
+          )
+          if (p) chestAt(...p)
+        }
+      }
     }
+  }
+  // The wing goes up, and catches them.
+  function open() {
+    glide = true
+    head = hypot(vx, vz) > 3 ? atan2(vx, vz) : me.yaw
+    // Some of the fall comes out as speed.
+    air_ = max(13, min(30, hypot(vx, vz) * 0.8 + max(0, -me.vy) * 0.25))
+    nose = 0.35
+    bank = 0
+    shake = max(shake, 0.35)
+    w.sfx("canopy")
   }
   function drive(dt: number, h: Hands) {
     const c = car!,
@@ -1845,12 +2172,20 @@ export function royale(w: {
         (me.slow > 0 ? 0.5 : 1)
     me.slow = max(0, me.slow - dt)
     ads += ((h.aim && !!a ? 1 : 0) - ads) * ease(13, dt)
-    me.pace += (go - me.pace) * ease(12, dt)
     sideways = push > 0.02 ? h.x : 0
-    if (dashT > 0) {
-      dashT -= dt
-      step(me, dx_ * 16 * dt, dz_ * 16 * dt)
-    } else if (vault) {
+    const aloft_ = off > 0.1,
+      q = me.yaw - atan2(h.x, h.y),
+      tx = push > 0.02 ? sin(q) * go : 0,
+      tz = push > 0.02 ? cos(q) * go : 0
+    // How the ground leans, from a step either side.
+    const lean = (x: number, z: number) => {
+        const a = under(me.x + x, me.z + z, me.y + 0.4),
+          b = under(me.x - x, me.z - z, me.y + 0.4)
+        return a === null || b === null || abs(a - b) > 1.2 ? 0 : (a - b) / 1.6
+      },
+      sx = aloft_ ? 0 : lean(0.8, 0),
+      sz = aloft_ ? 0 : lean(0, 0.8)
+    if (vault) {
       vault.t += dt / 0.28
       const q = min(1, vault.t),
         up = min(1, q * 1.6)
@@ -1860,28 +2195,72 @@ export function royale(w: {
         vault.from[1] + (vault.to[1] - vault.from[1]) * up + sin(q * PI) * 0.4
       me.vy = 0
       if (q >= 1) vault = null
-    } else if (push > 0.02) {
-      const q = me.yaw - atan2(h.x, h.y),
-        px = me.x,
+    } else {
+      if (skid > 0) {
+        // On their knees: quick going down, short going up.
+        const v = hypot(ux, uz) || 1
+        ux += -sx * 34 * dt - (ux / v) * 6.2 * dt + (tx / 9.6) * 5 * dt
+        uz += -sz * 34 * dt - (uz / v) * 6.2 * dt + (tz / 9.6) * 5 * dt
+        const top_ = 19,
+          now = hypot(ux, uz)
+        if (now > top_) {
+          ux *= top_ / now
+          uz *= top_ / now
+        }
+        skid -= dt * (sx * ux + sz * uz < -0.5 ? 0.2 : 1)
+        if (now < 4.6 || aloft_ || wet) skid = 0
+        if (beat % 3 === 0) puff(me.x, me.y + 0.1, me.z, 1, 0xe8e0d0, 0.5)
+      } else if (dashT > 0) {
+        dashT -= dt
+        ux = dx_ * 16
+        uz = dz_ * 16
+      } else {
+        // Feet grip. Air doesn't, much, so whatever they left the ground with
+        // goes with them.
+        const k = ease(aloft_ ? 1.5 : push > 0.02 ? 11 : 14, dt),
+          up = go > 0.1 ? (sx * tx + sz * tz) / go : 0,
+          // Hills count, a bit.
+          hill = 1 - max(-0.22, min(0.3, up * 0.55))
+        if (!aloft_ || push > 0.02) {
+          ux += (tx * (aloft_ ? 1 : hill) - ux) * k
+          uz += (tz * (aloft_ ? 1 : hill) - uz) * k
+        }
+      }
+      const px = me.x,
         pz = me.z,
-        n = Math.ceil((me.pace * dt) / 0.25)
-      for (let k = 0; k < n; k++)
-        step(me, (sin(q) * me.pace * dt) / n, (cos(q) * me.pace * dt) / n)
+        want = hypot(ux, uz) * dt,
+        n = max(1, Math.ceil(want / 0.25))
+      if (want > 1e-4)
+        for (let k = 0; k < n; k++) step(me, (ux * dt) / n, (uz * dt) / n)
       const went = hypot(me.x - px, me.z - pz)
       ran += went
+      if (want > 0.02 && went < want * 0.5) {
+        // Into something. What is left goes along it.
+        const f = went / want
+        ux *= 0.35 + f * 0.6
+        uz *= 0.35 + f * 0.6
+        if (went < want * 0.2) skid = 0
+      }
       if (
         push > 0.5 &&
-        went < me.pace * dt * 0.35 &&
+        went < go * dt * 0.35 &&
         (run || hop < 0.3 || off > 0.05 || wet)
       )
         climbOver(sin(q), cos(q))
+      shoved(me, dt)
     }
+    me.pace = hypot(ux, uz)
+    // The knees: a spring that every landing pushes down on.
+    sagV += (-sag * 190 - sagV * 17) * dt
+    sag = max(-0.7, min(0.2, sag + sagV * dt))
     dashWait = max(0, dashWait - dt)
-    me.duck += ((dashT > 0 ? 1 : 0) - me.duck) * ease(10, dt)
+    me.duck += ((skid > 0 || dashT > 0 ? 1 : 0) - me.duck) * ease(12, dt)
     const was = floor(me.beat / PI)
     hop += dt
     if (hop < 0.14 && !vault && off < 0.12) {
-      me.vy = 7.2
+      // Out of a slide they keep all of it.
+      me.vy = skid > 0 ? 7.9 : 7.2
+      skid = 0
       hop = 9
       off = 0.2
       w.sfx("toss")
@@ -1889,7 +2268,7 @@ export function royale(w: {
     const aloft = vault ? true : fall(me, dt)
     off = me.vy ? off + dt : 0
     me.beat += me.pace * dt * 1.7
-    if (me.pace > 2 && !aloft && floor(me.beat / PI) !== was)
+    if (me.pace > 2 && !aloft && skid <= 0 && floor(me.beat / PI) !== was)
       w.sfx(wet ? "splash" : "step")
     for (const p of pads)
       if (hypot(p.x - me.x, p.z - me.z) < 1.5 && abs(p.y - me.y) < 1.2) {
@@ -1903,6 +2282,7 @@ export function royale(w: {
     recoil *= exp(-dt * 11)
     swap = max(0, swap - dt)
     since += dt
+    me.since += dt
     if (busy) {
       const item = kit.slots[busy.slot]
       busy.t += dt
@@ -1958,7 +2338,7 @@ export function royale(w: {
       k++
     ) {
       cool += 1 / a.rate
-      since = 0
+      since = me.since = 0
       fire(i)
     }
   }
@@ -1982,7 +2362,7 @@ export function royale(w: {
     if (!to && random() < (storm.i < 3 ? 0.8 : 0.4)) {
       let d = storm.i < 3 ? 170 : 60
       for (const c of chests) {
-        if (c.open || c.high > 0) continue
+        if (c.open || c.high > 0 || c.up) continue
         const l = hypot(c.x - f.x, c.z - f.z)
         if (l > d || outside(c.x, c.z)) continue
         d = l
@@ -2190,6 +2570,7 @@ export function royale(w: {
       if (!foe) f.yaw = turned(f.yaw, atan2(mx, mz), ease(7, dt))
     }
     if (stay && h > 0.5 && !f.vy && random() < dt * (h - 0.4) * 0.5) f.vy = 6.4
+    shoved(f, dt)
     fall(f, dt)
     f.beat += f.pace * dt * 1.7
     if (f.load > 0) {
@@ -2201,6 +2582,10 @@ export function royale(w: {
       foe &&
       f.load <= 0 &&
       f.sure > react &&
+      // Nobody opens fire on somebody who has only just landed, or before they
+      // have had time to look round themselves.
+      clock - f.landed > 4 &&
+      (clock - foe.landed > 7 || foe.since < 2) &&
       range < a.far * 1.1 &&
       f.since > (1 / a.rate) * (range > 26 ? 1.8 : 1.2)
     ) {
@@ -2363,9 +2748,14 @@ export function royale(w: {
       z: p[1],
       yaw: random() * 6,
       crate: true,
+      kind: "crate",
+      up: false,
       high: 150,
       open: false,
+      lift: 0,
+      out: null,
       prop: null,
+      lid: null,
       silk: null,
     })
     drops++
@@ -2395,6 +2785,29 @@ export function royale(w: {
     // Whatever everybody else turned up with.
     wingOf = (f: Who) => (f.me ? mine_ : gliders[(f.id * 7) % gliders.length])
   const pose = (f: Who) => {
+    if (f.fling && f.body) {
+      const q = f.fling
+      f.gun?.show(false)
+      f.silk?.show(false)
+      f.body.pose({
+        x: f.x,
+        y: f.y + min(1.1, q.t * 3),
+        z: f.z,
+        yaw: atan2(-q.vx, -q.vz),
+        pitch: -min(1.5, q.t * 4.2),
+        roll: sin(f.id) * q.t,
+        floor: -99,
+        swing: [
+          0,
+          0,
+          1.4 + sin(q.t * 20) * 0.5,
+          1.6 - sin(q.t * 18) * 0.5,
+          0.5,
+          -0.4,
+        ],
+      })
+      return
+    }
     if (f.at === "out" || f.at === "bus") {
       if (f.body) undress(f)
       return
@@ -2449,16 +2862,36 @@ export function royale(w: {
       x: f.x + (seat ? sin(car!.yaw) * seat[1] : 0),
       y: f.y + bob - f.duck * 0.42 + (seat ? seat[0] - 0.3 : 0),
       z: f.z + (seat ? cos(car!.yaw) * seat[1] : 0),
-      yaw: seat ? car!.yaw : f.yaw,
-      pitch: air && !open ? 1.35 : open ? 0.12 : lean,
-      roll: mine_ ? (open ? -sideways * 0.3 : -sideways * 0.06) : 0,
+      yaw: seat ? car!.yaw : mine_ && open ? head : f.yaw,
+      pitch:
+        air && !open
+          ? mine_
+            ? 1.25 + nose * 0.4
+            : 1.35
+          : open
+            ? 0.12 + (mine_ ? nose * 0.5 : 0)
+            : lean - (mine_ && skid > 0 ? 0.55 : 0),
+      roll: mine_
+        ? open
+          ? sideways * 0.6
+          : -sideways * 0.06
+        : open
+          ? sin(clock * 0.7 + f.id) * 0.3
+          : 0,
       floor: air ? -99 : f.y,
       frost: f.slow > 0 ? 0.6 : outside(f.x, f.z) ? 0.3 : 0,
       swing,
       side: st.side,
     })
     if (open)
-      f.silk!.at(f.x, f.y - 0.4, f.z, f.yaw, 0, mine_ ? sideways * 0.3 : 0)
+      f.silk!.at(
+        f.x,
+        f.y - 0.4,
+        f.z,
+        mine_ ? head : f.yaw,
+        mine_ ? nose * 0.55 : 0.05,
+        mine_ ? bank * 0.6 : sin(clock * 0.7 + f.id) * 0.3,
+      )
     if (mine_) return
     if (f.held !== f.arm.id) {
       f.gun?.drop()
@@ -2487,9 +2920,14 @@ export function royale(w: {
       if (l.vy || l.y > l.floor) {
         l.vy -= 16 * dt
         l.y += l.vy * dt
+        l.x += (l.vx ?? 0) * dt
+        l.z += (l.vz ?? 0) * dt
         if (l.y <= l.floor) {
           l.y = l.floor
-          l.vy = 0
+          // One hop, and then it stays put.
+          l.vy = l.bounced ? 0 : 2.2
+          l.bounced = true
+          l.vx = l.vz = 0
         }
       }
       if (d > 74 && l.prop) {
@@ -2523,17 +2961,41 @@ export function royale(w: {
         }
       }
       const d = hypot(c.x - from.x, c.z - from.z),
-        far = c.crate ? 700 : 110
-      if (c.open) continue
+        far = c.crate ? 700 : c.open ? 50 : 110
+      if (c.crate && c.open) continue
+      if (c.open && c.lift < 1) {
+        // Slow to start, then all at once.
+        c.lift = min(1, c.lift + dt * 3.6)
+        if (c.lift > 0.55 && c.out) spew(c)
+      }
       if (d > far + 12 && c.prop) {
         c.prop.drop()
         c.prop = null
+        c.lid?.drop()
+        c.lid = null
         c.silk?.drop()
         c.silk = null
       } else if (d < far && !c.prop && room > 0) {
-        c.prop = engine.make(c.crate ? crateBits : chestBits, "bright")
+        const [base, lid] = c.crate
+          ? [crateBits, null]
+          : boxes[c.kind as "trunk"].bits
+        c.prop = engine.make(base, "bright")
         c.prop.at(c.x, c.y, c.z, c.yaw)
+        if (lid) c.lid = engine.make(lid, "bright")
         room--
+      }
+      if (c.lid) {
+        const k = c.lift,
+          // Past where it stops, and back again.
+          up = k * k * (3 - 2 * k) + sin(k * PI) * 0.16,
+          [hy, hz] = boxes[c.kind as "trunk"].hinge
+        c.lid.at(
+          c.x + sin(c.yaw) * hz,
+          c.y + hy,
+          c.z + cos(c.yaw) * hz,
+          c.yaw,
+          -up * 1.9,
+        )
       }
       if (c.crate && c.high && c.prop) {
         c.silk ??= engine.make(silk, "bright")
@@ -2614,7 +3076,20 @@ export function royale(w: {
             glow[l.item.rare],
           )
     for (const c of chests) {
-      if (c.open || !c.prop) continue
+      if (!c.prop) continue
+      if (c.open) {
+        // Dust in the light, for a while.
+        if (c.lift < 1)
+          for (let k = 0; k < 10; k++)
+            dot(
+              c.x + sin(k * 2.1 + clock * 3) * 0.6,
+              c.y + 0.6 + ((k * 0.3 + clock * 3) % 2.4),
+              c.z + cos(k * 2.1 + clock * 3) * 0.6,
+              0.1,
+              boxes[c.kind as "trunk"]?.ink ?? 0xffd04a,
+            )
+        continue
+      }
       if (c.crate)
         for (let k = 0; k < 24; k++)
           dot(
@@ -2631,8 +3106,65 @@ export function royale(w: {
             c.y + 0.6 + ((k * 0.5 + clock * 0.7) % 2.2),
             c.z + cos(k * 2.1 + clock) * 0.7,
             0.08,
-            0xffd04a,
+            boxes[c.kind as "trunk"].ink,
           )
+      // The golden ones can be seen from the air.
+      if (c.kind === "gold" && phase !== "ground")
+        for (let k = 0; k < 8; k++)
+          dot(
+            c.x,
+            c.y + 2 + ((k * 3 + clock * 6) % 24),
+            c.z,
+            0.5,
+            k % 2 ? 0xffd04a : 0xfff1c0,
+          )
+    }
+    if (phase === "air") {
+      for (const t of warm) {
+        if (hypot(t.x - me.x, t.z - me.z) > 330) continue
+        const y0 = max(0, engine.height(t.x, t.z))
+        for (let k = 0; k < 40; k++) {
+          const y = ((k * 7.1 + clock * 11) % t.top) + y0,
+            a = k * 2.4 + y * 0.05,
+            r = t.r * (0.25 + ((k * 0.37) % 0.7))
+          dot(
+            t.x + sin(a) * r,
+            y,
+            t.z + cos(a) * r,
+            0.42,
+            k % 3 ? 0xffe0b0 : 0xffc07a,
+          )
+        }
+      }
+      if (glide) {
+        // Off the tips, thicker the faster it goes.
+        const ink = mine_.wake,
+          n_ = floor(max(0, min(10, (air_ - 12) * 0.6)))
+        for (const s of [-1, 1])
+          for (let k = 0; k < n_; k++) {
+            const b = 0.6 + k * 0.7 + ((clock * 9) % 0.7),
+              o = s * 3.6
+            dot(
+              me.x - cos(head) * o - sin(head) * b,
+              me.y + 4.6 + s * sin(bank) * -2.4 + sin(nose) * b,
+              me.z + sin(head) * o - cos(head) * b,
+              0.16 * (1 - k / 12),
+              ink[k % 2],
+            )
+          }
+      } else
+        // Air going past.
+        for (let k = 0; k < 16; k++) {
+          const a = k * 2.4,
+            r = 1.6 + ((k * 1.7) % 3.4)
+          dot(
+            me.x + sin(a) * r,
+            me.y - 6 + ((k * 3.1 + clock * -me.vy * 0.8) % 14),
+            me.z + cos(a) * r,
+            0.07,
+            0xffffff,
+          )
+        }
     }
     if (bus.on && phase !== "lobby")
       for (let k = 0; k < 26; k++) {
@@ -2778,10 +3310,26 @@ export function royale(w: {
     }
     if (phase === "air") {
       showHeld(null)
-      behind(me.x, me.y + 2.4, me.z, glide ? 12 : 8.5, fx, fy, fz, me.y < 80)
-      lens += ((glide ? 64 : 64 + min(16, -me.vy * 0.24)) - lens) * ease(3, dt)
-      out_.fov = lens
-      out_.roll = glide ? -sideways * 0.05 : 0
+      behind(
+        me.x,
+        me.y + 2.4,
+        me.z,
+        glide ? 11.5 + air_ * 0.06 : 8.5,
+        fx,
+        fy,
+        fz,
+        me.y < 80,
+      )
+      // The faster it goes, the wider it looks.
+      lens +=
+        ((glide ? 58 + min(20, air_ * 0.5) : 60 + min(24, -me.vy * 0.36)) -
+          lens) *
+        ease(3, dt)
+      out_.fov = lens + (up ? 8 : 0)
+      out_.roll = -bank * (glide ? 0.2 : 0.06)
+      const rush = max(0, (glide ? air_ - 24 : -me.vy - 40) * 0.004)
+      eye[0] += (random() - 0.5) * (rush + shake * 0.2)
+      eye[1] += (random() - 0.5) * (rush + shake * 0.2)
       return out_
     }
     if (car) {
@@ -2819,7 +3367,7 @@ export function royale(w: {
     showHeld(item)
     if (close) {
       eye[0] = x + (random() - 0.5) * jolt
-      eye[1] = y + 2.35 - duck * 0.85 + (random() - 0.5) * jolt
+      eye[1] = y + 2.35 + sag - duck * 0.85 + (random() - 0.5) * jolt
       eye[2] = z + (random() - 0.5) * jolt
       out_.look[0] = eye[0] + fx * 20
       out_.look[1] = eye[1] + fy * 20
@@ -2853,7 +3401,7 @@ export function royale(w: {
           gz,
           yaw + lagX * 1.1 * free_,
           pitch - recoil * 0.12 * (1 - ads * 0.7) + dip * 0.6 - lagY * free_,
-          tilt * 0.5 * free_,
+          (tilt + (skid > 0 ? 0.3 : 0)) * 0.5 * free_,
           a ? 0.54 : 0.34,
         )
         muzzle[0] = gx + fx * 0.8 + ux * 0.05
@@ -2864,7 +3412,7 @@ export function royale(w: {
       const side = up ? 1.15 : 1.35
       behind(
         x - cos(yaw) * side,
-        y + 2.95 - duck * 0.5,
+        y + 2.95 + sag * 0.6 - duck * 0.5,
         z + sin(yaw) * side,
         (up ? 6.8 : 5.4) - ads * 1.6,
         fx,
@@ -3046,13 +3594,12 @@ export function royale(w: {
           if (k >= 1) {
             f.at = "ground"
             f.y = f.to[1]
-            f.wait = 2 + random() * 5
-            // Whatever was lying where they came down.
-            if (random() < 0.8) {
-              f.arm = anArm("floor")
-              f.ammo = armOf(f.arm.id).mag
-              f.warm = random() < 0.4 ? 25 : 0
-            }
+            f.landed = clock
+            f.goal = "loot"
+            f.wait = 1.4 + random() * 2
+            // Straight into whatever they were aiming for.
+            if (f.chest && !f.chest.open) openChest(f.chest, f)
+            f.chest = null
           }
           close.push([d * 0.4, f])
           continue
@@ -3070,8 +3617,31 @@ export function royale(w: {
       settleUp(dt, far)
       close.sort((a, b) => a[0] - b[0])
       const shown = close.slice(0, 15).map((c) => c[1])
+      for (const f of folk) {
+        const q = f.fling
+        if (!q) continue
+        q.t += dt
+        q.vy -= 17 * dt
+        const nx = f.x + q.vx * dt,
+          nz = f.z + q.vz * dt
+        if (!solid(nx, f.y + 1, nz)) {
+          f.x = nx
+          f.z = nz
+        } else q.vx = q.vz = 0
+        const low = under(f.x, f.z, f.y + 0.5) ?? f.y
+        f.y = max(low, f.y + q.vy * dt)
+        if (f.y <= low) {
+          q.vy = 0
+          q.vx *= exp(-dt * 6)
+          q.vz *= exp(-dt * 6)
+        }
+        if (q.t > 0.85) {
+          puff(f.x, f.y + 0.6, f.z, 40, 0xffd04a, 1.3)
+          f.fling = null
+        }
+      }
       for (const f of folk)
-        if (f.me) pose(f)
+        if (f.me || f.fling) pose(f)
         else if (shown.includes(f)) pose(f)
         else if (f.body) undress(f)
       for (let i = shots.length - 1; i >= 0; i--)
@@ -3113,6 +3683,101 @@ export function royale(w: {
       }
     },
     drop: () => put(kit.slot),
+    // ------------------------------------------------------- the bag
+    // Swaps two pockets. Whatever was in hand stays in hand.
+    move(a: number, b: number) {
+      if (a === b || busy) return
+      const v = kit.slots
+      ;[v[a], v[b]] = [v[b], v[a]]
+      const p = v[b],
+        q = v[a]
+      // The same thing twice goes in one pile.
+      if (p && q && p.kind !== "arm" && p.kind === q.kind && p.id === q.id) {
+        const n = min(q.n, top(p) - p.n)
+        p.n += n
+        q.n -= n
+        if (q.n <= 0) v[a] = null
+      }
+      if (kit.slot === a) kit.slot = b
+      else if (kit.slot === b) kit.slot = a
+      loading = 0
+      w.sfx("grab")
+    },
+    toss: put,
+    // Half of a pile, on the ground, for a friend or for later.
+    split(i: number) {
+      const it = kit.slots[i]
+      if (!it || it.kind === "arm" || it.n < 2 || busy) return
+      const n = floor(it.n / 2)
+      it.n -= n
+      onGround({ ...it, n })
+    },
+    dump(k: Feed) {
+      const n = min(kit.feed[k], feeds[k].n)
+      if (!n) return
+      kit.feed[k] -= n
+      onGround({ kind: "feed", id: k, rare: 0, n })
+    },
+    // Blasters first, best first, then food, then things to throw.
+    tidy() {
+      if (busy) return
+      const now = held(),
+        rank = (i: Item | null) =>
+          !i
+            ? 99
+            : i.kind === "arm"
+              ? 10 - i.rare - worth(i.id, i.rare) * 0.1
+              : i.kind === "heal"
+                ? 30 - i.rare
+                : 40 - i.rare
+      kit.slots.sort((a, b) => rank(a) - rank(b))
+      const at = now ? kit.slots.indexOf(now) : 0
+      kit.slot = max(0, at)
+      loading = 0
+      w.sfx("grab")
+    },
+    // What is within arm's reach.
+    around() {
+      if (me.at !== "ground" || car) return []
+      return lying
+        .filter(
+          (l) =>
+            hypot(l.x - me.x, l.z - me.z) < 5 &&
+            abs(l.floor - me.y) < 2 &&
+            clock - l.born > 0.4,
+        )
+        .sort(
+          (a, b) =>
+            hypot(a.x - me.x, a.z - me.z) - hypot(b.x - me.x, b.z - me.z),
+        )
+        .slice(0, 8)
+        .map((l) => ({ id: l.id, item: { ...l.item } }))
+    },
+    // Picks one of those up, into a pocket of their choosing if they like.
+    pick(id: number, slot = -1) {
+      const l = lying.find((v) => v.id === id)
+      if (!l || busy || hypot(l.x - me.x, l.z - me.z) > 6) return
+      if (slot >= 0 && l.item.kind !== "feed") {
+        const there = kit.slots[slot]
+        if (
+          there &&
+          !(
+            there.kind !== "arm" &&
+            there.kind === l.item.kind &&
+            there.id === l.item.id
+          )
+        )
+          put(slot)
+        if (!kit.slots[slot]) {
+          kit.slots[slot] = { ...l.item }
+          l.prop?.drop()
+          lying.splice(lying.indexOf(l), 1)
+          w.sfx("draw")
+          return
+        }
+      }
+      take(l)
+    },
     lob: () => lobIt(kit.slots.findIndex((s) => s?.kind === "lob")),
     heal() {
       // Whatever does the most good for what they're short of.
@@ -3139,6 +3804,16 @@ export function royale(w: {
       const a = me.yaw - atan2(x, y || (x ? 0 : 1))
       dx_ = sin(a)
       dz_ = cos(a)
+      if (me.pace > 7.4 && off < 0.1 && ux * dx_ + uz * dz_ > 5) {
+        // Already running: down and slide.
+        const v = max(13.2, me.pace * 1.25)
+        ux = dx_ * v
+        uz = dz_ * v
+        skid = 1.05
+        dashWait = 1.1
+        w.sfx("slip")
+        return
+      }
       dashT = 0.3
       dashWait = 1.9
       w.sfx("dash")
@@ -3228,7 +3903,9 @@ export function royale(w: {
             ? null
             : "chest" in r
               ? {
-                  word: r.chest.crate ? "Open the package" : "Open the chest",
+                  word: r.chest.crate
+                    ? "Open the package"
+                    : "Open the " + boxes[r.chest.kind as "trunk"].name,
                   item: null,
                   key: true,
                 }
@@ -3254,6 +3931,12 @@ export function royale(w: {
           : null,
         high: phase === "air" ? round(high() / 5) * 5 : 0,
         glide,
+        fast:
+          phase === "air"
+            ? round((glide ? air_ : hypot(vx, vz, me.vy)) * 0.45) * 5
+            : 0,
+        stall: phase === "air" && glide && air_ < 9,
+        rising: phase === "air" && glide && lifted > 2,
         car: car
           ? {
               name: vehicles[car.kind].name,
@@ -3289,6 +3972,7 @@ export function royale(w: {
       lying.forEach((l) => l.prop?.drop())
       chests.forEach((c) => {
         c.prop?.drop()
+        c.lid?.drop()
         c.silk?.drop()
       })
       cars.forEach((c) => c.prop?.drop())

@@ -177,7 +177,7 @@ const main = async () => {
             const c = g.circles[min(g.circles.length - 1, g.storm.i + 1)],
               late = hypot(c.x - me.x, c.z - me.z) > c.r * 0.9,
               chest = g.chests
-                .filter((v) => !v.open && !v.high)
+                .filter((v) => !v.open && !v.high && !v.up)
                 .map((v) => ({ v, d: hypot(v.x - me.x, v.z - me.z) }))
                 .sort((a, b) => a.d - b.d)[0],
               to =
@@ -208,6 +208,15 @@ const main = async () => {
             if (process.env.JAMS)
               console.log(
                 `jam ${me.x.toFixed(1)}, ${me.z.toFixed(1)}, ${me.y.toFixed(1)}, ground ${ground.low(me.x, me.z)}, tall ${tops.tall(me.x, me.z)}`,
+              )
+            if (process.env.JAMS && jammed % 5 === 1)
+              console.log(
+                "  going " + JSON.stringify(path.slice(at, at + 2)),
+                [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2].map((v) =>
+                  [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2]
+                    .map((u) => ground.floor(me.x + u, me.z + v, me.y + 0.25)?.toFixed(1) ?? "--")
+                    .join(" "),
+                ),
               )
             path = []
             at = 0

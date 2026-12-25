@@ -16,6 +16,11 @@ const clothes: Record<string, number> = {
   "who:knight": 550,
   "who:astronaut": 700,
   "who:wedge": 800,
+  "who:yeti": 650,
+  "who:diver": 620,
+  "who:ninja": 520,
+  "who:bee": 380,
+  "who:ghost": 460,
   "hat:cheese": 90,
   "hat:cowboy": 120,
   "hat:hardhat": 80,
@@ -140,4 +145,5 @@ export const prized: Record<string, string> = {
   "hat:fox": "Finish the wildlife",
   "hand:key": "Start with a favor for Walt",
   "top:mastodon": "Finish the fossils and rocks",
+  "who:champ": "Be the last one off the 80",
 }
