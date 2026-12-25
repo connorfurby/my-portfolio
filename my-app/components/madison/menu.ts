@@ -112,7 +112,7 @@ const play: Shelf[] = [
       {
         id: "defend",
         name: "Hold the line",
-        line: "Invaders want a landmark. Fifteen blasters say no.",
+        line: "Invaders want a landmark. Forty blasters say no.",
         go: "defend:story",
       },
       {
@@ -148,7 +148,7 @@ const play: Shelf[] = [
       {
         id: "show",
         name: "Show and tell",
-        line: "All fifteen blasters, one after another.",
+        line: "Every blaster there is, one after another.",
         go: "defend:show",
       },
       {
