@@ -1040,7 +1040,7 @@ const bowling = () =>
       [8.4, -9.4, 4.4, 1.8],
       [2.9, -5.6, 1.1, 1.6],
     ],
-    spots: [{ at: [0, -5.6], r: 3, label: "Bowl", act: "bowl" }],
+    spots: [{ at: [0, -5.6], r: 3, label: "Bowl ten frames", act: "play:lanes" }],
     folk: [
       {
         at: [8.4, -10.6],

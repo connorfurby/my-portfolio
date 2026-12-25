@@ -314,13 +314,16 @@ export function derby(w: Field): Sport {
       p.swing[5] = -0.25
       me.pose(p)
       // The bat: up off the shoulder, then level and round.
-      const round_ = mix(-2.5, 1.9, turn),
-        flat = swing < 0 ? 0.35 : sin(min(1, s * 1.7) * PI * 0.5) * 1.55
+      const round_ = mix(-0.3, 3.4, turn),
+        flat =
+          swing < 0
+            ? 0.16 + sin(time * 3) * 0.08
+            : sin(min(1, s * 2.2) * PI * 0.5) * 1.55
       lumber.at(
-        X - 0.5,
-        y0 + mix(1.25, mix(1.1, ay, 0.7), turn),
+        X - mix(0.12, 0.6, min(1, turn * 2)),
+        y0 + mix(1.3, mix(1.1, ay, 0.7), turn),
         Z - 0.1,
-        round_ + PI / 2,
+        round_,
         flat,
         0,
       )

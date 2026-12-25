@@ -8,7 +8,6 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { Bit, Engine, Figure, Pose, Prop, Swarm } from "./engine"
 import { poiOf, pois, stations, way, type Poi } from "./atlas"
-import { bowl } from "./bowl"
 import { discs, TEE } from "./discs"
 import { flyers } from "./flyers"
 import { curd, dropped, PAY, pocket } from "./loose"
@@ -1878,7 +1877,6 @@ export default function Roam({
                 flight.sfx("coin")
                 return toast(`You got ${what}. It’s on me.`)
               }
-              if (s.act === "bowl") return play()
               if (s.act.startsWith("cheer:")) {
                 flight.sfx("roar")
                 wave = 2.4
@@ -2222,28 +2220,6 @@ export default function Roam({
       carried?.drop()
       carried = engine?.make(bits) ?? null
       carriedAt = performance.now() / 1000
-    }
-    const play = () => {
-      if (!engine) return
-      const b = bowl(
-        engine,
-        (s) => flight.sfx(s),
-        (text) => {
-          order(text)
-        },
-        (score) => {
-          game = null
-          b.drop()
-          furniture = furniture.filter((f) => f !== b)
-          order("")
-          find("score-bowl")
-          toast(
-            `${score} over three frames. ${score > 26 ? "Somebody get this person a jacket." : score > 14 ? "Respectable." : "The shoes were wrong."}`,
-          )
-        },
-      )
-      game = b
-      furniture.push(b)
     }
     // Keeps the way up to date, without working it out every frame.
     const guide = (to: [number, number], id: string) => {

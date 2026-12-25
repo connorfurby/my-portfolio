@@ -114,7 +114,10 @@ const main = async () => {
             off = wrap(atan2(dx, dz) + ex - me.yaw),
             fast = (2.4 + sharp * 5) * dt
           h.turn = -max(-fast, min(fast, off))
-          h.tip = max(-fast, min(fast, -atan2(dy, hypot(dx, dz)) + ey - me.pitch))
+          h.tip = max(
+            -fast,
+            min(fast, -atan2(dy, hypot(dx, dz)) + ey - me.pitch),
+          )
           h.fire = abs(off) < 0.06 + 0.7 / near.d && near.d < 50
           h.x = side * 0.7
           h.y = near.d > 18 ? 0.8 : near.d < 7 ? -0.6 : 0
@@ -142,7 +145,8 @@ const main = async () => {
         if (frames > 60) worst = max(worst, c)
         g.folk.forEach((f, i) => {
           if (!Number.isFinite(f.x + f.y + f.z + f.yaw)) throw Error("lost one")
-          if (hypot(f.x - was[i][0], f.z - was[i][1]) > 1) was[i] = [f.x, f.z, t]
+          if (hypot(f.x - was[i][0], f.z - was[i][1]) > 1)
+            was[i] = [f.x, f.z, t]
           else if (i && f.down <= 0 && t - was[i][2] > 9) {
             still_++
             was[i][2] = t
@@ -153,7 +157,13 @@ const main = async () => {
       out.push(
         `${over ? "won" : "lost"} ${play === "range" ? e.points : e.score.join("-")} mine ${e.ranks.find((q) => q.me)!.tags}/${e.ranks.find((q) => q.me)!.outs} =${g.grade()} ${(t / 60).toFixed(1)}m`,
       )
-      if (process.env.WHY) console.log(e.ranks.map((q) => q.name + q.team + ":" + q.tags + "/" + q.outs).join(" "), g.bunks.length)
+      if (process.env.WHY)
+        console.log(
+          e.ranks
+            .map((q) => q.name + q.team + ":" + q.tags + "/" + q.outs)
+            .join(" "),
+          g.bunks.length,
+        )
       g.drop()
     }
     console.log(

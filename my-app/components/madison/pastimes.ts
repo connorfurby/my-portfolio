@@ -8,6 +8,11 @@ export type SportId =
   | "kicks"
   | "saves"
   | "boot"
+  | "bat"
+  | "bags"
+  | "lanes"
+  | "drill"
+  | "jump"
   | "hoops"
   | "rally"
   | "volley"
@@ -109,6 +114,84 @@ export const pastimes: Record<SportId, Pastime> = {
       "The pad aims into the wind. Hold for power and let go in the green, then tap to stop the needle in the middle.",
     pads: "stick",
     begin: () => import("./boot").then((m) => m.kicking),
+  },
+  bat: {
+    id: "bat",
+    name: "Home run derby",
+    line: "Fourteen pitches off the Terrace. The fence is in the lake.",
+    sign: "Splash hits only",
+    label: "Grab a bat",
+    start: [-1287, -258],
+    see: [-1287, -280],
+    goal: "Put as many as you can past the buoys. The rafts pay extra.",
+    keys: "Mouse or WASD moves the bat’s ring. Space or click swings. Get the ring where the ball’s going, and swing as it gets there. Swing under it to lift it.",
+    thumbs:
+      "Drag or use the pad to move the ring. Tap Swing as the ball gets there. Aim a touch under it to lift it.",
+    pads: "stick",
+    mouse: true,
+    begin: () => import("./bat").then((m) => m.derby),
+  },
+  bags: {
+    id: "bags",
+    name: "Cornhole",
+    line: "Bags on Library Mall. One on the board, three in the hole.",
+    sign: "Winner stays",
+    label: "Play cornhole",
+    start: [-1247, -68],
+    see: [-1238, -68],
+    goal: "First to seven. Bags cancel out. Win and somebody better steps up.",
+    keys: "A and D line it up. Hold Space, and let go in the green: just short of the hole, so it slides in.",
+    thumbs:
+      "The pad lines it up. Hold, and let go in the green: just short of the hole, so it slides in.",
+    pads: "stick",
+    begin: () => import("./bags").then((m) => m.cornhole),
+  },
+  lanes: {
+    id: "lanes",
+    name: "Ten pins",
+    line: "All ten frames, on the real lanes under Union South.",
+    sign: "Shoes required",
+    label: "Bowl ten frames",
+    start: [-1936, 281],
+    see: [-1950, 281],
+    goal: "Ten frames, scored properly. Strikes and spares carry over.",
+    keys: "A and D pick where to stand. Space sets it, stops the angle, then hold for power and let go in the green. A and D bend it while it rolls.",
+    thumbs:
+      "The pad picks where to stand. Tap to set it, tap to stop the angle, then hold for power and let go in the green. The pad bends it while it rolls.",
+    pads: "stick",
+    room: "bowling",
+    begin: () => import("./lanes").then((m) => m.tenPins),
+  },
+  drill: {
+    id: "drill",
+    name: "Two-minute drill",
+    line: "Two minutes, four receivers, and seventy-five yards of Camp Randall.",
+    sign: "Quarterback wanted",
+    label: "Run the two-minute drill",
+    start: [-2306, 530],
+    see: [-2306, 500],
+    goal: "Score as many as you can before the clock runs out.",
+    keys: "Space snaps it. E picks who to throw to. Tap Space for a dart, hold it for a rainbow. WASD moves in the pocket, and runs after the catch. E jukes.",
+    thumbs:
+      "Hike, then pick who to throw to. Tap Throw for a dart, hold it for a rainbow. Your left thumb moves in the pocket, and runs after the catch.",
+    pads: "stick",
+    begin: () => import("./drill").then((m) => m.twoMinutes),
+  },
+  jump: {
+    id: "jump",
+    name: "Jump Around",
+    line: "End of the third quarter. Keep the whole section on the beat.",
+    sign: "Third quarter",
+    label: "Start the section",
+    start: [-2338, 515],
+    see: [-2338, 490],
+    goal: "Hit every beat as it lands. Miss too many and they sit down.",
+    keys: "A claps left, D claps right, Space jumps. Press as each bar crosses its pad.",
+    thumbs:
+      "Clap with each thumb, and jump with the middle one, as each bar crosses its pad.",
+    pads: "sides",
+    left: "Clap",
+    begin: () => import("./jump").then((m) => m.jumpAround),
   },
   hoops: {
     id: "hoops",

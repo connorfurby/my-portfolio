@@ -22,6 +22,16 @@ import { volley } from "../../components/madison/sand"
 import { shootout } from "../../components/madison/puck"
 import { hill } from "../../components/madison/slope"
 import { kicking } from "../../components/madison/boot"
+import { derby } from "../../components/madison/bat"
+import { cornhole } from "../../components/madison/bags"
+import { tenPins } from "../../components/madison/lanes"
+import { twoMinutes } from "../../components/madison/drill"
+import { jumpAround, write } from "../../components/madison/jump"
+import {
+  choose as pickLevel,
+  step,
+  twisted,
+} from "../../components/madison/ladder"
 import { spotKicks } from "../../components/madison/pitch"
 import { mendota } from "../../components/madison/climb"
 import { eights, rhythm } from "../../components/madison/crew"
@@ -128,6 +138,117 @@ function play(
   s.drop()
 }
 const rnd = (a: number, b: number) => a + Math.random() * (b - a)
+// ------------------------------------------------- the newest five, by level
+const ONLY = (globalThis as unknown as { process: { argv: string[] } }).process
+  .argv[2]
+for (const id of ["bat", "bags", "lanes", "drill", "jump"])
+  for (const level of [1, 5, 10])
+    for (const slop of [0.3, 1]) {
+      pickLevel("" + id, level)
+      step("" + id, level)
+      const tag = `${id} ${level} ${slop < 1 ? "good" : "rough"}`
+      let miss = 0,
+        since = 0
+      if (id === "bat") {
+        let when = 0,
+          went = false,
+          ax = 0,
+          ay = 1
+        play(tag, derby, (f, t) => {
+          if (f.main !== "Swing") {
+            went = false
+            miss = rnd(-0.09, 0.09) * slop
+            return {}
+          }
+          // The ball is the third thing made: how far off it still is.
+          const [x = -1287, y = 11, z = -259] = made[0],
+            away = -259 - z,
+            v = (when - away) * 60
+          when = away
+          const soon = v > 2 ? away / v : 9
+          if (soon < 0.115 + miss && away < 12 && away > -2) went = true
+          // Follows it, and stays a touch under.
+          const go = v > 2 && v < 60 ? 1 : 0,
+            far = (n: number) => Math.max(-1, Math.min(1, n * 9)) * go,
+            kx = far(x + 1287 - ax + miss * 1.5),
+            ky = far(y - 10.9 - 0.07 - ay + miss * 1.5)
+          ax += (kx * 1.7) / 60
+          ay += (ky * 1.7) / 60
+          return { main: went, x: kx, y: ky }
+        })
+      } else if (id === "bags")
+        play(
+          tag,
+          cornhole,
+          (f) => {
+            if (f.main === "Hold") {
+              miss = rnd(-0.1, 0.1) * slop
+              return { main: true }
+            }
+            const mid = f.hi ? (f.lo + f.hi) / 2 : 0.55
+            return { main: f.main === "Let go" && f.bar < mid + miss }
+          },
+          3000,
+        )
+      else if (id === "lanes")
+        play(
+          tag,
+          tenPins,
+          (f, t) => {
+            if (f.main === "Let go") return { main: f.bar < 0.75 + miss }
+            if (f.main === "Stand here") {
+              since = t
+              miss = rnd(-0.2, 0.2) * slop
+              return { main: t % 0.4 > 0.3 }
+            }
+            const rate = 1.7 + ((level - 1) / 9) * 1.3
+            return { main: (t - since) * rate > Math.PI + miss * 1.5 }
+          },
+          3000,
+        )
+      else if (id === "drill")
+        play(tag, twoMinutes, (f, t) => {
+          if (f.main === "Hike") {
+            miss = t + rnd(1.3, 2.6)
+            return { main: t % 0.8 > 0.6 }
+          }
+          return {
+            main: f.main === "Let go" ? f.bar < 0.35 * slop + 0.05 : t > miss,
+            second: t % 1.1 > 0.9,
+            y: f.main ? 0 : 1,
+          }
+        })
+      else {
+        const l = (level - 1) / 9,
+          pace = (1.75 + l) * (twisted("quick") ? 1.12 : 1),
+          song = write(level, 0.12 + l * 0.6, 26).map((b) => ({
+            ...b,
+            when: (b.at + 1) / pace + rnd(-0.13, 0.13) * slop,
+          }))
+        let left = false
+        play(
+          tag,
+          (w) => {
+            const s = jumpAround(w),
+              f = s.frame
+            s.frame = (dt, t) => {
+              w.hands.hitsL = left ? 1 : 0
+              return f(dt, t)
+            }
+            return s
+          },
+          (f, t) => {
+            const on = (lane: number) =>
+              song.some((b) => b.lane === lane && Math.abs(b.when - t) < 0.009)
+            left = on(0)
+            return { main: on(2), second: on(1) }
+          },
+        )
+      }
+    }
+
+if (ONLY === "new")
+  (globalThis as unknown as { process: { exit(): void } }).process.exit()
 // ---------------------------------------------------------------------- golf
 for (const h of course) {
   // The fewest strokes a patient search can find.
