@@ -87,7 +87,7 @@ export async function POST(request: Request) {
       way,
       look,
       wear:
-        typeof body.wear === "string" && /^[0-9a-z]{57}$/.test(body.wear)
+        typeof body.wear === "string" && /^[0-9a-zA-Z]{57}$/.test(body.wear)
           ? body.wear
           : undefined,
       waves,

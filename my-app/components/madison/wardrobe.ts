@@ -1,5 +1,15 @@
 import type { Bit, Limb } from "./engine"
 import { bucky, goose, rover, turkey } from "./figures"
+import {
+  backThird,
+  faceThird,
+  finery,
+  hairMore,
+  handThird,
+  hatThird,
+  legMore,
+  topMore,
+} from "./finery"
 import { isSuit, suits } from "./suits"
 import { backMore, faceMore, handMore, hatMore, more } from "./trims"
 
@@ -50,47 +60,57 @@ export const bodies = list(
 ) as { id: Body; name: string }[]
 export const options = {
   hair: list(
-    "short:Short,long:Long,bun:Bun,curls:Curls,ponytail:Ponytail,mohawk:Mohawk,buzz:Buzz cut",
+    "short:Short,long:Long,bun:Bun,curls:Curls,ponytail:Ponytail,mohawk:Mohawk,buzz:Buzz cut" +
+      finery.hair,
   ),
   top: list(
-    "coat:Coat,hoodie:Hoodie,jersey:Jersey,puffer:Puffer,flannel:Flannel,sweater:Striped sweater,tee:T-shirt,suit:Suit,vest:Life vest",
+    "coat:Coat,hoodie:Hoodie,jersey:Jersey,puffer:Puffer,flannel:Flannel,sweater:Striped sweater,tee:T-shirt,suit:Suit,vest:Life vest" +
+      finery.top,
   ),
   legs: list(
-    "jeans:Pants,shorts:Shorts,overalls:Striped overalls,skirt:Skirt,snow:Snow pants",
+    "jeans:Pants,shorts:Shorts,overalls:Striped overalls,skirt:Skirt,snow:Snow pants" +
+      finery.legs,
   ),
   hat: list(
     "none:None,beanie:Beanie,cap:Cap,backward:Backward cap,cheese:Cheesehead,grad:Grad cap,cowboy:Cowboy hat,hardhat:Hard hat,ears:Badger ears,crown:Crown,santa:Santa hat,phones:Headphones,helmet:Bike helmet,propeller:Propeller,viking:Viking,wizard:Wizard,halo:Halo,chef:Chef" +
-      more.hat,
+      more.hat +
+      finery.hat,
   ),
   face: list(
     "none:None,glasses:Glasses,shades:Sunglasses,goggles:Ski goggles,beard:Beard,mustache:Mustache,paint:Game day paint,mask:Goalie mask" +
-      more.face,
+      more.face +
+      finery.face,
   ),
   back: list(
     "none:None,pack:Backpack,cape:Cape,flag:W flag,guitar:Guitar,skis:Skis,wings:Wings,jet:Jetpack,tuba:Tuba,chair:Terrace chair,curd:Curd sack,balloon:Balloon" +
-      more.back,
+      more.back +
+      finery.back,
   ),
   hand: list(
     "none:Nothing,coffee:Coffee,finger:Foam finger,book:Book,curds:Cheese curds,brolly:Umbrella,phone:Phone,lantern:Lantern" +
-      more.hand,
+      more.hand +
+      finery.hand,
   ),
   trail: list(
     "none:None,snow:Snow,leaves:Leaves,sparks:Sparks,hearts:Hearts,confetti:Confetti,bubbles:Bubbles,curds:Cheese curds,stars:Stars" +
-      more.trail,
+      more.trail +
+      finery.trail,
   ),
 }
 export type Part = keyof typeof options
 export const dyes = [
   0xc5203a, 0x8a1428, 0xf9772f, 0xffc53a, 0x54b86a, 0x2f7a5a, 0x7addd6,
   0x4a90e2, 0x2c4a8c, 0x6a5ac0, 0x8c4876, 0xf58cb0, 0xfff6ec, 0xb0a8be,
-  0x6a6480, 0x2a2440, 0x8a5238, 0xd8b48a,
+  0x6a6480, 0x2a2440, 0x8a5238, 0xd8b48a, 0xff5fa2, 0xa8e05a, 0x1fb8c8,
+  0x5a2a6a, 0x3a5a3a, 0xe8d8ff, 0x101018, 0xffe9a0,
 ]
 export const skins = [
-  0xffd6b4, 0xffbe96, 0xe29e74, 0xc07e58, 0xa0664c, 0x6e443a,
+  0xffd6b4, 0xffbe96, 0xe29e74, 0xc07e58, 0xa0664c, 0x6e443a, 0x4e2e28,
+  0xf6e4d4, 0x7fc0a8, 0x8fa8ff,
 ]
 export const dyesHair = [
   0x2e2034, 0x6c423a, 0xa65034, 0xdaaa6e, 0xf2e0b0, 0xb0a8be, 0xc5203a,
-  0x4a90e2, 0xf58cb0, 0x54b86a,
+  0x4a90e2, 0xf58cb0, 0x54b86a, 0x8f6bd8, 0xf9772f, 0xffffff, 0x1fb8c8,
 ]
 const base: Look = {
   who: "person",
@@ -374,9 +394,9 @@ export function hangers(): (Look | null)[] {
   try {
     const v = JSON.parse(localStorage.getItem(HUNG) ?? "[]")
     if (Array.isArray(v))
-      return [0, 1, 2].map((i) => (v[i] ? whole(v[i]) : null))
+      return [0, 1, 2, 3, 4, 5].map((i) => (v[i] ? whole(v[i]) : null))
   } catch {}
-  return [null, null, null]
+  return [null, null, null, null, null, null]
 }
 export function hang(i: number, look: Look) {
   const all = hangers()
@@ -434,7 +454,7 @@ export function dressed(l: Look): Limb[] {
     [0, 1.98, 0.34, 0.2, 0.05, 0.03, 0x8a3a3a],
   ]
   // Hair, less of it under a hat.
-  const under = !/^(none|phones|ears|flowers)$/.test(l.hat),
+  const under = !/^(none|phones|ears|flowers|antlers|visor)$/.test(l.hat),
     h = l.hairs
   if (l.hair !== "mohawk" && l.hair !== "buzz") {
     head.push(
@@ -486,6 +506,7 @@ export function dressed(l: Look): Limb[] {
           ]),
     ])
       head.push([x, y, z, 0.28, 0.28, 0.28, shade(h, 1.12)])
+  head.push(...hairMore(l, under))
   head.push(...faceBits(l), ...hatBits(l))
 
   const body: Bit[] = [
@@ -572,6 +593,10 @@ export function dressed(l: Look): Limb[] {
     sleeve = l.skin
     cuff = l.skin
   }
+  const top_ = topMore(l)
+  body.push(...top_.bits)
+  sleeve = top_.sleeve ?? sleeve
+  cuff = top_.cuff ?? cuff
   if (l.legs === "overalls") {
     for (let i = 0; i < 5; i++)
       body.push([
@@ -588,6 +613,19 @@ export function dressed(l: Look): Limb[] {
       [0.24, 1.44, 0, 0.12, 0.44, 0.52, l.pants],
     )
   }
+  if (l.legs === "kilt") {
+    for (let i = 0; i < 6; i++)
+      body.push([
+        -0.4 + i * 0.16,
+        0.46,
+        0,
+        0.15,
+        0.44,
+        0.66,
+        i % 2 ? l.pants : shade(l.pants, 1.3),
+      ])
+    body.push([0, 0.62, 0, 0.98, 0.05, 0.68, l.trim])
+  }
   if (l.legs === "skirt")
     body.push(
       [0, 0.62, 0, 0.92, 0.3, 0.6, l.pants],
@@ -601,7 +639,8 @@ export function dressed(l: Look): Limb[] {
       [x, 1.06, 0, 0.27 + fat, 0.1, 0.32 + fat, cuff],
       [x, 0.9, 0, 0.22, 0.18, 0.24, l.skin],
     ]
-    if (l.top === "tee") bits.push([x, 1.5, 0, 0.29, 0.32, 0.34, l.coat])
+    if (l.top === "tee" || l.top === "hawaiian")
+      bits.push([x, 1.5, 0, 0.29, 0.32, 0.34, l.coat])
     if (l.top === "sweater" || l.top === "flannel")
       for (const y of [1.24, 1.5])
         bits.push([x, y, 0, 0.26, 0.08, 0.31, l.trim])
@@ -612,7 +651,8 @@ export function dressed(l: Look): Limb[] {
     return { at: [x, 1.74, 0], bits }
   }
   const leg = (x: number): Limb => {
-    const short = l.legs === "shorts" || l.legs === "skirt",
+    const short =
+        l.legs === "shorts" || l.legs === "skirt" || l.legs === "kilt",
       bits: Bit[] = [
         [x, short ? 0.52 : 0.16, 0, 0.32, short ? 0.38 : 0.74, 0.36, l.pants],
         [x, 0, 0.06, 0.34, 0.18, 0.5, l.shoes],
@@ -625,6 +665,7 @@ export function dressed(l: Look): Limb[] {
         [x - 0.08, 0.16, 0, 0.09, 0.74, 0.37, white],
         [x + 0.1, 0.16, 0, 0.09, 0.74, 0.37, white],
       )
+    bits.push(...legMore(l, x))
     if (l.legs === "snow")
       bits.push(
         [x, 0.18, 0, 0.42, 0.5, 0.46, shade(l.pants, 1.05)],
@@ -775,7 +816,7 @@ function hatBits(l: Look): Bit[] {
         [0, 2.4, 0, 0.8, 0.08, 0.76, c],
       ]
   }
-  return hatMore(l)
+  return [...hatMore(l), ...hatThird(l)]
 }
 function faceBits(l: Look): Bit[] {
   const h = l.hairs
@@ -841,7 +882,7 @@ function faceBits(l: Look): Bit[] {
         [0, 2.34, 0.4, 0.08, 0.1, 0.02, 0xc5203a],
       ]
   }
-  return faceMore(l)
+  return [...faceMore(l), ...faceThird(l)]
 }
 function backBits(l: Look): Bit[] {
   const c = l.pack
@@ -949,7 +990,7 @@ function backBits(l: Look): Bit[] {
         [0.12, 3.62, 0.06, 0.12, 0.2, 0.02, white, 0.5],
       ]
   }
-  return backMore(l)
+  return [...backMore(l), ...backThird(l)]
 }
 function handBits(l: Look, x: number): Bit[] {
   switch (l.hand) {
@@ -997,7 +1038,7 @@ function handBits(l: Look, x: number): Bit[] {
         [x, 0.26, 0.16, 0.34, 0.05, 0.34, ink],
       ]
   }
-  return handMore(l, x)
+  return [...handMore(l, x), ...handThird(l, x)]
 }
 // The others can still have a hat, something on their back and something to hold.
 function withTrim(limbs: Limb[], l: Look): Limb[] {
@@ -1211,7 +1252,9 @@ export function seated(
   }
   return out
 }
-// Small enough to send with every step, so everyone else sees it too.
+// Small enough to send with every step, so everyone else sees it too. One letter
+// for each thing, so there can be up to 62 on a rack.
+const DIGITS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 const LIST = Object.keys(options) as Part[],
   TINTS = [
     "skin",
@@ -1229,21 +1272,23 @@ export const fold = (l: Look) =>
     bodies.findIndex((b) => b.id === l.who),
   ).toString(36) +
   LIST.map((k) =>
-    Math.max(
-      0,
-      options[k].findIndex((o) => o.id === l[k]),
-    ).toString(36),
+    DIGITS.charAt(
+      Math.max(
+        0,
+        options[k].findIndex((o) => o.id === l[k]),
+      ),
+    ),
   ).join("") +
   TINTS.map((k) => l[k].toString(16).padStart(6, "0")).join("")
 export const FOLDED = 1 + LIST.length + TINTS.length * 6
 export function unfold(s: unknown): Look | null {
-  if (typeof s !== "string" || s.length !== FOLDED || !/^[0-9a-z]+$/.test(s))
+  if (typeof s !== "string" || s.length !== FOLDED || !/^[0-9a-zA-Z]+$/.test(s))
     return null
   const l = whole({
     who: bodies[parseInt(s[0], 36)]?.id ?? "person",
   }) as unknown as Record<string, unknown>
   LIST.forEach((k, i) => {
-    l[k] = (options[k][parseInt(s[1 + i], 36)] ?? options[k][0]).id
+    l[k] = (options[k][DIGITS.indexOf(s[1 + i])] ?? options[k][0]).id
   })
   TINTS.forEach((k, i) => {
     const at = 1 + LIST.length + i * 6

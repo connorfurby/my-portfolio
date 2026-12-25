@@ -1,5 +1,6 @@
 "use client"
 import { useEffect, useMemo, useRef, useState } from "react"
+import Swap from "./Swap"
 import { count } from "./count"
 import type { Bit } from "./engine"
 import { flight } from "./flight"
@@ -400,6 +401,7 @@ export default function Showroom({
     >
       <header className="bayTop">
         <h2>Garage</h2>
+        <Swap at="shop" leave={() => box.current?.close()} />
         <Balance />
         <button aria-label="Close" onClick={() => box.current?.close()}>
           <X size={20} />

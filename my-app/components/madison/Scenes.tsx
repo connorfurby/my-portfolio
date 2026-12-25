@@ -45,7 +45,32 @@ export default function Scenes({ close }: { close: () => void }) {
     [over, hover] = useState(""),
     [themes, stock] = useState(() => offered([])),
     // On a phone: a short strip under the city, or the whole screen of them.
-    [full, fill] = useState(false)
+    [full, fill] = useState(false),
+    // On a big screen it stands down the side, with everything on one page.
+    [wide, spread] = useState(false),
+    [liked, like] = useState<string[]>([]),
+    [group, narrow] = useState<string>("all"),
+    [rolling, roll] = useState(false)
+  useEffect(() => {
+    const q = matchMedia("(min-width: 801px) and (min-aspect-ratio: 1/1)"),
+      see = () => spread(q.matches)
+    see()
+    q.addEventListener("change", see)
+    try {
+      const v = JSON.parse(localStorage.getItem("madison-liked") ?? "[]")
+      if (Array.isArray(v)) like(v)
+    } catch {}
+    return () => q.removeEventListener("change", see)
+  }, [])
+  const heart = (id: string) => {
+    const next = liked.includes(id)
+      ? liked.filter((v) => v !== id)
+      : [...liked, id]
+    like(next)
+    try {
+      localStorage.setItem("madison-liked", JSON.stringify(next))
+    } catch {}
+  }
   const sheet = useRef<HTMLDivElement>(null),
     strip = useRef<HTMLDivElement>(null),
     pull = useRef({ id: -1, y: 0, at: 0 })
@@ -87,12 +112,13 @@ export default function Scenes({ close }: { close: () => void }) {
     if (!box || !el) return
     const a = el.getBoundingClientRect(),
       b = box.getBoundingClientRect(),
-      wide = box.scrollWidth > box.clientWidth + 4
+      sideways =
+        !box.classList.contains("wall") && box.scrollWidth > box.clientWidth + 4
     box.scrollBy({
-      left: wide
+      left: sideways
         ? a.left - b.left - (middle ? (b.width - a.width) / 2 : 20)
         : 0,
-      top: wide ? 0 : a.top - b.top - (middle ? (b.height - a.height) / 2 : 8),
+      top: sideways ? 0 : a.top - b.top - (middle ? (b.height - a.height) / 2 : 8),
       behavior: still(),
     })
   }
@@ -174,6 +200,15 @@ export default function Scenes({ close }: { close: () => void }) {
     setTheme(to)
     card(to)?.focus({ preventScroll: true })
   }
+  // One after another, for as long as this is open.
+  useEffect(() => {
+    if (!rolling) return
+    const t = setInterval(() => {
+      if (!sheet.current?.closest("dialog")?.open) return roll(false)
+      go.current(1)
+    }, 9000)
+    return () => clearInterval(t)
+  }, [rolling])
   function drop(e: React.PointerEvent, done: boolean) {
     const p = pull.current,
       panel = sheet.current?.closest("dialog")
@@ -210,6 +245,14 @@ export default function Scenes({ close }: { close: () => void }) {
         onPointerCancel={(e) => drop(e, true)}
       >
         <i className="grab" aria-hidden />
+        <Image
+          className="sceneHero"
+          src={"/imgs/themes/" + told.id + ".webp"}
+          width={416}
+          height={234}
+          unoptimized
+          alt=""
+        />
         <div className="sceneTold" aria-live="polite">
           <h2>
             {told.name}
@@ -235,6 +278,26 @@ export default function Scenes({ close }: { close: () => void }) {
         </button>
       </header>
       <div className="sceneBar">
+        {wide && (
+          <div className="sceneSift" role="group" aria-label="Which scenes">
+            {[
+              ["all", "All"],
+              ...(liked.length ? [["liked", "Liked"]] : []),
+              ...groups,
+            ].map(([id, name]) => (
+              <button
+                key={id}
+                aria-pressed={group === id}
+                onClick={() => {
+                  narrow(id)
+                  strip.current?.scrollTo({ top: 0 })
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="sheetTabs" role="tablist" aria-label="What to change">
           {pages.map((name, i) => (
             <button
@@ -286,52 +349,73 @@ export default function Scenes({ close }: { close: () => void }) {
         )}
       </div>
       <div
-        className={"sheetBody" + (page ? "" : " strip")}
+        className={"sheetBody" + (wide ? " wall" : page ? "" : " strip")}
         role="tabpanel"
         id="look-page"
         aria-labelledby={"look-" + page}
         key={page}
         ref={strip}
       >
-        {page === 0 &&
-          groups.map(([id, name]) => (
+        {(page === 0 || wide) &&
+          (wide && group === "liked"
+            ? ([["liked", "Liked"]] as const)
+            : groups.filter(([id]) => !wide || group === "all" || group === id)
+          ).map(([id, name]) => (
             <section key={id} data-group={id} aria-label={name}>
               <h3>{name}</h3>
               <div className="sceneGrid">
                 {themes
-                  .filter((t) => t.group === id)
+                  .filter((t) =>
+                    id === "liked" ? liked.includes(t.id) : t.group === id,
+                  )
                   .map((t) => (
-                    <button
-                      key={t.id}
-                      data-scene={t.id}
-                      aria-pressed={scene === t.id}
-                      onClick={() => setTheme(t.id)}
-                      onPointerEnter={(e) =>
-                        e.pointerType === "mouse" && hover(t.id)
-                      }
-                      onPointerLeave={() => hover("")}
-                      onKeyDown={(e) => {
-                        const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
-                        if (!by) return
-                        e.preventDefault()
-                        step(by)
-                      }}
-                      style={{ "--c": t.iris } as CSSProperties}
-                    >
-                      <Image
-                        src={"/imgs/themes/" + t.id + ".webp"}
-                        width={416}
-                        height={234}
-                        unoptimized
-                        alt=""
-                      />
-                      <b>{t.name}</b>
-                    </button>
+                    <div className="sceneCard" key={t.id}>
+                      <button
+                        data-scene={t.id}
+                        aria-pressed={scene === t.id}
+                        onClick={() => setTheme(t.id)}
+                        onPointerEnter={(e) =>
+                          e.pointerType === "mouse" && hover(t.id)
+                        }
+                        onPointerLeave={() => hover("")}
+                        onKeyDown={(e) => {
+                          const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+                          if (!by) return
+                          e.preventDefault()
+                          step(by)
+                        }}
+                        style={{ "--c": t.iris } as CSSProperties}
+                      >
+                        <Image
+                          src={"/imgs/themes/" + t.id + ".webp"}
+                          width={416}
+                          height={234}
+                          unoptimized
+                          alt=""
+                        />
+                        <b>{t.name}</b>
+                      </button>
+                      <button
+                        className="sceneLike"
+                        aria-pressed={liked.includes(t.id)}
+                        aria-label={"Like " + t.name}
+                        onClick={() => heart(t.id)}
+                      >
+                        <svg
+                          viewBox="0 0 9 8"
+                          shapeRendering="crispEdges"
+                          aria-hidden
+                        >
+                          <path d="M1 0h2v1h1v1h1V1h1V0h2v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z" />
+                        </svg>
+                      </button>
+                    </div>
                   ))}
               </div>
             </section>
           ))}
-        {page === 1 && (
+        {wide && group === "all" && <h3 className="wallHead">Print</h3>}
+        {(wide ? group === "all" : page === 1) && (
           <div className="inkRow" role="group" aria-label="Print">
             {prints.map((p) => (
               <button
@@ -352,7 +436,8 @@ export default function Scenes({ close }: { close: () => void }) {
             ))}
           </div>
         )}
-        {page === 2 && (
+        {wide && group === "all" && <h3 className="wallHead">Accent color</h3>}
+        {(wide ? group === "all" : page === 2) && (
           <div className="accentRow" role="group" aria-label="Accent color">
             {accents.map(([name, hex], i) => (
               <button
@@ -388,6 +473,17 @@ export default function Scenes({ close }: { close: () => void }) {
                 ? report.temp + "°F, " + report.sky
                 : "Live weather"}
           </span>
+        </button>
+        <button
+          className="sceneRoll"
+          aria-pressed={rolling}
+          onClick={() => {
+            roll(!rolling)
+            if (!rolling) step(1)
+          }}
+        >
+          <i />
+          <span>Slideshow</span>
         </button>
         <button className="sceneShuffle" onClick={shuffle}>
           <Shuffle size={20} /> <span>Surprise me</span>

@@ -8,6 +8,7 @@ import { stance } from "./figures"
 import { flight } from "./flight"
 import { X } from "./icons"
 import Mirror from "./Mirror"
+import Swap, { Rung, rank } from "./Swap"
 import { moodOf } from "./moods"
 import { petOf, petPose } from "./pets"
 import {
@@ -31,14 +32,13 @@ import Turntable from "./Turntable"
 
 // One place for everything there is to buy for yourself. Try it on first; it's
 // all paid for in curds, and nothing here costs real money.
-type Tab = "today" | Aisle | "more"
+type Tab = "today" | Aisle
 const tabs: { id: Tab; name: string }[] = [
   { id: "today", name: "Today" },
   ...aisles.map(({ id, name }) => ({
     id,
     name: id === "who" ? "Bodies" : name,
   })),
-  { id: "more", name: "Garage and armory" },
 ]
 const zooms: Partial<Record<Aisle, [number, number, number]>> = {
   hat: [1.7, 62, -0.55],
@@ -335,6 +335,7 @@ export default function Store({
       <div className="closetSide">
         <header>
           <h2>Store</h2>
+          <Swap at="store" leave={() => box.current?.close()} />
           <Balance />
           <button aria-label="Close" onClick={() => box.current?.close()}>
             <X size={20} />
@@ -358,7 +359,13 @@ export default function Store({
                 document.getElementById("aisle-" + to)?.focus()
               }}
             >
-              {t.name}
+              <Rung id={t.id}>{t.name}</Rung>
+              {t.id !== "today" && (
+                <small>
+                  {all.filter((v) => v.aisle === t.id && has(v)).length}/
+                  {all.filter((v) => v.aisle === t.id).length}
+                </small>
+              )}
             </button>
           ))}
         </div>
@@ -376,64 +383,34 @@ export default function Store({
             </p>
           )}
           {aisle && <p className="storeNote">{aisle.line}</p>}
-          {tab === "more" ? (
-            <ul className="storeDoors">
-              <li>
-                <div>
-                  <b>Garage</b>
-                  <span>Every vehicle, with paint, parts and upgrades.</span>
-                </div>
-                <button onClick={() => shop("shop")}>Go in</button>
-              </li>
-              <li>
-                <div>
-                  <b>Armory</b>
-                  <span>
-                    Blasters, for whatever landed on the Capitol lawn.
-                  </span>
-                </div>
-                <button onClick={() => shop("arms")}>Go in</button>
-              </li>
-              <li>
-                <div>
-                  <b>Wardrobe</b>
-                  <span>
-                    Colors, hair, and everything you already own. No charge.
-                  </span>
-                </div>
-                <button onClick={() => shop("wear")}>Go in</button>
-              </li>
-            </ul>
-          ) : (
-            <div className="storeGrid" data-big={tab === "today" || undefined}>
-              {list.map((v) => {
-                const deal = askOf(v, shelf) < v.price && !has(v)
-                return (
-                  <button
-                    key={v.id}
-                    aria-pressed={picked === v.id}
-                    data-on={isOn(v) || undefined}
-                    onClick={() => {
-                      pick(v.id)
-                      flight.sfx("tap")
-                    }}
-                  >
-                    {deal && <em>35% off</em>}
-                    <Picture w={v} look={look} />
-                    <b>{v.name}</b>
-                    {mark(v)}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-          {tab !== "more" && (
-            <p className="storeFine">
-              Curds are the only money here. You earn them by playing: a race or
-              a game usually pays 40 to 90, and the three jobs of the day pay
-              about 100 each.
-            </p>
-          )}
+          <div className="storeGrid" data-big={tab === "today" || undefined}>
+            {list.map((v) => {
+              const deal = askOf(v, shelf) < v.price && !has(v)
+              return (
+                <button
+                  key={v.id}
+                  aria-pressed={picked === v.id}
+                  data-on={isOn(v) || undefined}
+                  data-rank={rank(v.price)}
+                  data-got={has(v)}
+                  onClick={() => {
+                    pick(v.id)
+                    flight.sfx("tap")
+                  }}
+                >
+                  {deal && <em>35% off</em>}
+                  <Picture w={v} look={look} />
+                  <b>{v.name}</b>
+                  {mark(v)}
+                </button>
+              )
+            })}
+          </div>
+          <p className="storeFine">
+            Curds are the only money here. You earn them by playing: a race or a
+            game usually pays 40 to 90, and the three jobs of the day pay about
+            100 each.
+          </p>
         </div>
         <footer>
           {!w ? (

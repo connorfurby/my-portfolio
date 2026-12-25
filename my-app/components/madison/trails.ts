@@ -96,6 +96,48 @@ const kinds: Record<
     long: 1.6,
     glow: 0.9,
   },
+  fire: {
+    inks: [0xff5a2a, 0xff9a4a, 0xffd04a],
+    fall: 0.9,
+    size: 0.18,
+    long: 0.9,
+    glow: 1,
+  },
+  ghosts: {
+    inks: [0xf4f2fc, 0xcbbfe4, 0xa9b8ff],
+    fall: 0.5,
+    size: 0.24,
+    long: 2.2,
+    glow: 0.7,
+  },
+  bats: {
+    inks: [0x2a2440, 0x5a2a6a, 0x8c4876],
+    fall: 0.7,
+    size: 0.2,
+    long: 1.8,
+    glow: 0.1,
+  },
+  coins: {
+    inks: [0xffd04a, 0xc98a2a, 0xfff0b0],
+    fall: -2.4,
+    size: 0.16,
+    long: 1.1,
+    glow: 0.8,
+  },
+  leaf: {
+    inks: [0x4f9e58, 0x7fce78, 0x2f7a4a],
+    fall: -0.6,
+    size: 0.2,
+    long: 2.2,
+    glow: 0.1,
+  },
+  ice: {
+    inks: [0xbff0ff, 0x7ecbf0, 0xffffff],
+    fall: -1.2,
+    size: 0.16,
+    long: 1.4,
+    glow: 0.6,
+  },
 }
 const MOST = 70
 export function trailing(engine: Engine) {

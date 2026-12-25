@@ -4,6 +4,7 @@ import { count } from "./count"
 import { flight } from "./flight"
 import { X } from "./icons"
 import Mirror from "./Mirror"
+import Swap, { Rung, rank } from "./Swap"
 import { priceOf, prized, racked } from "./prices"
 import { buy, improve, owns } from "./purse"
 import { skills } from "./training"
@@ -95,6 +96,13 @@ const racks: {
   { name: "Trail", part: "trail" },
   { name: "Training" },
 ]
+// Somewhere to look at yourself.
+const spots = [
+  ["terrace", "By the lake"],
+  ["stage", "Under the lights"],
+  ["locker", "Locker room"],
+  ["night", "At night"],
+] as const
 const hex = (n: number) => "#" + n.toString(16).padStart(6, "0")
 // What each trail looks like, since they only show on the move.
 export const dusts: Record<string, string[]> = {
@@ -112,6 +120,12 @@ export const dusts: Record<string, string[]> = {
   petals: ["#fb829c", "#ffb3c1", "#e0607f"],
   rainbow: ["#ff3a50", "#ff9a4a", "#ffe04a", "#54d86a", "#4a90e2", "#9a6cff"],
   code: ["#54d86a", "#a8ff9a", "#2f8060"],
+  fire: ["#ff5a2a", "#ff9a4a", "#ffd04a"],
+  ghosts: ["#f4f2fc", "#cbbfe4", "#a9b8ff"],
+  bats: ["#2a2440", "#5a2a6a", "#8c4876"],
+  coins: ["#ffd04a", "#c98a2a", "#fff0b0"],
+  leaf: ["#4f9e58", "#7fce78", "#2f7a4a"],
+  ice: ["#bff0ff", "#7ecbf0", "#ffffff"],
 }
 export default function Closet({
   can,
@@ -129,6 +143,8 @@ export default function Closet({
     [rack, turn] = useState(0),
     [kept, keep] = useState(hangers),
     [back, undo] = useState(0),
+    [spot, stand] = useState("terrace"),
+    [only, sift] = useState<"all" | "mine" | "new">("all"),
     [sheet] = useState(tally),
     // Something being tried on that hasn't been paid for.
     [trying, attempt] = useState<{
@@ -200,8 +216,23 @@ export default function Closet({
       aria-label="Wardrobe"
       onClose={close}
     >
-      <div className="closetMirror">
+      <div className="closetMirror" data-place={spot}>
         <Mirror look={shown} wide={200} high={240} spin />
+        <div className="closetPlace" role="group" aria-label="Where to stand">
+          {spots.map(([id, name]) => (
+            <button
+              key={id}
+              aria-label={name}
+              title={name}
+              aria-pressed={spot === id}
+              data-place={id}
+              onClick={() => {
+                stand(id)
+                flight.sfx("tap")
+              }}
+            />
+          ))}
+        </div>
         <div className="closetTools">
           <button onClick={() => put(mix())}>Shuffle</button>
           <button
@@ -250,6 +281,7 @@ export default function Closet({
       <div className="closetSide">
         <header>
           <h2>Wardrobe</h2>
+          <Swap at="wear" leave={() => box.current?.close()} />
           <Balance />
           <button aria-label="Close" onClick={() => box.current?.close()}>
             <X size={20} />
@@ -281,7 +313,13 @@ export default function Closet({
                 document.getElementById("rack-" + to)?.focus()
               }}
             >
-              {k.name}
+              <Rung id={k.name}>{k.name}</Rung>
+              {k.part && (
+                <small>
+                  {options[k.part].filter((o) => !locked(k.part!, o.id)).length}
+                  /{options[k.part].length}
+                </small>
+              )}
             </button>
           ))}
         </div>
@@ -351,6 +389,25 @@ export default function Closet({
               })}
             </ul>
           )}
+          {!useless && r.part && options[r.part].length > 9 && (
+            <div className="closetSift" role="group" aria-label="Show">
+              {(
+                [
+                  ["all", "All of it"],
+                  ["mine", "Yours"],
+                  ["new", "Not yet"],
+                ] as const
+              ).map(([id, name]) => (
+                <button
+                  key={id}
+                  aria-pressed={only === id}
+                  onClick={() => sift(id)}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="closetGrid">
             {r.name === "Outfits" &&
               sets.map(({ o, l, ok }) => (
@@ -387,6 +444,8 @@ export default function Closet({
                 return (
                   <button
                     key={b.id}
+                    data-rank={rank(priceOf("who", b.id))}
+                    data-got={!locked("who", b.id)}
                     disabled={!ok}
                     aria-pressed={look.who === b.id}
                     onClick={() => choose("who", b.id, b.name)}
@@ -404,47 +463,55 @@ export default function Closet({
               })}
             {!useless &&
               r.part &&
-              options[r.part].map((o) => (
-                <button
-                  key={o.id}
-                  disabled={
-                    !!prized[r.part + ":" + o.id] && locked(r.part!, o.id)
-                  }
-                  aria-pressed={look[r.part!] === o.id}
-                  onClick={() => choose(r.part!, o.id, o.name)}
-                >
-                  {r.part === "trail" ? (
-                    <i className="closetDust" aria-hidden>
-                      {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-                        <i
-                          key={i}
-                          style={{
-                            background: dusts[o.id].length
-                              ? dusts[o.id][i % dusts[o.id].length]
-                              : "none",
-                          }}
-                        />
-                      ))}
-                    </i>
-                  ) : (
-                    <Mirror
-                      look={{
-                        ...look,
-                        [r.part!]: o.id,
-                        // Hair is easier to see without a hat over it.
-                        ...(r.part === "hair" ? { hat: "none" } : {}),
-                      }}
-                      wide={96}
-                      high={116}
-                      zoom={r.zoom}
-                      drop={r.drop}
-                      yaw={r.yaw}
-                    />
-                  )}
-                  <b>{o.name}</b>
-                  {tag(r.part!, o.id)}
-                </button>
-              ))}
+              options[r.part]
+                .filter(
+                  (o) =>
+                    only === "all" ||
+                    locked(r.part!, o.id) === (only === "new"),
+                )
+                .map((o) => (
+                  <button
+                    key={o.id}
+                    data-rank={rank(priceOf(r.part!, o.id))}
+                    data-got={!locked(r.part!, o.id)}
+                    disabled={
+                      !!prized[r.part + ":" + o.id] && locked(r.part!, o.id)
+                    }
+                    aria-pressed={look[r.part!] === o.id}
+                    onClick={() => choose(r.part!, o.id, o.name)}
+                  >
+                    {r.part === "trail" ? (
+                      <i className="closetDust" aria-hidden>
+                        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                          <i
+                            key={i}
+                            style={{
+                              background: dusts[o.id].length
+                                ? dusts[o.id][i % dusts[o.id].length]
+                                : "none",
+                            }}
+                          />
+                        ))}
+                      </i>
+                    ) : (
+                      <Mirror
+                        look={{
+                          ...look,
+                          [r.part!]: o.id,
+                          // Hair is easier to see without a hat over it.
+                          ...(r.part === "hair" ? { hat: "none" } : {}),
+                        }}
+                        wide={96}
+                        high={116}
+                        zoom={r.zoom}
+                        drop={r.drop}
+                        yaw={r.yaw}
+                      />
+                    )}
+                    <b>{o.name}</b>
+                    {tag(r.part!, o.id)}
+                  </button>
+                ))}
           </div>
         </div>
         <footer>

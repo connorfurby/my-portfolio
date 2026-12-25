@@ -59,6 +59,7 @@ import { buy, improve, levelOf, owns } from "./purse"
 import { paints } from "./tuning"
 import { Balance, Curd, usePurse } from "./Wallet"
 import Turntable from "./Turntable"
+import Swap, { Rung } from "./Swap"
 
 const shelves = ["Blasters", "Parts", "Throw", "Wear", "Corps"] as const
 type Shelf = (typeof shelves)[number]
@@ -125,13 +126,17 @@ export default function Armory({
     ]
   return (
     <dialog
-      className="eggBook closet shop"
+      className="eggBook closet shop armory"
       ref={box}
       tabIndex={-1}
       aria-label="Armory"
       onClose={close}
     >
-      <div className="closetMirror shopFloor armRoom">
+      <div
+        className="closetMirror shopFloor armRoom"
+        style={{ ["--rare" as string]: rarity[a.rare][1] }}
+        data-rare={a.rare}
+      >
         <Turntable bits={bits} wide={320} high={200} spin label={a.name} />
         <div className="shopStats">
           <b>{a.name}</b>
@@ -178,6 +183,7 @@ export default function Armory({
               {collection()} of {arms.length}
             </small>
           </h2>
+          <Swap at="arms" leave={() => box.current?.close()} />
           <Balance />
           <button aria-label="Close" onClick={() => box.current?.close()}>
             <X size={20} />
@@ -210,7 +216,7 @@ export default function Armory({
                 flight.sfx("tap")
               }}
             >
-              {s}
+              <Rung id={s}>{s}</Rung>
               {s === "Corps" && corps().points > 0 && (
                 <i className="armDot">{corps().points}</i>
               )}
