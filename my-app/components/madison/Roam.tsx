@@ -41,6 +41,7 @@ import CityMap, { type Told } from "./CityMap"
 import { PackKey } from "./kitbag"
 import { company, type Company } from "./company"
 import Finding from "./Finding"
+import dynamic from "next/dynamic"
 import Moves from "./Moves"
 import type { Dial } from "./motor"
 import RideHud, { lessons } from "./RideHud"
@@ -106,6 +107,7 @@ import { smoothed } from "./underfoot"
 import { overlap } from "./wheels"
 import { loadGround, type Ground } from "./walk"
 
+const Spotted = dynamic(() => import("./Spotted"), { ssr: false })
 // Off the rides and on foot. The camera follows a pixel person who can go
 // anywhere there is a floor, indoors included.
 const known = [
@@ -392,7 +394,12 @@ export default function Roam({
       // The sport being played, and what both hands are doing.
       after: ((to?: { x: number; z: number; yaw: number }) => void) | null =
         null,
-      match: { id: Playing; where?: string; sport: Sport | null; hands: Hands } | null = null,
+      match: {
+        id: Playing
+        where?: string
+        sport: Sport | null
+        hands: Hands
+      } | null = null,
       // Something going on around them while they walk.
       outing: Outing | null = null,
       outId: OutingId | null = null,
@@ -2941,6 +2948,7 @@ export default function Roam({
         />
       )}
       {!playing && <Finding />}
+      {!playing && <Spotted />}
       {!inside_ && state === "ready" && !playing && (
         <button
           className="miniMap"

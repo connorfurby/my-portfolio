@@ -221,6 +221,22 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float di
       else plots.set(k, Array.from(list.subarray(i, i + 5)))
     }
   return {
+    // The trees round a spot, nearest first: x, y, z and how tall.
+    near(x: number, z: number, far: number) {
+      const found: [number, number, number, number, number][] = [],
+        r = Math.ceil(far / EACH)
+      for (let i = -r; i <= r; i++)
+        for (let j = -r; j <= r; j++) {
+          const list = plots.get(plot(x + i * EACH, z + j * EACH))
+          if (!list) continue
+          for (let k = 0; k < list.length; k += 5) {
+            const d = hypot(list[k] - x, list[k + 2] - z)
+            if (list[k + 3] > 0 && d < far)
+              found.push([list[k], list[k + 1], list[k + 2], list[k + 3], d])
+          }
+        }
+      return found.sort((a, b) => a[4] - b[4])
+    },
     // Takes out the trees this says yes to. Told nothing, it puts them all back.
     fell(gone?: (x: number, y: number, z: number, size: number) => boolean) {
       plots.forEach((list) => {

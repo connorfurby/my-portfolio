@@ -1,0 +1,158 @@
+/* Wildlife: the book, the card for a picture just taken, and the flash. */
+.wildFlash {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: #fff;
+  pointer-events: none;
+  animation: wildFlash 0.34s steps(5) both;
+}
+@keyframes wildFlash {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.wildStars {
+  display: inline-flex;
+  gap: 3px;
+  vertical-align: middle;
+}
+.wildStars svg {
+  width: 13px;
+  height: 13px;
+  fill: #4a3f78;
+}
+.wildStars svg[data-on="true"] {
+  fill: #ffd04a;
+}
+.findCard em {
+  color: #cbbfe4;
+  font-style: normal;
+}
+.findCard b .wildStars svg {
+  width: 17px;
+  height: 17px;
+}
+.wildCard[data-brief] {
+  grid-template-columns: 104px 1fr;
+  width: min(360px, calc(100vw - 24px));
+  padding: 8px 16px 10px 8px;
+}
+.eggBook .wildGlass {
+  background:
+    linear-gradient(#0000 82%, #0003 82%), linear-gradient(var(--deep), #1a1436);
+}
+.wildGlass canvas {
+  margin-bottom: 5%;
+}
+.wildBest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+}
+.wildBest em {
+  color: #ffd04a;
+  font-style: normal;
+}
+.eggBook .wildWalk {
+  justify-self: start;
+  min-height: 46px;
+  padding: 6px 18px 10px;
+  color: #17102d;
+  background: var(--tone);
+  font: 400 18px var(--font-pixel);
+  box-shadow: inset 0 -5px #00000026;
+}
+.eggBook .wildWalk:hover {
+  background: #fff4e0;
+}
+.wildSift {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.wildSift button {
+  min-height: 44px;
+  padding: 5px 14px 8px;
+  color: #cbbfe4;
+  background: #241c40;
+  font: 400 16px var(--font-pixel);
+}
+.wildSift button:hover {
+  background: #3a2f6b;
+}
+.wildSift button[aria-pressed="true"] {
+  color: #17102d;
+  background: var(--tone);
+}
+.wildSift span {
+  margin-left: auto;
+  color: #cbbfe4;
+}
+.eggBook .wildRow {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+}
+.wildRow li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 136px;
+}
+.wildRow button {
+  min-height: 136px;
+}
+.wildRow button[data-gold] {
+  box-shadow: inset 0 0 0 3px #ffd04a;
+}
+.wildHold {
+  display: block;
+  width: 92px;
+  height: 80px;
+}
+.wildNone {
+  margin: 0;
+  padding: 18px;
+  color: #cbbfe4;
+  background: #1d1735;
+}
+/* On a phone the page itself scrolls, so nothing in it may be squeezed. */
+.wildBox .casePage {
+  display: block;
+}
+.wildBox .casePage > * + * {
+  margin-top: 8px;
+}
+.eggBook .caseRow li .wildStars {
+  display: inline-flex;
+  justify-content: center;
+}
+@media (max-width: 760px) {
+  .findCard.wildCard {
+    top: calc(148px + env(safe-area-inset-top));
+    z-index: 6;
+  }
+  .wildBox .caseLook {
+    min-height: 210px;
+  }
+  .wildBox .wildGlass canvas {
+    margin-bottom: 22%;
+  }
+  .eggBook .wildRow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .wildSift span {
+    margin-left: 0;
+    width: 100%;
+  }
+  .wildCard[data-brief] > canvas {
+    height: 58px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wildFlash {
+    display: none;
+  }
+}

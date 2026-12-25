@@ -435,7 +435,14 @@ export const pets: Pet[] = [
     ),
   },
 ]
-export const petOf = (id: string) => pets.find((p) => p.id === id)
+// Wild ones who have decided to come along. The list of those is long, so it is
+// only fetched for somebody who has one: see wildbook.ts.
+let wilds: ((id: string) => Pet | undefined) | null = null
+export const adopt = (find: (id: string) => Pet | undefined) => {
+  wilds = find
+}
+export const petOf = (id: string): Pet | undefined =>
+  id.startsWith("wild:") ? wilds?.(id.slice(5)) : pets.find((p) => p.id === id)
 // How one of them stands, trots or sits.
 export function petPose(
   p: Pet,
@@ -484,7 +491,7 @@ export const PETTED = "madison-petted"
 export const myPet = (): string => {
   try {
     const v = localStorage.getItem(KEY) ?? ""
-    return petOf(v) ? v : ""
+    return v.startsWith("wild:") || petOf(v) ? v : ""
   } catch {
     return ""
   }

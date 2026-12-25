@@ -18,7 +18,7 @@ import type { SoundName } from "./sound"
 import { moodOf } from "./moods"
 import { neighbors, type Near } from "./neighbors"
 import { passers } from "./passers"
-import { following, myPet, PETTED, type Following } from "./pets"
+import { following, myPet, petOf, PETTED, type Following } from "./pets"
 import { earn, gift, owns, SPENT } from "./purse"
 import { oddities } from "./quirks"
 import { favors, KEY_ITEM } from "./roster"
@@ -38,6 +38,7 @@ import {
 } from "./treasures"
 import { dressed, mine, whole } from "./wardrobe"
 import type { Ground } from "./walk"
+import type { Wildlife } from "./wildlife"
 
 // Everything that goes along on a walk: the pet at your heels, things to find,
 // the regulars, passers-by with opinions, and the two rooms that are yours.
@@ -121,6 +122,27 @@ export function company(
     said = 0,
     flag: Prop | null = null,
     flagged = true
+  // Everybody wild is a long list, so it comes along a little later.
+  let fauna: Wildlife | null = null,
+    gone = false
+  import("./wildlife")
+    .then((m) => {
+      if (gone) return
+      fauna = m.wildlife(engine, city, {
+        offer: (d, r, n) => offer(d, r, n),
+        sound: host.sound,
+        flash() {
+          const f = document.createElement("i")
+          f.className = "wildFlash"
+          f.onanimationend = () => f.remove()
+          view.append(f)
+        },
+      })
+      if (/^local/.test(location.hostname))
+        Object.assign(window, { fauna, wild: m })
+      if (petId.startsWith("wild:")) swap()
+    })
+    .catch(() => {})
   const swap = () => {
       petId = myPet()
       pet?.drop()
@@ -372,7 +394,7 @@ export function company(
       if (m && ((m.long && now - moodAt > m.long) || me.pace > 0.7)) mood = ""
       if (odd.perch() && me.pace > 0.7) odd.perch()!.left = 0
       // ------------------------------------------------------------- the pet
-      if (petId) {
+      if (petId && petOf(petId)) {
         pet ??= following(engine, petId)
         pet.step(
           {
@@ -393,7 +415,7 @@ export function company(
         if (!s.riding && at.still > 0.8)
           offer(d < 2.6 ? 2.35 : 9, 2.4, {
             key: "pet",
-            label: `Pet the ${petId === "lunch" ? "rover" : petId === "cub" ? "badger cub" : petId === "calf" ? "tiny cow" : petId}`,
+            label: `Pet the ${petId === "lunch" ? "rover" : petId === "cub" ? "badger cub" : petId === "calf" ? "tiny cow" : petId.startsWith("wild:") ? petOf(petId)!.name.toLowerCase() : petId}`,
             act: () => {
               const p = pet!.pet
               pet!.cheer()
@@ -441,6 +463,14 @@ export function company(
           toast: host.toast,
         })
         odd.step(me, dt, time, mood, current.theme.id, look, s.busy)
+        fauna?.step(
+          me,
+          s.facing,
+          dt,
+          time,
+          s.busy || (s.riding && me.pace > 3),
+          false,
+        )
         folk.step(
           {
             ...me,
@@ -546,6 +576,8 @@ export function company(
       talk.step(engine, time)
     },
     drop() {
+      gone = true
+      fauna?.drop()
       removeEventListener(PETTED, swap)
       removeEventListener(MOVED, raise)
       removeEventListener(SPENT, raise)

@@ -13,6 +13,10 @@ const art: Record<string, [string, string]> = {
     "#f3d6a0",
     "M4 0h1v1h2v1h2v1H0V2h2V1h2zM1 4h1v3H1zM4 4h1v3H4zM7 4h1v3H7zM0 8h9v1H0z",
   ],
+  wild: [
+    "#8fe07a",
+    "M0 2h2v2H0zM2 0h2v3H2zM5 0h2v3H5zM7 2h2v2H7zM3 4h3v1h1v3H5V7H4v1H2V5h1z",
+  ],
   juke: ["#ff7a9a", "M3 1h5v6H7V3H4v5H3v1H1V8H0V7h1V6h2zM6 6h1v3H4V8h1V6z"],
   menu: [
     "#a1f5ec",
@@ -39,6 +43,7 @@ export const gear: { id: string; name: string; line: string }[] = [
   { id: "map", name: "Map", line: "Go anywhere" },
   { id: "progress", name: "Progress", line: "Grades, finds and what’s left" },
   { id: "store", name: "Store", line: "Outfits, pets, moves" },
+  { id: "wild", name: "Wildlife", line: "417 animals to meet" },
   { id: "museum", name: "Museum", line: "48 things to find" },
   { id: "wear", name: "Outfits", line: "What you have on" },
   { id: "shop", name: "Garage", line: "Rides, paint and parts" },

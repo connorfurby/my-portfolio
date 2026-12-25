@@ -4994,8 +4994,13 @@ void main(){
       if (to) thinned = true
       if (cut) snip = 3
     },
-    // Where the street lamps are, for tests.
+    // Where the street lamps are.
     lamps: () => lamps_.posts,
+    // What an animal would want to know: where there is grass, and trees.
+    grass: turf.grass,
+    trees: wood.near,
+    // How dark it is, and how much of the ground is under snow.
+    mood: () => ({ dark: dimmed, snow: uniforms.uSnow.value }),
     // How many are out of the way, for tests.
     thinner: () => ({
       folk: goneFolk.reduce((n, v) => n + v, 0),

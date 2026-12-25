@@ -9,6 +9,7 @@ import { gradedAs, everything, type Item } from "./menu"
 import { quests, stamped } from "./quests"
 import { most, tally, trophies, type Trophy } from "./records"
 import { has, stock } from "./stock"
+import { metWild, WILD } from "./tamed"
 import { treasures } from "./treasures"
 
 // Everything there is to finish, in one place. Each line of it is something
@@ -93,6 +94,17 @@ export function ledger(): Ledger {
         worth: 2,
         go: "museum",
         shot: "o-dig",
+      },
+      {
+        id: "wild",
+        name: "Wildlife",
+        line: "Everybody with feathers, fur, scales or too many legs",
+        ink: "#8fe07a",
+        done: metWild(),
+        of: WILD,
+        worth: 3,
+        go: "wild",
+        shot: "o-birds",
       },
       {
         id: "visitors",
