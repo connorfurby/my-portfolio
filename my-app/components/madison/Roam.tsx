@@ -475,8 +475,8 @@ export default function Roam({
         toast(
           ride === "swim"
             ? touch()
-              ? "Swim with the pad. Dive goes under. Swim back to the bank to get out."
-              : "W to swim, Shift for a sprint, X to dive. Swim to the bank to get out."
+              ? "Swim with the pad. Sprint is a butterfly. Leap jumps clear, and holding it again flips. Dive goes under."
+              : "W to swim, Shift for a butterfly sprint, Space to leap, and Space again in the air to flip. C dives. Swim to the bank to get out."
             : lessons[garage[ride].kind][touch() ? 1 : 0],
         )
       return done
@@ -2482,6 +2482,8 @@ export default function Roam({
         if (k === "h") return steed.honk()
         if (steed.on?.spec.wet && (k === "x" || k === "t"))
           return rideKeys.current?.handy(k === "x" ? "plunge" : "cast")
+        if (k === "c" && steed.on?.ride === "swim" && !e.repeat)
+          return rideKeys.current?.handy("plunge")
         if (k === "r") return steed.rescue()
         if (k === " " || k === "c" || k === "shift") {
           if ((e.target as HTMLElement).closest?.("button") && k === " ")
@@ -2569,7 +2571,8 @@ export default function Roam({
         if (room || talk.current || game || spill || !city || !engine) return
         if (what === "plunge" && engine.height(me.x, me.z) > -0.9)
           return toast("Too shallow. Go out a little.")
-        if (me.pace > 6) return toast("Slow down first.")
+        if (me.pace > 6 && steed?.on?.ride !== "swim")
+          return toast("Slow down first.")
         kick(what)
       },
     }

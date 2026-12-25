@@ -1,3 +1,4 @@
+import { lay } from "./strokes"
 import { edge, saw, twisted } from "./ladder"
 import type { Bit } from "./engine"
 import { outfit, person } from "./figures"
@@ -358,6 +359,7 @@ export function lakeSwim(w: Field): Sport {
           p.pitch = t > 1.5 ? 0.7 : 0.12
           p.swing[2] = p.swing[3] = t > 1.5 ? 1.1 : 0
           p.floor = p.y
+          p.swing[1] = 0
           who.pose(p)
           return
         }
@@ -394,6 +396,21 @@ export function lakeSwim(w: Field): Sport {
           p.y = y - 1.35
           p.swing[2] = 2.2
           p.swing[3] = i || !wins ? 2.2 : 2.8 + sin(time * 9) * 0.3
+          p.swing[1] = 0
+        } else {
+          // Rolls about its own length, with its eyes on the wall.
+          const tip = p.pitch,
+            h = 1.42 * p.size
+          p.swing[1] = 0.95 - turn * 0.3
+          lay(
+            p,
+            x + sin(face) * sin(tip) * h,
+            p.y + cos(tip) * h + 0.1,
+            z + cos(face) * sin(tip) * h,
+            face,
+            tip,
+            p.roll,
+          )
         }
         who.pose(p)
         if (phase === "swim" && !s.in && Math.random() < dt * 14)

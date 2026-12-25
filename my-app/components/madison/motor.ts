@@ -9,6 +9,7 @@ import type { SoundName } from "./sound"
 import { current } from "./themes"
 import { tallAt } from "./tops"
 import { log } from "./miles"
+import { strokes } from "./strokes"
 import { builds, dress, plume, tuned, type Build, type Tuned } from "./tuning"
 import { perch } from "./underfoot"
 import { swell } from "./vessel"
@@ -265,7 +266,6 @@ export function motor(
     throttle = 0,
     nose = 0,
     turning = 0,
-    diving = false,
     // The flyboard's own somersault.
     spin = 0
   // The gearbox: which one, and the moment between two of them.
@@ -392,7 +392,24 @@ export function motor(
   // Nothing under them but water: the swimmer is drawn with joints.
   const swimmer =
     ride === "swim" ? engine.figure(dressed({ ...mine(), hand: "none" })) : null
-  let dunk = 0
+  const stroke = swimmer ? strokes() : null
+  let sprinting = false,
+    leapt = false
+  // Ahead and to the right of the chest, wherever a hand or a foot goes in.
+  const spray = (ahead: number, right: number, big: number) => {
+    const c = cos(me.yaw),
+      n = sin(me.yaw)
+    for (let i = 0; i < 2 + big * 4; i++)
+      spark(
+        me.x + n * ahead + c * -right + (random() - 0.5) * 0.24,
+        me.y + 0.12,
+        me.z + c * ahead - n * -right + (random() - 0.5) * 0.24,
+        i % 3 ? 0xffffff : FOAM,
+        0.7 + big * 0.7,
+        1 + big * 1.5,
+        0.1 + big * 0.04,
+      )
+  }
   function put(u: number, w: number, a: number) {
     const reset = (x: number, z: number, y: number) => {
       me.x = x
@@ -637,8 +654,7 @@ export function motor(
     }
     // Tucked in behind somebody going the same way.
     const draft = road && !flying ? wake(dt, v) : 0
-    const boosting =
-      !held && tank > 0 && v > 2 && p.boost && (kind !== "paddle" || !!swimmer)
+    const boosting = !held && tank > 0 && v > 2 && p.boost && kind !== "paddle"
     if (boosting) {
       tank = max(0, tank - dt / 2.6 / s.tank)
       kick = min(1.3, max(kick, min(1, kick + dt * 4)))
@@ -1083,6 +1099,109 @@ export function motor(
       host.sound("siren")
     }
   }
+  // ---------------------------------------------------------------- swimming
+  // Nothing like a boat: a push that never quite lets go, a turn that has some
+  // weight in it, and a jump like a dolphin's.
+  function swim(dt: number, now: number, p: Pad) {
+    const gas = held ? 0 : max(-1, min(1, p.gas)),
+      sea = swell(me.x, me.z, now),
+      flying = me.air > 0
+    sprinting = !held && !flying && p.boost && gas > 0.2 && tank > 0.02
+    tank = sprinting
+      ? max(0, tank - dt / 7)
+      : min(1, tank + dt * (abs(me.v) < 1 ? 0.24 : 0.13))
+    if (!flying) {
+      const want =
+          gas > 0 ? gas * (sprinting ? s.top * 1.75 : s.top) : gas * 1.9,
+        ahead = me.v * sign(want || 1) < abs(want)
+      me.v += (want - me.v) * ease(ahead ? (sprinting ? 2 : 1.7) : 1.15, dt)
+      if (abs(me.v) < 0.04 && !gas) me.v = 0
+    }
+    // Round quickly from a standstill, in a wide arc flat out.
+    const pull = held ? 0 : p.x
+    swing += (pull - swing) * ease(flying ? 1 : 4.6, dt)
+    const turned =
+      -swing *
+      s.turn *
+      (1 - 0.42 * min(1, abs(me.v) / (s.top * 1.75))) *
+      (flying ? 0.35 : 1) *
+      dt
+    me.yaw += turned
+    Object.assign(box, {
+      x: me.x,
+      z: me.z,
+      yaw: me.yaw - turned,
+      long: s.long,
+      wide: s.wide,
+      v: me.v,
+      slip: 0,
+    })
+    if (dt > 0) roll(open, box, turned, dt)
+    me.x = box.x
+    me.z = box.z
+    me.yaw = box.yaw
+    me.v = box.v
+    me.slip = 0
+    done.far += abs(me.v) * dt
+    if (flying) {
+      me.air += dt
+      done.air += dt
+      rise -= 12.5 * dt
+      me.y += rise * dt
+      // Held down it goes over, forwards or back.
+      if (p.odd && leapt) flip += (p.y < -0.3 ? 1 : -1) * 7.4 * dt
+      if (!p.odd) leapt = true
+      if (me.y <= sea && rise < 0) {
+        const off = abs(wrap(flip)),
+          round = Math.round(abs(flip) / (PI * 2)),
+          high = -rise
+        me.air = 0
+        me.y = sea
+        rise = flip = 0
+        splash(off > 1 ? 34 : 14, off > 1 ? 6 : 4)
+        host.sound("splash")
+        if (off > 1.1) {
+          me.v *= 0.25
+          dazed = 0.5
+          lose()
+          host.shout("Belly flop")
+          setTimeout(() => alive && host.shout(""), 900)
+        } else if (round) {
+          times = min(8, times + round)
+          credit(260 * round, round > 1 ? round + " somersaults" : "Somersault")
+          host.sound("found")
+        } else if (high > 5.4) credit(60, "Leap")
+      }
+    } else {
+      me.y += (sea - me.y) * ease(9, dt)
+      rise = 0
+      if (!p.odd) leapt = true
+      if (p.odd && leapt && !held && me.v > 1.6) {
+        // Up and out, higher the faster it was going.
+        leapt = false
+        me.air = 0.001
+        rise = 3.9 + me.v * 0.52
+        tank = max(0, tank - 0.08)
+        splash(16, 4)
+        host.sound("swish")
+      }
+    }
+    lean = 0
+    nose = 0
+    // A trail of it, spreading out behind.
+    if (!flying && me.v > 1.4 && random() < dt * me.v * 5) {
+      const q = random() < 0.5 ? -1 : 1
+      spark(
+        me.x - sin(me.yaw) * 1.4 + cos(me.yaw) * q * 0.35,
+        0.12,
+        me.z - cos(me.yaw) * 1.4 - sin(me.yaw) * q * 0.35,
+        FOAM,
+        0.7,
+        0.4,
+        0.05,
+      )
+    }
+  }
   // ------------------------------------------------------------ on the water
   function sail(dt: number, now: number, gas: number, boosting: boolean) {
     const ice = frozenOver(),
@@ -1096,7 +1215,7 @@ export function motor(
       me.air += dt
       rise -= 13.5 * dt
       me.y += rise * dt
-      flip -= swimmer ? 0 : turning * 5.6 * dt
+      flip -= turning * 5.6 * dt
       if (me.y <= floor_ && rise < 0) {
         const long = me.air,
           off = wrap(flip),
@@ -1446,49 +1565,23 @@ export function motor(
     if (within && !empty_) empty_ = engine.make(outfit(ride, true), "bright")
     prop?.show(!within)
     empty_?.show(within)
-    if (swimmer) {
-      // A crawl: one arm and then the other, rolling onto each. Held down, a
-      // duck under with both arms swept back.
-      const go = min(1, abs(me.v) / 1.6),
-        a = clock * (1.4 + abs(me.v) * 1.5)
-      dunk += ((diving ? 1 : 0) - dunk) * ease(3, dt)
-      const tread = 1 - go,
-        lean_ = (PI / 2 - 0.1) * max(go, dunk)
-      swimmer.pose({
-        x: me.x,
-        y:
-          me.y -
-          0.34 * go * cos(lean_) -
-          tread * (1 - dunk) * 1.12 -
-          dunk * 1.5 -
-          0.22,
-        z: me.z,
-        yaw: me.yaw,
-        pitch: lean_,
-        roll: sin(a) * 0.32 * go,
-        floor: -90,
-        size: 1,
-        swing: [
-          0,
-          -0.5 * go,
-          dunk > 0.5 ? -0.3 : go ? PI - a : 0.9 + sin(clock * 3) * 0.4,
-          dunk > 0.5 ? -0.3 : go ? -a : 0.9 - sin(clock * 3) * 0.4,
-          sin(clock * 11) * 0.3,
-          -sin(clock * 11) * 0.3,
-        ],
-        side: [0, 0, -0.3 * tread, 0.3 * tread, 0, 0],
-      })
-      if (go > 0.4 && dunk < 0.4 && random() < dt * 16)
-        spark(
-          me.x + sin(me.yaw) * 0.6 + (random() - 0.5),
-          0.15,
-          me.z + cos(me.yaw) * 0.6 + (random() - 0.5),
-          FOAM,
-          0.9,
-          1.6,
-          0.1,
-        )
-    }
+    if (swimmer && stroke)
+      swimmer.pose(
+        stroke.step(
+          dt,
+          now,
+          me,
+          {
+            v: me.v,
+            turn: swing,
+            air: me.air > 0,
+            rise,
+            flip: -flip,
+            sprint: sprinting,
+          },
+          spray,
+        ),
+      )
     const drawn = within ? empty_ : prop
     drawn?.at(x, y, z, me.yaw + lying * flop * 0.5, pitch, side)
     if (spinner && s.spins) {
@@ -1548,7 +1641,15 @@ export function motor(
       q[1] = max(wet || flies ? 0.02 : me.y + 0.05, q[1] + q[4] * dt)
       q[2] += q[5] * dt
       if (n < 236)
-        dust.set(n++, q[0], q[1], q[2], 0.3 * min(1, q[7] * 2.4), q[6], 0.6)
+        dust.set(
+          n++,
+          q[0],
+          q[1],
+          q[2],
+          (swimmer ? 0.17 : 0.3) * min(1, q[7] * 2.4),
+          q[6],
+          0.6,
+        )
     }
     dust.draw(n)
   }
@@ -1608,10 +1709,10 @@ export function motor(
       held = still || wreck > 0 || dazed > 0 ? 1 : 0
       me.hit = 0
       // A trick is only asked for on purpose.
-      diving = p.odd || p.low
       turning = p.odd ? (abs(p.y) > 0.3 ? p.y : -1) : 0
       if (kind === "jets") jets(dt, now, p)
       else if (flies) aloft(dt, p)
+      else if (swimmer) swim(dt, now, p)
       else rolling(dt, now, p)
       me.down = wreck > 0 || dazed > 0
       if (cool > 0 && me.air < 0.05 && abs(tip) < 0.16) {

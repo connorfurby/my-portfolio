@@ -50,6 +50,12 @@ export const thumbs: Record<Way, Key[]> = {
     { k: "shift", name: "Dash" },
   ],
 }
+const swimKeys: Key[] = [
+  { k: "go", name: "Swim", big: true },
+  { k: "s", name: "Back" },
+  { k: "shift", name: "Sprint" },
+  { k: " ", name: "Leap" },
+]
 // How each one is worked, with keys and with thumbs.
 export const lessons: Record<Way, [string, string]> = {
   car: [
@@ -237,7 +243,7 @@ export default function RideHud({
         <span ref={mph}>0 mph</span>
         <span ref={high} hidden />
         <Cog />
-        {kind !== "paddle" && kind !== "sail" && (
+        {(kind !== "paddle" || ride === "swim") && kind !== "sail" && (
           <span className="tank">
             <i ref={tank} />
           </span>
@@ -278,7 +284,7 @@ export default function RideHud({
         )}
       </div>
       <div className="thumbKeys right rideThumbs" ref={pad} aria-hidden>
-        {thumbs[kind].map(({ k, name, big }) => (
+        {(ride === "swim" ? swimKeys : thumbs[kind]).map(({ k, name, big }) => (
           <span key={k} data-ride={k} data-big={big || undefined}>
             {name}
           </span>
