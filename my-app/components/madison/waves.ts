@@ -1,3 +1,4 @@
+import type { Giant } from "./giants"
 import { foes, type Foe } from "./invaders"
 import { families, familyOf } from "./strays"
 
@@ -173,6 +174,7 @@ export const mods: Record<ModId, Mod> = {
   },
 }
 export type BossId =
+  | Giant
   | "chief"
   | "mother"
   | "plow"
@@ -197,15 +199,33 @@ export const dice = (seed: number) => {
 }
 export const lineup: BossId[] = [
   "chief",
+  "sunburst",
   "bozho",
+  "bell",
   "plow",
+  "fryer",
+  "statebird",
   "vending",
+  "muskie",
   "goose",
+  "final",
   "bus80",
+  "overdue",
   "professor",
+  "towercrane",
   "mother",
+  "notice",
   "hodag",
+  "vortex",
   "bigcheese",
+  "cow",
+  "supercell",
+  "group",
+  "boiler",
+  "vacancy",
+  "grill",
+  "replay",
+  "cicada",
 ]
 // ------------------------------------------------------------------ for ever
 // The two or three ways on into any wave of an endless run.

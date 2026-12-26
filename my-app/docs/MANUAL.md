@@ -298,6 +298,14 @@ A name in `Extra` and an entry in `extras`, both in `menagerie.ts`. `like()` bor
 manners of one of the first lot, and `habit` adds a trick. `waves.ts` brings it in by
 itself, from `from`, `odds` and `cost`. Collections lists it by itself.
 
+### A boss
+
+An entry in `giants.ts` with a body, who it walks like, and `arts`: two to four attacks out
+of `bossing.ts`, mildest first. Add its name to `lineup` in `waves.ts`. A new attack is a
+case in `cast()`, and in `step()` and `draw()` if it leaves something on the ground. It has
+to show where it will land first, and there has to be a way out of it: `out()` tells the
+bots. Then `sim.sh scripts/battle/siege.ts bosses 4 4 0.6 capitol`.
+
 ### A sport out in the city
 
 1. A file that exports `(w: Field) => Sport` (`play.ts`). Copy `bags.ts`: it is short.

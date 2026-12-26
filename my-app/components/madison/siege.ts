@@ -1,3 +1,4 @@
+import { bossing, type Art } from "./bossing"
 import { gunplay } from "./gunplay"
 import {
   BETTER,
@@ -255,6 +256,13 @@ export type Enemy = {
   lit: number
   dodge: number
   side: number
+  // A boss's own attack: which one, how long until the next part, whether it has let
+  // go, how many so far, and how long it has left underground. See bossing.ts.
+  art: Art | null
+  cue: number
+  let: boolean
+  turns: number
+  dug: number
   // How far a boss has been pushed, or how much of a bubble is left.
   rage: number
   bubble: number
@@ -1036,6 +1044,11 @@ export function siege(w: {
     e.ax = fx
     e.az = fz
     e.rage = 0
+    e.art = null
+    e.cue = 3 + random() * 1.5
+    e.let = false
+    e.turns = floor(random() * 2)
+    e.dug = 0
     e.bubble =
       e.kind === "warden" || cap
         ? 160 * grown
@@ -1095,7 +1108,7 @@ export function siege(w: {
   }
   const mid = (e: Enemy) => e.y + e.s.tall * 0.52,
     // Digging, and out of reach.
-    under_ = (e: Enemy) => e.kind === "gopher" && e.mode === 0,
+    under_ = (e: Enemy) => (e.kind === "gopher" && e.mode === 0) || e.dug > 0,
     // Whether the soft spot can be got at just now.
     bare = (e: Enemy) =>
       e.kind === "ram" || e.kind === "plow"
@@ -1572,6 +1585,55 @@ export function siege(w: {
     }
     if (shield <= 0) end(false)
   }
+  // What the bosses do besides walk at you.
+  const acts = bossing({
+    me: () => ({
+      x,
+      y,
+      z,
+      up: y - floorAt(x, z, y),
+      // Any dash goes under a beam.
+      duck: dashT > 0 ? 1 : duck,
+      down: down > 0,
+    }),
+    home: () => (solo ? null : { x: mx, z: mz }),
+    floor: (px, pz) => floorAt(px, pz, my),
+    open: (px, pz) => open(px, pz, floorAt(px, pz, my)),
+    ouch: (n, fx, fz, cold) => ouch(n, fx, fz, cold),
+    chip: (n, fx, fz) => chip(n, fx, fz),
+    tug: (dx, dz) => {
+      if (vault || !open(x + dx, z + dz, y)) return
+      x += dx
+      z += dz
+    },
+    shoot: (e, tx, ty, tz, n, v) => lob(e, tx, ty, tz, n, v, 0, e.s.cold),
+    puddle: (px, pz, r, life) => {
+      if (patches.length < 18 && open(px, pz, floorAt(px, pz, my)))
+        patches.push({
+          kind: "ice",
+          x: px,
+          y: floorAt(px, pz, my),
+          z: pz,
+          r,
+          life,
+          hp: 1,
+          prop: null,
+        })
+    },
+    bring: (e, px, pz) => {
+      const who = e.s.crew ?? ["blip", "skitter"]
+      set(who[floor(random() * who.length)], px, pz, 0.5)
+    },
+    room: () => list.length < MOST - 6,
+    puff,
+    speck,
+    line,
+    sfx: (v) => w.sfx(v),
+    shake: (n) => {
+      shake = max(shake, n)
+    },
+    say: (s) => w.shout(s, 1300),
+  })
   const mend = (i: number, by: number) => {
     const p = posts[i],
       was = p.hp
@@ -1967,6 +2029,7 @@ export function siege(w: {
         const tx = eye[0] + dx * at,
           ty = eye[1] + dy * at,
           tz = eye[2] + dz * at
+        acts.shot(...eye, tx, ty, tz)
         gp.trace(
           muzzle,
           [tx, ty, tz],
@@ -2952,6 +3015,7 @@ export function siege(w: {
       return
     }
     if (s.habit && slow > 0) habit(e, dt, near_, home_)
+    if (s.arts && phase === "wave" && acts.turn(e, dt)) return
     if (slow === 0) {
       e.pace = 0
       if (e.mode === 1 && !boss) e.mode = 0
@@ -3032,7 +3096,7 @@ export function siege(w: {
       e.y += (want - e.y) * min(1, dt * 1.6)
       e.yaw += dt * 1.4 * e.spin
       e.pace = v
-      if (boss) beam(e, dt)
+      if (boss && !s.calm) beam(e, dt)
       if (e.wait <= 0 && home_ < s.far! && !beaming) {
         const at =
           !down && phase === "wave" && near_ < s.far! && random() < 0.55
@@ -3388,7 +3452,9 @@ export function siege(w: {
   }
   const fly = (b: Shot, dt: number): boolean => {
     using = b.from >= 0 ? kit[b.from] : null
-    const over = soar(b, dt)
+    const [ax, ay, az] = [b.x, b.y, b.z],
+      over = soar(b, dt)
+    if (b.from >= 0) acts.shot(ax, ay, az, b.x, b.y, b.z)
     using = null
     return over
   }
@@ -4646,7 +4712,7 @@ export function siege(w: {
           ? sin(clock * 7 + e.id) * 0.3
           : 0,
       size = e.size
-    if (under_(e)) up = -3.2
+    if (under_(e)) up = s.boss ? -s.tall * 1.4 : -3.2
     if (e.kind === "chief" && e.mode === 2) {
       const k = 1 - max(0, e.t) / 0.85
       up += sin(k * PI) * 13
@@ -4820,6 +4886,7 @@ export function siege(w: {
     }
   }
   function paintRest(dt: number) {
+    acts.draw(dot, clock)
     if (w.rule === "zone" && phase === "wave") {
       const c = inside ? 0x7ee0a0 : zt < 5 ? 0xff7a3a : gold
       ring(zx, zy + 0.25, zz, 6.5, 44, c, 0.34, 0.25)
@@ -5156,6 +5223,8 @@ export function siege(w: {
     land.work(1500)
     const air = person(dt, h)
     for (let i = 0; i < list.length; i++) if (!list[i].gone) foe(list[i], dt)
+    if (phase === "wave") acts.step(dt, clock)
+    else acts.clear()
     guns(dt)
     for (let i = shots.length - 1; i >= 0; i--)
       if (fly(shots[i], dt)) shots.splice(i, 1)
@@ -5528,6 +5597,7 @@ export function siege(w: {
       w.sfx("tap")
     },
     at: () => ({ x, y, z, yaw, pitch, eye }),
+    danger: acts.out,
     list,
     towers,
     walls,

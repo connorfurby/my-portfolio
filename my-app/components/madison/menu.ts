@@ -177,7 +177,7 @@ const play: Shelf[] = [
       {
         id: "bosses",
         name: "Boss parade",
-        line: "One, then two, then all three at once.",
+        line: "Twenty-eight of them. One, then two, then three at once.",
         go: "defend:bosses",
       },
       {

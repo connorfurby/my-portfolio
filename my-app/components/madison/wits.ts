@@ -52,12 +52,10 @@ export function think<S>(
       }
       return best
     },
-    all = r
-      .moves(s)
-      .map((m) => ({
-        m,
-        v: -look(r.play(s, m), deep - 1, -1e9, 1e9) + Math.random() * 0.02,
-      })),
+    all = r.moves(s).map((m) => ({
+      m,
+      v: -look(r.play(s, m), deep - 1, -1e9, 1e9) + Math.random() * 0.02,
+    })),
     top = Math.max(...all.map((v) => v.v)),
     fine = all.filter((v) => v.v >= top - slack)
   return fine[Math.floor(Math.random() * fine.length)].m

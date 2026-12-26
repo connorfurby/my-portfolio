@@ -71,7 +71,7 @@ export const gnomeSpots: Record<string, [number, number]> = {
   "gnome.berry-picker": [115, -85],
   "gnome.carrot": [-39, 108],
   "gnome.pumpkin-king": [-501, 450],
-  "gnome.fry-cook": [-2326, 780],
+  "gnome.fry-cook": [-2340, 817],
   "gnome.brewer": [272, 78],
   "gnome.cart-vendor": [-1196, -34],
   "gnome.picky-eater": [-1155, 411],

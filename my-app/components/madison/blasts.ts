@@ -11,7 +11,13 @@ export const noise = (c: Ctx) => {
   for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1
   return hiss
 }
-export const fade = (c: Ctx, out: Out, at: number, level: number, long: number) => {
+export const fade = (
+  c: Ctx,
+  out: Out,
+  at: number,
+  level: number,
+  long: number,
+) => {
   const g = c.createGain()
   g.gain.setValueAtTime(level * (0.85 + random() * 0.3), at)
   g.gain.exponentialRampToValueAtTime(0.0008, at + long)

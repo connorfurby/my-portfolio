@@ -143,11 +143,12 @@ or the city behind it.
 | `best.ts` | 20 | High scores, kept in this browser. |
 | `binder.ts` | 610 | The trading cards. Everybody, everywhere and everything on one is already in the game, so its picture and its line come from there: `art` is a letter for the collection and an id. People are all made up. duel.ts is the rules, sharks.ts is who plays,… |
 | `birds.ts` | 485 | Birding in Muir Woods, the strip of old forest below the Social Science building. Stand still, listen for which way it came from, and bring the glasses up slowly. Birds don't care for sudden moves. |
-| `blasts.ts` | 121 | Blasters, made up on the spot. They fire twenty times a second, which is no job for a recording. |
+| `blasts.ts` | 127 | Blasters, made up on the spot. They fire twenty times a second, which is no job for a recording. |
 | `blocks.ts` | 1424 | Every building nobody modelled by hand. Each one starts as its real outline and a height, and a small set of rules splits it up the way buildings are put together: a base, a body and a cap, then bays, balconies, a roof and whatever lives on the roof. |
 | `bones.ts` | 305 | The dig table at the Geology Museum. A tray of sand with something very old in it, a brush that is safe and slow, and a hammer that is neither. |
 | `boot.ts` | 417 | Field goals, at the real end of the real field. The snap, the hold, three steps, and whatever the wind is doing. They back it up after every one. |
 | `borders.ts` | 78 | The parts of town drawn over the map: a veil on whatever hasn't been walked yet, a line round each, and how far along it is. |
+| `bossing.ts` | 717 | What the bosses do. Every attack shows where it is going to be before it is there, and every one of them has a way out: step off it, jump it, dash under it or run. siege.ts owns the player and the boss. This owns whatever is on the ground between. |
 | `bubbles.ts` | 73 | A few words over somebody's head, for as long as it takes to read them. |
 | `burg.ts` | 1262 | Everything that can go on a raft: what it looks like at each size, what it costs, and what it does for the people around it. See mayor.ts for how a town lives, and hamlet.ts for how it is drawn. |
 | `byways.ts` | 131 | The way there by road, for anything with wheels: corner to corner over the real street map. Loaded once, the first time a game wants it. |
@@ -181,7 +182,7 @@ or the city behind it.
 | `den.ts` | 122 | Rooms for one game only, drawn out in letters and stood up a long way from town. `#` is a wall. Anything else is floor, and `find` says where each letter was. const d = den(w, ["#####", "#a.b#", "#####"], { cell: 2.6, high: 2.4, ... }) |
 | `details.ts` | 1146 | The small things that make the big landmarks feel stood next to: the street side of Memorial Union, the porches of Union South, the Capitol's grounds, the farmers' market round the square, and the Kohl Center's front yard. From photos. Positions are metres… |
 | `discs.ts` | 402 | Three holes of disc golf on Bascom Hill. Press to set the line, press again for how hard, and the camera goes with the disc. It flies like one: it holds its height while it's quick, and falls off to the left as it slows. |
-| `districts.ts` | 401 | The city in seventeen parts, how much of each one somebody has walked, and what they have found there. Kept in this browser, a square at a time. |
+| `districts.ts` | 403 | The city in seventeen parts, how much of each one somebody has walked, and what they have found there. Kept in this browser, a square at a time. |
 | `dogfight.ts` | 1652 | The Rind Barons have taken to the sky, and somebody has to go up there. What is flown and what is bolted to it come from wings.ts. The place picks the job: waves over the lake, stink bombers after the dome, one ace at a time over Camp Randall, or an airship… |
 | `dorm.ts` | 2085 | The way home: the path past Cole and Leopold into the Kronshage courtyard, in through the right-hand door of Swenson House, up the stairs and into the room, then out the window to the Lakeshore Path. Outlines and paths are from OpenStreetMap, the halls follow… |
 | `drill.ts` | 668 | The two-minute drill at Camp Randall. Four receivers, somebody on each of them, and a rush that gets there sooner every level. Yours after the catch. |
@@ -219,6 +220,7 @@ or the city behind it.
 | `gear.ts` | 1157 | Everything that isn't a blaster: what is bolted onto one, what is thrown, eaten and worn, and what somebody can pick up along the way. |
 | `ghosts.ts` | 299 | The late tour. Everybody on it is invented, and most of them are only here because of a missed deadline. You have to be near to see them, and slow to stay near. |
 | `giant.ts` | 460 | Bucky, a hundred feet tall. Nobody knows why. It’s homecoming, there’s a problem with the parade balloons, and he’s the only one who can reach. |
+| `giants.ts` | 1003 | The newer bosses. Each has a body here, walks like one of the first lot, and has two to four attacks from bossing.ts. The later ones only come out once it's angry. |
 | `gliders.ts` | 644 | What somebody hangs from on the way down. They all fly the same; they do not all look the same. Bars are where the hands are, a little over the head. |
 | `glyphs.ts` | 113 | Three dots wide and six tall. Each digit is one row, in octal. |
 | `gnomes.ts` | 730 | A hundred garden gnomes, each up to something, each tucked away near where it would be. A new one is a line in `rows`; then run scripts/scatter/make.ts so it has somewhere to stand. |
@@ -243,7 +245,7 @@ or the city behind it.
 | `hunt.ts` | 93 | Bucky hides somewhere new every day, the same place for everybody. All he leaves is a hint. |
 | `iceboat.ts` | 325 | Mendota, frozen a foot thick, mostly. The wind pushes hardest from the side, not from behind, and the ice says when it's about to go. |
 | `interiors.ts` | 2022 | Everywhere with a door. The first four rooms are in rooms.ts, the big ones here are furnished by hand, and every shop on State Street gets fitted out from what it sells and the colours on its own sign. Rooms are only built on the way in. |
-| `invaders.ts` | 834 | Who is coming, and what for: robots, critters and saucers. They want the landmark, and they are made of the same pixels as everything else. |
+| `invaders.ts` | 844 | Who is coming, and what for: robots, critters and saucers. They want the landmark, and they are made of the same pixels as everything else. |
 | `jets.ts` | 167 | Four single-engine fighters in a diamond, pointing south. Metres, y up. |
 | `joints.ts` | 57 | Knees and elbows. Everybody is still six pieces to whoever is moving them; the lower half of each arm and leg is cut loose here and bends by itself, as far as the limb it hangs from is swinging. |
 | `jump.ts` | 324 | The break before the fourth quarter. Beats come down three lanes: a clap for each hand and a jump for both feet. The section is only as loud as you are. |
@@ -358,7 +360,7 @@ or the city behind it.
 | `sharks.ts` | 167 | Whoever will sit down and play cards, and where they are. Everybody here is made up. Their looks are the "cards" rows in rivals.ts, in this order; easiest first. |
 | `shoals.ts` | 901 | The rest of the fish. A row is: name, body, colors (back, belly, marks), marks, extras, pounds, how common, where and when, what it eats, where it's from and something to say. Everything from l, r, g and c really does swim in Wisconsin; x does not swim… |
 | `shore.ts` | 410 | The shore between the Kronshage houses and the woods, from photos and the county's outlines: the crew's boathouse, and Adams and Tripp, two rings of sandstone houses with red tile roofs. |
-| `siege.ts` | 5678 | Holding a landmark against whatever comes out of the sky. Everything here is the game itself: Defend.tsx puts the numbers and the buttons around it. |
+| `siege.ts` | 5748 | Holding a landmark against whatever comes out of the sky. Everything here is the game itself: Defend.tsx puts the numbers and the buttons around it. |
 | `sight.ts` | 104 | Which pieces of the city can be seen from where. The rides follow fixed paths, so scripts/sight worked it out once, by drawing every cell in its own colour from all along both rides, looking left, right, up and down. Houses hide most of the town behind them,… |
 | `signals.ts` | 208 | Traffic lights that really run the traffic, walk signs that really run the crosswalks, and stop signs everywhere else. One mesh for the whole town: each lamp works out from the clock whether it is its turn, the same way roads.ts does for the cars. |
 | `signboards.ts` | 241 | A picture for every shop to hang over the sidewalk, nine pixels across. |
@@ -431,7 +433,7 @@ or the city behind it.
 | `water.ts` | 128 | The texture is a hand-composed pixel scene. Displace only the water and sky. |
 | `waterfront.ts` | 453 | James Madison Park, between East Gorham Street and the lake: the old synagogue on the corner, two basketball courts, the lawn, a playground, volleyball by the beach, the shelter and the Bernard-Hoover boathouse. Everything is where OpenStreetMap has it, on… |
 | `waters.ts` | 49 | Where on the lake everything happens, for the games that use it and for the map that shows it. |
-| `waves.ts` | 525 | Who comes when. Every wave is worked out from a number, so the same run can be shown on a map before it is played, and played by a machine to see how hard it is. |
+| `waves.ts` | 545 | Who comes when. Every wave is worked out from a number, so the same run can be shown on a map before it is played, and played by a machine to see how hard it is. |
 | `wayfinding.ts` | 244 | Finds the way on foot from anywhere in the city to anywhere else, over four-metre squares. Worked out once, the first time anybody asks. |
 | `west.ts` | 327 | Observatory Drive from the hill down to Willow Creek: the garden, the courts, the lit turf and the crossings, in the places OpenStreetMap has them. |
 | `wheels.ts` | 291 | How anything with wheels gets past things: a box that slides along walls, is turned by glancing blows, and can always get out of wherever it got in. |
@@ -440,7 +442,7 @@ or the city behind it.
 | `wind.ts` | 872 | Two things the wind does all the work for. Nothing sails straight at it, so getting upwind means zigzags, and every point of the wind wants the sail let out by a different amount. |
 | `wings.ts` | 991 | The hangar for dogfight.ts: planes, and everything that can be bolted to one. A new plane, gun or gadget is one entry here; Flightline.tsx shows it, and what's fitted is drawn on the plane. Prices are in curds. |
 | `wisps.ts` | 102 | Small things over the grass: butterflies in the day, fireflies once it's dark. Each keeps to its own few square metres, so walking away and back finds the same ones. |
-| `wits.ts` | 393 | The thinking behind the games on the coffee table: chess, checkers and four in a row. No pictures in here, so scripts/sports/wits.ts can check every rule. |
+| `wits.ts` | 391 | The thinking behind the games on the coffee table: chess, checkers and four in a row. No pictures in here, so scripts/sports/wits.ts can check every rule. |
 | `wonders.ts` | 1553 | Everything that belongs to one scene and nowhere else: what swims, flies, grazes or lands in it, and how each of those is drawn. |
 | `works.ts` | 287 | Everything that can be put up around a landmark, and what each one is made of. What they get up to is in siege.ts. |
 | `wrecks.ts` | 426 | The bigger things on the bottom of Lake Mendota, and where. All of them are made up except the ideas: there was ice cutting, there were steamers, and a good deal has been driven, dropped and carried out there. |

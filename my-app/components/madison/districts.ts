@@ -316,7 +316,9 @@ const played = (p: Poi, found: Set<string>) => {
   const m = p.go?.match(/^(?:roam:(out-.+)|(craft):(.+))$/)
   if (!m) return false
   try {
-    return !!localStorage.getItem("madison-best-" + (m[1]?.split("@")[0] ?? "craft-" + m[3]))
+    return !!localStorage.getItem(
+      "madison-best-" + (m[1]?.split("@")[0] ?? "craft-" + m[3]),
+    )
   } catch {
     return false
   }

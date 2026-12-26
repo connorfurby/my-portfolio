@@ -226,7 +226,7 @@ export function Cart({
 const gift = (n: Node) => {
   const m = mods[n.mod]
   return m.pay > 1.05
-    ? ` Pays ${Math.round((m.pay - 1) * 100)}% more scrap.`
+    ? `. Pays ${Math.round((m.pay - 1) * 100)}% more scrap.`
     : ""
 }
 // Every grenade and snack at once, for a thumb.

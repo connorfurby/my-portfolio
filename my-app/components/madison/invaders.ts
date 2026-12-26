@@ -1,6 +1,8 @@
 import type { Bit, Limb } from "./engine"
 import { extras, type Extra, type Habit } from "./menagerie"
 import { strays, type Stray } from "./strays"
+import type { Art } from "./bossing"
+import { giants, type Giant } from "./giants"
 import { empty, zamboni } from "./models"
 
 // Who is coming, and what for: robots, critters and saucers. They want the landmark, and they are made of the
@@ -25,7 +27,7 @@ export type Base =
   | "chief"
   | "mother"
   | "plow"
-export type Foe = Base | Extra | Stray
+export type Foe = Base | Extra | Stray | Giant
 export type FoeSpec = {
   // Whose manners it has, when it isn't one of the first ones, and what it does
   // that they don't.
@@ -61,6 +63,13 @@ export type FoeSpec = {
   // How much gets through from the front.
   plate?: number
   boss?: boolean
+  // What a boss does, in order, from bossing.ts. The later ones wait until it’s cross.
+  arts?: Art[]
+  // Whoever it calls, whether it slows people down, and whether it leaves out what
+  // the one it takes after would do.
+  crew?: Foe[]
+  cold?: boolean
+  calm?: boolean
 }
 const ink = 0x1a1433,
   white = 0xffffff,
@@ -713,6 +722,7 @@ export const foes: Record<Foe, FoeSpec> = {
   ...first,
   ...extras,
   ...strays,
+  ...giants,
 }
 export const ship: Bit[] = [
   [0, 0, 0, 58, 5, 34, 0x3a3358],

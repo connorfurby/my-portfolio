@@ -309,6 +309,16 @@ const main = async () => {
           h.use = true
         if (told.loading > 0.5 && told.loading < 0.68 && rand() < sharp * 0.2)
           g.reload()
+        // The better ones read what a boss is about to do.
+        const way = rand() < sharp ? g.danger() : null
+        if (way === "jump") g.jump()
+        else if (way === "duck") g.dash()
+        else if (way) {
+          const a = wrap(atan2(way[0], way[1]) - me.yaw)
+          h.x = -sin(a)
+          h.y = cos(a)
+          h.run = true
+        }
         const a0 = performance.now()
         g.frame(dt, t, h)
         const cost = performance.now() - a0

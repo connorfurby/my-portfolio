@@ -417,9 +417,12 @@ var shots = {
     scene(S) {
       S.alone()
       S.gun(me, "big", 0, 0, { face: 0, fire: 1, gap: 0.5 })
-      foe(S, "chief", -5.4, 13)
-      foe(S, "plow", 5.6, 14)
-      foe(S, "mother", 0, 21)
+      foe(S, "sunburst", -6.4, 13)
+      foe(S, "grill", 6.4, 13.4)
+      foe(S, "cow", 0.4, 17)
+      foe(S, "towercrane", -12, 21)
+      foe(S, "vortex", 12, 22)
+      foe(S, "supercell", 0, 27)
     },
     cams: [{ from: [0.9, 1, -4.6], to: [0, 2.8, 9], fov: 58 }],
   },
