@@ -5301,7 +5301,11 @@ void main(){
         .applyMatrix4(lens.matrixWorldInverse)
       const far = -mark.z
       mark.applyMatrix4(lens.projectionMatrix)
-      return [(mark.x + 1) / 2, (1 - mark.y) / 2, far]
+      // The picture can be turned over. See twists.ts.
+      const turned = document.documentElement.dataset.twists ?? "",
+        u = turned.includes("mirror") ? -mark.x : mark.x,
+        v = turned.includes("flip") ? -mark.y : mark.y
+      return [(u + 1) / 2, (1 - v) / 2, far]
     },
     // Which board the camera is reading, and how squarely, 0 to 1.
     reading,

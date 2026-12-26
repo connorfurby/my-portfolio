@@ -31,9 +31,6 @@
 .roam:has(.starter) :is(.spScore, .lbTop) {
   display: none;
 }
-html[data-mirror] canvas.flyover {
-  transform: scaleX(-1);
-}
 .starter :is(b, small, dt, dd, h2, h3, kbd) {
   margin: 0;
   font-weight: 400;
@@ -100,7 +97,7 @@ html[data-mirror] canvas.flyover {
 .starterPlaces {
   display: grid;
   gap: 5px;
-  max-height: 46vh;
+  max-height: max(190px, 34vh);
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -203,39 +200,6 @@ html[data-mirror] canvas.flyover {
   display: block;
   font-size: 15px;
   line-height: 1.25;
-}
-/* Odder ways to play. */
-.starterTwists h3 em {
-  margin-left: 10px;
-  color: #ffd04a;
-  font: 400 16px var(--font-pixel);
-}
-.starterTwists > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 8px;
-}
-.roam .starterTwists button {
-  min-height: 34px;
-  padding: 3px 10px 6px;
-  font-size: 16px;
-  background: #1d1738e6;
-  box-shadow: none;
-}
-.roam .starterTwists button:hover {
-  background: #352a66;
-}
-.roam .starterTwists button[aria-pressed="true"] {
-  color: #17102d;
-  background: var(--ink);
-}
-.roam .starterTwists .remix {
-  color: #ffd04a;
-}
-.starterTwists p {
-  margin: 0;
-  color: #fff4e0;
 }
 .starterLong {
   display: grid;

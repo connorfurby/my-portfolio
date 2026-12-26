@@ -429,10 +429,9 @@ export function askew(make: (w: Field) => Sport): (w: Field) => Sport {
       to = w.spot ?? [0, 0],
       from = w.home ?? to,
       heads = twisted("heads"),
-      scale = twisted("tiny") ? 0.56 : twisted("giant") ? 1.7 : 1,
-      quake = twisted("quake"),
+      scale = twisted("tiny") ? 0.7 : twisted("giant") ? 1.35 : 1,
       box_ = twisted("box")
-    if (!turn && !w.home && !w.rig && !heads && scale === 1 && !quake && !box_)
+    if (!turn && !w.home && !w.rig && !heads && scale === 1 && !box_)
       return make(w)
     const c = cos(turn),
       s = sin(turn),
@@ -500,8 +499,11 @@ export function askew(make: (w: Field) => Sport): (w: Field) => Sport {
                 ? {
                     ...l,
                     bits: l.bits.map((b): Bit => {
-                      const q = [...b] as Bit
+                      // Bigger from the neck up.
+                      const q = [...b] as Bit,
+                        neck = min(...l.bits.map((v) => v[1]))
                       for (let k = 0; k < 6; k++) (q as number[])[k] *= 1.8
+                      q[1] = neck + (b[1] - neck) * 1.8
                       return q
                     }),
                   }
@@ -604,19 +606,14 @@ export function askew(make: (w: Field) => Sport): (w: Field) => Sport {
         Object.assign(seen, f)
         const [ex, ey, ez] = f.eye,
           [lx, ly, lz] = f.look,
-          up = box_ ? 9 : scale > 1 ? 1.6 : 0,
-          k = box_ ? 1.5 : scale > 1 ? 1.45 : 1,
+          // There is a ceiling in a room, and nowhere to back off to.
+          up = f.room ? (box_ ? 0.7 : 0) : box_ ? 9 : scale > 1 ? 0.7 : 0,
+          k = f.room ? 1 : box_ ? 1.5 : scale > 1 ? 1.2 : 1,
           x = lx + (ex - lx) * k,
           z = lz + (ez - lz) * k
         seen.eye = [X(x, z), ey + up + rise, Z(x, z)]
         seen.look = [X(lx, lz), ly + rise, Z(lx, lz)]
         if (rise) seen.room = false
-        if (quake) {
-          seen.roll = f.roll + sin(time * 13) * 0.018 + sin(time * 2.1) * 0.03
-          seen.eye[1] += sin(time * 17) * 0.07
-          seen.look[0] += sin(time * 11) * 0.12
-          seen.look[1] += sin(time * 15) * 0.1
-        }
         return seen
       },
       drop() {

@@ -1,0 +1,373 @@
+/* What a twist does to the picture. */
+html[data-twists] {
+  background: #0c0818;
+}
+html[data-twists] canvas.flyover {
+  transform: scale(var(--over, 1), var(--up, 1));
+}
+html[data-twists~="mirror"] canvas.flyover {
+  --over: -1;
+}
+html[data-twists~="flip"] canvas.flyover {
+  --up: -1;
+}
+html[data-twists~="tv"] canvas.flyover {
+  filter: grayscale(1) contrast(1.15);
+}
+html[data-twists~="tv"] .roam::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(#0c081838 0 2px, #0c081800 2px 5px);
+}
+html[data-twists~="tunnel"] canvas.flyover {
+  mask-image: radial-gradient(
+    circle at 50% 52%,
+    #000 min(24vw, 27vh),
+    #0003 min(33vw, 37vh)
+  );
+}
+html[data-twists~="quake"] canvas.flyover {
+  scale: 1.04;
+  animation: remixQuake 0.62s steps(1) infinite;
+}
+html[data-twists~="blink"] canvas.flyover {
+  animation: remixBlink 6.5s steps(1) infinite;
+}
+html[data-twists~="quake"][data-twists~="blink"] canvas.flyover {
+  animation:
+    remixQuake 0.62s steps(1) infinite,
+    remixBlink 6.5s steps(1) infinite;
+}
+/* Nothing shakes or goes dark while it's paused, or before it starts. */
+html[data-twists]:has(dialog[open], .starter) canvas.flyover {
+  animation: none;
+}
+@keyframes remixQuake {
+  0% {
+    translate: 5px -4px;
+  }
+  17% {
+    translate: -6px 3px;
+  }
+  34% {
+    translate: 3px 6px;
+  }
+  51% {
+    translate: -4px -6px;
+  }
+  68% {
+    translate: 6px 2px;
+  }
+  85% {
+    translate: -3px 5px;
+  }
+}
+@keyframes remixBlink {
+  0%,
+  81%,
+  88%,
+  100% {
+    opacity: 1;
+  }
+  78%,
+  84% {
+    opacity: 0.12;
+  }
+  94% {
+    opacity: 1;
+  }
+}
+
+/* The two buttons on the card. */
+.remixer {
+  display: grid;
+  gap: 5px;
+}
+.remixer h3 {
+  margin-bottom: 2px;
+}
+.remixer svg {
+  display: block;
+}
+.remixer em {
+  font-style: normal;
+  color: #ffd04a;
+  white-space: nowrap;
+}
+.remixer em[data-less] {
+  color: #ff9a8a;
+}
+.roam .remixDay {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 12px;
+  min-height: 60px;
+  padding: 0 12px 0 0;
+  overflow: hidden;
+  text-align: left;
+  color: #fff4e0;
+  background: #1d1738e6;
+  box-shadow: none;
+}
+.remixDay > svg {
+  width: 104px;
+  height: 60px;
+}
+.remixer b,
+.remixer small {
+  display: block;
+}
+.remixDay b {
+  color: #ffd04a;
+  font-size: 18px;
+  line-height: 1.15;
+}
+.remixDay small {
+  color: #cbbfe4;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.roam .remixer button:hover {
+  background: #352a66;
+}
+.roam .remixOpen {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  text-align: left;
+  font-size: 17px;
+  color: #fff4e0;
+  background: #1d1738e6;
+  box-shadow: inset 0 0 0 2px #4a3f7c;
+}
+.remixOn {
+  color: #fff4e0;
+}
+
+/* Everything there is, down the left, with the city still in view beside it. */
+.remixBox {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #e2d8f6;
+  background: none;
+  font: 400 16px/1.3 var(--font-pixel);
+}
+.remixBox::backdrop {
+  background: none;
+}
+.remixSheet {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(620px, 100%);
+  height: 100%;
+  background: #15102cf5;
+  box-shadow: 4px 0 #0c0818;
+}
+.remixSheet > header {
+  position: relative;
+  padding: 18px 70px 12px 22px;
+}
+.remixSheet h2 {
+  margin: 0;
+  color: var(--ink);
+  font:
+    400 34px/1 var(--font-shore),
+    monospace;
+}
+.remixSheet header p {
+  margin: 6px 0 0;
+  font-size: 17px;
+}
+.roam .remixShut {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  min-height: 0;
+  padding: 0;
+  background: #2a2150;
+}
+.remixRoll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px 22px 22px;
+  scrollbar-color: #4a3f7c transparent;
+}
+.remixSheet h3 {
+  margin: 18px 0 8px;
+}
+.remixSheet .remixDay {
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 74px;
+}
+.remixTrio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 4px;
+}
+.remixTrio svg:first-child {
+  width: 118px;
+  height: 74px;
+}
+.remixTrio svg:not(:first-child) {
+  width: 36px;
+  height: 36px;
+}
+.remixSkies {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.roam .remixSkies button {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  min-height: 0;
+  padding: 0 0 8px;
+  overflow: hidden;
+  text-align: left;
+  color: #fff4e0;
+  background: #231b45;
+  box-shadow: none;
+}
+.remixSkies svg {
+  grid-column: 1 / -1;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.remixSkies b,
+.remixSkies em {
+  padding: 6px 9px 0;
+  font-size: 16px;
+  line-height: 1.1;
+}
+.remixTwists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.roam .remixTwists button {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 66px;
+  padding: 8px 10px;
+  text-align: left;
+  color: #fff4e0;
+  background: #231b45;
+  box-shadow: none;
+}
+.remixTwists svg {
+  width: 40px;
+  height: 40px;
+}
+.remixTwists b {
+  font-size: 17px;
+  line-height: 1.1;
+}
+.remixTwists small {
+  margin-top: 2px;
+  color: #cbbfe4;
+  font-size: 14px;
+  line-height: 1.15;
+}
+.remixTwists em {
+  align-self: start;
+  font-size: 15px;
+}
+.roam .remixer .remixSheet button[aria-pressed="true"],
+.roam .remixer > button[aria-pressed="true"] {
+  background: #4a3a8c;
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+.remixSkies button[aria-pressed="true"] svg {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+.remixSheet > footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px calc(14px + env(safe-area-inset-bottom));
+  background: #1d1738;
+}
+.remixSheet footer p {
+  flex: 1;
+  margin: 0;
+  font-size: 18px;
+}
+.roam .remixSheet footer button {
+  min-height: 46px;
+  background: #2f2560;
+}
+.roam .remixSheet footer button:disabled {
+  opacity: 0.45;
+}
+.roam .remixer .remixSheet .remixDone {
+  color: #17102d;
+  background: var(--ink);
+}
+.remixer button:focus-visible {
+  outline: 3px solid #7addd6;
+  outline-offset: 2px;
+}
+@media (max-width: 860px) {
+  /* A strip of the city stays in sight along the top. */
+  .remixSheet {
+    margin-top: 15vh;
+    height: 85%;
+    box-shadow: 0 -4px #0c0818;
+  }
+  .remixSheet > header {
+    padding: 14px 66px 8px 14px;
+  }
+  .remixSheet h2 {
+    font-size: 28px;
+  }
+  .remixRoll {
+    padding: 4px 14px 18px;
+  }
+  .remixSkies {
+    gap: 6px;
+  }
+  .roam .remixSkies button {
+    grid-template-columns: 1fr;
+  }
+  .remixSkies b,
+  .remixSkies em {
+    padding: 5px 6px 0;
+    font-size: 14px;
+  }
+  .remixTwists {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .remixTrio svg:not(:first-child) {
+    width: 26px;
+    height: 26px;
+  }
+  .remixTrio svg:first-child {
+    width: 84px;
+  }
+  .remixSheet > footer {
+    padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+  }
+}

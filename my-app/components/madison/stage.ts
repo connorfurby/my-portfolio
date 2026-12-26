@@ -85,7 +85,7 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
         drag() {
           const { x, y } = moved
           moved.x = moved.y = 0
-          return { x: twisted("mirror") ? -x : x, y }
+          return { x: twisted("mirror") ? -x : x, y: twisted("flip") ? -y : y }
         },
         zoom() {
           const z = moved.zoom

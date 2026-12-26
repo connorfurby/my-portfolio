@@ -358,7 +358,9 @@ for one: `sim.sh scripts/stuck/flat.ts "name,x,z,wide,long"`.
 
 The card before a game is `StartCard` in `GameMenu.tsx`, over the real place. Night, snow,
 mirror, big heads and the rest are in `twists.ts`, and work on every game that starts from
-that card. A new one goes in `twists`, and does its work in `askew()` or in `stage.ts`.
+that card. `ChangeUp.tsx` is the menu for them. A new one goes in `twists` with a picture in
+`ChangeUp.tsx`, and does its work in `remix.css` (to the picture), `rate()` (to the clock)
+or `askew()` (to the people, sports only).
 
 ### A real sport, the short way
 

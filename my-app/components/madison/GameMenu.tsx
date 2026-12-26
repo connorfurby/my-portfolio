@@ -21,18 +21,8 @@ import {
   TOP,
   unending,
 } from "./ladder"
-import {
-  chosen,
-  flip,
-  isRemix,
-  onTwist,
-  setSky,
-  skies,
-  takeRemix,
-  toll,
-  twistOn,
-  twists,
-} from "./twists"
+import { twistOn } from "./twists"
+import ChangeUp from "./ChangeUp"
 import { Tonight } from "./Lockers"
 import { Pips, useLadder } from "./Levels"
 
@@ -105,67 +95,6 @@ function Modes({
         </button>
       ))}
     </div>
-  )
-}
-// Odder ways to play it, and what they pay.
-function Twists({ sport, wet }: { sport: boolean; wet: boolean }) {
-  const [, again] = useState(0),
-    now = chosen(),
-    more = Math.round(toll() * 100)
-  useEffect(() => onTwist(() => again((n) => n + 1)), [])
-  return (
-    <section className="starterTwists">
-      <h3>
-        Change it up
-        {more !== 0 && (
-          <em>
-            {more > 0 ? "+" : "−"}
-            {Math.abs(more)}% curds
-          </em>
-        )}
-      </h3>
-      <div role="group" aria-label="The sky">
-        {skies
-          .filter((s) => !wet || !/snow|mars/.test(s.id))
-          .map((s) => (
-            <button
-              key={s.id}
-              aria-pressed={now.sky === s.id}
-              onClick={() => setSky(s.id)}
-            >
-              {s.name}
-            </button>
-          ))}
-      </div>
-      <div role="group" aria-label="Twists">
-        <button
-          className="remix"
-          aria-pressed={isRemix(sport)}
-          title="Two of these and a sky, the same for everybody today"
-          onClick={() => takeRemix(sport)}
-        >
-          Today’s remix
-        </button>
-        {twists
-          .filter((t) => sport || !t.sport)
-          .map((t) => (
-            <button
-              key={t.id}
-              title={t.line}
-              aria-pressed={now.on.includes(t.id)}
-              onClick={() => flip(t.id)}
-            >
-              {t.name}
-            </button>
-          ))}
-      </div>
-      {now.on.length > 0 && (
-        <p>
-          {now.on.map((id) => twists.find((t) => t.id === id)!.line).join(". ")}
-          .
-        </p>
-      )}
-    </section>
   )
 }
 export function StartCard({
@@ -241,8 +170,8 @@ export function StartCard({
           <Modes modes={modes} mode={mode} choose={choose} />
         )}
         {children}
+        <ChangeUp sport={sport} wet={wet} />
         <Tonight game={id} level={levelNow(id)} />
-        <Twists sport={sport} wet={wet} />
       </div>
       {here && modes!.length > 1 && (
         <div className="starterHere" aria-live="polite">

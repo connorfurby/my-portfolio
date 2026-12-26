@@ -894,6 +894,7 @@ export default function Roam({
             h.x = -h.x
             h.dx = -h.dx
           }
+          if (twisted("flip")) h.dy = -h.dy
           const f = mine_.sport.frame(step, clock)
           h.hits = h.lets = h.hits2 = h.hitsL = h.dx = h.dy = 0
           h.pick = -1

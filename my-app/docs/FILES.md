@@ -23,6 +23,7 @@ or the city behind it.
 | `CardTable.tsx` | 498 | The table, while a game of cards is on. duel.ts knows the rules; this shows what happened, one thing at a time, and asks what's next. |
 | `Career.tsx` | 361 | Lets a board in the city open a section at one of its tabs. |
 | `Carillon.tsx` | 452 | Bascom Hill's bell tower as a step sequencer. Thirty-two steps, ten bells and three drums, and the whole tune fits in a link. |
+| `ChangeUp.tsx` | 328 | Other ways to play the same game, as pictures: one sky, and as many twists as anybody can stand. The city behind changes as they are pressed. |
 | `CityMap.tsx` | 690 | The whole city on one sheet. Drag it, zoom it, pick a mark, and either follow a line of lights there or be set down on the spot. |
 | `Closet.tsx` | 548 | Everything somebody can wear while walking, driving, falling out of a plane or throwing snow. The mirror on one side, the racks on the other. |
 | `Coast.tsx` | 179 | The wipe follows a staircase of pixel columns across the horizon. |
@@ -42,7 +43,7 @@ or the city behind it.
 | `Flightline.tsx` | 172 | The hangar, on the card before a dogfight: a plane on a stand, and everything that can be bolted to it. Trying something on shows it. Buying it keeps it. |
 | `Flock.tsx` | 258 | The guestbook. In 1979 a thousand and eight pink flamingos turned up on this hill overnight. These come one at a time, each with a note. |
 | `Flyover.tsx` | 866 | Menus that sit over the city. Music and the scene picker are left out, since watching the city change is the point of those. |
-| `GameMenu.tsx` | 502 | What stands between somebody and a game: the card before it starts, the pause screen in the middle, and a list of the keys whenever Tab is held. |
+| `GameMenu.tsx` | 431 | What stands between somebody and a game: the card before it starts, the pause screen in the middle, and a list of the keys whenever Tab is held. |
 | `Garage.tsx` | 1617 | Things to do with a set of wheels, or a hull: ten timed courses with the last ten people who ran each one, a shift delivering curds, and ninety seconds of tricks. Just driving about happens in free roam. All of them drive the same way there as here. See… |
 | `Hangar.tsx` | 84 | What to wear and what to hang from, before getting on the bus. |
 | `Here.tsx` | 253 | Everyone else with the city open. Each page says where it is every few seconds, and shows the others as people standing where they are looking from. |
@@ -87,7 +88,7 @@ or the city behind it.
 | `Radio.tsx` | 266 | Nine stations on a dial, static in between, and a few buttons a student DJ would be told not to press. |
 | `RideHud.tsx` | 295 | What is on the screen while somebody is on something in free roam: the speed, the boost, how a wheelie is going, and a key under each thumb. |
 | `RideStill.tsx` | 96 | Little pictures of vehicles, each drawn once and kept. A few are drawn at a time, so opening the garage never holds up the city. |
-| `Roam.tsx` | 3428 | Off the rides and on foot. The camera follows a pixel person who can go anywhere there is a floor, indoors included. |
+| `Roam.tsx` | 3429 | Off the rides and on foot. The camera follows a pixel person who can go anywhere there is a floor, indoors included. |
 | `SceneRow.tsx` | 47 | Every scene in one row to swipe through, changing the city as they are tapped. |
 | `Scenes.tsx` | 556 | A stage select. The city itself is the preview: it stays in sight above the panel and changes the moment a card is picked. |
 | `Shelves.tsx` | 406 | What stands on the jukebox's shelves besides the tapes: mixes made out of them, charts, posters, and a way to find one song among all of them. |
@@ -193,7 +194,7 @@ or the city behind it.
 | `edifice.ts` | 702 | A building in a few lines: an outline, how tall, how many floors, what the walls are made of and what shape the windows are. Each wall is one painted quad, so a whole hall costs less than one window used to. What stands proud of the wall, like piers,… |
 | `eggs.ts` | 397 | Everything hidden around the city. Each one belongs to a sign on one of the rides and can be tapped while that sign is up. |
 | `eighty.ts` | 285 | The 80, from the driver's seat. Nobody remembers a good bus driver. Everybody remembers a bad one. |
-| `engine.ts` | 5437 | Paints the campus in the style of the opening skyline. The scene is drawn at the same pixel scale, roof edges get a one-pixel highlight, haze separates it into flat layers, and every colour snaps to the skyline's own palette. |
+| `engine.ts` | 5441 | Paints the campus in the style of the opening skyline. The scene is drawn at the same pixel scale, roof edges get a one-pixel highlight, haze separates it into flat layers, and every colour snaps to the skyline's own palette. |
 | `entries.ts` | 229 | The front doors of the six buildings that open from museums.ts, so there is something to walk up to. Local z runs back into the wall, and everything here stands a little proud of it. |
 | `extent.ts` | 2 | The corner of the detailed map, and how far it runs, in metres. |
 | `fables.ts` | 399 | The few that aren't shaped like anything else. |
@@ -315,7 +316,7 @@ or the city behind it.
 | `places.ts` | 650 | What the camera turns to look at on each long take, in order, with the sign that comes up as it does. Spots are metres from the Capitol, x east and z south. `high` is how far above the ground there to aim. The camera watches from `from` metres short of the… |
 | `planks.ts` | 858 | The courses for free running, and how somebody has done on each. Everything is laid out along a line through town: a is how far down it, s is off to the right, and the line can bend, go round a tower or never end. |
 | `plans.ts` | 25 | The outline and height of every building, straight from the map file. |
-| `play.ts` | 629 | What every sport played out in the city has in common. One of these takes the camera for as long as it lasts: it is told what both thumbs are doing, and answers with where to look from and what to write on the screen. Roam.tsx gives it the controls, and… |
+| `play.ts` | 626 | What every sport played out in the city has in common. One of these takes the camera for as long as it lasts: it is told what both thumbs are doing, and answers with where to look from and what to write on the screen. Roam.tsx gives it the controls, and… |
 | `plays.ts` | 199 | The playbook for the quarterback game. Everything is in yards from where a man lines up: across, with plus always toward the middle of the field, then up it. |
 | `plow.ts` | 334 | Ten inches fell overnight. School starts at eight. The blade goes down, the coffee goes in the holder, and the whole neighborhood is asleep. |
 | `plunge.ts` | 1004 | Going under, anywhere there is lake. The bottom is worked out from where the shore really is, a patch at a time as somebody swims over it, and the same spot always has the same things lying on it. It is built out east past the rooms, with the surface at 640,… |
@@ -425,7 +426,7 @@ or the city behind it.
 | `tuning.ts` | 848 | What can be done to a vehicle: how it looks, and how it goes. |
 | `tunnels.ts` | 376 | Steam really does run under campus, in tunnels nobody is let into. These ones are made up, and made up again every time. |
 | `turfs.ts` | 979 | The same games somewhere else. Each of these is a sport from pastimes.ts and another place to play it, and all of them count toward the same best score. |
-| `twists.ts` | 180 | Other ways to play the same game: what the sky is doing, and rules that apply to nearly anything. Chosen on the card before a game, on while it is being played, and gone again afterwards. The odder it is, the more it pays. |
+| `twists.ts` | 274 | Other ways to play the same game: what the sky is doing, and rules that apply to nearly anything. Chosen on the card before a game, on while it is being played, and gone again afterwards. The odder it is, the more it pays. |
 | `underfoot.ts` | 177 | What a wheel or a shoe really stands on. The land is drawn as one big sheet of twenty-metre squares with paving laid on top, which is not quite the same as the smooth hill it was cut from: on a crest the two can be a metre apart. This answers with the drawn… |
 | `union.ts` | 565 | Union South, traced from the air and matched to photos: a stone wall on Randall, a long porch by the tracks, and a building that bends round its plaza. Then the plaza itself, and the walk where Orchard Street used to be. |
 | `valuables.ts` | 387 | Sixty-four things worth stealing, all of them made up, and so is everybody they belong to. The only way to get one is to walk out of heist.ts with it and still have it when the sirens stop. A new one is a line in `rows`. name / shape / rare / ink / ink / what… |
