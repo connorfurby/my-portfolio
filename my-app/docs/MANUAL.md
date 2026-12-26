@@ -40,12 +40,14 @@ one subject to a file.
 These came from Connor. They hold unless he says otherwise.
 
 **Working**
+
 - Push finished work to `main` without asking. Fetch first, he pushes too.
 - Ship in small groups, easiest first. Tell him in plain words what just went live and
   what is next. Say what wasn't tested.
 - Finish what was asked before polishing something else.
 
 **The game**
+
 - Keep the pixel look. Better graphics means better light, materials and shapes inside
   that look, not realism.
 - Phones get the same detail as desktops. Never cut detail to save speed there. Speed
@@ -62,6 +64,7 @@ These came from Connor. They hold unless he says otherwise.
 - No wrecked planes in the lake.
 
 **Words**
+
 - Don't name any other fraternity or sorority. Sigma Phi Epsilon at 237 Langdon is
   fine, and is the best house on the street.
 - Never invent facts about Connor, or prices for real businesses.
@@ -102,15 +105,15 @@ dispatchEvent(new CustomEvent("explore", { detail: "roam:out-discs" }))
 `Explore.tsx` listens and opens it. The part before the colon is the mode, the rest is
 a detail for it. Useful ones:
 
-| Detail | Opens |
-| --- | --- |
-| `menu` | the Explore menu |
+| Detail                                                        | Opens                                       |
+| ------------------------------------------------------------- | ------------------------------------------- |
+| `menu`                                                        | the Explore menu                            |
 | `roam`, `roam:out-<sport>`, `roam:ride-<vehicle>`, `roam:day` | free roam, a sport, on a vehicle, the story |
-| `drive:<course>` | a race (`circuits.ts`, `rides.ts`) |
-| `craft:<id>` | boats, planes, trains, fishing (`fleet.ts`) |
-| `defend`, `tag`, `royale`, `fight`, `skydive` | the big modes |
-| `wear`, `shop`, `arms`, `store`, `pack`, `map` | outfits, garage, armory, store, pack, map |
-| `museum`, `wild`, `fish`, `progress`, `grades` | collections and progress |
+| `drive:<course>`                                              | a race (`circuits.ts`, `rides.ts`)          |
+| `craft:<id>`                                                  | boats, planes, trains, fishing (`fleet.ts`) |
+| `defend`, `tag`, `royale`, `fight`, `skydive`                 | the big modes                               |
+| `wear`, `shop`, `arms`, `store`, `pack`, `map`                | outfits, garage, armory, store, pack, map   |
+| `museum`, `wild`, `fish`, `progress`, `grades`                | collections and progress                    |
 
 `send()` in `kitbag.tsx` does the same. The other events are `themechange`, `roammap`,
 `roamride`, `gamepaused`, `soundchange`, `eggs`, `madison-spotted`.
@@ -134,38 +137,38 @@ Keep it that way: nothing new belongs in the first download.
 
 ### Where to look
 
-| To change | Start in |
-| --- | --- |
-| Walking, jumping, prompts, camera on foot | `Roam.tsx`, `feet.ts`, `guard.ts` |
-| Pets, passers-by, things to find, wildlife on a walk | `company.ts` |
-| Vehicles: how they drive | `motor.ts`, `wheels.ts`, `rig.ts` (camera) |
-| Vehicles: the list, looks, parts | `rides.ts`, `autos.ts`, `cycles.ts`, `tuning.ts`, `Showroom.tsx` |
-| Traffic, lights, police | `life.ts`, `roads.ts`, `signals.ts`, `patrol.ts` |
-| People on the sidewalk | `life.ts`, `manners.ts`, `crash.ts`, `strangers.ts` |
-| The regulars and the story | `roster.ts`, `neighbors.ts`, `story.ts` |
-| Sports out in the city | `pastimes.ts`, `play.ts`, then the sport's own file |
-| The odd games | `originals.ts`, `romp.ts`, then the game's own file |
-| Lake: boats, swimming, diving, fishing | `fleet.ts`, `vessel.ts`, `swim.ts`, `strokes.ts`, `plunge.ts`, `deep.ts`, `angling.ts` |
-| Blasters | `arms.ts`, `arsenal.ts`, `gear.ts`, `gunplay.ts`, `mastery.ts`, `corps.ts` |
-| Aliens and waves | `invaders.ts`, `menagerie.ts`, `waves.ts`, `siege.ts` |
-| Animals | `species.ts`, `beasts.ts`, `wildlife.ts`, `wildbook.ts` |
-| Fish | `shoals.ts`, `angling.ts` |
-| Buildings on campus | `academy.ts`, `halls.ts`, `edifice.ts`, and one file for each big one |
-| State Street and the shops | `street.ts`, `storefronts.ts`, `taverns.ts`, `barrooms.ts` |
-| Houses and apartments | `blocks.ts` (plain ones), `towers.ts`, `langdon.ts` |
-| Rooms you can walk into | `rooms.ts`, `interiors.ts` and the room files |
-| Roads and paths | `streets.ts`, `public/map/streets.bin`, `scripts/streets` |
-| Hills | `ground.ts`, `land.ts`, `level.ts` |
-| Light, sky, water, shaders | `engine.ts` (`stuff()` guesses what a painted box is made of) |
-| Footprints, tyre marks, kicked-up dust | `traces.ts` |
-| Themes | `themes.ts`, `wonders.ts` |
-| Explore menu | `menu.ts` (what), `ExploreMenu.tsx` (how), `app/hub.css` |
-| Money, levels, unlocks | `purse.ts`, `prices.ts`, `stock.ts`, `ladder.ts` |
-| Progress | `sums.ts`, `records.ts`, `Ledger.tsx` |
-| Collections | `hoards.ts` (what), `Album.tsx` (how), `app/album.css` |
-| The map | `atlas.ts` (every mark: places, races, games), `CityMap.tsx`, `minimap.ts` |
-| Portfolio copy | `components/portfolio/data.ts`, `Boards.tsx`, and the plain page sections |
-| The two rides | `drive.ts`, `places.ts`, `spots.ts`, `stops.ts` |
+| To change                                            | Start in                                                                               |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Walking, jumping, prompts, camera on foot            | `Roam.tsx`, `feet.ts`, `guard.ts`                                                      |
+| Pets, passers-by, things to find, wildlife on a walk | `company.ts`                                                                           |
+| Vehicles: how they drive                             | `motor.ts`, `wheels.ts`, `rig.ts` (camera)                                             |
+| Vehicles: the list, looks, parts                     | `rides.ts`, `autos.ts`, `cycles.ts`, `tuning.ts`, `Showroom.tsx`                       |
+| Traffic, lights, police                              | `life.ts`, `roads.ts`, `signals.ts`, `patrol.ts`                                       |
+| People on the sidewalk                               | `life.ts`, `manners.ts`, `crash.ts`, `strangers.ts`                                    |
+| The regulars and the story                           | `roster.ts`, `neighbors.ts`, `story.ts`                                                |
+| Sports out in the city                               | `pastimes.ts`, `play.ts`, then the sport's own file                                    |
+| The odd games                                        | `originals.ts`, `romp.ts`, then the game's own file                                    |
+| Lake: boats, swimming, diving, fishing               | `fleet.ts`, `vessel.ts`, `swim.ts`, `strokes.ts`, `plunge.ts`, `deep.ts`, `angling.ts` |
+| Blasters                                             | `arms.ts`, `arsenal.ts`, `gear.ts`, `gunplay.ts`, `mastery.ts`, `corps.ts`             |
+| Aliens and waves                                     | `invaders.ts`, `menagerie.ts`, `waves.ts`, `siege.ts`                                  |
+| Animals                                              | `species.ts`, `beasts.ts`, `wildlife.ts`, `wildbook.ts`                                |
+| Fish                                                 | `shoals.ts`, `angling.ts`                                                              |
+| Buildings on campus                                  | `academy.ts`, `halls.ts`, `edifice.ts`, and one file for each big one                  |
+| State Street and the shops                           | `street.ts`, `storefronts.ts`, `taverns.ts`, `barrooms.ts`                             |
+| Houses and apartments                                | `blocks.ts` (plain ones), `towers.ts`, `langdon.ts`                                    |
+| Rooms you can walk into                              | `rooms.ts`, `interiors.ts` and the room files                                          |
+| Roads and paths                                      | `streets.ts`, `public/map/streets.bin`, `scripts/streets`                              |
+| Hills                                                | `ground.ts`, `land.ts`, `level.ts`                                                     |
+| Light, sky, water, shaders                           | `engine.ts` (`stuff()` guesses what a painted box is made of)                          |
+| Footprints, tyre marks, kicked-up dust               | `traces.ts`                                                                            |
+| Themes                                               | `themes.ts`, `wonders.ts`                                                              |
+| Explore menu                                         | `menu.ts` (what), `ExploreMenu.tsx` (how), `app/hub.css`                               |
+| Money, levels, unlocks                               | `purse.ts`, `prices.ts`, `stock.ts`, `ladder.ts`                                       |
+| Progress                                             | `sums.ts`, `records.ts`, `Ledger.tsx`                                                  |
+| Collections                                          | `hoards.ts` (what), `Album.tsx` (how), `app/album.css`                                 |
+| The map                                              | `atlas.ts` (every mark: places, races, games), `CityMap.tsx`, `minimap.ts`             |
+| Portfolio copy                                       | `components/portfolio/data.ts`, `Boards.tsx`, and the plain page sections              |
+| The two rides                                        | `drive.ts`, `places.ts`, `spots.ts`, `stops.ts`                                        |
 
 ## 4. Space, boxes and people
 
@@ -193,16 +196,18 @@ over is a lamp that lights what's around it. Leave `rise` alone outside the city
 Models face **+z** with their feet at y 0.
 
 ```ts
-const p = engine.make(bits)            // one solid thing
-p.at(x, y, z, yaw, pitch, roll, size)  // every frame
-p.show(false); p.drop()                // drop() when finished, always
+const p = engine.make(bits) // one solid thing
+p.at(x, y, z, yaw, pitch, roll, size) // every frame
+p.show(false)
+p.drop() // drop() when finished, always
 
-const f = engine.figure(limbs)         // six pieces with joints
+const f = engine.figure(limbs) // six pieces with joints
 f.pose({ x, y, z, yaw, swing: [0, 0, armR, armL, legR, legL] })
 // limbs: 0 body, 1 head, 2 right arm, 3 left arm, 4 and 5 legs
 
-const s = engine.swarm(200)            // sparks, snow, coins
-s.set(i, x, y, z, size, color, glow); s.draw(n)
+const s = engine.swarm(200) // sparks, snow, coins
+s.set(i, x, y, z, size, color, glow)
+s.draw(n)
 ```
 
 `props(engine)` in `vessel.ts` keeps track of everything made so one call drops it all.
@@ -216,14 +221,14 @@ versions of benches, lamps and trees.
 
 **Asking about the ground**
 
-| Call | Gives |
-| --- | --- |
-| `ground.floor(x, z, y)` | the floor under feet at `y`, or null for a wall |
-| `ground.low(x, z)` | the lowest floor, or null |
-| `engine.height(x, z)` | the drawn ground, below 0 in the lake |
-| `engine.foot(x, z)` | what a shoe would really stand on |
-| `openSpot(ground, x, z)` | the nearest place with room to stand |
-| `solid.at(x, z)` | whether a townsperson would be inside something |
+| Call                     | Gives                                           |
+| ------------------------ | ----------------------------------------------- |
+| `ground.floor(x, z, y)`  | the floor under feet at `y`, or null for a wall |
+| `ground.low(x, z)`       | the lowest floor, or null                       |
+| `engine.height(x, z)`    | the drawn ground, below 0 in the lake           |
+| `engine.foot(x, z)`      | what a shoe would really stand on               |
+| `openSpot(ground, x, z)` | the nearest place with room to stand            |
+| `solid.at(x, z)`         | whether a townsperson would be inside something |
 
 ## 5. The look
 
@@ -239,17 +244,17 @@ its own body, then vary color, marks and extras by hand.
 
 **The interface**
 
-| Token | Use |
-| --- | --- |
-| `var(--font-pixel)` | everything somebody reads or presses |
-| `var(--font-shore)` | titles and big numbers |
-| `#161229`, `#1d1735`, `#241c40`, `#2a2150` | panels, dark to light |
-| `#3a2f6b` | hover |
-| `#fff4e0` | main text |
-| `#cbbfe4`, `#e6dcf4` | quieter text |
-| `#ffcf85` | the one main button |
-| `#17102d` | text on a bright button |
-| `--tone`, `--deep` | the bright and dark color of whatever a card is about, set inline |
+| Token                                      | Use                                                               |
+| ------------------------------------------ | ----------------------------------------------------------------- |
+| `var(--font-pixel)`                        | everything somebody reads or presses                              |
+| `var(--font-shore)`                        | titles and big numbers                                            |
+| `#161229`, `#1d1735`, `#241c40`, `#2a2150` | panels, dark to light                                             |
+| `#3a2f6b`                                  | hover                                                             |
+| `#fff4e0`                                  | main text                                                         |
+| `#cbbfe4`, `#e6dcf4`                       | quieter text                                                      |
+| `#ffcf85`                                  | the one main button                                               |
+| `#17102d`                                  | text on a bright button                                           |
+| `--tone`, `--deep`                         | the bright and dark color of whatever a card is about, set inline |
 
 - Square corners. No blur, no gradients that aren't stepped, no soft shadows. Depth is a
   solid darker strip along the bottom: `box-shadow: inset 0 -5px #00000026`.
@@ -276,21 +281,25 @@ made from those.
 Each one lists every place that has to know. Copy the nearest thing that exists.
 
 ### An animal
+
 One line in `species.ts`: `Name|places|when|rare|size|look|line`. The look is described
 at the top of `beasts.ts`. Then set `WILD` in `tamed.ts` and the number in `kitbag.tsx`.
 Check with `sim.sh scripts/wild/check.ts`. Nothing else: it lives in the city, has a page in the book and
 can be a pet.
 
 ### A fish
+
 One line in `shoals.ts` (the format is at the top), A new body goes in `B`, a new hat or
 prop in `finned()`.
 
 ### An alien
+
 A name in `Extra` and an entry in `extras`, both in `menagerie.ts`. `like()` borrows the
 manners of one of the first lot, and `habit` adds a trick. `waves.ts` brings it in by
 itself, from `from`, `odds` and `cost`. Collections lists it by itself.
 
 ### A sport out in the city
+
 1. A file that exports `(w: Field) => Sport` (`play.ts`). Copy `bags.ts`: it is short.
    `frame()` returns where to look from and what to write. Call `w.done()` once.
 2. `pastimes.ts`: the id in `SportId`, and an entry with where it is, what it's called
@@ -337,7 +346,7 @@ the controls card, the wallet and the trophies all read that entry.
    is anything with a front, `route()` is a line on the ground.
 3. It has to end by itself. Aim about two minutes.
 4. Give it a bot in `scripts/sports/romp.ts` and run `scripts/dev/sim.sh
-   scripts/sports/romp.ts <id>`. It plays levels 1, 5 and 10 well, badly and hopelessly.
+scripts/sports/romp.ts <id>`. It plays levels 1, 5 and 10 well, badly and hopelessly.
    Three stars should be work for the good one. `TRACE=1` prints where the bot is.
 5. Its picture is `o-<id>` in `scripts/studio/sports.js`.
 
@@ -368,11 +377,13 @@ A new gadget also needs its line where `k.pick === 0`. `TURF=dome sim.sh
 scripts/sports/romp.ts dogfight` plays one place.
 
 ### A vehicle
+
 The model in `autos.ts`, `cycles.ts` or `flotilla.ts`. Its numbers in `rides.ts`
 (`all`). Price in `prices.ts`. Then `sim.sh scripts/drive/test.ts`, which drives it and
 prints what it does.
 
 ### A blaster
+
 An entry in `arsenal.ts`, typed as `Arm` in `arms.ts`. If it does something new, that
 behavior goes in `gunplay.ts` or `gear.ts`, so all the shooters get it at once.
 
@@ -381,21 +392,25 @@ numbers: the data is in `racks.ts`, the pieces in `RackView.tsx`. The start scre
 shooter switches racks too. A new `Kind` needs a name in `sorting`.
 
 ### A building
+
 1. Find photos of every side, its outline, its height and its floors.
 2. Campus: a few lines in `academy.ts`. A landmark: its own file, called from
    `campus.ts`. A shop or bar: `storefronts.ts` or `taverns.ts`.
 3. Bake (section 7) and look at it from the street, at dusk and in daylight.
 
 ### A room
+
 A `Room` in one of the room files and a `Door` in `interiors.ts`. The door must be on
 open ground outside. `sim.sh scripts/stuck/test.ts` checks that everything in it can be
 reached. "Step inside" lists it by itself.
 
 ### A place outside the map
+
 A `Room` in `outdoors.ts` with `place` (where its middle really is, so the real skyline
 shows) and `open` (no roof: sky, sun, wildlife). The zoo, Curtis Prairie and Picnic Point are
 there to copy. Picnic Point (`picnic.ts`, `peninsula.ts`) is the odd one: it stands on the
 city's own ground and among its own trees, so it has no floor of its own.
+
 - `region.ts` keeps made-up houses and trees off it: add its spot to `CLEAR`.
 - The floor sits above the real ground, with sides that go well down. `floor(x, z)` says where
   feet can go, and `open.kind(x, z)` what sort of ground the animals think it is.
@@ -404,18 +419,21 @@ city's own ground and among its own trees, so it has no floor of its own.
 - What moves (train, carousel, fires, animals) is in `openair.ts`. A game played there gets it
   with `airNow()`; see `safari.ts` and `feed.ts`.
 - Pictures: `scripts/studio/places.py`. Bots: `sim.sh scripts/sports/zoo.ts`.
-Put the way in where somebody would really set off from.
+  Put the way in where somebody would really set off from.
 
 ### A theme
+
 Copy an entry in `themes.ts`. Set its colors, sky and `life`. Things only it has go in
 `wonders.ts`. It needs a 416×234 picture in `public/imgs/themes`, and a hidden thing in
 `quests.ts`.
 
 ### Something to buy
+
 `stock.ts` for the list, `prices.ts` for the price. Hats and clothes are in
 `wardrobe.ts`, `trims.ts`, `finery.ts` and `suits.ts`.
 
 ### Something to collect
+
 Keep the data in a plain file with a localStorage key that starts `madison-`. Then one
 entry in `hoards` in `hoards.ts` gives it shelves, sets, rarity, search by what's missing
 and a place on the front wall. Give it an icon in `kitbag.tsx`, and a line in `sums.ts` so
@@ -424,6 +442,7 @@ progress counts it. To look at it full: `sim.sh scripts/look/found.ts` makes a s
 
 **Things come across on foot** go through `satchel.ts` (what they are, what's been found,
 what they pay) and `strewn.ts` (putting them out, the button, the glint):
+
 - What grows is a line in one of the lists in `sprigs.ts`, built from the shapes above
   them. It says when and where; `strewn.ts` scatters it by the day, the season and the
   ground. Only things that really live in Wisconsin, and never a word about eating them.
@@ -439,17 +458,32 @@ is the menu, and it never claims to be anybody's real one: no real dish names, n
 prices. After adding a shop or bar, give it its letters in `serves` and run
 `sim.sh scripts/scatter/eat.ts`.
 
+### A trading card
+
+One row in `binder.ts`: a fighter, a thing or a place. The picture, the name and the line
+come from whichever collection its `art` points at, so add the animal, alien, gnome or
+rival first. Fighters are written as health, rarity and two moves; `say()` turns each extra
+into words, and `duel.ts` does it, so a new kind of extra goes in both. Whoever plays is
+in `sharks.ts` (looks are the `cards` rows in `rivals.ts`), and `company.ts` stands them
+in the city. `sim.sh scripts/cards/test.ts` plays a few thousand games: it checks every
+card has words and a picture, that no side beats all the others, and how hard each person
+is. `CardRoom.tsx` is the room, `CardTable.tsx` the table, `CardFace.tsx` one card. It is
+kept in `madison-cards`. The odds are printed in the packs tab: change both together.
+
 ### Equipment
+
 `kitroom.ts` has every paddle, bat, ball and helmet as text tables, with how each one is
 come by. A sport draws `held(kind)` instead of its own model, and helmets, caps and skates
 go on with `suited()`. `Lockers.tsx` is the row of them on the start card and what was
 won on the last one. (`gear.ts` is blaster fittings, not this.)
 
 ### Somebody to play against
+
 `rivals.ts` has a cast for each game: looks, manner and name. A sport asks for
 `opponent(kit, game, k)` and poses it. They get harder down the list.
 
 ### A picture for the Explore menu
+
 Three sizes of webp in `public/imgs/explore`: `b/` (1664×936) for the big screen, which
 `Vista.tsx` opens over the small one, the plain folder (832×468), and `s/` (416×234) for
 cards. They are posed in the real city by `scripts/studio`. Describe the shot in `shots.js`
@@ -458,6 +492,7 @@ sheet, then `keep.py /tmp/big` cuts all three. The subject should fill a third o
 with the real place behind it.
 
 ### A new mode
+
 Only if it can't be a sport. It ends with `Finale.tsx`, like every other game. A `.ts` for the game, a `.tsx` for the glass, a case in
 `Explore.tsx`, an item in `menu.ts`, an entry in `ladder.ts` and `controls.ts`. Start
 from `StageFrame` and `GameMenu`.
@@ -467,14 +502,14 @@ from `StageFrame` and `GameMenu`.
 What somebody can walk on isn't worked out while playing. Scripts build the whole city
 once and write down the answers in `public/map`:
 
-| File | Written by | Says |
-| --- | --- | --- |
-| `walk.bin.gz` | `scripts/walk` | every floor, in half-metre columns |
-| `solid.bin.gz` | `scripts/walk` | where townspeople can't stand |
-| `tops…` | `scripts/tops` | how high everything is, for flying |
-| `sight.bin.gz` | `scripts/sight` | what can be seen from along the rides |
-| `atlas/` | `scripts/atlas` | the map, 288 tiles and one sheet |
-| `streets.bin`, `paved.bin.gz` | `scripts/streets`, `scripts/ground` | roads and paths |
+| File                          | Written by                          | Says                                  |
+| ----------------------------- | ----------------------------------- | ------------------------------------- |
+| `walk.bin.gz`                 | `scripts/walk`                      | every floor, in half-metre columns    |
+| `solid.bin.gz`                | `scripts/walk`                      | where townspeople can't stand         |
+| `tops…`                       | `scripts/tops`                      | how high everything is, for flying    |
+| `sight.bin.gz`                | `scripts/sight`                     | what can be seen from along the rides |
+| `atlas/`                      | `scripts/atlas`                     | the map, 288 tiles and one sheet      |
+| `streets.bin`, `paved.bin.gz` | `scripts/streets`, `scripts/ground` | roads and paths                       |
 
 **Any change to a building, a hill or a street means baking**, or people will walk into
 walls that aren't there and through ones that are:
@@ -508,14 +543,14 @@ land, or walks them out on the ice. `scripts/water/shore.py` walks in and out al
 
 Everything is in `scripts/dev`. Run it from `my-app`.
 
-| Command | What it does |
-| --- | --- |
-| `setup.sh` | once on a new machine |
-| `run.sh` | builds and serves on :3111 |
-| `look.py out.png "theme\|event\|x,z,yaw\|keys\|wait"` | a picture of anything, desktop or `phone ` |
-| `sim.sh <script>` | runs a test without a browser |
-| `bake.sh` | section 7 |
-| `ship.sh "What changed"` | format, types, build, commit, push to `main` |
+| Command                                               | What it does                                 |
+| ----------------------------------------------------- | -------------------------------------------- |
+| `setup.sh`                                            | once on a new machine                        |
+| `run.sh`                                              | builds and serves on :3111                   |
+| `look.py out.png "theme\|event\|x,z,yaw\|keys\|wait"` | a picture of anything, desktop or `phone `   |
+| `sim.sh <script>`                                     | runs a test without a browser                |
+| `bake.sh`                                             | section 7                                    |
+| `ship.sh "What changed"`                              | format, types, build, commit, push to `main` |
 
 For example:
 
@@ -533,6 +568,7 @@ vehicle), `sports/play`, `sports/golf`, `sports/vault`, `sports/football`,
 `streets/check.sh`, `wild/check`.
 
 Before shipping:
+
 1. Look at it, on a desktop and a phone size. A picture catches what types don't.
 2. If it is a game, have a bot finish it: it can be won, it can be lost, and it ends.
 3. If a shader changed, run `scripts/dev/shaders.py` (does every one still link?) and look at
@@ -578,6 +614,7 @@ were still waiting to be set in December 2026.
 ## 11. What is left
 
 Ideas agreed with Connor and not built yet, as of December 25, 2026:
+
 - More places outside the map: Olbrich Gardens.
 - Games about the wildlife: turtle crossing, a moth night.
 - More campus interiors, and more houses matched to photos.

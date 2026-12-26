@@ -56,6 +56,7 @@ const art: Record<string, [string, string]> = {
     "M3 0h3v1h2v2h1v3H8v2H6v1H3V8H1V6H0V3h1V1h2zM5 3H4v1H3v2h1V5h1V4h1V3z",
   ],
   how: ["#fff4e0", "M1 2h7v1h1v4H6V6H3v1H0V3h1zM2 4h1v1H2zM6 4h1v1H6z"],
+  cards: ["#ff9ae0", "M0 1h5v1h1v7H1V8H0zM1 2v5h1V2zM6 0h2v1h1v6H8v1H7V1H6z"],
   photo: ["#ffd9a8", "M3 1h3v1h3v6H0V2h3zM3 4v2h1v1h1V6h1V4H5V3H4v1z"],
 }
 export const Mark = ({ id, size = 27 }: { id: string; size?: number }) => {
@@ -77,6 +78,7 @@ export const gear: { id: string; name: string; line: string }[] = [
   { id: "progress", name: "Progress", line: "Grades, finds and what’s left" },
   { id: "store", name: "Store", line: "Outfits, pets, moves" },
   { id: "album", name: "Collections", line: "Everything there is to find" },
+  { id: "cards", name: "Cards", line: "Packs, decks and somebody to play" },
   { id: "wear", name: "Outfits", line: "What you have on" },
   { id: "shop", name: "Garage", line: "Rides, paint and parts" },
   { id: "arms", name: "Armory", line: "Blasters" },

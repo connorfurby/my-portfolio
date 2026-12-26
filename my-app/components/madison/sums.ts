@@ -1,3 +1,4 @@
+import { box, cards } from "./binder"
 import { arms, collection } from "./arms"
 import { catches, fish } from "./angling"
 import { scores } from "./districts"
@@ -130,6 +131,17 @@ export function ledger(): Ledger {
         worth: 2,
         go: "album:food",
         shot: "o-scoop",
+      },
+      {
+        id: "cards",
+        name: "Trading cards",
+        line: "People, places and things, at least one of each",
+        ink: "#ff9ae0",
+        done: Object.keys(box().own).length,
+        of: cards.length,
+        worth: 3,
+        go: "cards:binder",
+        shot: "cards",
       },
       {
         id: "loot",

@@ -147,6 +147,17 @@ const rows: Record<string, string> = {
     Club setter | Hers. | 0 long Y | jersey T K | shorts K W | visor T
     An All-American, resting | This is my day off. | 5 mohawk Y | jersey R W | shorts R W | none | shades
     The other one | Mine too. | 2 ponytail E | jersey R W | shorts R W | none | visorx`,
+  cards: `
+    Walt | Is this one good? | 2 short S | flannel B K | jeans N E | bucket Z | glasses
+    June | Loser returns my library book. | 3 bob O | sweater L W | jeans N E | beret M | round
+    Dez | This’ll take five minutes. | 5 afro K | hoodie R W | joggers K W | none | none
+    Pearl | Since before there were pictures on them. | 7 bun W | flannel T W | skirt B W | none | glasses
+    Gideon | I’ve written a paper on this deck. | 1 bald K | coat V Z | jeans K E | none | monocle
+    Bex | Third quarter’s over. Deal. | 0 ponytail E | jersey R W | ripped W R | backward R | paint
+    Ivo | The stars said you’d come. | 4 long S | raincoat P Y | jeans K K | none | none
+    Mags | Seconded. By me. | 6 bob K | suit N R | jeans N K | none | glasses
+    Silo | The trees play a slow game. | 2 long E | bibs M Z | jeans E K | trapper E | beard
+    The Dealer | Cut the deck. | 0 short K | tux V Y | jeans K K | topper V | shades`,
   pitcher: `
     A cousin | Tell me when you’re ready. | 1 short O | tee B W | jeans K W | cap B
     Lefty | Guess which hand. | 3 braids K | jersey G W | joggers W K | cap G

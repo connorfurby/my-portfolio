@@ -34,6 +34,7 @@ const Roam = dynamic(() => import("./Roam"), { ssr: false }),
   MapRoom = late(() => import("./MapRoom")),
   Store = late(() => import("./Store")),
   Album = late(() => import("./Album")),
+  Cards = late(() => import("./CardRoom")),
   Ledger = late(() => import("./Ledger")),
   Arrivals = dynamic(() => import("./Arrivals"), { ssr: false }),
   Payday = dynamic(() => import("./Wallet"), { ssr: false }),
@@ -186,6 +187,8 @@ export default function Explore() {
     [buying, browse] = useState<string | null>(null),
     // Which collection is open: "" is the wall of them, and null is shut.
     [album, shelve] = useState<string | null>(null),
+    // The trading cards: a tab, or who to play.
+    [dealing, shuffle] = useState<string | null>(null),
     [counting, tot] = useState(""),
     [seen, want] = useState(false),
     [what, detail] = useState(""),
@@ -221,13 +224,14 @@ export default function Explore() {
       const [what, which] = halves(String((e as CustomEvent).detail))
       if (what === "menu") return open()
       if (
-        /^(wear|shop|arms|pack|map|store|album|museum|wild|fish|visitors|progress|grades)$/.test(
+        /^(wear|shop|arms|pack|map|store|album|museum|wild|fish|visitors|progress|grades|cards)$/.test(
           what,
         )
       ) {
         allow(riding())
         if (what === "pack") carry(which ?? "")
         else if (what === "store") browse(which ?? "")
+        else if (what === "cards") shuffle(which ?? "")
         else if (/^(album|museum|fish|wild|visitors)$/.test(what))
           shelve(
             [what === "album" ? "" : what, which].filter(Boolean).join("."),
@@ -344,6 +348,7 @@ export default function Explore() {
       const [mode, which] = halves(what)
       if (mode === "wear") return robe(true)
       if (mode === "store") return browse(which ?? "")
+      if (mode === "cards") return shuffle(which ?? "")
       if (/^(album|museum|fish|wild|visitors)$/.test(mode))
         return shelve(
           [mode === "album" ? "" : mode, which].filter(Boolean).join("."),
@@ -478,6 +483,20 @@ export default function Explore() {
       )}
       {buying !== null && (
         <Store can={can} first={buying} close={() => browse(null)} />
+      )}
+      {dealing !== null && (
+        <Cards
+          key={dealing}
+          first={dealing}
+          close={() => shuffle(null)}
+          start={(what) => {
+            shuffle(null)
+            setTimeout(
+              () => dispatchEvent(new CustomEvent("explore", { detail: what })),
+              60,
+            )
+          }}
+        />
       )}
       {album !== null && (
         <Album

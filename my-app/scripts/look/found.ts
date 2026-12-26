@@ -2,6 +2,7 @@
 // collections with something on the shelves:
 //   scripts/dev/sim.sh scripts/look/found.ts > /tmp/found.json
 //   SAVE=/tmp/found.json python3 scripts/dev/look.py ...
+import { cards } from "../../components/madison/binder"
 import { writeFileSync } from "fs"
 import { fish } from "../../components/madison/angling"
 import { everyone } from "../../components/madison/fieldbook"
@@ -28,6 +29,15 @@ writeFileSync(
       got: some(everySkin(), (i) => now - i * 4e6),
       use: {},
       n: {},
+    },
+    "madison-cards": {
+      own: Object.fromEntries(
+        cards.filter((_, i) => i % 5).map((c, i) => [c.id, 1 + (i % 2)]),
+      ),
+      foil: { "w.mallard": 1, "f.x-lighthouse": 1 },
+      packs: 9,
+      played: 3,
+      beat: { walt: 2, june: 1, dez: 1 },
     },
     "madison-satchel": {
       got: some(finds, (i) => [1 + (i % 5), now - i * 3e6]),

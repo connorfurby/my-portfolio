@@ -2,6 +2,7 @@ import { keyOf, turfs } from "./turfs"
 import { doors } from "./interiors"
 import { pastimes } from "./pastimes"
 import { regulars } from "./roster"
+import { sharks } from "./sharks"
 import { errands, people } from "./story"
 import { sites } from "./invaders"
 import { courses } from "./rides"
@@ -756,6 +757,15 @@ export const pois = (): Poi[] =>
           (errands.find((e) => e.id === p.errand)?.name ?? "something small") +
           ".",
       })),
+    ...sharks.map((s): Poi => ({
+      id: "cards-" + s.id,
+      name: "Cards with " + s.name.replace("The ", "the "),
+      kind: "play",
+      at: s.at,
+      line: s.hi,
+      go: "cards:" + s.id,
+      label: "Play cards",
+    })),
     ...regulars.map((r): Poi => ({
       id: "who-" + r.id,
       name: r.name,

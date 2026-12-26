@@ -217,6 +217,17 @@ export default function Album({
             <Bar n={v.have} of={v.all.length} />
           </button>
         ))}
+        <button
+          style={tone("#ff9ae0", "#5c2250")}
+          onClick={() => {
+            box.current?.close()
+            start("cards:binder")
+          }}
+        >
+          <Mark id="cards" size={24} />
+          <span>Trading cards</span>
+          <small>Binder</small>
+        </button>
       </nav>
       <button
         className="abOut"

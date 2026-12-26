@@ -93,6 +93,12 @@ const play: Shelf[] = [
         go: "drive:curds",
       },
       {
+        id: "cards",
+        name: "Trading cards",
+        line: "A hundred and sixty-six to collect, and ten people who’ll play you for them.",
+        go: "cards",
+      },
+      {
         id: "bucky",
         name: "Find Bucky",
         line: "He hides somewhere new every day.",
@@ -547,6 +553,7 @@ const every = [...play, ...shelves].flatMap((s) => s.items),
     roam: "feet",
     day: "feet",
     bucky: "feet",
+    cards: "mind",
     ride: "wheels",
     lake: "lake",
   }

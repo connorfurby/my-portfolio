@@ -37,6 +37,7 @@ import {
   treasureOf,
   treasures,
 } from "./treasures"
+import { lookOf, sharks } from "./sharks"
 import { dressed, mine, whole } from "./wardrobe"
 import type { Ground } from "./walk"
 import type { Strewn } from "./strewn"
@@ -102,6 +103,12 @@ export function company(
     out = new Map<string, Prop>(),
     spots = new Map<string, [number, number, number] | null>()
   const owed: (() => void)[] = []
+  // Whoever plays cards, once somebody has been near enough to need them.
+  const players = sharks.map((s) => ({
+    s,
+    fig: null as Figure | null,
+    at: null as [number, number, number] | null,
+  }))
   let offer: Offer = () => {},
     got = kept().got,
     pet: Following | null = null,
@@ -542,6 +549,35 @@ export function company(
           false,
         )
         if (!s.riding) lying?.step(me, dt, s.busy)
+        for (const p of players) {
+          const d = hypot(me.x - p.s.at[0], me.z - p.s.at[1])
+          if (d > 90) {
+            p.fig?.show(false)
+            continue
+          }
+          p.at ??= openSpot(city, ...p.s.at) ?? [p.s.at[0], 0, p.s.at[1]]
+          p.fig ??= engine.figure(dressed(lookOf(p.s)))
+          const [x, y, z] = p.at,
+            near = hypot(me.x - x, me.z - z)
+          p.fig.show(true)
+          p.fig.pose({
+            x,
+            y,
+            z,
+            yaw: near < 14 ? atan2(me.x - x, me.z - z) : p.s.at[0],
+            floor: y,
+            ...stance(
+              { beat: 0, pace: 0, wave: near < 9 && near > 4 ? 1 : 0 },
+              time + p.s.at[0],
+            ),
+          })
+          if (abs(me.y - y) < 3)
+            offer(near, 3.6, {
+              key: "cards-" + p.s.id,
+              label: "Play " + p.s.name + " at cards",
+              act: () => host.launch("cards:" + p.s.id),
+            })
+        }
         folk.step(
           {
             ...me,
@@ -650,6 +686,7 @@ export function company(
       gone = true
       fauna?.drop()
       lying?.drop()
+      players.forEach((p) => p.fig?.drop())
       air?.drop()
       removeEventListener(PETTED, swap)
       removeEventListener(MOVED, raise)

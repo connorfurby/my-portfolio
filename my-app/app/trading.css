@@ -1,0 +1,1473 @@
+/* Trading cards: one card (tc), the room they live in, and the table (tb). A card
+   measures itself, so the same one works at any size. */
+.tcard {
+  --w: 100cqw;
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 46% minmax(0, 1fr) auto auto;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  overflow: hidden;
+  color: #fff4e0;
+  text-align: left;
+  font: 400 16px/1.15 var(--font-pixel);
+  background: linear-gradient(var(--deep), #150f2c 92%);
+  border: max(2px, 3cqw) solid var(--ink);
+  border-width: 3px;
+  clip-path: polygon(
+    0 6px,
+    6px 6px,
+    6px 0,
+    calc(100% - 6px) 0,
+    calc(100% - 6px) 6px,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 6px) calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    6px calc(100% - 6px),
+    0 calc(100% - 6px)
+  );
+}
+.tcard :is(b, em, i, small) {
+  font-style: normal;
+  font-weight: 400;
+}
+.tcTop {
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3cqw;
+  padding: 3.4cqw 5cqw 2.4cqw;
+}
+.tcTop b {
+  overflow: hidden;
+  font-size: max(12px, 8.6cqw);
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.tcTop em {
+  flex: none;
+  color: var(--ink);
+  font-size: max(12px, 9.4cqw);
+}
+.tcTop em[data-low="true"] {
+  color: #ff8a7a;
+}
+[data-kind="thing"] > .tcTop em,
+[data-kind="place"] > .tcTop em {
+  font-size: max(11px, 6.4cqw);
+}
+.tcArt {
+  position: relative;
+  margin: 0 4.4cqw;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    repeating-conic-gradient(#ffffff0d 0 25%, #0000 0 50%) 0 0 / 14px 14px,
+    radial-gradient(circle at 50% 62%, var(--ink), var(--deep) 74%);
+}
+[data-side="night"] > .tcArt {
+  background:
+    radial-gradient(circle at 74% 24%, #fff4e0 0 6%, #0000 6.6%),
+    repeating-conic-gradient(#ffffff0d 0 25%, #0000 0 50%) 0 0 / 14px 14px,
+    linear-gradient(#1c1240, #6a48b0);
+}
+[data-side="sky"] > .tcArt {
+  background:
+    repeating-conic-gradient(#ffffff14 0 25%, #0000 0 50%) 0 0 / 14px 14px,
+    linear-gradient(#4a90d8, #ffe0a0);
+}
+[data-side="lake"] > .tcArt {
+  background:
+    linear-gradient(#0000 62%, #1f6fb0 0),
+    repeating-conic-gradient(#ffffff14 0 25%, #0000 0 50%) 0 0 / 14px 14px,
+    linear-gradient(#9ad8f4, #5ab0e8);
+}
+[data-side="woods"] > .tcArt {
+  background:
+    linear-gradient(#0000 70%, #2f7a3c 0),
+    repeating-conic-gradient(#ffffff10 0 25%, #0000 0 50%) 0 0 / 14px 14px,
+    linear-gradient(#cdeea0, #6ab860);
+}
+[data-side="town"] > .tcArt {
+  background:
+    linear-gradient(#0000 74%, #5a4660 0),
+    repeating-conic-gradient(#ffffff14 0 25%, #0000 0 50%) 0 0 / 14px 14px,
+    linear-gradient(#ffc8a0, #e87a6a);
+}
+.tcArt img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  user-select: none;
+}
+[data-kind="place"] > .tcArt img {
+  object-fit: cover;
+}
+.tcText {
+  z-index: 2;
+  display: grid;
+  align-content: center;
+  gap: 2.6cqw;
+  min-height: 0;
+  padding: 2cqw 5cqw;
+  overflow: hidden;
+}
+.tcMove {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 2.6cqw;
+}
+.tcMove b {
+  font-size: 7.4cqw;
+  line-height: 1.05;
+}
+.tcMove em {
+  color: var(--ink);
+  font-size: 9.4cqw;
+}
+.tcMove small,
+.tcSay {
+  grid-column: 1 / -1;
+  color: #d8cdf0;
+  font-size: 5.9cqw;
+  line-height: 1.16;
+}
+.tcSay {
+  font-size: 7.2cqw;
+}
+.tcPips {
+  display: inline-flex;
+  gap: 2px;
+}
+.tcPips i {
+  width: max(6px, 4.4cqw);
+  aspect-ratio: 1;
+  background: #ffffff2e;
+  clip-path: polygon(
+    50% 0,
+    66% 34%,
+    100% 50%,
+    66% 66%,
+    50% 100%,
+    34% 66%,
+    0 50%,
+    34% 34%
+  );
+}
+.tcPips i[data-on="true"] {
+  background: #ffe07a;
+}
+.tcFoot {
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 5cqw 3.4cqw;
+  color: #b8a8dc;
+}
+.tcFoot small {
+  font-size: 5.4cqw;
+}
+.tcGem {
+  width: 5cqw;
+  aspect-ratio: 1;
+  background: #b8a8dc;
+}
+.tcGem[data-n="2"] {
+  background: #7ce0a0;
+}
+.tcGem[data-n="3"] {
+  background: #6ac8ff;
+  rotate: 45deg;
+}
+.tcGem[data-n="4"] {
+  background: #ffd04a;
+  rotate: 45deg;
+  box-shadow: 0 0 0 1.4cqw #ffd04a55;
+}
+.tcGem[data-n="5"] {
+  background: #ff7ad0;
+  rotate: 45deg;
+  box-shadow: 0 0 0 1.4cqw #ffd04a;
+}
+.tcLine {
+  display: none;
+}
+[data-big] > .tcLine {
+  z-index: 2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 0 5cqw 4.4cqw;
+  color: #a898d0;
+  font-size: 5.2cqw;
+  line-height: 1.18;
+}
+/* Small ones are a name, a picture and a number. */
+@container (max-width: 128px) {
+  .tcText,
+  .tcFoot {
+    display: none;
+  }
+}
+.tcard:has(.tcArt) {
+  grid-template-rows: auto minmax(44%, 1fr) auto auto auto;
+}
+/* The good ones run their picture to the edge. */
+.tcard:is([data-rare="4"], [data-rare="5"]) > .tcArt {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  z-index: 0;
+  align-items: start;
+}
+.tcard:is([data-rare="4"], [data-rare="5"]) > .tcArt img {
+  height: 74%;
+  margin-top: 6%;
+}
+.tcard:is([data-rare="4"], [data-rare="5"])[data-kind="place"] > .tcArt img {
+  height: 100%;
+  margin: 0;
+}
+.tcard:is([data-rare="4"], [data-rare="5"]) > .tcTop {
+  grid-row: 1;
+  background: linear-gradient(#150f2ce0, #150f2c00);
+}
+.tcard:is([data-rare="4"], [data-rare="5"]) > .tcText {
+  grid-row: 3;
+  background: linear-gradient(#150f2c00, #150f2cd9 22%, #150f2cf2);
+  padding-top: 7cqw;
+}
+.tcard:is([data-rare="4"], [data-rare="5"]) > :is(.tcFoot, .tcLine) {
+  background: #150f2cf2;
+}
+.tcard:is([data-rare="4"], [data-rare="5"]) > .tcFoot {
+  grid-row: 4;
+}
+.tcard:is([data-rare="4"], [data-rare="5"]) > .tcLine {
+  grid-row: 5;
+  margin: 0;
+  padding: 0 5cqw 4cqw;
+}
+.tcard[data-rare="4"] {
+  border-color: #ffd04a;
+}
+.tcard[data-rare="5"] {
+  border-color: #ff9ae0;
+}
+/* Light across them, in steps, so it stays pixels. */
+.tcard:is([data-foil], [data-rare="4"], [data-rare="5"])::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    #0000 30%,
+    #ffffff66 42% 46%,
+    #ffffff22 46% 54%,
+    #0000 60%
+  );
+  background-size: 300% 100%;
+  background-position: calc(100% - var(--mx, 100%)) 0;
+  mix-blend-mode: screen;
+  animation: tcShine 5s steps(28) infinite;
+}
+.tcard:is([data-foil], [data-rare="5"])::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.42;
+  background: repeating-linear-gradient(
+    115deg,
+    #ff7ad0 0 9%,
+    #ffd04a 0 18%,
+    #7ce0a0 0 27%,
+    #6ac8ff 0 36%,
+    #c49aff 0 45%
+  );
+  background-size: 240% 240%;
+  background-position: var(--mx, 0%) var(--my, 0%);
+  mix-blend-mode: soft-light;
+  animation: tcFoil 9s steps(60) infinite alternate;
+}
+@keyframes tcShine {
+  0%,
+  55% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0 0;
+  }
+}
+@keyframes tcFoil {
+  to {
+    background-position: 100% 60%;
+  }
+}
+.tcHeld:hover .tcard::before,
+.tcHeld:hover .tcard::after {
+  animation: none;
+}
+.tcHeld {
+  width: min(300px, 74vw, 48dvh);
+  perspective: 900px;
+  touch-action: none;
+}
+.tcHeld > .tcard {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.12s;
+}
+.tcBack {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  background:
+    repeating-conic-gradient(#ffffff12 0 25%, #0000 0 50%) 0 0 / 16px 16px,
+    linear-gradient(135deg, #a01830, #5a1030);
+  border: 3px solid #fff4e0;
+}
+.tcBack i {
+  width: 46%;
+  aspect-ratio: 1;
+  background: #fff4e0;
+  clip-path: polygon(
+    0 20%,
+    22% 20%,
+    32% 62%,
+    42% 30%,
+    58% 30%,
+    68% 62%,
+    78% 20%,
+    100% 20%,
+    82% 84%,
+    60% 84%,
+    50% 54%,
+    40% 84%,
+    18% 84%
+  );
+}
+
+/* ------------------------------------------------------------------- the room */
+.tcRoom {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: #fff4e0;
+  background: #15102b;
+  font: 400 18px/1.35 var(--font-pixel);
+}
+.tcRoom[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.tcRoom[data-playing] {
+  grid-template-rows: minmax(0, 1fr);
+}
+.tcRoom::backdrop {
+  background: #15102b;
+}
+.tcRoom :is(h2, h3, p, ul, ol) {
+  margin: 0;
+  padding: 0;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.tcRoom ul {
+  list-style: none;
+}
+.tcRoom :is(em, i) {
+  font-style: normal;
+}
+.tcRoom :is(h2, h3) {
+  font:
+    400 30px/1.05 var(--font-shore),
+    monospace;
+}
+.tcRoom button {
+  color: inherit;
+  font: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.tcRoom button:focus-visible {
+  outline: 3px solid #fff4e0;
+  outline-offset: 2px;
+}
+.tcRoom button:disabled {
+  cursor: default;
+}
+.tcWait {
+  place-self: center;
+  font-size: 24px;
+}
+.tcHead {
+  display: flex;
+  align-items: center;
+  gap: 10px 24px;
+  padding: calc(14px + env(safe-area-inset-top)) 22px 12px;
+  background: #1f1840;
+}
+.tcHead nav {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+.tcHead nav button {
+  min-height: 44px;
+  padding: 6px 16px 9px;
+  color: #cbbfe4;
+}
+.tcHead nav button[aria-selected="true"] {
+  color: #17102d;
+  background: #ffcf8a;
+}
+.tcHead nav em {
+  margin-left: 7px;
+  padding: 0 7px 2px;
+  color: #fff4e0;
+  background: #c5203a;
+}
+.tcHead .tcOut {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.tcPage {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 22px 22px calc(30px + env(safe-area-inset-bottom));
+}
+.tcPage > * {
+  max-width: 1180px;
+  margin-inline: auto;
+}
+.tcRoom .tcLead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 auto 16px;
+  color: #d8cdf0;
+}
+.tcLead button,
+.tcGo button {
+  min-height: 44px;
+  padding: 7px 16px 10px;
+  background: #33285e;
+}
+.tcLead b {
+  color: #8fe0a8;
+}
+.tcLead b[data-bad] {
+  color: #ffb08a;
+}
+.tcRoom .tcMain {
+  min-height: 48px;
+  padding: 8px 24px 11px;
+  color: #17102d;
+  background: #ffcf8a;
+}
+.tcRoom button:disabled {
+  opacity: 0.45;
+}
+.tcRoom .tcGo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.tcSharks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 8px;
+}
+.tcSharks button {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 6px 14px 6px 6px;
+  text-align: left;
+  background: #261d4a;
+}
+.tcSharks button:not(:disabled):hover {
+  background: #372b68;
+}
+.tcSharks b {
+  display: block;
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+.tcSharks small {
+  color: #b8a8dc;
+  font-size: 16px;
+}
+.tcSides {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+}
+.tcSides i {
+  width: 14px;
+  height: 14px;
+}
+.tcSides em {
+  margin-left: 6px;
+  color: #8fe0a8;
+  font-size: 15px;
+}
+.tcFacing {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 560px);
+  justify-content: center;
+  align-items: center;
+  gap: 30px;
+  min-height: min(520px, 70dvh);
+}
+.tcFacing p {
+  margin-top: 8px;
+}
+.tcRoom .tcFacing h3 {
+  font-size: 46px;
+}
+.tcHi {
+  color: #ffcf8a;
+  font-size: 22px;
+}
+.tcWrong {
+  color: #ffb08a;
+}
+.tcOver {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  min-height: 74dvh;
+  text-align: center;
+}
+.tcRoom .tcOver h3 {
+  color: #b8a8dc;
+  font-size: clamp(48px, 9vw, 92px);
+}
+.tcRoom .tcOver[data-won] h3 {
+  color: #ffd04a;
+  animation: tcPop 0.5s steps(8);
+}
+.tcOver .tcHeld {
+  width: min(220px, 34dvh);
+}
+@keyframes tcPop {
+  0% {
+    scale: 0.4;
+  }
+  70% {
+    scale: 1.12;
+  }
+}
+/* Packs. */
+.tcStall {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 560px);
+  justify-content: center;
+  align-items: center;
+  gap: 44px;
+  min-height: min(560px, 74dvh);
+}
+.tcStall p {
+  margin-top: 8px;
+}
+.tcStall summary {
+  margin-top: 18px;
+  color: #b8a8dc;
+  cursor: pointer;
+}
+.tcRoom .tcPack {
+  position: relative;
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  width: 250px;
+  height: 350px;
+  padding-bottom: 26px;
+  background:
+    linear-gradient(#fff4e0 0 16px, #0000 0),
+    repeating-linear-gradient(90deg, #ffffff1f 0 6px, #0000 0 12px) 0 16px /
+      100% 18px no-repeat,
+    repeating-conic-gradient(#ffffff0f 0 25%, #0000 0 50%) 0 0 / 22px 22px,
+    linear-gradient(150deg, #e0364e, #7c1638 60%, #44247c);
+  transition: translate 0.2s steps(4);
+}
+.tcPack:not(:disabled):hover {
+  translate: 0 -8px;
+}
+.tcPack i {
+  position: absolute;
+  top: 70px;
+  width: 140px;
+  height: 140px;
+  background: #ffd04a;
+  clip-path: polygon(
+    0 20%,
+    22% 20%,
+    32% 62%,
+    42% 30%,
+    58% 30%,
+    68% 62%,
+    78% 20%,
+    100% 20%,
+    82% 84%,
+    60% 84%,
+    50% 54%,
+    40% 84%,
+    18% 84%
+  );
+}
+.tcPack b {
+  font:
+    400 36px/1 var(--font-shore),
+    monospace;
+}
+.tcPack[data-torn] {
+  animation: tcTear 0.52s steps(9) forwards;
+}
+@keyframes tcTear {
+  40% {
+    rotate: -5deg;
+    scale: 1.08;
+  }
+  70% {
+    rotate: 6deg;
+    scale: 1.14;
+    filter: brightness(1.6);
+  }
+  100% {
+    scale: 1.5;
+    opacity: 0;
+    filter: brightness(3);
+  }
+}
+.tcPulls > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+.tcPulls > div > button {
+  width: min(208px, 42vw);
+  perspective: 900px;
+  animation: tcDeal 0.4s steps(8) backwards;
+}
+.tcPulls > div > button:nth-child(2) {
+  animation-delay: 0.08s;
+}
+.tcPulls > div > button:nth-child(3) {
+  animation-delay: 0.16s;
+}
+.tcPulls > div > button:nth-child(4) {
+  animation-delay: 0.24s;
+}
+.tcPulls > div > button:nth-child(5) {
+  animation-delay: 0.32s;
+}
+@keyframes tcDeal {
+  from {
+    translate: 0 60vh;
+    rotate: 14deg;
+  }
+}
+.tcPulls button > span {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.45s steps(12);
+}
+.tcPulls button > span > * {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+}
+.tcPulls button > span > .tcard {
+  transform: rotateY(180deg);
+}
+.tcPulls button[data-up] > span {
+  transform: rotateY(180deg);
+}
+.tcPulls button[data-rare="4"]:not([data-up]) .tcBack {
+  border-color: #ffd04a;
+  animation: tcHum 0.9s steps(4) infinite alternate;
+}
+.tcPulls button[data-rare="5"]:not([data-up]) .tcBack {
+  border-color: #ff7ad0;
+  animation: tcHum 0.35s steps(3) infinite alternate;
+}
+@keyframes tcHum {
+  to {
+    filter: brightness(1.5);
+  }
+}
+.tcPulls > div > button > small {
+  display: block;
+  margin-top: 6px;
+  color: #8fe0a8;
+  text-align: center;
+}
+.tcRoom .tcPulls .tcGo {
+  justify-content: center;
+  margin-top: 22px;
+}
+/* The binder, and the decks. */
+.tcSift,
+.tcDeckTabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tcSift button,
+.tcDeckTabs button {
+  flex: none;
+  min-height: 42px;
+  padding: 6px 14px 9px;
+  color: #cbbfe4;
+  background: #261d4a;
+}
+.tcSift button {
+  box-shadow: inset 0 -4px var(--ink);
+}
+.tcSift button[aria-pressed="true"],
+.tcDeckTabs button[aria-pressed="true"] {
+  color: #17102d;
+  background: #ffcf8a;
+}
+.tcGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 12px;
+}
+.tcGrid li {
+  content-visibility: auto;
+  contain-intrinsic-size: 148px 207px;
+}
+.tcGrid button {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+.tcGrid button:not(:disabled):hover {
+  translate: 0 -4px;
+}
+.tcGrid button[data-none] .tcard {
+  filter: brightness(0.34) saturate(0.35);
+}
+.tcGrid button > em {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  padding: 1px 9px 4px;
+  color: #17102d;
+  background: #ffcf8a;
+}
+.tcIn {
+  margin-bottom: 26px;
+}
+.tcDecks h3 {
+  margin-bottom: 12px;
+}
+.tcUp {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 20px;
+  text-align: center;
+  background: #0e0a20eb;
+}
+.tcUp .tcHeld {
+  width: min(330px, 76vw, 46dvh);
+}
+.tcUp p {
+  max-width: 44ch;
+}
+.tcRules {
+  position: absolute;
+  z-index: 9;
+  inset: 0;
+  margin: auto;
+  width: min(560px, calc(100vw - 24px));
+  height: fit-content;
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 24px 26px;
+  background: #2b2154;
+  box-shadow: 0 0 0 100vmax #0e0a20cc;
+}
+.tcRules ol {
+  display: grid;
+  gap: 7px;
+  margin: 14px 0 !important;
+  padding-left: 24px !important;
+}
+.tcWheel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+}
+.tcRules .tcMain {
+  margin-top: 16px;
+}
+
+/* ------------------------------------------------------------------ the table */
+.tbTable {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+  gap: 6px;
+  min-height: 0;
+  padding: env(safe-area-inset-top) 0 0;
+  background: radial-gradient(circle at 50% 42%, #3f2f78, #15102b 78%);
+}
+.tbFloor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.28;
+  image-rendering: pixelated;
+  animation: tbFade 0.6s steps(8);
+}
+@keyframes tbFade {
+  from {
+    opacity: 0;
+  }
+}
+.tbTable > :not(.tbFloor) {
+  position: relative;
+}
+.tbThem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: #1a1336cc;
+}
+.tbFace {
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  background: #3f2f78;
+}
+.tbThem b {
+  font-size: 22px;
+  font-weight: 400;
+}
+.tbScore {
+  display: flex;
+  gap: 4px;
+}
+.tbScore i {
+  width: 16px;
+  height: 16px;
+  background: #ffffff26;
+  clip-path: polygon(
+    50% 0,
+    66% 34%,
+    100% 50%,
+    66% 66%,
+    50% 100%,
+    34% 66%,
+    0 50%,
+    34% 34%
+  );
+}
+.tbScore i[data-on="true"] {
+  background: #ffd04a;
+}
+.tbHidden {
+  display: flex;
+  margin-left: auto;
+}
+.tbHidden .tcBack {
+  width: 24px;
+  margin-left: -9px;
+  border-width: 1px;
+}
+.tcRoom .tbLeave {
+  min-height: 40px;
+  padding: 5px 12px 8px;
+  background: #33285e;
+}
+.tbBench {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.tbBench > * {
+  width: clamp(58px, 9dvh, 104px);
+}
+.tbGap {
+  aspect-ratio: 5 / 7;
+  border: 2px dashed #ffffff24;
+}
+.tbFronts {
+  display: grid;
+  grid-template-columns: auto minmax(80px, 260px) auto;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 3vw, 46px);
+  min-height: 0;
+}
+.tbFronts > [data-front] {
+  width: min(31vw, 22dvh, 230px);
+}
+.tcRoom .tbUnit {
+  position: relative;
+  transition:
+    translate 0.2s steps(5),
+    scale 0.2s steps(5);
+}
+.tbUnit[data-front] {
+  animation: tbIn 0.3s steps(6);
+}
+@keyframes tbIn {
+  from {
+    scale: 0.6;
+  }
+}
+.tbUnit[data-ask] {
+  outline: 4px solid #ffd04a;
+  outline-offset: 3px;
+  animation: tbAsk 0.7s steps(4) infinite alternate;
+}
+@keyframes tbAsk {
+  to {
+    translate: 0 -5px;
+  }
+}
+.tbUnit[data-strike] {
+  z-index: 3;
+  translate: -34px 10px;
+  scale: 1.08;
+}
+.tbUnit[data-strike][data-mine] {
+  translate: 34px -10px;
+}
+.tbUnit[data-hurt] {
+  animation: tbShake 0.32s steps(6);
+}
+.tbUnit[data-hurt] .tcard {
+  filter: brightness(1.9) saturate(0.5);
+}
+@keyframes tbShake {
+  25% {
+    translate: -9px 3px;
+  }
+  50% {
+    translate: 9px -3px;
+  }
+  75% {
+    translate: -5px 0;
+  }
+}
+.tbUnit[data-out] {
+  scale: 0.5;
+  opacity: 0;
+  rotate: 18deg;
+  transition: all 0.42s steps(8);
+}
+.tbUnit[data-asleep] .tcard {
+  filter: brightness(0.6) saturate(0.6);
+}
+.tbUnit[data-burning] .tcard {
+  box-shadow: inset 0 -60px 50px -34px #ff6a2a;
+}
+.tbUnit[data-burning]::after,
+.tbUnit[data-asleep]::after {
+  content: "Zzz";
+  position: absolute;
+  top: 34%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 26px;
+  text-shadow: 3px 3px #15102b;
+}
+.tbUnit[data-burning]:not([data-asleep])::after {
+  content: "On fire";
+  color: #ffb06a;
+  font-size: 17px;
+}
+.tbLife {
+  display: block;
+  height: 8px;
+  margin-top: 3px;
+  background: #0e0a20;
+}
+.tbLife i {
+  display: block;
+  height: 100%;
+  background: #7ce0a0;
+  transform-origin: left;
+  transition: transform 0.35s steps(10);
+}
+.tbLife i[data-low="true"] {
+  background: #ff6a5a;
+}
+.tbUnit > .tcPips {
+  position: absolute;
+  left: 7px;
+  bottom: 17px;
+  padding: 3px 4px;
+  background: #15102bd9;
+}
+.tbUnit > .tcPips i,
+.tbTools .tcPips i,
+.tbMove .tcPips i {
+  width: 13px;
+}
+.tbBench .tcPips i {
+  width: 10px;
+}
+.tbGuard {
+  position: absolute;
+  right: -5px;
+  top: 32%;
+  padding: 2px 7px 4px;
+  color: #17102d;
+  background: #8ad8ff;
+}
+.tbPop {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 30%;
+  translate: -50% 0;
+  color: #ff8a7a;
+  font:
+    400 44px/1 var(--font-shore),
+    monospace;
+  text-shadow: 4px 4px #15102b;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: tbPop 1s steps(14) forwards;
+}
+.tbPop[data-how="heal"] {
+  color: #8fe0a8;
+}
+.tbPop:is([data-how="sleep"], [data-how="wake"], [data-how="drain"]) {
+  color: #ffe07a;
+  font-size: 24px;
+}
+@keyframes tbPop {
+  0% {
+    scale: 0.4;
+  }
+  18% {
+    scale: 1.25;
+  }
+  30% {
+    scale: 1;
+  }
+  100% {
+    translate: -50% -70px;
+    opacity: 0;
+  }
+}
+.tbMid {
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+.tcRoom .tbSpot {
+  padding: 10px 12px 12px;
+  background: #15102bd9;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.tbSpot b {
+  display: block;
+  color: #9fe8e0;
+  font-size: 18px;
+  font-weight: 400;
+}
+.tbDeck {
+  color: #a898d0;
+  font-size: 15px;
+}
+.tbCoins {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.tbCoins i {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: #6a4a10;
+  background: #ffd04a;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 4px #e0a020;
+  font-size: 22px;
+  animation: tbCoin 0.45s steps(9) backwards;
+}
+.tbCoins i[data-heads="false"] {
+  color: #3a3450;
+  background: #b8b0cc;
+  box-shadow: inset 0 0 0 4px #8a82a0;
+}
+@keyframes tbCoin {
+  from {
+    translate: 0 -80px;
+    transform: rotateX(900deg);
+  }
+}
+.tbDo {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 8px;
+  min-height: 62px;
+  padding: 0 12px;
+}
+.tcRoom .tbMove {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  justify-content: start;
+  gap: 0 9px;
+  min-width: 170px;
+  max-width: 300px;
+  padding: 7px 14px 9px;
+  text-align: left;
+  line-height: 1.12;
+  color: #17102d;
+  background: #ffcf8a;
+}
+.tbMove .tcPips i {
+  background: #17102d3d;
+}
+.tbMove .tcPips i[data-on="true"] {
+  background: #17102d;
+}
+.tcRoom .tbMove:disabled {
+  color: #cbbfe4;
+  background: #33285e;
+  opacity: 0.85;
+}
+.tbMove:disabled .tcPips i {
+  background: #ffffff2e;
+}
+.tbMove:disabled .tcPips i[data-on="true"] {
+  background: #ffe07a;
+}
+.tbMove b {
+  font-weight: 400;
+}
+.tbMove em {
+  justify-self: end;
+  font-size: 23px;
+}
+.tbMove small {
+  grid-column: 1 / -1;
+  font-size: 14px;
+}
+.tbTools {
+  display: flex;
+  gap: 6px;
+}
+.tcRoom .tbTools button {
+  padding: 6px 14px 9px;
+  background: #33285e;
+}
+.tcRoom .tbTools button[data-glow] {
+  color: #17102d;
+  background: #ffe07a;
+}
+.tbTools button[data-glow] .tcPips i {
+  background: #17102d;
+}
+.tcRoom .tbTools button[data-on="true"] {
+  outline: 3px solid #fff4e0;
+}
+.tcRoom .tbAsk {
+  align-self: center;
+  padding: 10px 18px 13px;
+  color: #17102d;
+  background: #ffd04a;
+}
+.tbHand {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 4px 0 calc(8px + env(safe-area-inset-bottom));
+  background: linear-gradient(#0000, #0e0a20cc);
+}
+.tbHand > div {
+  display: flex;
+  justify-content: safe center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 8px 12px 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tbHand button {
+  flex: none;
+  width: clamp(70px, 11dvh, 112px);
+  opacity: 0.72;
+  transition: translate 0.15s steps(4);
+}
+.tbHand button[data-ok] {
+  opacity: 1;
+}
+.tbHand button:hover,
+.tbHand button[data-on] {
+  translate: 0 -8px;
+}
+.tcRoom .tbHeld {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: calc(18dvh + 24px);
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  filter: drop-shadow(0 0 0 #0000);
+}
+.tbHeld .tcHeld {
+  width: min(250px, 60vw, 40dvh);
+}
+.tbHeld p {
+  display: flex;
+  gap: 6px;
+}
+.tbHeld p > * {
+  min-height: 46px;
+  padding: 8px 16px 11px !important;
+  background: #33285e !important;
+}
+.tbHeld .tbPlay {
+  color: #17102d !important;
+  background: #ffcf8a !important;
+}
+.tbHeld[data-aim] {
+  bottom: 18dvh;
+}
+.tcRoom .tbLook {
+  position: absolute;
+  z-index: 7;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #0e0a20d9;
+}
+.tbTable .tbShown {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.tbShown > .tcard {
+  width: min(260px, 62vw);
+  animation: tbShow 1.1s steps(18) both;
+}
+@keyframes tbShow {
+  0% {
+    scale: 0.4;
+    opacity: 0;
+  }
+  18%,
+  80% {
+    scale: 1;
+    opacity: 1;
+  }
+  100% {
+    scale: 1.1;
+    opacity: 0;
+  }
+}
+.tbTable .tbBanner {
+  position: absolute;
+  z-index: 8;
+  left: 0;
+  right: 0;
+  top: 41%;
+  text-align: center;
+  color: #ffd04a;
+  font:
+    400 clamp(30px, 6vw, 62px) / 1 var(--font-shore),
+    monospace;
+  text-shadow: 4px 4px #15102b;
+  pointer-events: none;
+}
+@media (max-width: 720px) {
+  .tcHead {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: calc(10px + env(safe-area-inset-top)) 12px 8px;
+  }
+  .tcRoom .tcHead h2 {
+    flex: 1;
+    font-size: 24px;
+  }
+  .tcHead nav {
+    order: 5;
+    flex: 1 0 100%;
+  }
+  .tcHead nav button {
+    flex: 1;
+    padding: 6px 4px 9px;
+  }
+  .tcPage {
+    padding: 14px 12px calc(24px + env(safe-area-inset-bottom));
+  }
+  .tcFacing,
+  .tcStall {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: start;
+    gap: 10px;
+    text-align: center;
+  }
+  .tcFacing .tcGo,
+  .tcStall .tcGo {
+    justify-content: center;
+  }
+  .tcSharks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tcRoom .tcPack {
+    width: 190px;
+    height: 264px;
+  }
+  .tcPack i {
+    top: 52px;
+    width: 106px;
+    height: 106px;
+  }
+  .tcGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .tbDo {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 0 10px;
+  }
+  .tcRoom .tbMove {
+    min-width: 0;
+    max-width: none;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 6px 10px 8px;
+    font-size: 16px;
+  }
+  .tbMove small {
+    font-size: 13px;
+  }
+  .tbTools {
+    grid-column: 1 / -1;
+  }
+  .tcRoom .tbTools button {
+    flex: 1;
+    min-height: 44px;
+  }
+  .tcRoom .tbAsk {
+    grid-column: 1 / -1;
+    text-align: center;
+  }
+  .tbThem {
+    gap: 9px;
+    padding: 6px 10px;
+  }
+  .tbHidden .tcBack {
+    width: 18px;
+  }
+  .tbFronts {
+    grid-template-columns: auto minmax(70px, 1fr) auto;
+    padding: 0 10px;
+  }
+  .tbFronts > [data-front] {
+    width: min(33vw, 22dvh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tcard::before,
+  .tcard::after,
+  .tbUnit,
+  .tcPack,
+  .tcPulls * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.tbTable:has(.tbHeld[data-aim]) .tbDo {
+  visibility: hidden;
+}
+@container (max-width: 100px) {
+  .tcTop b {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 11px;
+  }
+  [data-kind="thing"] > .tcTop em,
+  [data-kind="place"] > .tcTop em {
+    display: none;
+  }
+}
+[data-big]:is([data-rare="4"], [data-rare="5"]) > .tcLine {
+  padding-bottom: 0;
+  border-bottom: 4cqw solid #0000;
+}
+@media (max-width: 720px) {
+  .tcOver .tcGo {
+    justify-content: center;
+  }
+  .tcRoom .tbMove {
+    gap: 0 6px;
+    font-size: 15px;
+  }
+  .tbMove .tcPips i {
+    width: 10px;
+  }
+  .tbMove em {
+    font-size: 20px;
+  }
+}
