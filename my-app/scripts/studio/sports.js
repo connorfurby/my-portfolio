@@ -1623,4 +1623,18 @@ shots["o-heist"] = {
   act("polevault", run(16) + ",+Space", { n: 4, pick: [3, 0] })
   act("throws", "~1,+d,~0.7,+d", { pick: [0, 1] })
   act("marathon", "w,~9", { pick: [1, 1] })
+  // Two sides and a ball: low, beside whoever has it.
+  const low = { from: [4.6, 1.6, 5.4], to: [-1.2, 0.9, -3], fov: 54 },
+    off = { from: [-6, 2.6, 5], to: [2.2, 0.8, -2.4], fov: 56 }
+  const best = {
+    soccer: [0, 2],
+    fieldhockey: [0, 0],
+    lacrosse: [0, 0],
+    broomball: [0, 0],
+    waterpolo: [0, 1],
+    ultimate: [0, 0],
+    rugby: [0, 2],
+  }
+  for (const id in best)
+    act(id, "~1.4,d,~2.4", { cams: [low, off, { game: {} }], pick: best[id] })
 }

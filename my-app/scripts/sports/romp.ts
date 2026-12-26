@@ -91,9 +91,36 @@ const running: Brain = (f, t, s) => {
   if (random() < (1 - s) ** 2 * 0.03) out.second = true
   return out
 }
+// Any of the team games in squad.ts.
+const teaming: Brain = (f, t, s) => {
+  const { me, to, n } = probe
+  if (!me || !to) return {}
+  const dx = to.x - Number(me.x),
+    dz = to.z - Number(me.z),
+    d = hypot(dx, dz) || 1,
+    off = (random() - 0.5) * (1 - s) * 3,
+    go = random() < 0.25 + s * 0.8
+  return {
+    x: go ? (dx / d) * cos(off) - (dz / d) * sin(off) : 0,
+    y: go ? -((dz / d) * cos(off) + (dx / d) * sin(off)) : 0,
+    fast: s > 0.4,
+    main:
+      f.main === "Shoot"
+        ? n === 2 && f.bar < 0.6 + random() * 0.3 * s
+        : (n === 2 || n === 3) && random() < 0.03 + s * 0.16,
+    second: n === 1 && random() < 0.02 + s * 0.2,
+  }
+}
 let jammed = 0,
   stood = [0, 0, 0]
 export const brains: Partial<Record<OriginalId, Brain>> = {
+  soccer: teaming,
+  fieldhockey: teaming,
+  lacrosse: teaming,
+  broomball: teaming,
+  waterpolo: teaming,
+  ultimate: teaming,
+  rugby: teaming,
   hurdles: running,
   relay: running,
   longjump: running,

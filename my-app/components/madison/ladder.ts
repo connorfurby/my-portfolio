@@ -181,9 +181,11 @@ export const games: Game[] = [
   sport("mind", "scoop", "Scoop line", [40, 90, 150], ["quick"]),
   sport("mind", "dig", "Bone dig", [18, 34, 52]),
   ...originalIds.map((id) =>
-    sport(originals[id].dept, id, originals[id].name, originals[id].stars, [
-      "quick",
-    ]),
+    originals[id].versus
+      ? match(originals[id].dept, id, originals[id].name, ["quick"])
+      : sport(originals[id].dept, id, originals[id].name, originals[id].stars, [
+          "quick",
+        ]),
   ),
   {
     ...g("aim", "fight", "Snowball fight", [6, 10, 16], "fight"),

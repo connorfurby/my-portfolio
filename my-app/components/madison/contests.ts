@@ -12,9 +12,28 @@ export type ContestId =
   | "polevault"
   | "throws"
   | "marathon"
+  // Two sides and a ball.
+  | "soccer"
+  | "fieldhockey"
+  | "lacrosse"
+  | "broomball"
+  | "waterpolo"
+  | "ultimate"
+  | "rugby"
 const steps = "A, then D, then A: a step each time the bar is in the green.",
   taps = "Left, right, left: a step each time the bar is in the green.",
-  feet = "A=Left foot|D=Right foot"
+  feet = "A=Left foot|D=Right foot",
+  team = "W A S D=Run|Shift=Sprint|",
+  shoot = team + "Space=Hold to shoot, or tackle|E=Pass, or switch",
+  versus: Pick<Entry, "versus" | "dept" | "stars"> = {
+    versus: true,
+    dept: "ball",
+    stars: [20, 60, 84],
+  },
+  how =
+    "WASD runs, Shift sprints. With the ball, hold Space to shoot and press E to pass the way you’re pushing. Without it, Space tackles and E switches who you are.",
+  touch =
+    "The pad runs. With the ball, hold the big button to shoot and tap the small one to pass the way you’re pushing. Without it, the big one tackles and the small one switches who you are."
 export const contests: Record<ContestId, Entry> = {
   hurdles: {
     name: "Sprints and hurdles",
@@ -152,5 +171,115 @@ export const contests: Record<ContestId, Entry> = {
     stars: [90, 170, 260],
     mark: ["Twenty-six point two", "Score 260 in the marathon", 260],
     begin: () => import("./marathon").then((m) => m.running),
+  },
+  soccer: {
+    name: "Five-a-side soccer",
+    line: "A whole match on the rec fields, in front of Dejope.",
+    sign: "Next match when this one’s done",
+    label: "Kick off",
+    start: [-2738, -238],
+    see: [-2738, -256],
+    goal: "Score more than they do in two short halves.",
+    keys: how,
+    thumbs: touch,
+    rows: shoot,
+    ...versus,
+    mark: ["Clean sheet club", "Win a soccer match by four", 100],
+    begin: () => import("./squad").then((m) => m.soccer),
+  },
+  fieldhockey: {
+    name: "Field hockey",
+    line: "Flat side of the stick only. The umpire is watching.",
+    sign: "Mind your shins",
+    label: "Push back",
+    start: [-2646, -238],
+    see: [-2646, -256],
+    goal: "Score more than they do in two short halves.",
+    keys: how,
+    thumbs: touch,
+    rows: shoot,
+    ...versus,
+    mark: ["Flat side only", "Win a field hockey match by four", 100],
+    begin: () => import("./squad").then((m) => m.fieldHockey),
+  },
+  lacrosse: {
+    name: "Lacrosse",
+    line: "A net on a stick, and you can go round behind the goal.",
+    sign: "Helmets by the bench",
+    label: "Face off",
+    start: [-2746, -170],
+    see: [-2746, -153],
+    goal: "Score more than they do in two short halves.",
+    keys: how,
+    thumbs: touch,
+    rows: shoot,
+    ...versus,
+    mark: ["Cradle to grave", "Win a lacrosse match by four", 100],
+    begin: () => import("./squad").then((m) => m.lacrosse),
+  },
+  broomball: {
+    name: "Broomball",
+    line: "Sneakers, a broom, a ball, and a frozen lake.",
+    sign: "No skates",
+    label: "Get a broom",
+    start: [-1290, -262],
+    see: [-1290, -330],
+    goal: "Score more than they do. Nobody can stop, so start turning early.",
+    keys: how,
+    thumbs: touch,
+    rows: shoot,
+    ...versus,
+    snowy: true,
+    mark: ["Clean sweep", "Win at broomball by four", 100],
+    begin: () => import("./squad").then((m) => m.broomball),
+  },
+  waterpolo: {
+    name: "Water polo",
+    line: "Off the Terrace, out where nobody can touch the bottom.",
+    sign: "Seven a side, or five if it’s cold",
+    label: "Jump in",
+    start: [-1330, -262],
+    see: [-1330, -330],
+    goal: "Score more than they do in two short halves.",
+    keys: how,
+    thumbs: touch,
+    rows: shoot,
+    ...versus,
+    wet: true,
+    mark: ["Eggbeater", "Win at water polo by four", 100],
+    begin: () => import("./squad").then((m) => m.waterPolo),
+  },
+  ultimate: {
+    name: "Ultimate",
+    line: "A disc, two end zones, and you can’t run with it.",
+    sign: "Bring a light shirt and a dark one",
+    label: "Pull",
+    start: [2, -676],
+    see: [20, -696],
+    goal: "Catch it in the far end zone. Eight seconds to throw it, and don’t let it touch the ground.",
+    keys: "Pick a receiver by pushing toward them, then Space or E throws. When it’s in the air you’re whoever it’s going to, so run under it. Without it, WASD runs and E switches.",
+    thumbs:
+      "Push toward somebody and tap to throw. When it’s in the air you’re whoever it’s going to, so run under it. Without it, the pad runs and the small button switches.",
+    rows:
+      team + "Space or E=Throw it where you’re pushing|E=Switch, without it",
+    ...versus,
+    mark: ["Spirit of the game", "Win at ultimate by four", 100],
+    begin: () => import("./squad").then((m) => m.ultimate),
+  },
+  rugby: {
+    name: "Rugby sevens",
+    line: "Run forwards, throw backwards, on the field at Camp Randall.",
+    sign: "No pads. No, really",
+    label: "Kick off",
+    start: [-2302, 500],
+    see: [-2322, 519],
+    goal: "Carry it over their line. Six tackles and it’s theirs.",
+    keys: "WASD runs, Shift sprints. Space fends somebody off if you time it, and E throws it backwards. Without it, Space tackles and E switches who you are.",
+    thumbs:
+      "The pad runs. The big button fends somebody off if you time it, and the small one throws it backwards. Without it, the big one tackles and the small one switches who you are.",
+    rows: team + "Space=Fend off, or tackle|E=Throw it back, or switch",
+    ...versus,
+    mark: ["Over the line", "Win at rugby by four tries", 100],
+    begin: () => import("./squad").then((m) => m.rugby),
   },
 }

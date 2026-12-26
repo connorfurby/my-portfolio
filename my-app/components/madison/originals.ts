@@ -59,6 +59,8 @@ export type Entry = {
   dept: Dept
   // One, two and three stars, on the first level.
   stars: [number, number, number]
+  // One match against somebody: lose well, win, win big.
+  versus?: boolean
   // A time or a count that harder levels don't ask more of.
   fixed?: boolean
   spot?: V3

@@ -372,6 +372,10 @@ takes the same entry as the odd games below, so nothing else has to know. Give i
 one, and the bot called `running` in `romp.ts` can already play it. Its picture is one line
 at the end of `scripts/studio/sports.js`.
 
+Two sides and a ball are all `squad.ts`: a new one is a set of rules at the bottom of it
+(where, how big, what carries the ball, what a score is) and an entry in `contests.ts` with
+`...versus`. The `teaming` bot in `romp.ts` plays any of them.
+
 ### A game that isn't a sport
 
 The odd ones (flamingos, the runaway Zamboni, a goose for a day) skip most of the list
