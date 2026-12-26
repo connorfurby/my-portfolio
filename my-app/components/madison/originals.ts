@@ -172,15 +172,15 @@ export const originals: Record<OriginalId, Entry> = {
     label: "Roll the curd",
     start: [-98, 12],
     see: [-60, 20],
-    goal: "Roll over things smaller than you. Get as big as you can before it cools.",
+    goal: "Roll over anything smaller than you: cups, cars, trees, then the real buildings, all the way up to the Capitol.",
     keys: "WASD rolls it. Mouse or A and D look around. Space gives it a shove. Bump into something too big and bits fall off.",
     thumbs:
       "The pad rolls it, drag looks around, Shove gives it a push. Bump into something too big and bits fall off.",
     rows: "W A S D=Roll|Space=Shove|Mouse=Look around",
     mouse: true,
     dept: "wheels",
-    stars: [6, 16, 40],
-    mark: ["Statewide emergency", "Roll the curd to 40 meters", 40],
+    stars: [12, 30, 60],
+    mark: ["Statewide emergency", "Roll the curd to 60 meters", 60],
     begin: () => import("./curdball").then((m) => m.rolling),
   },
   props: {

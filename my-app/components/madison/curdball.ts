@@ -12,13 +12,16 @@ import {
   type Field,
   type Sport,
 } from "./play"
+import { type Larder, type Morsel, morsels } from "./morsels"
 import { probe } from "./romp"
 import { knowTops, tallAt } from "./tops"
 
 // One cheese curd, dropped on the Capitol lawn on the hottest day of the year.
-// Anything a good deal smaller than it sticks, and then it's bigger.
+// Anything a good deal smaller than it sticks, and then it's bigger. The small stuff is
+// put out for it. The trees and the buildings are the real ones: see morsels.ts.
 const { sin, cos, hypot, atan2, max, min, floor, PI, sqrt, ceil } = Math
 type Sort = { name: string; size: number; bits: Bit[]; ink: number }
+const walls = [0xc88a6a, 0xe8d0a8, 0xb8a8a8, 0xa85a48, 0xd8dce8, 0x9a7a68]
 const skin = 0xe29e74
 const sorts: Sort[] = [
   {
@@ -206,56 +209,6 @@ const sorts: Sort[] = [
       [1.1, 0, -3, 0.5, 1, 1, 0x1a1433],
     ],
   },
-  {
-    name: "an oak tree",
-    size: 11,
-    ink: 0x4a8a4a,
-    bits: [
-      [0, 0, 0, 0.9, 4.6, 0.9, 0x6a4630],
-      [0, 4, 0, 6.4, 3, 6.4, 0x4a8a4a, 0.1],
-      [0, 6.6, 0, 4.6, 2.6, 4.6, 0x5aa050, 0.1],
-      [0, 9, 0, 2.4, 1.6, 2.4, 0x6ab85a, 0.1],
-    ],
-  },
-  {
-    name: "a bungalow",
-    size: 15,
-    ink: 0xe0b070,
-    bits: [
-      [0, 0, 0, 9, 5, 11, 0xe8d0a8, 0.1],
-      [0, 5, 0, 10, 1.6, 12, 0x8a4a3a],
-      [0, 6.6, 0, 6, 1.6, 12, 0x8a4a3a],
-      [0, 8.2, 0, 2.4, 1.2, 12, 0x8a4a3a],
-      [0, 0, 5.6, 1.6, 3, 0.2, 0xc5203a],
-      [-2.8, 1.8, 5.6, 1.8, 1.8, 0.2, 0xffe8a0, 0.8],
-      [2.8, 1.8, 5.6, 1.8, 1.8, 0.2, 0xffe8a0, 0.8],
-    ],
-  },
-  {
-    name: "a water tower",
-    size: 24,
-    ink: 0x9ad0e8,
-    bits: [
-      [0, 0, 0, 1.6, 15, 1.6, 0xd8e4ec],
-      [0, 14, 0, 9, 7, 6, 0x9ad0e8, 0.2],
-      [0, 14, 0, 6, 7, 9, 0x9ad0e8, 0.2],
-      [0, 13, 0, 5, 9, 5, 0x9ad0e8, 0.2],
-      [0, 17, 4.6, 5, 1.4, 0.2, 0xc5203a, 0.3],
-    ],
-  },
-  {
-    name: "a lecture hall",
-    size: 34,
-    ink: 0xc88a6a,
-    bits: [
-      [0, 0, 0, 26, 18, 18, 0xc88a6a, 0.1],
-      ...[2, 6.5, 11].flatMap((y): Bit[] => [
-        [0, y, 0, 26.3, 2.2, 14, 0x9ac0e0, 0.4],
-        [0, y, 0, 22, 2.2, 18.3, 0x9ac0e0, 0.4],
-      ]),
-      [0, 18, 0, 27, 1.2, 19, 0xe8dcc8],
-    ],
-  },
 ]
 type Thing = {
   s: Sort
@@ -317,7 +270,41 @@ export function rolling(w: Field): Sport {
       r: number
       far: number
     }[] = [],
-    things: Thing[] = []
+    things: Thing[] = [],
+    // Buildings on their way in, and how far along.
+    going = new Map<Morsel, number>(),
+    felled = new Set<string>(),
+    root = (u: number, v: number) => `${u.toFixed(1)},${v.toFixed(1)}`
+  let town: Larder | null = null,
+    gone = false,
+    chop = 0,
+    owed = 0,
+    look = 0,
+    scout = 0,
+    blocks = 0,
+    trees = 0,
+    grandest = 0,
+    prize = "",
+    meal: Morsel | null = null
+  void morsels(e.height)
+    .then(async (t) => {
+      if (gone) return
+      // Whose is every wall in town? Anything flat on the ground stays put.
+      await e.gulps.sort((u, y, v) => {
+        const id = t.lotAt(u, v)
+        return id && y > e.height(u, v) + 0.5 ? id : 0
+      })
+      town = t
+    })
+    .catch(() => {})
+  // How much building is still standing over a spot.
+  const high = (u: number, v: number) => {
+    const m = town?.of(town.lotAt(u, v))
+    return m?.eaten ? 0 : tallAt(u, v)
+  }
+  const gain = (big: number) => {
+    r = (r ** 3 + (big * 0.5) ** 3 * 1.5 * clamp((62 - r) / 42)) ** (1 / 3)
+  }
   void knowTops().catch(() => {})
   let x = -90,
     z = 12,
@@ -337,10 +324,52 @@ export function rolling(w: Field): Sport {
     shove = 0,
     won = 0,
     bump = 0
-  const vol = () => r ** 3
   const base = (u: number, v: number) =>
     max(w.ground.low(u, v) ?? -9, e.height(u, v), 0)
+  // Where something stuck, in the ball's own turning.
+  const stick = (u: number, h: number, v: number, big: number, ink: number) => {
+    const d = [u - x, clamp(h - y, -r, r), v - z],
+      l = hypot(d[0], d[1], d[2]) || 1,
+      q = d.map((n) => n / l)
+    stuck.push({
+      v: [0, 1, 2].map(
+        (j) => turn[j] * q[0] + turn[3 + j] * q[1] + turn[6 + j] * q[2],
+      ) as [number, number, number],
+      ink,
+      r: big,
+      far: r,
+    })
+    if (stuck.length > 180) stuck.shift()
+  }
+  const burst = (
+    u: number,
+    h: number,
+    v: number,
+    ink: number,
+    n: number,
+    size: number,
+  ) => {
+    for (let i = 0; i < n; i++)
+      bits.add(
+        u + any(-1, 1) * size * 5,
+        h + any(-1, 1) * size * 5,
+        v + any(-1, 1) * size * 5,
+        any(-5, 5),
+        any(2, 9),
+        any(-5, 5),
+        i % 3 ? ink : 0xb8a8a0,
+        size * any(0.5, 1.2),
+        any(0.6, 1.4),
+      )
+  }
+  // The bigger it is, the fewer little things are worth putting out.
+  const scarce = (i: number) => i > 64 * clamp(6 / r, 0.22, 1)
   const place = (t: Thing, first = false) => {
+    if (scarce(things.indexOf(t))) {
+      t.x = t.z = 1e6
+      t.prop.at(0, -90, 0, 0)
+      return
+    }
     // Mostly things it can take, some it nearly can.
     const reach = r * 2 * any(0.25, 1.25),
       fit = sorts.filter((s) => s.size < reach * 1.25 && s.size > reach * 0.1),
@@ -354,7 +383,7 @@ export function rolling(w: Field): Sport {
         u = x + sin(a) * d,
         v = z + cos(a) * d
       if (d < r * 2.2 + s.size) continue
-      if (tallAt(u, v) > 1.2 && s.size < 12) continue
+      if (high(u, v) > 1.2) continue
       if (e.height(u, v) < 0.1) continue
       t.x = u
       t.z = v
@@ -417,7 +446,7 @@ export function rolling(w: Field): Sport {
         nz = z + vz * dt
       // Walls hold it until it's most of the way up them.
       const wall = (u: number, v: number) => {
-        const h = tallAt(u, v)
+        const h = high(u, v)
         return h > 1.4 && h > r * 1.3
       }
       const dir = hypot(vx, vz) || 1,
@@ -443,7 +472,7 @@ export function rolling(w: Field): Sport {
         turn = times(about((nz - z) / went, -(nx - x) / went, -went / r), turn)
       x = nx
       z = nz
-      const roofs = r > 3 ? min(tallAt(x, z), r * 0.5) : 0,
+      const roofs = r > 3 ? min(high(x, z), r * 0.5) : 0,
         floor_ = base(x, z) + roofs * 0.7 + r
       if (y > floor_ + 0.05) {
         vy -= 22 * scale * dt
@@ -461,8 +490,7 @@ export function rolling(w: Field): Sport {
         else if (d < r + big * 0.3 && y - r < t.y + big && !over) {
           if (can) {
             got++
-            const add = (big * 0.5) ** 3 * 1.5 * clamp((38 - r) / 18)
-            r = (vol() + add) ** (1 / 3)
+            gain(big)
             last = t.s.name
             if (big > best) {
               best = big
@@ -471,14 +499,7 @@ export function rolling(w: Field): Sport {
               saw(true)
             } else w.sound(big > 3 ? "thump" : "pop")
             // Where it stuck, in the ball's own turning.
-            const u = [t.x - x, clamp(t.y + big * 0.4 - y, -r, r), t.z - z],
-              l = hypot(u[0], u[1], u[2]) || 1,
-              q = u.map((v) => v / l),
-              v: [number, number, number] = [0, 1, 2].map(
-                (j) => turn[j] * q[0] + turn[3 + j] * q[1] + turn[6 + j] * q[2],
-              ) as [number, number, number]
-            stuck.push({ v, ink: t.s.ink, r: big, far: r })
-            if (stuck.length > 180) stuck.shift()
+            stick(t.x, t.y + big * 0.4, t.z, big, t.s.ink)
             place(t)
           } else if (bump <= 0) {
             bump = 0.9
@@ -505,16 +526,79 @@ export function rolling(w: Field): Sport {
           }
         }
       }
-      // The dome, once it's more than a match for it.
-      const cap = hypot(x, z)
-      if (!won && !over && r > 17 && cap < r * 0.7 + 18) {
-        won = 0.01
-        w.sound("boom")
-        w.shout("You’ve swallowed the Capitol")
-        r = (vol() + 21 ** 3) ** (1 / 3)
-        left = min(left, 7)
-        cheer(bits, x, y + r, z, 60)
+      // The trees.
+      if (!over && r > 1.6 && time > look) {
+        look = time + 0.06
+        for (const [u, v0, v, size] of e.trees(x, z, r + 1.5)) {
+          if (size * 0.62 > r * 1.7 || felled.has(root(u, v))) continue
+          felled.add(root(u, v))
+          owed++
+          trees++
+          got++
+          gain(size * 0.62)
+          stick(u, v0 + size * 0.6, v, size * 0.7, 0x4a8a4a)
+          last = "a tree"
+          w.sound("thump")
+          if (trees === 1) w.shout("Got a tree")
+          burst(u, v0 + size * 0.6, v, 0x5aa050, 8, size * 0.09)
+        }
       }
+      if (owed && time > chop) {
+        chop = time + 0.12
+        owed = 0
+        e.fell((u, _y, v) => felled.has(root(u, v)))
+      }
+      // And the buildings, which come up by the roots.
+      if (town && !over)
+        for (const [m] of town.near(x, z, r * 0.96)) {
+          const dome = m.id === 1
+          if (dome ? r < 17 || hypot(x, z) > 64 + r * 0.9 : m.size > r * 1.9)
+            continue
+          if (y - r > m.low + m.tall) continue
+          m.eaten = 1
+          going.set(m, 0)
+          got++
+          blocks++
+          last = m.name
+          const ink = dome ? 0xfff6ec : walls[m.id % walls.length],
+            mid = m.low + m.tall * 0.4
+          for (let i = 0; i < 4; i++)
+            stick(
+              m.x + any(-1, 1) * m.far * 0.5,
+              mid + any(-1, 1) * m.tall * 0.3,
+              m.z + any(-1, 1) * m.far * 0.5,
+              m.size * any(0.5, 1),
+              i === 3 ? 0x5a4a5a : ink,
+            )
+          burst(m.x, mid, m.z, ink, 22, min(1.6, m.size * 0.05))
+          if (dome) {
+            won = 0.01
+            w.sound("boom")
+            w.shout("You’ve swallowed the Capitol")
+            r = (r ** 3 + 21 ** 3) ** (1 / 3)
+            cheer(bits, x, y + r, z, 60)
+            prize = m.name
+            grandest = 1e9
+            continue
+          }
+          gain(m.size)
+          w.sound(m.size > 14 ? "boom" : "crash")
+          if (m.size > grandest * 1.12) {
+            grandest = m.size
+            if (m.name !== prize) {
+              w.shout(`Got ${m.name}`)
+              saw(true)
+            }
+            prize = m.name
+          }
+        }
+      Array.from(going.entries()).forEach(([m, k]) => {
+        const to = min(1, k + dt / 0.6)
+        e.gulps.set(m.id, to)
+        if (to < 1) going.set(m, to)
+        else going.delete(m)
+      })
+      e.gulps.at(x, y, z)
       if (!over && left <= 0) {
         over = 0.01
         w.sound("bells")
@@ -531,7 +615,11 @@ export function rolling(w: Field): Sport {
           rows: [
             ["Across", `${(r * 2).toFixed(1)} meters`],
             ["Things picked up", String(got)],
-            ["Biggest", sorts.find((q) => q.size === best)?.name ?? "nothing"],
+            ["Buildings eaten", String(blocks)],
+            [
+              "Biggest",
+              prize || (sorts.find((q) => q.size === best)?.name ?? "nothing"),
+            ],
           ],
         })
       }
@@ -567,13 +655,25 @@ export function rolling(w: Field): Sport {
               (turn[6] * a + turn[7] * b + turn[8] * d) *
                 (out + i * size * 0.8),
             size * (i ? 0.7 : 1),
-            i ? 0xfff6ec : q.ink,
+            i && q.r < 3 ? 0xfff6ec : q.ink,
             0.25,
           )
       }
       cheese.draw(n)
       // The nearest thing it could take, for whoever is lost.
       let near: Thing | null = null
+      if (time > scout) {
+        scout = time + 0.5
+        meal =
+          r < 3
+            ? null
+            : (town
+                ?.near(x, z, r * 5 + 40)
+                .find(([m]) =>
+                  m.id === 1 ? r > 17 : m.size < r * 1.8 && m.size > r * 0.4,
+                )?.[0] ?? null)
+        if (r > 17 && !won) meal = town?.of(1) ?? null
+      }
       for (const t of things)
         if (
           t.s.size < r * 1.6 &&
@@ -581,7 +681,7 @@ export function rolling(w: Field): Sport {
           (!near || hypot(t.x - x, t.z - z) < hypot(near.x - x, near.z - z))
         )
           near = t
-      probe.to = near
+      probe.to = meal && !meal.eaten ? meal : near
       probe.yaw = cam
       probe.me = { x, z } as typeof probe.me
       bits.draw(dt, -1e9, (put) => {
@@ -603,7 +703,7 @@ export function rolling(w: Field): Sport {
         max(
           y + far * (0.42 + tilt),
           base(x - s * far, z - c * far) + 1.2,
-          tallAt(x - s * far, z - c * far) +
+          high(x - s * far, z - c * far) +
             e.height(x - s * far, z - c * far) +
             1,
         ),
@@ -623,6 +723,9 @@ export function rolling(w: Field): Sport {
     },
     drop() {
       w.engine.empty(null)
+      gone = true
+      e.gulps.back()
+      e.fell()
       things.forEach((t) => t.prop.drop())
       kit.drop()
     },

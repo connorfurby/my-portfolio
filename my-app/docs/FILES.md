@@ -175,7 +175,7 @@ or the city behind it.
 | `creatures.ts` | 46 | What a page of the wildlife book needs: the animal as one lump, and a word about where to look for it. |
 | `crew.ts` | 443 | An eight, off the Porter Boathouse. In together, hold it through the water, out together. Everybody else follows the stroke seat, which is you. |
 | `critters.ts` | 97 | Animals and one small robot, drawn in half units from the feet up. The city uses them at life size and the page uses them between its sections. |
-| `curdball.ts` | 630 | One cheese curd, dropped on the Capitol lawn on the hottest day of the year. Anything a good deal smaller than it sticks, and then it's bigger. |
+| `curdball.ts` | 733 | One cheese curd, dropped on the Capitol lawn on the hottest day of the year. Anything a good deal smaller than it sticks, and then it's bigger. The small stuff is put out for it. The trees and the buildings are the real ones: see morsels.ts. |
 | `cycles.ts` | 301 | Two wheels, and one with three. All boxes, facing along +z, feet on the ground. None of them is anybody's real motorcycle. |
 | `deck.ts` | 1248 | The jukebox. Spotify does the playing, through its own embedded player; this keeps track of what is on so the rest of the city can join in. |
 | `decor.ts` | 728 | A room at Kronshage that belongs to whoever is playing, what can go in it, and a flag for the pole outside. Everything bought is put out until it's put away. |
@@ -193,7 +193,7 @@ or the city behind it.
 | `edifice.ts` | 702 | A building in a few lines: an outline, how tall, how many floors, what the walls are made of and what shape the windows are. Each wall is one painted quad, so a whole hall costs less than one window used to. What stands proud of the wall, like piers,… |
 | `eggs.ts` | 397 | Everything hidden around the city. Each one belongs to a sign on one of the rides and can be tapped while that sign is up. |
 | `eighty.ts` | 285 | The 80, from the driver's seat. Nobody remembers a good bus driver. Everybody remembers a bad one. |
-| `engine.ts` | 5427 | Paints the campus in the style of the opening skyline. The scene is drawn at the same pixel scale, roof edges get a one-pixel highlight, haze separates it into flat layers, and every colour snaps to the skyline's own palette. |
+| `engine.ts` | 5437 | Paints the campus in the style of the opening skyline. The scene is drawn at the same pixel scale, roof edges get a one-pixel highlight, haze separates it into flat layers, and every colour snaps to the skyline's own palette. |
 | `entries.ts` | 229 | The front doors of the six buildings that open from museums.ts, so there is something to walk up to. Local z runs back into the wall, and everything here stands a little proud of it. |
 | `extent.ts` | 2 | The corner of the detailed map, and how far it runs, in metres. |
 | `fables.ts` | 399 | The few that aren't shaped like anything else. |
@@ -231,6 +231,7 @@ or the city behind it.
 | `grow.ts` | 149 | Trees that branch the way real ones do. Points are scattered through the shape of a crown, and the wood grows toward whichever are nearest, using each one up as it gets there. It is the space colonization method of Runions, Lane and Prusinkiewicz, drawn very… |
 | `guard.ts` | 103 | Keeps a camera out of the scenery. Give it where the camera would like to be and what it is following: it comes back with the nearest place that is outside every building and can still see what it is meant to, by going over the top or by coming in closer,… |
 | `guide.ts` | 150 | What stands at each stop, in a form that can be searched. It answers on its own when the model is busy, and it is what the model is given to work from. |
+| `gulp.ts` | 147 | Takes a real building off the map and pulls it into a point, walls, windows and all. The city is one mesh, so every corner in it is told which lot it stands on, once, the first time a game asks. After that a lot goes by changing one number. |
 | `gunplay.ts` | 798 | How a blaster behaves in somebody's hands, wherever they are using it: the kick and how it settles, the weight of it when they turn, what comes out of the front and the side, and what happens where it lands. Every game with a blaster in it asks here, so all… |
 | `halls.ts` | 1743 | The campus and downtown buildings the rides go past, over their map outlines: walls, windows, doors and roofs from photos of each one. |
 | `hamlet.ts` | 887 | The town on the raft, drawn: buildings in sixteen batches so that putting up a house only redraws its corner, and everything that moves on top of them. |
@@ -290,6 +291,7 @@ or the city behind it.
 | `monona.ts` | 601 | Monona Terrace, from photographs and from what has been written about it: a bowed wall of aqua glass over the lake under a row of wide arches, a drum and a dome at each end, a spiral ramp beyond those, and a garden on the roof that the street walks straight… |
 | `moods.ts` | 196 | Things to do with your arms and legs. Each one is a pose at a moment, laid over however somebody would otherwise be standing. |
 | `morgridge.ts` | 1442 | Morgridge Hall, 1205 University Avenue, outside and in. The outline, the doors and the shape of the atrium follow the architects' floor plans and section, and the materials follow photos: maple panels full of holes that ripple around every floor, a white… |
+| `morsels.ts` | 193 | The real buildings near the Capitol, as things to eat: where each one's walls are, how big it is, and whose lot any spot is on. |
 | `mosse.ts` | 648 | The Mosse Humanities Building and its footbridge over Park Street, from the county outline, the aerial photo and pictures of every side. Two courts open to the sky, a walkway round them raised over the sidewalk, dark metal fins hung between round columns, a… |
 | `motor.ts` | 1854 | One of anything in the garage, out in the city, with somebody on it. Free roam and the races both drive these, so everything feels the same in both. const m = motor(engine, ground, "jetski", host) m.put(x, z, yaw) set down on the nearest spot that fits const… |
 | `museums.ts` | 1671 | Five more real rooms, from photos and from what each place says about itself: the Geology Museum in Weeks Hall, the Babcock Dairy Store, the Field House, the Wisconsin Veterans Museum and the Discovery Building. |

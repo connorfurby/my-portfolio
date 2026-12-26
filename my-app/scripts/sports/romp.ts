@@ -446,6 +446,7 @@ const run = async () => {
       spot: () => [0.5, 0.5, 5],
       empty() {},
       fell() {},
+      gulps: { sort: async () => {}, set() {}, at() {}, back() {} },
     }
   const want = process.argv.slice(2) as OriginalId[]
   for (const id of want.length ? want : originalIds) {

@@ -395,6 +395,15 @@ Needs a room? `den.ts` stands one up from rows of letters, far off, with its own
 `tallAt` is measured up from the ground, not from the lake. The Capitol's streets are 27
 metres up, so never compare a roof's full height with a number of floors.
 
+### A game that takes buildings away
+
+`gulp.ts` and `morsels.ts`, as in `curdball.ts`. `await morsels(e.height)` lists every real
+building within a kilometer of the Capitol: outline, size, and whose lot a spot is on.
+`await e.gulps.sort(...)` tells the city mesh about the lots, once. Then `e.gulps.set(id,
+share)` pulls one into the point given to `e.gulps.at(x, y, z)` every frame. `tallAt`
+doesn't know a building has gone, so ask the lot first. In `drop()`, call `e.gulps.back()`
+and `e.fell()`. Never put out made-up buildings where there are real ones.
+
 ### Something worth stealing
 
 `valuables.ts` holds eight things for each of the eight places in `heist.ts`. A new one is a

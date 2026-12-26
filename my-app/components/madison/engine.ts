@@ -51,6 +51,7 @@ import { network, point, walkers } from "./roads"
 import { happenings, shoreline } from "./happenings"
 import { hire, patrol, type Put } from "./patrol"
 import { perch, underfoot } from "./underfoot"
+import { gulper, gulpHead, gulpUniforms } from "./gulp"
 import { drawLeaves, drawWood, habits, wood } from "./grow"
 import { pickCells, sortCells, STRIDE, WALLS } from "./cells"
 import { buildCampus, LIFT, MAP, terrain } from "./campus"
@@ -644,7 +645,8 @@ float pool(float d,float y){ return 1.-exp(-pow(d/3300.,1.5)*uMist*(1.+(uMist-1.
 `
 const landVertex = /* glsl */ `
 attribute vec4 tint; attribute vec2 fx; varying vec3 vWorld,vN; varying vec4 vTint; varying vec2 vUvW,vFx; uniform sampler2D uYears; uniform vec4 uExtent; uniform vec3 uYear;
-void main(){ vWorld=position;
+${gulpHead}
+void main(){ vWorld=gulp(position);
  // Rises out of the ground in the year it was built, and goes back under before.
  if(uYear.x>.5){ vec4 y=textureLod(uYears,(position.xz-uExtent.xy)/uExtent.zw,0.); float born=1840.+floor(y.r*255.+.5), low=y.g*255.*.25; if(y.b>.5){ float k=clamp((uYear.x-born)/uYear.y+1.,0.,1.); vWorld.y=k<.01?-60.:low+(position.y-low)*k*k*(3.-2.*k); } else if(uYear.x<uYear.z&&position.y>1.) vWorld.y=-60.; } vN=normal; vTint=tint; vUvW=uv; vFx=vec2(fx.x,fx.y);
  gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.); }`
@@ -1608,6 +1610,7 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     // and signs arrived.
     uYear: { value: new Vector3(0, 3, 1912) },
     uYears: { value: null },
+    ...gulpUniforms(),
     uHorizon: { value: 0.5 },
     uShow: { value: 0 },
     uAurora: { value: 0 },
@@ -1712,6 +1715,7 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     // Drawn as lines while the X-ray shows the wires.
     wires = { on: false },
     drawn = { faces: 0, calls: 0 }
+  const gulps = gulper(raw, land, uniforms as never, () => (sunAt.x = 1e9))
   // Whether the camera is in a room.
   let walled = false
   const celled = (
@@ -1759,6 +1763,7 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     // The rest follow while the program and buffers are still bound.
     mesh.onAfterRender = () => {
       const { TRIANGLES, UNSIGNED_INT } = raw
+      if (n && mesh.geometry === land) gulps.drawn()
       if (wires.on && mesh.geometry === land) return sketch(out, n)
       if (n < 2) return
       if (many)
@@ -1833,10 +1838,13 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
               uYear: uniforms.uYear,
               uYears: uniforms.uYears,
               uExtent: uniforms.uExtent,
+              uGone: uniforms.uGone,
+              uGulp: uniforms.uGulp,
             },
             // The time machine takes shadows away along with their buildings.
             vertexShader: `uniform sampler2D uYears; uniform vec4 uExtent; uniform vec3 uYear;
-void main(){ vec3 p=position; if(uYear.x>.5){ vec4 y=textureLod(uYears,(position.xz-uExtent.xy)/uExtent.zw,0.); float born=1840.+floor(y.r*255.+.5), low=y.g*255.*.25; if(y.b>.5){ float k=clamp((uYear.x-born)/uYear.y+1.,0.,1.); p.y=k<.01?-60.:low+(position.y-low)*k*k*(3.-2.*k); } else if(uYear.x<uYear.z&&position.y>1.) p.y=-60.; }
+${gulpHead}
+void main(){ vec3 p=gulp(position); if(uYear.x>.5){ vec4 y=textureLod(uYears,(position.xz-uExtent.xy)/uExtent.zw,0.); float born=1840.+floor(y.r*255.+.5), low=y.g*255.*.25; if(y.b>.5){ float k=clamp((uYear.x-born)/uYear.y+1.,0.,1.); p.y=k<.01?-60.:low+(position.y-low)*k*k*(3.-2.*k); } else if(uYear.x<uYear.z&&position.y>1.) p.y=-60.; }
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
             fragmentShader: `void main(){ gl_FragColor=vec4(1.); }`,
             side: DoubleSide,
@@ -5242,6 +5250,8 @@ void main(){
       xray.layer = layer
       xray.split = split
     },
+    // Buildings, off the map and into something.
+    gulps,
     // Winds the town back. Nought puts it back to today.
     year(when: number, sheet?: HTMLCanvasElement) {
       if (sheet) {
