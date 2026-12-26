@@ -374,6 +374,8 @@ at the end of `scripts/studio/sports.js`.
 
 Aiming at a round target (archery, axes, darts) is `bullseye.ts`, and getting closer than
 somebody else (bocce, shuffleboard, horseshoes) is `bowls.ts`: again a set of rules each.
+Pickleball, badminton and squash are `rackets.ts`, where
+each shot is laid out whole when it's struck, and spikeball is `roundnet.ts`.
 A lane laid on a lawn has to pass its box as the second argument of `engine.empty`, which
 cuts the grass there, or blades come up through it.
 

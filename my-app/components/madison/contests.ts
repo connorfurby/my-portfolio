@@ -27,6 +27,11 @@ export type ContestId =
   | "bocce"
   | "shuffleboard"
   | "horseshoes"
+  // Rackets, and one without.
+  | "pickleball"
+  | "badminton"
+  | "squash"
+  | "spikeball"
 const steps = "A, then D, then A: a step each time the bar is in the green.",
   taps = "Left, right, left: a step each time the bar is in the green.",
   feet = "A=Left foot|D=Right foot",
@@ -38,6 +43,11 @@ const steps = "A, then D, then A: a step each time the bar is in the green.",
     stars: [20, 60, 84],
   },
   sight = "Mouse=Aim|W A S D=Aim, slowly|",
+  bat = "W A S D=Aim, and move when it’s theirs|Space=Hit it|E=",
+  meets =
+    "You run to it by yourself. Press Space as the ring closes, and hold a direction to aim. ",
+  meetsToo =
+    "You run to it by yourself. Press the big button as the ring closes, and hold the pad to aim. ",
   roll =
     "A D=Pick a line|Mouse=Pick a line|Space=Hold for how hard, then let go",
   rolls =
@@ -397,5 +407,81 @@ export const contests: Record<ContestId, Entry> = {
     ...versus,
     mark: ["Ringer", "Win at horseshoes by six", 100],
     begin: () => import("./bowls").then((m) => m.horseshoes),
+  },
+  pickleball: {
+    name: "Pickleball",
+    line: "Smaller than tennis, louder than tennis, and there’s a waiting list.",
+    sign: "Open play",
+    label: "Play pickleball",
+    start: [12, -682],
+    see: [22, -688],
+    goal: "First to seven, win by two. It bounces once, or you take it out of the air at the line.",
+    keys:
+      meets +
+      "E is a dink: soft, just over the net. When it’s hanging up there, the ring goes orange and you can smash it.",
+    thumbs:
+      meetsToo +
+      "The small button is a dink: soft, just over the net. When it’s hanging up there, the ring goes orange and you can smash it.",
+    rows: bat + "Dink it",
+    ...versus,
+    mark: ["Kitchen confidential", "Win at pickleball by six", 100],
+    begin: () => import("./rackets").then((m) => m.pickleball),
+  },
+  badminton: {
+    name: "Badminton",
+    line: "It leaves the racket fast and arrives slow, and it can’t touch the ground.",
+    sign: "Mind the net",
+    label: "Play badminton",
+    start: [-2698, -384],
+    see: [-2692, -392],
+    goal: "First to seven, win by two. No bounces.",
+    keys:
+      meets +
+      "E drops it just over the net. When it’s short and high the ring goes orange: smash it.",
+    thumbs:
+      meetsToo +
+      "The small button drops it just over the net. When it’s short and high the ring goes orange: smash it.",
+    rows: bat + "Drop shot",
+    ...versus,
+    mark: ["Birdie", "Win at badminton by six", 100],
+    begin: () => import("./rackets").then((m) => m.badminton),
+  },
+  squash: {
+    name: "Squash",
+    line: "Four walls, one of them glass, and nowhere to stand.",
+    sign: "Please don’t tap the glass",
+    label: "Play squash",
+    start: [-2640, -244],
+    see: [-2646, -252],
+    goal: "First to five, win by two. Off the front wall, above the red, and one bounce at most.",
+    keys:
+      meets +
+      "E is a drop shot that dies at the front. Up sends it higher and deeper.",
+    thumbs:
+      meetsToo +
+      "The small button is a drop shot that dies at the front. Up sends it higher and deeper.",
+    rows: bat + "Drop shot",
+    ...versus,
+    mark: ["In the glass", "Win at squash by four", 100],
+    begin: () => import("./rackets").then((m) => m.squash),
+  },
+  spikeball: {
+    name: "Spikeball",
+    line: "Two on two around a tiny net, on every lawn on campus from April on.",
+    sign: "Shoes optional",
+    label: "Play spikeball",
+    start: [10, -676],
+    see: [16, -682],
+    goal: "First to seven, win by two. Dig it, your teammate sets it, you put it away.",
+    keys:
+      meets +
+      "The direction you hold is the way it leaves the net. E taps it short. A red ring shows where theirs is headed.",
+    thumbs:
+      meetsToo +
+      "The direction you hold is the way it leaves the net. The small button taps it short. A red ring shows where theirs is headed.",
+    rows: bat + "Tap it short",
+    ...versus,
+    mark: ["All the way round", "Win at spikeball by six", 100],
+    begin: () => import("./roundnet").then((m) => m.spikeball),
   },
 }

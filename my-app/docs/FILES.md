@@ -125,7 +125,7 @@ or the city behind it.
 | `academy.ts` | 2488 | The class buildings, each in a few lines: the county's outline, its height and floors, what it is made of and how its windows run, from photos where there were any. edifice.ts builds them. Heights are metres over the ground under `on`. |
 | `acorn.ts` | 439 | Bascom Hill in November, from about eight inches off the ground. Trees to climb, things to glide between, two neighbors who watch where you dig, and a hawk. |
 | `air.ts` | 1021 | A floatplane off the lake, and a jet pack over the rooftops. Both know how tall everything is, so a roof is somewhere to land or somewhere to hit. |
-| `aisles.ts` | 175 | Where every game is kept. One home each, by what somebody does in it: Free play no clock and no score Sports real sports with their real rules On foot made-up missions, running, climbing and hiding Wheels, The lake, The air: by what they are on Game night… |
+| `aisles.ts` | 178 | Where every game is kept. One home each, by what somebody does in it: Free play no clock and no score Sports real sports with their real rules On foot made-up missions, running, climbing and hiding Wheels, The lake, The air: by what they are on Game night… |
 | `aloft.ts` | 136 | Things that leave the ground. |
 | `angling.ts` | 1165 | Fishing. Wind up, let go, work the lure, and strike when the float goes under and not before. After that it is an argument about line. |
 | `annex.ts` | 8 | Two rooms that are built out of what somebody has found and bought. They fill this in when a walk begins, so a list of doors doesn't have to know how. |
@@ -166,7 +166,7 @@ or the city behind it.
 | `climb.ts` | 444 | Mt. Mendota, on the wall it is built on. Lean toward a hold, coil up, and let go with just enough to get there. Tapping gets nobody anywhere. Up one line, down on the rope, and over to a harder one. |
 | `company.ts` | 708 | Everything that goes along on a walk: the pet at your heels, things to find, the regulars, passers-by with opinions, and the two rooms that are yours. Roam.tsx calls step once a frame and leaves the rest to this. |
 | `cone.ts` | 314 | The scoop line at Babcock, from the working side of the freezer. Six tubs, one cone, and a line that only gets longer. |
-| `contests.ts` | 401 | Real sports, played by their real rules or near enough. The same kind of entry as the odd games in originals.ts, which takes these in, so the map, Explore, levels, controls and trophies all know about them already. |
+| `contests.ts` | 487 | Real sports, played by their real rules or near enough. The same kind of entry as the odd games in originals.ts, which takes these in, so the map, Explore, levels, controls and trophies all know about them already. |
 | `controls.ts` | 98 | What every key does in every game, a few words each, so the same list can be drawn as keycaps before a game, while Tab is held down, and when it's paused. |
 | `corners.ts` | 381 | Small scenes on the grass between the big buildings: places somebody was a minute ago. Each is on open lawn a few steps off a path, clear of streets, walls and anything you have to stand on. The last number turns the front toward the path. |
 | `corps.ts` | 488 | The Defense Corps: one rank for everything done with any blaster, a point to spend at every rank, orders that change by the day and the week, and a field manual that never quite runs out. None of it is for sale. |
@@ -333,6 +333,7 @@ or the city behind it.
 | `putt.ts` | 1012 | Mini golf. The ball rolls, climbs, flies off ramps, goes down pipes and gets hit by things; the holes themselves are in fairway.ts. |
 | `quests.ts` | 516 | One hidden thing in every scene. Each is drawn as rows of colour keys, and finding it stamps the passport. A full passport opens a scene of its own. |
 | `quirks.ts` | 506 | Odd things to come across on foot. Each one is on the same list as the sparkles on the rides, and most of them really happened. |
+| `rackets.ts` | 914 | The smaller courts: pickleball, badminton and squash. Tennis is rally.ts, where the ball is let go and has to be chased. Here each shot is laid out whole the moment it's struck, so where it can be met, and when, is known from the start. |
 | `racks.ts` | 120 | Five racks of three to switch between, the ones marked as favorites, and the ways to go through everything on the wall. |
 | `rail.ts` | 708 | The Last Train. Madison has talked about one for most of a century, so here it is: eight stations in a loop around the isthmus, up on a viaduct over the streets and out on a trestle over the lake. |
 | `rails.ts` | 591 | The real railroad through town: in from the west beside Campus Drive, past Union South and over Park Street, behind the Kohl Center, across West Washington at the old Milwaukee Road depot, under Monona Terrace, over the Blair Street crossing and out through… |
@@ -352,6 +353,7 @@ or the city behind it.
 | `rooftop.ts` | 398 | What stands on a flat roof: the stair head, air handlers and their ducts, skylights, panels, planting and pipes. It is laid out on a grid square to the building, clear of the edge and of everything else already up there. |
 | `rooms.ts` | 1051 | Four rooms that aren't part of the city model. Each one sits by itself a long way out over nothing, built from boxes, and you get there through a door that is where the real one is. x and z are metres from the middle of the room. |
 | `roster.ts` | 1293 | The regulars: who they are, where they go, and what they think about. Only words and places in here. neighbors.ts gets them up and walking. |
+| `roundnet.ts` | 563 | Spikeball. Two a side around a net the size of a hula hoop, and no sides at all: it comes off the net and can go anywhere. Three touches to get it back down there. |
 | `royale.ts` | 4106 | Fifty people get on the 80. It flies over the city, everybody jumps, and one of them walks home. The glass in front of it is LastBus.tsx, and what there is to find is in loot.ts. |
 | `safari.ts` | 292 | A photo safari from the stand on Curtis Prairie. One roll of film. Hold to bring the camera up and in, let go to take the picture. The animals are the ones who really live there, and anybody new goes in the book. |
 | `samples.ts` | 283 | Every sound in the city: short recordings cut by scripts/sound/city.py and kept in public/audio. A file is only fetched once the camera gets near something that needs it. |

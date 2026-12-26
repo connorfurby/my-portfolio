@@ -91,6 +91,17 @@ const running: Brain = (f, t, s) => {
   if (random() < (1 - s) ** 2 * 0.03) out.second = true
   return out
 }
+// The small courts, rackets.ts and roundnet.ts: press when told, more or less.
+const courts: Brain = (f, t, s) => {
+  const { n } = probe
+  slack = n ? slack + 1 / 40 : 0
+  const x = sin(t * 1.3) * 0.9,
+    y = cos(t * 0.9) * 0.6
+  if (n === 1) return { x, main: slack > 0.6 && t % 0.3 < 0.05 }
+  if (n === 2)
+    return { x, y, main: random() < 0.12 + s * 0.7, second: random() < 0.04 }
+  return { x: 0, main: random() < (1 - s) * 0.01 }
+}
 // A sight to put on something, held until it settles. See bullseye.ts.
 let grip = 0,
   slack = 0
@@ -160,6 +171,10 @@ const teaming: Brain = (f, t, s) => {
 let jammed = 0,
   stood = [0, 0, 0]
 export const brains: Partial<Record<OriginalId, Brain>> = {
+  pickleball: courts,
+  badminton: courts,
+  squash: courts,
+  spikeball: courts,
   archery: aiming,
   axes: aiming,
   darts: aiming,

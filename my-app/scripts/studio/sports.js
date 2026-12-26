@@ -1652,4 +1652,15 @@ shots["o-heist"] = {
       cams: [{ game: {} }, by, back],
       pick: [0, 2],
     })
+  // Rackets, from up the side of the court.
+  for (const id of ["pickleball", "badminton", "squash", "spikeball"])
+    act(id, "~2.4,d,~0.6", {
+      n: 4,
+      pick: [0, id === "spikeball" ? 0 : 1],
+      cams: [
+        { game: {} },
+        { from: [4.2, 2.4, -3.6], to: [-1, 0.9, 3.4], fov: 52 },
+        { from: [-4, 2.2, 3.4], to: [0.6, 0.9, 0.4], fov: 52 },
+      ],
+    })
 }

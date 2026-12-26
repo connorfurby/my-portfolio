@@ -49,7 +49,10 @@ export const aisles: Aisle[] = [
         "Two sides and a ball",
         "out:soccer out:fieldhockey out:lacrosse out:broomball out:waterpolo out:ultimate out:rugby",
       ],
-      ["Over the net", "out:rally out:volley out:barn"],
+      [
+        "Over the net",
+        "out:rally out:pickleball out:badminton out:squash out:volley out:spikeball out:barn",
+      ],
       ["A steady hand", "out:putt out:discs out:lanes out:bags"],
       ["Ice and snow", "out:puck out:skate out:hill out:tray"],
       [
