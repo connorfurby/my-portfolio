@@ -80,6 +80,7 @@ import { trailing } from "./trails"
 import { drawMini } from "./minimap"
 import { mark } from "./models"
 import { traces, type Traces } from "./traces"
+import { surveyed } from "./picnic"
 import { groundOf, placeOf, type Room } from "./rooms"
 import {
   day,
@@ -1104,10 +1105,11 @@ export default function Roam({
       }
       spill = null
       mess?.drop()
-      if (!land(X + to.start[0], Z + to.start[1], Y + 1.2)) {
+      const up = to.floor(to.start[0], to.start[1]) ?? 0
+      if (!land(X + to.start[0], Z + to.start[1], Y + up + 1.2)) {
         me.x = X + to.start[0]
         me.z = Z + to.start[1]
-        me.y = high = Y + (to.floor(to.start[0], to.start[1]) ?? 0)
+        me.y = high = Y + up
         me.safe = []
       }
       rise = 0
@@ -1232,6 +1234,7 @@ export default function Roam({
       })
     const track: Track = (e, leg, dt) => {
       if (leg !== "roam" || !e || !ground) return
+      if (engine !== e) surveyed(e.height)
       engine = e
       ticks++
       if (ticks % 6 === 0) shut = !!document.querySelector("dialog[open]")

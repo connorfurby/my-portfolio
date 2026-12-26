@@ -1844,9 +1844,13 @@ const by = (id: string, line: string): Door => {
   const r = first.find((r) => r.id === id)!
   return { id, name: r.name, door: r.door, label: r.label, line, room: () => r }
 }
-const own = (make: () => Room, line: string): Door => {
+const own = (
+  make: () => Room,
+  line: string,
   // Only the edges are needed until somebody opens the door.
-  const { id, name, door, label } = make()
+  edges: Pick<Room, "id" | "name" | "door" | "label"> = make(),
+): Door => {
+  const { id, name, door, label } = edges
   return { id, name, door, label, line, room: make }
 }
 const built = (
@@ -1925,7 +1929,9 @@ export const doors = (): Door[] =>
     own(big.babcock, "About twenty flavors, all made down the hall."),
     own(big.kohl, "Center court, and somebody left a ball out."),
     own(big.field, "The Barn, since 1930. Volleyball lives here."),
-    ...Object.values(outdoors).map((o) => own(o.room, o.line)),
+    ...Object.values(outdoors).map((o) =>
+      own(o.room, o.line, "edges" in o ? o.edges : undefined),
+    ),
     own(big.veterans, "Three aircraft hang from the ceiling."),
     own(big.commons, "A wall of windows, and Lake Monona on the other side."),
     own(big.discovery, "A garden from the age of dinosaurs, indoors."),

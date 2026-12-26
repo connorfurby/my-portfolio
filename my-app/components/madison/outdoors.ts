@@ -1,4 +1,5 @@
 import type { Bit } from "./engine"
+import { pointDoor, pointRoom } from "./picnic"
 import type { Picture, Room, Spot } from "./rooms"
 import type { Beast } from "./wildbook"
 
@@ -7,7 +8,7 @@ import type { Beast } from "./wildbook"
 // Vilas Zoo by Lake Wingra, Curtis Prairie at the Arboretum, and the tip of
 // Picnic Point. They are rooms without a roof. Laid out in metres from the middle,
 // x east and z south, from the zoo's own map and what the Arboretum and the
-// Lakeshore Preserve say about theirs.
+// Lakeshore Preserve say about theirs. Picnic Point is in picnic.ts.
 const { sin, cos, abs, hypot, PI, floor, min, max } = Math
 type P2 = [number, number]
 export type Pen = {
@@ -34,7 +35,7 @@ export type World = {
 let s = 11
 const rand = () => (s = (s * 16807) % 2147483647) / 2147483647
 const any = (a: number, b: number) => a + rand() * (b - a)
-const shade = (n: number, k: number) => {
+export const shade = (n: number, k: number) => {
   const f = (q: number) => min(255, Math.round(((n >> q) & 255) * k))
   return (f(16) << 16) | (f(8) << 8) | f(0)
 }
@@ -46,7 +47,7 @@ const grass = 0x44803a,
   iron = 0x2e2a44
 // Bits turn the other way from everything else, so a finished place is put right
 // all at once, here.
-const squared = (bits: Bit[]) =>
+export const squared = (bits: Bit[]) =>
   bits.map((b) => {
     if (b[8]) b[8] = -b[8]
     return b
@@ -135,11 +136,11 @@ const pine = (x: number, z: number, k = 1, y = 0): Bit[] => [
     i * 0.4,
   ]),
 ]
-const bush = (x: number, z: number, k: number, ink: number): Bit[] => [
+export const bush = (x: number, z: number, k: number, ink: number): Bit[] => [
   [x, 0, z, 1.7 * k, 1.1 * k, 1.5 * k, ink, 0, k * 3],
   [x + 0.3 * k, 0.8 * k, z, 1.1 * k, 0.7 * k, 1.1 * k, shade(ink, 1.15), 0, k],
 ]
-const bench = (x: number, z: number, yaw: number): Bit[] => [
+export const bench = (x: number, z: number, yaw: number): Bit[] => [
   [x, 0.42, z, 1.9, 0.09, 0.5, 0x9a6a44, 0, yaw],
   [
     x - sin(yaw) * 0.24,
@@ -207,7 +208,7 @@ const boulder = (x: number, z: number, k: number, ink = rock): Bit[] => [
   ],
 ]
 // A board with a name and a line on it, on two posts.
-const sign = (
+export const sign = (
   x: number,
   z: number,
   yaw: number,
@@ -919,223 +920,6 @@ const prairieRoom = (): Room => {
     inside: () => true,
   }
 }
-// ------------------------------------------------------------- Picnic Point
-// It runs out north-east. u is along it, toward the tip, and v across.
-const LEAN = 2.59,
-  LONG = 66,
-  WIDE = 19
-const turned = (u: number, v: number): P2 => [
-  sin(LEAN) * u + cos(LEAN) * v,
-  cos(LEAN) * u - sin(LEAN) * v,
-]
-const back = (x: number, z: number): P2 => [
-  sin(LEAN) * x + cos(LEAN) * z,
-  cos(LEAN) * x - sin(LEAN) * z,
-]
-const edge = (u: number) =>
-  WIDE * (u < 26 ? 1 : max(0, 1 - ((u - 26) / 40) ** 2)) + sin(u * 0.4) * 1.2
-const pointRoom = (): Room => {
-  s = 53
-  const bits: Bit[] = [],
-    put = (
-      u: number,
-      v: number,
-      w: number,
-      d: number,
-      ink: number,
-      y: number,
-      deep = 0.1,
-    ) => {
-      const [x, z] = turned(u, v)
-      bits.push([x, y - deep, z, w, deep, d, ink, 0, LEAN])
-    }
-  for (let u = -LONG; u < LONG; u += 4) {
-    const w = edge(u + 2)
-    if (w < 1.5) continue
-    // Down to the real ground in low steps rather than one tall one.
-    put(u + 2, 0, w * 2 + 9, 4.1, shade(grass, 0.8), 0.4, 5)
-    put(u + 2, 0, w * 2 + 6, 4.1, shade(grass, 0.86), 0.85, 5)
-    put(u + 2, 0, w * 2 + 3, 4.1, shade(grass, 0.93), 1.25, 5)
-    put(u + 2, 0, w * 2, 4.1, grass, 1.6, 3)
-    put(u + 2, 0, 3, 4.1, path, 1.63)
-  }
-  const at = (u: number, v: number) => turned(u, v)
-  // The ring of stones at the tip, and the fire.
-  const [fx, fz] = at(46, 0)
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * PI * 2
-    if (i === 6) continue
-    bits.push([
-      fx + sin(a) * 4.6,
-      1.6,
-      fz + cos(a) * 4.6,
-      1.8,
-      0.55,
-      0.8,
-      [rock, 0xb0a498, 0x8a8494][i % 3],
-      0,
-      a,
-    ])
-  }
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * PI * 2
-    bits.push([
-      fx + sin(a) * 1.1,
-      1.6,
-      fz + cos(a) * 1.1,
-      0.7,
-      0.35,
-      0.4,
-      0x7a7484,
-      0,
-      a,
-    ])
-  }
-  bits.push(
-    [fx, 1.6, fz, 1.1, 0.24, 0.24, wood, 0, 0.6],
-    [fx, 1.68, fz, 1.1, 0.24, 0.24, wood, 0, 2.2],
-  )
-  // Down to the water, and benches along the way.
-  for (let i = 0; i < 6; i++) {
-    const [x, z] = at(56 + i * 1.1, 2)
-    bits.push([x, 1.4 - i * 0.24 - 0.6, z, 3, 0.6, 1.2, 0xa8a0b0, 0, LEAN])
-  }
-  for (const [u, v] of [
-    [30, 9],
-    [8, -11],
-    [-20, 12],
-    [-42, -12],
-  ]) {
-    const [x, z] = at(u, v)
-    bench(x, z, LEAN + (v > 0 ? PI / 2 : -PI / 2)).forEach((b) => {
-      b[1] += 1.6
-      bits.push(b)
-    })
-  }
-  for (let i = 0; i < 40; i++) {
-    const u = any(-LONG, 34),
-      side = rand() < 0.5 ? -1 : 1,
-      v = side * any(11, max(12, edge(u) - 0.8)),
-      [x, z] = at(u, v)
-    if (hypot(x - fx, z - fz) < 9 || inView(x, z)) continue
-    bits.push(
-      ...(rand() < 0.35
-        ? pine(x, z, any(1.2, 2), 1.5)
-        : leafy(
-            x,
-            z,
-            any(1.1, 1.9),
-            [0x4a8a3e, 0x5a9a44, 0x3f7a3a][i % 3],
-            1.5,
-          )),
-    )
-  }
-  const pictures: Picture[] = [],
-    v = sign(
-      ...at(-46, 6),
-      LEAN - PI / 2,
-      "Picnic Point",
-      "Half a mile of trees and one view",
-      "#7a3a34",
-    )
-  v.bits.forEach((b) => {
-    b[1] += 1.6
-    bits.push(b)
-  })
-  v.pic.at[1] += 1.6
-  pictures.push(v.pic)
-  const start = at(-54, 0),
-    gate = at(-60, 0)
-  return {
-    id: "point",
-    name: "Picnic Point",
-    door: [-3165, -400],
-    label: "Walk out to Picnic Point",
-    out: PI / 2,
-    start: [start[0], start[1], LEAN],
-    bits: squared(bits),
-    pictures,
-    lid: 60,
-    spots: [
-      { at: gate, r: 5, label: "Walk back to the path", act: "out" },
-      {
-        at: [fx, fz],
-        r: 5.4,
-        label: "Sit by the fire",
-        act: "say:That’s the Capitol, through the gap in the trees and across the water. The lights come on one window at a time.",
-      },
-    ],
-    words:
-      "The best view of town there is, and you have to walk to it. Loons like it out here.",
-    folk: [
-      {
-        at: [fx + sin(1.2) * 3.4, fz + cos(1.2) * 3.4],
-        face: 1.2 + PI,
-        seed: 88,
-        name: "Somebody with a guitar",
-        say: [
-          "I know four chords. It’s enough.",
-          "If you stay until dark there are bats. They’re very good neighbors.",
-        ],
-      },
-      {
-        at: [fx + sin(2.4) * 3.4, fz + cos(2.4) * 3.4],
-        face: 2.4 + PI,
-        seed: 19,
-      },
-      {
-        at: [fx + sin(-1.5) * 3.4, fz + cos(-1.5) * 3.4],
-        face: -1.5 + PI,
-        seed: 34,
-      },
-    ],
-    fires: [[fx, 1.9, fz]],
-    place: [-2592, 2.6, -1604],
-    open: {
-      sea: 0.05,
-      most: 12,
-      odds: (b) =>
-        b.set === "zoo"
-          ? 0
-          : /[os]/.test(b.at)
-            ? 2.4
-            : b.set === "legends"
-              ? 1.6
-              : 1,
-      kind(x, z) {
-        const [u, v] = back(x, z),
-          w = edge(u)
-        if (abs(u) > LONG + 26) return ""
-        if (u > LONG || abs(v) > w + 2) return "oa"
-        if (abs(v) > w - 4 || u > 40) return "slg"
-        return "lwga"
-      },
-    },
-    floor(x, z) {
-      const [u, v] = back(x, z)
-      if (u < -LONG + 2 || u > LONG - 2) return null
-      if (abs(v) > edge(u) - 0.6) return null
-      const f = hypot(x - fx, z - fz)
-      if (f < 1.7) return null
-      return 1.62
-    },
-    inside: () => true,
-  }
-}
-// The gap in the trees, from the fire ring to the Capitol.
-const [FX, FZ] = turned(46, 0),
-  VIEW = Math.atan2(2592 - FX, 1604 - FZ)
-const inView = (x: number, z: number) => {
-  const d = (x - FX) * sin(VIEW) + (z - FZ) * cos(VIEW),
-    off = abs((x - FX) * cos(VIEW) - (z - FZ) * sin(VIEW))
-  return d > 0 && off < 9 + d * 0.22
-}
-// Whether a real tree out there stands where somebody would be walking.
-export const inTheWay = (x: number, z: number) => {
-  const [u, v] = back(x, z)
-  if (inView(x, z) && hypot(x - FX, z - FZ) < 90) return true
-  return abs(u) < LONG + 4 && (abs(v) < 8 || (u > 34 && abs(v) < 15))
-}
 export const outdoors = {
   zoo: {
     room: zooRoom,
@@ -1147,7 +931,9 @@ export const outdoors = {
   },
   point: {
     room: pointRoom,
-    line: "Out to the fire ring at the tip, with the whole skyline across the water.",
+    // Worked out when somebody goes there: it needs the real ground.
+    edges: pointDoor,
+    line: "Through the woods and the Narrows, out to the fire ring and the whole skyline across the water.",
   },
 }
 // ------------------------------------------------------------ what goes round

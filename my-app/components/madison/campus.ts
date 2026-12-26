@@ -51,6 +51,7 @@ import { buildStorefronts } from "./storefronts"
 import { buildTaverns, tavernIds } from "./taverns"
 import { buildTowers, OLIV, towerIds } from "./towers"
 import { MAP } from "./extent"
+import { grove, onPoint, POINT } from "./peninsula"
 type V = [number, number, number]
 const { sin, cos, PI, floor, min, max, abs, hypot, round } = Math
 const tau = PI * 2
@@ -2509,6 +2510,7 @@ export function buildCampus(
     if (inMorgridge(x, z) || (x > -1970 && x < -1760 && z > 235 && z < 292))
       continue
     if (clear.some(([a, b, r]) => hypot(x - a, z - b) < r)) continue
+    if (onPoint(x - POINT[0], z - POINT[1])) continue
     const pine = view.getUint8(at + 5)
     kept.push(
       x,
@@ -2520,6 +2522,13 @@ export function buildCampus(
   }
   for (const [x, z, tall, tile] of oaks)
     if (!inAirway(x, z)) kept.push(x, height(x, z) - 0.4, z, tall * 1.45, tile)
+  // Picnic Point has woods of its own.
+  for (const t of grove()) {
+    const x = t.x + POINT[0],
+      z = t.z + POINT[1],
+      y = height(x, z)
+    if (y > 1.7) kept.push(x, y - 0.4, z, t.tall, t.kind)
+  }
   for (const p of spots) kept.push(p.x, p.y, p.z, p.size, p.tile)
   // A few people out on the hill and the terrace.
   for (let i = 0; i < 90; i++) {

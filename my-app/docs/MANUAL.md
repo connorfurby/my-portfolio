@@ -326,7 +326,8 @@ reached. "Step inside" lists it by itself.
 ### A place outside the map
 A `Room` in `outdoors.ts` with `place` (where its middle really is, so the real skyline
 shows) and `open` (no roof: sky, sun, wildlife). The zoo, Curtis Prairie and Picnic Point are
-there to copy.
+there to copy. Picnic Point (`picnic.ts`, `peninsula.ts`) is the odd one: it stands on the
+city's own ground and among its own trees, so it has no floor of its own.
 - `region.ts` keeps made-up houses and trees off it: add its spot to `CLEAR`.
 - The floor sits above the real ground, with sides that go well down. `floor(x, z)` says where
   feet can go, and `open.kind(x, z)` what sort of ground the animals think it is.

@@ -115,7 +115,12 @@ const run = async () => {
       ground = groundOf(r),
       [X, Y, Z] = placeOf(r)
     rooms++
-    const at = openSpot(ground, X + r.start[0], Z + r.start[1], Y + 1.2)
+    const at = openSpot(
+      ground,
+      X + r.start[0],
+      Z + r.start[1],
+      Y + 1.2 + (r.floor(r.start[0], r.start[1]) ?? 0),
+    )
     if (!at) {
       off++
       console.log("  no way in:", d.name)

@@ -6,7 +6,7 @@
 in metres from the middle of the place. -w writes public/imgs/explore/<name>.webp."""
 import sys, base64, cv2, numpy as np
 from playwright.sync_api import sync_playwright
-PLACES = dict(zoo=(-2130, 14.6, 1800), prairie=(-3431, 30, 3780), point=(-2592, 2.6, -1604))
+PLACES = dict(zoo=(-2130, 14.6, 1800), prairie=(-3431, 30, 3780), point=(-2592, 0, -1604))
 write = "-w" in sys.argv
 out, room, *jobs = [a for a in sys.argv[1:] if a != "-w"]
 X, Y, Z = PLACES[room]
