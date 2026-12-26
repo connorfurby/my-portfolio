@@ -253,7 +253,7 @@ export type Mark = {
   // How good they are, out of a thousand, and the last dozen before that.
   r: number
   h: number[]
-  // How many times, the best score, and the level picked, 0 for whichever fits.
+  // How many times, the best score, and -1 to be matched to how good they are.
   n: number
   b: number
   p: number
@@ -296,12 +296,20 @@ export const starsOf = (id: string) =>
 // What fits them: a little above how good they are.
 const suits = (id: string) =>
   max(1, min(reached(id), floor(markOf(id).r / 100 + 1.15)))
+// A game opens on the next level to beat. A level picked by hand holds for one
+// game, and isn't written down.
+const picks = new Map<string, number>()
+export const matching = (id: string) => markOf(id).p < 0
 export const levelNow = (id: string) => {
-  const p = markOf(id).p
-  return p ? min(p, reached(id)) : suits(id)
+  const p = picks.get(id)
+  if (p) return min(p, reached(id))
+  return matching(id) ? suits(id) : reached(id)
 }
+// 0 goes back to the next level, and -1 matches them.
 export const choose = (id: string, level: number) => {
-  open()[id] = { ...markOf(id), p: level }
+  if (level > 0) picks.set(id, level)
+  else picks.delete(id)
+  open()[id] = { ...markOf(id), p: min(0, level) }
   keep()
 }
 // ------------------------------------------------------------- being played
@@ -346,13 +354,14 @@ export function step(id: string, level?: number) {
         game,
         level: endless(id) ? 1 : (level ?? levelNow(id)),
         live: 0,
-        auto: !markOf(id).p,
+        auto: !picks.has(id),
         long: endless(id),
       }
     : null
   return on?.level ?? 1
 }
 export const off = () => {
+  if (on) picks.delete(on.game.id)
   on = null
 }
 // How hard to be right now: 0 at the bottom, 1 at the top, and a bit either way
@@ -414,6 +423,7 @@ export function grade(
   m.n++
   m.b = max(m.b, score)
   open()[id] = m
+  picks.delete(id)
   keep()
   const fresh = max(0, stars - had),
     now = reached(id)

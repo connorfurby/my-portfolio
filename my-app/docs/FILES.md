@@ -36,7 +36,7 @@ or the city behind it.
 | `Explore.tsx` | 529 | Everything here that needs the city drawn. |
 | `ExploreMenu.tsx` | 834 | The front desk. Where to go is down the side, what somebody owns is along the bottom, and the big screen at the top shows whatever is being looked at. The big screen gets the big picture. Everything else is drawn from small ones. |
 | `Fight.tsx` | 1851 | Bascom Hill, five a side, first to fifteen. Snowballs go where the crosshair points, walls of snow stop them until they are worn down, and three hits put anybody on their back. The regulars play either way: against one person, or filling in around whoever… |
-| `Finale.tsx` | 305 | How it went, for every game there is: the score running up, the stars landing one after another, the grade getting stamped, and then what it was worth. |
+| `Finale.tsx` | 311 | How it went, for every game there is: the score running up, the stars landing one after another, the grade getting stamped, and then what it was worth. |
 | `Finding.tsx` | 76 | The card that comes up when something is found: what it is, why it's worth having, and how the set is coming along. |
 | `Fireworks.tsx` | 131 | A short ascent, then ballistic sparks with drag. No idle render loop. |
 | `Flightline.tsx` | 172 | The hangar, on the card before a dogfight: a plane on a stand, and everything that can be bolted to it. Trying something on shows it. Buying it keeps it. |
@@ -59,7 +59,7 @@ or the city behind it.
 | `LastTrain.tsx` | 80 | The last bus home, crossing the Monona causeway under the opening skyline. |
 | `late.tsx` | 26 | A screen that is fetched ahead of time and then simply there. next/dynamic waits a third of a second before showing something for the first time even when it already has it, and that is most of what a slow menu feels like. |
 | `Ledger.tsx` | 646 | Everything there is to finish, on one screen: how far along it all is, what every game has been graded, how much of the city has been walked, and the records. The Capitol lights up a block at a time as the number goes up. |
-| `Levels.tsx` | 172 | The ten levels of a game, wherever one is about to start or has just ended. |
+| `Levels.tsx` | 176 | The ten levels of a game, wherever one is about to start or has just ended. |
 | `Lines.tsx` | 90 | Which course to run, marked the way ski hills mark theirs. |
 | `Links.tsx` | 34 | Every link inside the page goes through here first, so it can drive to a board instead of scrolling to a section that isn't laid out. |
 | `LiveCity.tsx` | 111 | Real buses on the streets, and the real score over the stadium. |
@@ -249,7 +249,7 @@ or the city behind it.
 | `kites.ts` | 336 | James Madison Park on a windy afternoon. Every line up there is somebody else's, and a fast enough kite goes through one like cheese. |
 | `kitroom.ts` | 1160 | What people play with: paddles, rackets, bats, helmets, balls, bags and the rest, a dozen ways each. Every one is a small model painted by a pattern, so a new one is a line in `racks`, and a new kind of thing is one entry in `kinds`. |
 | `kohl.ts` | 337 | The Kohl Center, LaBahn Arena and the pavilion between them, from photos and the map. Two sweeps of glass, north and south, wrapped round a stack of pale concrete drums with a big flat box on top. |
-| `ladder.ts` | 494 | How hard every game is, and how good somebody is at each. A game has ten levels. One star on a level opens the next, and a game asks here, while it is being played, how hard to be. Kept in this browser. |
+| `ladder.ts` | 504 | How hard every game is, and how good somebody is at each. A game has ten levels. One star on a level opens the next, and a game asks here, while it is being played, how hard to be. Kept in this browser. |
 | `lakelife.ts` | 465 | Everything in the lake that isn't a fish on a line: what it looks like, where it lives and how it gets about. All of it really is in Madison's lakes, except for one, which people have been arguing about since the 1890s. |
 | `lamplight.ts` | 200 | Every lamp in the city, found by looking for it: something small, higher than a person, that glows from three sides at once. Windows glow too, but only the one way. After dark the nearest few light the street for real, and each has a cone of lit air under it. |
 | `lamps.ts` | 353 | Up in the dark at the back of the Orpheum with a hot lamp, a list of cues, and a singer who has never once stood where she said she would. |

@@ -13,6 +13,7 @@ import {
   depts,
   gameOf,
   letter,
+  matching,
   titles,
   TOP,
   type Graded,
@@ -289,7 +290,12 @@ export default function Finale({
           <button
             className={more ? undefined : "main"}
             ref={more ? undefined : first}
-            onClick={again.go}
+            onClick={() => {
+              // The same level again, though the next one is open.
+              if (g && !matching(g.id) && /again/i.test(again.label))
+                choose(g.id, g.level)
+              again.go()
+            }}
           >
             {again.label}
           </button>

@@ -18,7 +18,7 @@ export async function city(esbuild, tidy = null) {
   code = code.replace(
     /^  (build\w+)\(kit[^)]*\)$/gm,
     (line, name) =>
-      `  ;(globalThis as any).marks.push(["${name}", pos.length / 3]);${line}`,
+      `  ;(globalThis as any).marks.push(["${name}", corners]);${line}`,
   )
   fs.writeFileSync(copy, code)
   fs.writeFileSync(

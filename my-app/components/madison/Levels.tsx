@@ -7,6 +7,7 @@ import {
   heard,
   letter,
   levelNow,
+  matching,
   markOf,
   reached,
   TOP,
@@ -66,7 +67,10 @@ export function Pips({
     <div className="pips" role="group" aria-label="Level">
       <div className="pipTop">
         <b>Level {now}</b>
-        <button aria-pressed={!m.p} onClick={() => set(0)}>
+        <button
+          aria-pressed={matching(id)}
+          onClick={() => set(matching(id) ? 0 : -1)}
+        >
           Match me
         </button>
       </div>
