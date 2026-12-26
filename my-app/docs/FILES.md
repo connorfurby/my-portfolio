@@ -34,7 +34,7 @@ or the city behind it.
 | `Eggs.tsx` | 485 | -------------------------------------------------------------------- effects |
 | `Encore.tsx` | 185 | Closes on a pixel iris, changes the city while nobody can see, and opens at the very top of the page on the new one. |
 | `Explore.tsx` | 531 | Everything here that needs the city drawn. |
-| `ExploreMenu.tsx` | 848 | The front desk. Where to go is down the side, what somebody owns is along the bottom, and the big screen at the top shows whatever is being looked at. The big screen gets the big picture. Everything else is drawn from small ones. |
+| `ExploreMenu.tsx` | 844 | The front desk. Where to go is down the side, what somebody owns is along the bottom, and the big screen at the top shows whatever is being looked at. The big screen gets the big picture. Everything else is drawn from small ones. |
 | `Fight.tsx` | 1851 | Bascom Hill, five a side, first to fifteen. Snowballs go where the crosshair points, walls of snow stop them until they are worn down, and three hits put anybody on their back. The regulars play either way: against one person, or filling in around whoever… |
 | `Finale.tsx` | 311 | How it went, for every game there is: the score running up, the stars landing one after another, the grade getting stamped, and then what it was worth. |
 | `Finding.tsx` | 76 | The card that comes up when something is found: what it is, why it's worth having, and how the set is coming along. |
@@ -72,7 +72,7 @@ or the city behind it.
 | `Mural.tsx` | 191 | Everybody's wall. What you paint goes up on Library Mall for the next person. |
 | `Muster.tsx` | 246 | What a round of anything with a blaster starts from: whoever is playing, standing where it will happen, with everything there is to choose around them. |
 | `Navigation.tsx` | 233 | On a ride the boards say where we are. |
-| `Order.tsx` | 132 | What's on the counter, close up, and what it costs in curds. |
+| `Order.tsx` | 163 | Always more than finding it pays. See PAY in satchel.ts. |
 | `Pack.tsx` | 216 | Everything somebody carries, open over whatever they were doing. |
 | `Panel.tsx` | 81 | A whole section of the portfolio. On a ride it opens over the city when somebody taps a board. Without the city it is simply part of the page. |
 | `Passport.tsx` | 247 | Takes the ride to just short of where something is hidden, in its own scene. |
@@ -160,7 +160,7 @@ or the city behind it.
 | `cast.ts` | 64 | Fishing from wherever somebody is standing: the same rod, the same fish and the same argument about line as on the pier, in the city's own controls. |
 | `cells.ts` | 221 | Sorts a big mesh into square cells of ground, largest pieces first within each. The camera then draws the cells it faces, near to far, and stops part way down a cell once the rest would be smaller than a pixel. |
 | `classrooms.ts` | 1306 | The rest of campus, one good room to a building: what is taught there, or what somebody would go in to see. Pieces and rules as in schoolrooms.ts. |
-| `climb.ts` | 382 | Mt. Mendota, on the wall it is built on. Lean toward a hold, reach for it, and don't hang about: arms only last so long. Up one line, down on the rope, and over to a harder one. |
+| `climb.ts` | 444 | Mt. Mendota, on the wall it is built on. Lean toward a hold, coil up, and let go with just enough to get there. Tapping gets nobody anywhere. Up one line, down on the rope, and over to a harder one. |
 | `company.ts` | 708 | Everything that goes along on a walk: the pet at your heels, things to find, the regulars, passers-by with opinions, and the two rooms that are yours. Roam.tsx calls step once a frame and leaves the rest to this. |
 | `cone.ts` | 314 | The scoop line at Babcock, from the working side of the freezer. Six tubs, one cone, and a line that only gets longer. |
 | `contests.ts` | 156 | Real sports, played by their real rules or near enough. The same kind of entry as the odd games in originals.ts, which takes these in, so the map, Explore, levels, controls and trophies all know about them already. |
@@ -261,7 +261,7 @@ or the city behind it.
 | `landmarks.ts` | 876 | Three more rooms with a history: the map library on the third floor of Science Hall, the drill hall in the Red Gym, and Shannon Hall in the Union Theater. |
 | `lanes.ts` | 376 | Ten frames under Union South. Pick a line, pick an angle, let it go, and lean on it while it rolls. Scored the way the sheet on the wall says. |
 | `langdon.ts` | 3212 | Langdon Street from Wisconsin Avenue to Lake Street: fraternity and sorority row, house by house. Footprints follow OpenStreetMap. Fronts follow photos where there are some, and the city's survey of the historic district where there are not. Lettering is who… |
-| `larder.ts` | 1162 | Everything to eat, and who might have it. Each place gets a few things that fit the kind of kitchen it is, plus something off the usual list each day, and hands over a bag of its own the first time. None of it claims to be anybody's real menu, so no real dish… |
+| `larder.ts` | 1175 | Everything to eat, and who might have it. Each place gets a few things that fit the kind of kitchen it is, plus something off the usual list each day, and hands over a bag of its own the first time. None of it claims to be anybody's real menu, so no real dish… |
 | `lay.ts` | 206 | The lie of the land around one landmark, a metre at a time: where anybody can stand, how far each spot is from the middle on foot, and which way to go. |
 | `level.ts` | 118 | Streets are cut level into the hills they run along: flat from sidewalk to sidewalk, with the ground beside them taking up the difference. This works out how far each spot has to go up or down for that, every four metres, from the street file and the lie of… |
 | `liberty.ts` | 386 | In February of 1979 the Statue of Liberty turned up on Lake Mendota, up to her nose in the ice. It took some students a while. You've got until the sun comes up. |

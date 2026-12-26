@@ -43,7 +43,7 @@ const list: Record<string, string> = {
   safari: "Mouse=Look|Space=Hold to zoom in, let go to take the picture",
   feed: "Mouse=Aim the ring|Space=Throw|1 – 4=Pick a bucket|E=Next bucket",
   climb:
-    "W A S D=Lean to pick a hold|Space=Reach for it|E=Chalk up on a green one",
+    "W A S D=Lean to pick a hold|Space=Hold to coil, let go in the green|E=Chalk up on a green one",
   crew: "Space=Hold on green, let go on green|W=Row harder|A D=Steer",
   scoop: "W A S D=Pick a tub|Space=Add a scoop|E=Hand it over",
   dig: "W A S D=Move|Space=Hold to brush|E=Hammer",

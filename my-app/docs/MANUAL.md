@@ -492,7 +492,9 @@ what they pay) and `strewn.ts` (putting them out, the button, the glint):
 **Food** is in `larder.ts`: dishes, market produce and wild fruit as text tables, and which
 kitchens (letters) each place has. `counterOf()` picks what a place has today, `Order.tsx`
 is the menu, and it never claims to be anybody's real one: no real dish names, no real
-prices. After adding a shop or bar, give it its letters in `serves` and run
+prices. Dishes always cost more than finding them pays (`cost()` against `PAY`), and a
+place only takes orders when `serving()` says so: fifteen minutes at a time, about one
+in four at once. After adding a shop or bar, give it its letters in `serves` and run
 `sim.sh scripts/scatter/eat.ts`.
 
 ### A trading card

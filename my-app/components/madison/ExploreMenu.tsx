@@ -725,10 +725,6 @@ export default function ExploreMenu({
       {tail}
     </button>
   )
-  const stars = (w: World) => {
-    const v = along(w).stars
-    return v ? <small>{v}</small> : null
-  }
   return (
     <dialog
       className="hub"
@@ -797,7 +793,7 @@ export default function ExploreMenu({
         {key("home", "Home", art.home)}
         {key("all", "All games", art.all)}
         <h3>Games</h3>
-        {worlds.map((w) => key(w.id, w.name, w.art, w.ink, stars(w)))}
+        {worlds.map((w) => key(w.id, w.name, w.art, w.ink))}
         <h3>Madison</h3>
         {key("places", "Places", art.places, "#7fe0c0")}
         {corners.map((w) => key(w.id, w.name, w.art, w.ink))}

@@ -420,9 +420,9 @@ const plain: Record<Exclude<SportId, OriginalId>, Pastime> = {
     start: [-2985, -284],
     see: [-3000, -298],
     goal: "Climb until you’ve come off three times.",
-    keys: "Lean with WASD to pick a hold, and Space reaches for the bright one. Green holds are a rest, and E chalks up there. Orange ones come off.",
+    keys: "Lean with WASD to pick a hold. Hold Space to coil up for the bright one, and let go in the green. Miss and it costs you grip. Green holds are a rest, and E chalks up there. Orange ones come off.",
     thumbs:
-      "Lean with your left thumb to pick a hold, and tap Reach for the bright one. Green holds are a rest, so chalk up there. Orange ones come off.",
+      "Lean with your left thumb to pick a hold. Hold the button to coil up for the bright one, and let go in the green. Miss and it costs you grip. Green holds are a rest, so chalk up there. Orange ones come off.",
     pads: "stick",
     begin: () => import("./climb").then((m) => m.mendota),
   },

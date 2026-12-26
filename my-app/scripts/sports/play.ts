@@ -246,16 +246,28 @@ for (const good of [true, false]) {
 }
 
 // ------------------------------------------------------------ the wall, slowly
-for (const [name, every] of [
-  ["climb good", 0.55],
-  ["climb slow", 1.6],
+for (const [name, every, slop] of [
+  ["climb good", 0.45, 0.05],
+  ["climb rough", 0.9, 0.2],
+  ["climb spam", 0, 0],
 ] as const) {
-  let last = 0
-  play(name, mendota, (f, t) => {
-    const go = f.main === "Reach" && t - last > every
-    if (go) last = t
-    return { main: go, second: f.second === "Chalk up" && !go && f.bar < 0.6 }
-  })
+  for (const level of [1, 5, 10]) {
+    let last = 0,
+      miss = 0
+    pickLevel("climb", level)
+    step("climb", level)
+    play(name + " " + level, mendota, (f, t) => {
+      // Somebody leaning on the button, over and over, should get nowhere.
+      if (!every) return { main: Math.floor(t * 8) % 2 === 0 }
+      if (f.main === "Let go") {
+        last = t
+        return { main: f.bar < (f.lo + f.hi) / 2 + miss }
+      }
+      const go = f.main === "Hold" && t - last > every
+      if (go) miss = rnd(-slop, slop)
+      return { main: go, second: f.second === "Chalk up" && !go && f.bar < 0.6 }
+    })
+  }
 }
 // ---------------------------------------------------------------- eight oars
 for (const [name, slop] of [

@@ -267,6 +267,18 @@ html[data-roam] .eggNews {
   background: #4a2c30;
   cursor: pointer;
 }
+.orderHours {
+  margin: 0;
+  padding: 0 24px 12px;
+  color: #d8b8a8;
+}
+.orderHours b {
+  margin-right: 8px;
+  color: #ff8a7a;
+}
+.orderHours[data-open] b {
+  color: #8fe07a;
+}
 .order ul {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -344,6 +356,9 @@ html[data-roam] .eggNews {
   background: #1f1216;
 }
 @media (max-width: 560px) {
+  .orderHours {
+    padding: 0 16px 10px;
+  }
   .order > header {
     padding: 28px 16px 10px;
   }

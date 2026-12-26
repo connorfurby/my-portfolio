@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { X } from "./icons"
 import type { Bit } from "./engine"
-import { counterOf, standOf, type Food } from "./larder"
+import { eateries } from "./eateries"
+import { counterOf, serving, standOf, turns, type Food } from "./larder"
 import { pay, purse } from "./purse"
 import { findOf, foundIt, grades, pickUp, tally, today } from "./satchel"
 import Turntable from "./Turntable"
@@ -11,7 +12,8 @@ import { rares } from "./wildbook"
 export type Counter =
   | { door: string; name: string; trade: string }
   | { stand: string; when: string }
-const cost = (d: Food) => [0, 3, 5, 9, 15, 30][d.rare]
+// Always more than finding it pays. See PAY in satchel.ts.
+const cost = (d: Food) => [0, 20, 40, 80, 180, 420][d.rare]
 const signs: Record<string, string> = {
   CURDS: "Cheese curds",
   HONEY: "Honey",
@@ -54,16 +56,35 @@ export default function Order({
         line: "A made-up menu, for a made-up counter. The real one is on their door.",
       }
     }, [at]),
+    id = "stand" in at ? at.stand : at.door,
+    share = "stand" in at ? 50 : 28,
+    [now, tick] = useState(() => Date.now()),
+    up = serving(id, now, share),
+    soon = turns(id, now, share),
+    // Somewhere that is, for anybody who's hungry now.
+    others = useMemo(
+      () =>
+        eateries
+          .filter(([door]) => door !== id && serving(door, now))
+          .sort((a, b) => a[1].length - b[1].length)
+          .slice(0, 4)
+          .map((v) => v[1]),
+      [id, now],
+    ),
     curds = purse().curds,
     bag = "door" in at ? "togo." + slugged(at.door) : ""
   useEffect(() => {
     const d = box.current
     d?.showModal()
-    return () => d?.close()
+    const beat = setInterval(() => tick(Date.now()), 20_000)
+    return () => {
+      clearInterval(beat)
+      d?.close()
+    }
   }, [])
   const order = (d: Food) => {
     const price = cost(d)
-    if (purse().curds < price) return
+    if (purse().curds < price || !serving(id, Date.now(), share)) return
     pay(price)
     pickUp(d.id)
     if (bag && findOf(bag) && !foundIt(findOf(bag)!))
@@ -90,6 +111,12 @@ export default function Order({
           <X size={20} />
         </button>
       </header>
+      <p className="orderHours" data-open={up || undefined}>
+        <b>{up ? "Taking orders" : "Kitchen’s closed"}</b>
+        {up
+          ? `Last orders in ${soon} ${soon === 1 ? "minute" : "minutes"}.`
+          : `Back in ${soon} minutes. Serving now: ${others.join(", ")}.`}
+      </p>
       <ul>
         {list.map((d) => {
           const own = foundIt(findOf(d.id)!),
@@ -113,8 +140,12 @@ export default function Order({
                 <b>{d.name}</b>
                 <p>{d.line}</p>
               </div>
-              <button disabled={curds < price} onClick={() => order(d)}>
-                {curds < price ? `Needs ${price} curds` : `${price} curds`}
+              <button disabled={curds < price || !up} onClick={() => order(d)}>
+                {!up
+                  ? "Closed"
+                  : curds < price
+                    ? `Needs ${price} curds`
+                    : `${price} curds`}
               </button>
             </li>
           )

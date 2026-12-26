@@ -1160,3 +1160,16 @@ export const foodSets: {
   { id: "fruit", name: "Growing wild", ink: "#f08ac0", deep: "#54204a" },
   { id: "togo", name: "To go", ink: "#8fd0ff", deep: "#1f3c66" },
 ]
+
+// Nobody cooks all day. A place takes orders for a quarter of an hour at a time, and
+// a bit over a quarter of them are at it at once. Half of the stands are out.
+export const STINT = 15 * 60_000
+export const serving = (door: string, now = Date.now(), share = 28) =>
+  hash(door + ":" + Math.floor(now / STINT)) % 100 < share
+// How many minutes until this one next opens, or until it shuts.
+export const turns = (door: string, now = Date.now(), share = 28) => {
+  const on = serving(door, now, share)
+  let n = 1
+  while (n < 60 && serving(door, now + n * STINT, share) === on) n++
+  return Math.ceil(((Math.floor(now / STINT) + n) * STINT - now) / 60_000)
+}

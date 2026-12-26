@@ -17,10 +17,10 @@ import {
 } from "./play"
 import { skill } from "./training"
 
-// Mt. Mendota, on the wall it is built on. Lean toward a hold, reach for it, and
-// don't hang about: arms only last so long. Up one line, down on the rope, and
+// Mt. Mendota, on the wall it is built on. Lean toward a hold, coil up, and let go
+// with just enough to get there. Tapping gets nobody anywhere. Up one line, down on the rope, and
 // over to a harder one.
-const { sin, min, max, PI, hypot, exp, floor } = Math
+const { sin, min, max, abs, PI, hypot, exp, floor } = Math
 const FOOT = tall(10.62),
   TOP = tall(19.1),
   // Either side of the banner across the middle.
@@ -124,6 +124,9 @@ export function mendota(w: Field): Sport {
     swing = 1,
     side = 1,
     chalked = false,
+    // How much of a jump is in the legs, or -1, and which hold it's for.
+    coil = -1,
+    goal: Hold | null = null,
     holds: Hold[] = [],
     at: Hold,
     from: Hold,
@@ -142,6 +145,8 @@ export function mendota(w: Field): Sport {
     swing = 1
     chalked = false
     high = at.y
+    coil = -1
+    goal = null
   }
   const next = () => {
     base = edge(9)
@@ -157,7 +162,7 @@ export function mendota(w: Field): Sport {
     side = h.x < at.x ? -1 : 1
     at = h
     swing = 0
-    flow = since < 0.95 ? flow + 1 : 0
+    flow = since < 1.5 ? flow + 1 : 0
     long = max(long, flow)
     if (flow > 1) bonus += min(6, flow)
     grip = min(1, grip + (h.kind === 1 ? 0.3 : 0.1) + min(6, flow) * 0.012)
@@ -189,7 +194,19 @@ export function mendota(w: Field): Sport {
     w.shout(why, true)
     w.sound("gasp")
   }
-  const most = twisted("one") ? 1 : 3
+  const most = twisted("one") ? 1 : 3,
+    // The further it is, the longer it takes to coil up for it, and going up costs
+    // more than going across.
+    need = (h: Hold) =>
+      clamp(
+        0.26 +
+          (hypot(h.x - at.x, h.y - at.y) / REACH) * 0.56 +
+          max(0, h.y - at.y) * 0.1,
+        0.3,
+        0.98,
+      ),
+    coiling = mix(0.95, 0.62, edge(1)),
+    tight = mix(0.18, 0.085, edge(1)) * (twisted("small") ? 0.7 : 1)
   const total = () => floor(feet + bonus)
   return {
     frame(dt, time) {
@@ -197,12 +214,45 @@ export function mendota(w: Field): Sport {
       since += dt
       let aimed: Hold | null = null
       if (phase === "climb") {
-        aimed = meant(holds, at, k.x, k.y)
-        if (k.hits) {
-          if (aimed) reach(aimed)
-          else {
+        aimed = goal ?? meant(holds, at, k.x, k.y)
+        const settled = since > 0.32
+        if (k.hits && coil < 0) {
+          if (!settled) {
+            // Both hands were still moving.
+            grip -= 0.16
+            flow = 0
+            w.shout("Get set first", true)
+            w.sound("thud")
+          } else if (aimed) {
+            goal = aimed
+            coil = 0
+          } else {
             w.shout("Nothing there", true)
             w.sound("thud")
+          }
+        }
+        if (coil >= 0 && goal) {
+          coil = min(1.25, coil + dt / coiling)
+          const want = need(goal)
+          if (!k.main || coil >= 1.25) {
+            const off = coil - want,
+              to = goal
+            goal = null
+            coil = -1
+            if (abs(off) < tight) {
+              if (abs(off) < tight * 0.4) {
+                bonus += 2
+                grip = min(1, grip + 0.06)
+              } else flow = min(flow, 2)
+              reach(to)
+            } else {
+              // Slaps at it, and comes back to where they were.
+              grip -= mix(0.16, 0.26, edge(1))
+              flow = 0
+              since = 0
+              w.shout(off < 0 ? "Short" : "Too far", true)
+              w.sound("thud")
+            }
           }
         }
         if (k.hits2 && phase === "climb") {
@@ -232,15 +282,15 @@ export function mendota(w: Field): Sport {
       if (phase === "climb" && at !== holds[0]) {
         grip -=
           dt *
-          (0.14 + 0.36 * (1 - exp(-(route + edge(12)) / 5))) *
+          (0.075 + 0.2 * (1 - exp(-(route + edge(12)) / 5))) *
           hold *
           (twisted("heavy") ? 1.25 : 1)
         if (at.kind === 2) {
           at.at = min(1, at.at + dt / 1.7)
           if (at.at >= 1) drop("It came off")
         }
-        if (grip <= 0 && phase === "climb") drop("Pumped out")
       }
+      if (grip <= 0 && phase === "climb") drop("Pumped out")
       if (phase === "fall") {
         // The rope takes it, and stretches.
         if (t < 0.55) {
@@ -275,6 +325,7 @@ export function mendota(w: Field): Sport {
         route++
         next()
       }
+      if (coil > 0.8) grip -= dt * 0.1
       swing = min(1, swing + dt * 5.5)
       const q = swing * swing * (3 - 2 * swing)
       if (phase === "climb" || phase === "top") {
@@ -335,7 +386,10 @@ export function mendota(w: Field): Sport {
             lit || near_ ? 1 : 0.35,
           )
           if (lit) {
-            const r = 0.3 + sin(time * 9) * 0.04
+            // The corners close in on it, and meet it when it's time.
+            const r = goal
+              ? 0.24 + abs(need(h) - coil) * 1.5
+              : 0.3 + sin(time * 9) * 0.04
             for (let i = 0; i < 4; i++)
               put(
                 h.x + (i % 2 ? r : -r),
@@ -365,11 +419,19 @@ export function mendota(w: Field): Sport {
       )
       f.score = total()
       f.big = String(total())
-      f.small = `Route ${route + 1} · ${"●".repeat(max(0, most - falls))}${"○".repeat(min(most, falls))}${flow > 1 ? ` · Flow ${flow}` : ""}`
-      f.bar = phase === "climb" ? clamp(grip) : -1
-      f.lo = 0.3
-      f.hi = 1
-      f.main = phase === "climb" ? "Reach" : ""
+      f.small = `Route ${route + 1} · ${"●".repeat(max(0, most - falls))}${"○".repeat(min(most, falls))}${goal ? ` · Grip ${floor(clamp(grip) * 100)}%` : ""}${flow > 1 ? ` · Flow ${flow}` : ""}`
+      // The bar is grip while they hang there, and the jump while they coil.
+      if (goal && phase === "climb") {
+        const want = need(goal)
+        f.bar = min(1, coil)
+        f.lo = want - tight
+        f.hi = min(1, want + tight)
+      } else {
+        f.bar = phase === "climb" ? clamp(grip) : -1
+        f.lo = 0.3
+        f.hi = 1
+      }
+      f.main = phase === "climb" ? (goal ? "Let go" : "Hold") : ""
       f.second =
         phase === "climb" && at.kind === 1 && !chalked ? "Chalk up" : ""
       return f
