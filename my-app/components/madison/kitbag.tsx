@@ -77,8 +77,11 @@ export const gear: { id: string; name: string; line: string }[] = [
   { id: "map", name: "Map", line: "Go anywhere" },
   { id: "progress", name: "Progress", line: "Grades, finds and what’s left" },
   { id: "store", name: "Store", line: "Outfits, pets, moves" },
-  { id: "album", name: "Collections", line: "Everything there is to find" },
-  { id: "cards", name: "Cards", line: "Packs, decks and somebody to play" },
+  {
+    id: "album",
+    name: "Collections",
+    line: "Trading cards, and everything there is to find",
+  },
   { id: "wear", name: "Outfits", line: "What you have on" },
   { id: "shop", name: "Garage", line: "Rides, paint and parts" },
   { id: "arms", name: "Armory", line: "Blasters" },

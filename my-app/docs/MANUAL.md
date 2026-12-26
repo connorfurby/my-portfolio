@@ -516,15 +516,16 @@ in four at once. After adding a shop or bar, give it its letters in `serves` and
 
 ### A trading card
 
-One row in `binder.ts`: a fighter, a thing or a place. The picture, the name and the line
-come from whichever collection its `art` points at, so add the animal, alien, gnome or
-rival first. Fighters are written as health, rarity and two moves; `say()` turns each extra
-into words, and `duel.ts` does it, so a new kind of extra goes in both. Whoever plays is
-in `sharks.ts` (looks are the `cards` rows in `rivals.ts`), and `company.ts` stands them
-in the city. `sim.sh scripts/cards/test.ts` plays a few thousand games: it checks every
-card has words and a picture, that no side beats all the others, and how hard each person
-is. `CardRoom.tsx` is the room, `CardTable.tsx` the table, `CardFace.tsx` one card. It is
-kept in `madison-cards`. The odds are printed in the packs tab: change both together.
+One row in `binder.ts` (the first set) or `series.ts` (the rest): a fighter, a thing or a
+place. The picture, the name and the line come from whichever collection its `art` points
+at: `w` wildlife, `f` invaders, `g` gnomes, `p` rivals, `l` valuables, `t` treasures, `v`
+the garage, `a` dogfighters, `d` food. So add the thing itself first. Fighters are written
+as health, rarity and two moves; `say()` turns each extra into words, and `duel.ts` does it,
+so a new kind of extra goes in both. A new set is a row in `series` and needs some of every
+rarity. Whoever plays is in `sharks.ts` (looks are the `cards` rows in `rivals.ts`), and
+`company.ts` stands them in the city. `sim.sh scripts/cards/test.ts` plays a few thousand
+games: it checks every card has words and a picture, that games end, and that nobody's side
+runs away with it. `CardRoom.tsx` is the first page of the collections (`Album.tsx`).
 
 ### Equipment
 

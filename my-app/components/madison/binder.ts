@@ -1,11 +1,13 @@
 import type { Bit, Limb } from "./engine"
 import { earn, pay as spend, purse } from "./purse"
 import { today } from "./satchel"
+import { series, whatIn, whereIn, whoIn, type SetId } from "./series"
 
 // The trading cards. Everybody, everywhere and everything on one is already in the
 // game, so its picture and its line come from there: `art` is a letter for the
 // collection and an id. People are all made up. duel.ts is the rules, sharks.ts is who
-// plays, CardRoom.tsx is the screen. A new card is one more row here.
+// plays, CardRoom.tsx is the screen. A new card is one more row here, or in series.ts,
+// which has the later sets.
 export type Side = "lake" | "woods" | "town" | "sky" | "night"
 export const sides: Record<
   Side,
@@ -25,6 +27,7 @@ type Base = {
   rare: number
   art: string
   line: string
+  set: SetId
 }
 export type Fighter = Base & {
   kind: "who"
@@ -225,40 +228,61 @@ const move = (t: string): Move => {
   const m = t.match(/^(.+?) (\d) (\d+)(?: (.*))?$/)!
   return { name: m[1], cost: +m[2], hit: +m[3], fx: m[4]?.split(" ") ?? [] }
 }
-export const cards: Card[] = [
-  ...sideIds.flatMap((side) =>
-    split(who[side]).map(([art, hp, rare, moves]): Fighter => ({
-      kind: "who",
+const whos = (set: SetId, rows: Partial<Record<Side, string>>) =>
+  sideIds.flatMap((side) =>
+    split(rows[side] ?? "")
+      .filter((r) => r.length > 3)
+      .map(([art, hp, rare, moves]): Fighter => ({
+        kind: "who",
+        id: art,
+        art,
+        set,
+        side,
+        name: "",
+        line: "",
+        hp: +hp,
+        rare: +rare,
+        back: +hp > 110 ? 2 : 1,
+        moves: moves.split("/").map(move),
+      })),
+  )
+const whats = (set: SetId, rows = "") =>
+  split(rows)
+    .filter((r) => r.length > 3)
+    .map(([art, rare, name, fx]): Thing => ({
+      kind: "thing",
       id: art,
       art,
-      side,
-      name: "",
-      line: "",
-      hp: +hp,
+      set,
       rare: +rare,
-      back: +hp > 110 ? 2 : 1,
-      moves: moves.split("/").map(move),
-    })),
-  ),
-  ...split(what).map(([art, rare, name, fx]): Thing => ({
-    kind: "thing",
-    id: art,
-    art,
-    rare: +rare,
-    name,
-    line: "",
-    fx: fx.split(" "),
-  })),
-  ...split(where).map(([id, name, shot, rare, fx, line]): Place => ({
-    kind: "place",
-    id: "at." + id,
-    art: "i." + shot,
-    name,
-    rare: +rare,
-    fx,
-    line,
-  })),
+      name,
+      line: "",
+      fx: fx.split(" "),
+    }))
+const wheres = (set: SetId, rows = "") =>
+  split(rows)
+    .filter((r) => r.length > 5)
+    .map(([id, name, shot, rare, fx, line]): Place => ({
+      kind: "place",
+      id: "at." + id,
+      art: "i." + shot,
+      set,
+      name,
+      rare: +rare,
+      fx,
+      line,
+    }))
+export const cards: Card[] = [
+  ...whos("one", who),
+  ...whats("one", what),
+  ...wheres("one", where),
+  ...series.flatMap(({ id }) => [
+    ...whos(id, whoIn[id] ?? {}),
+    ...whats(id, whatIn[id]),
+    ...wheres(id, whereIn[id]),
+  ]),
 ]
+export const inSet = (id: SetId) => cards.filter((c) => c.set === id)
 export const cardOf = (() => {
   const by = new Map(cards.map((c) => [c.id, c]))
   return (id: string) => by.get(id)!
@@ -280,6 +304,9 @@ export async function studio() {
       { everybody },
       { bitsFor },
       { dressed },
+      { garage },
+      { planes, dressedUp, rigged },
+      { dishes },
     ] = await Promise.all([
       import("./wildbook"),
       import("./invaders"),
@@ -289,11 +316,16 @@ export async function studio() {
       import("./rivals"),
       import("./creatures"),
       import("./wardrobe"),
+      import("./rides"),
+      import("./wings"),
+      import("./larder"),
     ]),
     beasts = new Map(wild.map((b) => [b.id, b])),
     small = new Map(gnomes.map((g) => [g.id, g])),
     loot = new Map(valuables.map((g) => [g.id, g])),
-    old = new Map(treasures.map((g) => [g.id, g]))
+    old = new Map(treasures.map((g) => [g.id, g])),
+    fed = new Map(dishes.map((g) => [g.id, g])),
+    wings = new Map(planes.map((g) => [g.id, g]))
   const at = (c: Card) => {
     const k = c.art[0],
       id = c.art.slice(2)
@@ -313,7 +345,10 @@ export async function studio() {
     else if (k === "t") {
       name = old.get(id)!.name
       line = old.get(id)!.fact
-    } else if (k === "p") {
+    } else if (k === "v") ({ name, line } = garage[id as keyof typeof garage])
+    else if (k === "a") ({ name, line } = wings.get(id)!)
+    else if (k === "d") ({ name, line } = fed.get(id)!)
+    else if (k === "p") {
       const [game, i] = id.split(".")
       ;({ name, line } = everybody[game][+i])
     }
@@ -331,6 +366,12 @@ export async function studio() {
     if (k === "g") return { bits: small.get(id)!.bits() }
     if (k === "l") return { bits: loot.get(id)!.bits() }
     if (k === "t") return { bits: bitsOf(id) }
+    if (k === "v") return { bits: [...garage[id as keyof typeof garage].bits] }
+    if (k === "a")
+      return {
+        bits: dressedUp({ ...rigged(), plane: id, paint: "own" }),
+      }
+    if (k === "d") return { bits: fed.get(id)!.bits() }
     const [game, i] = id.split(".")
     return { limbs: dressed(everybody[game][+i].look) }
   }
@@ -395,7 +436,10 @@ export const words = (c: Card) =>
 export type Deck = { name: string; cards: string[] }
 type Box = {
   own: Record<string, number>
-  foil: Record<string, 1>
+  // The best finish of each: 1 foil, 2 full art, 3 gold.
+  foil: Record<string, number>
+  // Whole sets, once paid for.
+  sets: string[]
   // When each was first pulled.
   at: Record<string, number>
   decks: Deck[]
@@ -428,6 +472,7 @@ export function box(): Box {
   const fresh: Box = {
     own: count(starter),
     foil: {},
+    sets: [],
     at: {},
     decks: [{ name: "Starter", cards: starter }],
     using: 0,
@@ -477,16 +522,19 @@ export function buyPack() {
   keepBox()
   return true
 }
-export type Pull = { id: string; foil: boolean; fresh: boolean; curds: number }
+export const finishes = ["", "Foil", "Full art", "Gold"]
+export const WHOLE = 2500
+export type Pull = { id: string; foil: number; fresh: boolean; curds: number }
 const spare = [0, 5, 10, 25, 90, 250]
-const draw = (r: number) => {
-  const pool = cards.filter((c) => c.rare === r)
+const draw = (r: number, set: SetId) => {
+  const pool = cards.filter((c) => c.rare === r && c.set === set)
   return pool[Math.floor(Math.random() * pool.length)]
 }
 // The odds, in full, because somebody will ask: four of 78% common, 20% uncommon and 2%
 // rare, then one of 62% uncommon, 27% rare, 9% very rare and 2% legendary. Ten packs
-// without either of the last two and the next has one.
-export function tear(): Pull[] {
+// without either of the last two and the next has one. Any of them is foil 6% of the time,
+// full art 1.6% and gold 0.4%.
+export function tear(set: SetId = "one"): Pull[] {
   const b = box()
   if (b.packs < 1) return []
   b.packs--
@@ -511,21 +559,26 @@ export function tear(): Pull[] {
   b.dry = last > 3 ? 0 : b.dry + 1
   let back = 0
   const out = [...rares, last].map((r): Pull => {
-    const c = draw(r),
-      foil = Math.random() < 0.06,
+    const c = draw(r, set),
+      shine = Math.random(),
+      foil = shine < 0.004 ? 3 : shine < 0.02 ? 2 : shine < 0.08 ? 1 : 0,
       p = give(c.id, foil)
     back += p.curds
     return p
   })
+  if (!b.sets.includes(set) && inSet(set).every((c) => b.own[c.id])) {
+    b.sets.push(set)
+    earn("loose", WHOLE, "The whole set")
+  }
   if (back) earn("loose", back, "Spare cards")
   keepBox()
   return out
 }
-export function give(id: string, foil = false): Pull {
+export function give(id: string, foil = 0): Pull {
   const b = box(),
     had = b.own[id] ?? 0,
-    shiny = foil && !b.foil[id]
-  if (shiny) b.foil[id] = 1
+    shiny = foil > (b.foil[id] ?? 0)
+  if (shiny) b.foil[id] = foil
   if (!had) b.at[id] = Date.now()
   // Two is all a deck can use. Any more are turned into curds.
   if (had < 2) b.own[id] = had + 1

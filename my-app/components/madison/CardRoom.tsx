@@ -7,7 +7,9 @@ import {
   cardOf,
   cards,
   counted,
+  finishes,
   give,
+  inSet,
   keepBox,
   legal,
   PRICE,
@@ -16,6 +18,7 @@ import {
   sides,
   studio,
   tear,
+  WHOLE,
   type Pull,
   type Side,
 } from "./binder"
@@ -23,19 +26,20 @@ import CardFace, { Back, Held } from "./CardFace"
 import CardTable from "./CardTable"
 import { count } from "./count"
 import { flight } from "./flight"
-import { X } from "./icons"
+import { ArrowLeft, Check } from "./icons"
 import Mirror from "./Mirror"
 import { earn, purse } from "./purse"
 import { lookOf, sharkOf, sharks, type Shark } from "./sharks"
+import { series, type SetId } from "./series"
 import { Balance } from "./Wallet"
 
-// Everything to do with the trading cards: somebody to play, packs to open, the binder,
-// and the decks.
+// Everything to do with the trading cards, as the first page of the collections:
+// the binder, packs to open, somebody to play, and the decks.
 type Tab = "play" | "packs" | "binder" | "decks"
 const tabs: [Tab, string][] = [
-  ["play", "Play"],
-  ["packs", "Packs"],
   ["binder", "Binder"],
+  ["packs", "Packs"],
+  ["play", "Play"],
   ["decks", "Decks"],
 ]
 type End = {
@@ -49,18 +53,26 @@ type End = {
 const rank = ["", "Common", "Uncommon", "Rare", "Very rare", "Legendary"]
 export default function CardRoom({
   first = "",
-  close,
+  back,
   start,
+  changed,
 }: {
   first?: string
-  close(): void
+  // To the rest of the collections.
+  back(): void
   start(what: string): void
+  // Something new was pulled.
+  changed(): void
 }) {
   const dlg = useRef<HTMLDialogElement>(null),
     [, again] = useReducer((n: number) => n + 1, 0),
     [ready, set] = useState(false),
     [tab, go] = useState<Tab>(() =>
-      tabs.some((t) => t[0] === first) ? (first as Tab) : "play",
+      sharkOf(first)
+        ? "play"
+        : tabs.some((t) => t[0] === first)
+          ? (first as Tab)
+          : "binder",
     ),
     [facing, face] = useState<Shark | null>(() => sharkOf(first) ?? null),
     [on, begin] = useState(0),
@@ -68,13 +80,14 @@ export default function CardRoom({
     [rules, explain] = useState(() => box().played === 0),
     b = box()
   useEffect(() => {
-    dlg.current?.showModal()
-    dlg.current?.focus()
     count("/cards")
     counted()
     keepBox()
     void studio().then(() => set(true))
   }, [])
+  useEffect(() => {
+    if (on) dlg.current?.showModal()
+  }, [on])
   const deck = b.decks[b.using] ?? b.decks[0],
     wrong = ready ? legal(deck.cards) : "",
     over = useRef<(won: boolean, even: boolean) => void>(() => {})
@@ -88,7 +101,7 @@ export default function CardRoom({
       b.beat[s.id] = before + 1
       packs = before ? 1 : 2
       b.packs += packs
-      if (!before) give(s.ace, true)
+      if (!before) give(s.ace, 1)
     }
     keepBox()
     const curds = earn(
@@ -105,30 +118,44 @@ export default function CardRoom({
     () => (won: boolean, even: boolean) => over.current(won, even),
     [],
   )
+  const have = cards.filter((c) => b.own[c.id]).length
   return (
-    <dialog
-      className="tcRoom"
-      ref={dlg}
-      tabIndex={-1}
-      aria-label="Trading cards"
-      onClose={close}
-      data-playing={!!on || undefined}
-    >
+    <div className="abPage tcBase">
+      {on > 0 && facing && (
+        <dialog
+          className="tcRoom tcBase"
+          ref={dlg}
+          aria-label="A game of cards"
+          onClose={() => begin(0)}
+        >
+          <CardTable
+            key={on}
+            shark={facing}
+            deck={deck.cards}
+            foils={b.foil}
+            done={done}
+            leave={() => over.current(false, false)}
+          />
+        </dialog>
+      )}
+      <header>
+        <button className="abBack" aria-label="All collections" onClick={back}>
+          <ArrowLeft size={22} />
+        </button>
+        <h2>Trading cards</h2>
+        <p>Pull them, trade up, and play them against people around town.</p>
+        <em>
+          {have} <i>of {cards.length}</i>
+        </em>
+        <i className="abBar" aria-hidden>
+          <i style={{ width: (have / cards.length) * 100 + "%" }} />
+        </i>
+      </header>
       {!ready ? (
         <p className="tcWait">Shuffling</p>
-      ) : on && facing ? (
-        <CardTable
-          key={on}
-          shark={facing}
-          deck={deck.cards}
-          foils={b.foil}
-          done={done}
-          leave={() => over.current(false, false)}
-        />
       ) : (
         <>
-          <header className="tcHead">
-            <h2>Trading cards</h2>
+          <div className="tcHead">
             <nav role="tablist" aria-label="Trading cards">
               {tabs.map(([id, name]) => (
                 <button
@@ -148,14 +175,7 @@ export default function CardRoom({
               ))}
             </nav>
             <Balance />
-            <button
-              className="tcOut"
-              onClick={() => dlg.current?.close()}
-              aria-label="Close"
-            >
-              <X size={22} />
-            </button>
-          </header>
+          </div>
           <div className="tcPage">
             {tab === "play" &&
               (end ? (
@@ -259,14 +279,24 @@ export default function CardRoom({
                   </ul>
                 </>
               ))}
-            {tab === "packs" && <Packs changed={again} go={start} />}
-            {tab === "binder" && <Binder />}
+            {tab === "packs" && (
+              <Packs
+                changed={() => {
+                  again()
+                  changed()
+                }}
+                go={start}
+              />
+            )}
+            {tab === "binder" && <Binder packs={() => go("packs")} />}
             {tab === "decks" && <Decks changed={again} />}
           </div>
         </>
       )}
-      {rules && ready && <Rules close={() => explain(false)} />}
-    </dialog>
+      {rules && ready && tab === "play" && (
+        <Rules close={() => explain(false)} />
+      )}
+    </div>
   )
 }
 function Rules({ close }: { close(): void }) {
@@ -320,7 +350,7 @@ function Over({
       <p className="tcHi">{end.won ? s.won : s.lost}</p>
       {end.first && (
         <div className="tcWon">
-          <Held id={s.ace} foil />
+          <Held id={s.ace} foil={1} />
         </div>
       )}
       <p>
@@ -344,15 +374,34 @@ function Over({
     </section>
   )
 }
+// A pack, in its own wrapper.
+const Wrapper = ({ id }: { id: SetId }) => {
+  const s = series.find((v) => v.id === id)!
+  return (
+    <span
+      className="tcPack"
+      style={{ "--ink": s.ink, "--deep": s.deep } as React.CSSProperties}
+    >
+      <svg viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden>
+        <path d={s.mark} fill="currentColor" fillRule="evenodd" />
+      </svg>
+      <b>{s.name}</b>
+      <small>5 cards</small>
+    </span>
+  )
+}
+let lastSet: SetId = "one"
 function Packs({ changed, go }: { changed(): void; go(what: string): void }) {
   const b = box(),
+    [set, choose] = useState<SetId>(lastSet),
     [pulls, show] = useState<Pull[]>([]),
     [up, flip] = useState<number[]>([]),
     [torn, rip] = useState(false),
-    all = up.length === pulls.length
-  const open = () => {
-      const got = tear()
+    all = up.length === pulls.length,
+    open = () => {
+      const got = tear(set)
       if (!got.length) return
+      lastSet = set
       rip(true)
       flight.sfx("pop")
       setTimeout(() => {
@@ -365,7 +414,7 @@ function Packs({ changed, go }: { changed(): void; go(what: string): void }) {
     turn = (i: number) => {
       if (up.includes(i)) return
       flip((v) => [...v, i])
-      const r = cardOf(pulls[i].id).rare
+      const r = cardOf(pulls[i].id).rare + (pulls[i].foil > 1 ? 2 : 0)
       flight.sfx(r > 4 ? "all" : r > 3 ? "perfect" : r > 2 ? "found" : "tap")
     }
   return pulls.length ? (
@@ -385,13 +434,18 @@ function Packs({ changed, go }: { changed(): void; go(what: string): void }) {
             </span>
             {up.includes(i) && (
               <small>
-                {p.fresh
-                  ? "New"
-                  : p.curds
-                    ? `Spare, ${p.curds} curds`
-                    : p.foil
-                      ? "Foil"
-                      : "Second one"}
+                {[
+                  p.foil ? finishes[p.foil] : "",
+                  p.fresh
+                    ? "New"
+                    : p.curds
+                      ? `Spare, ${p.curds} curds`
+                      : p.foil
+                        ? ""
+                        : "Second one",
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
               </small>
             )}
           </button>
@@ -432,30 +486,39 @@ function Packs({ changed, go }: { changed(): void; go(what: string): void }) {
     </section>
   ) : (
     <section className="tcStall">
-      <button
-        className="tcPack"
-        data-torn={torn || undefined}
-        disabled={!b.packs && !torn}
-        onClick={open}
-        aria-label="Open a pack"
-      >
-        <i />
-        <b>Isthmus</b>
-        <small>5 cards</small>
-      </button>
-      <div>
+      <div className="tcRack" role="group" aria-label="Which set">
+        {series.map((s) => {
+          const list = inSet(s.id),
+            n = list.filter((c) => b.own[c.id]).length
+          return (
+            <button
+              key={s.id}
+              aria-pressed={set === s.id}
+              data-torn={(torn && set === s.id) || undefined}
+              aria-label={`${s.name}, ${n} of ${list.length}`}
+              onClick={() => {
+                choose(s.id)
+                flight.sfx("tap")
+              }}
+            >
+              <Wrapper id={s.id} />
+              <small>
+                {n} of {list.length}
+              </small>
+            </button>
+          )
+        })}
+      </div>
+      <div className="tcCounter">
         <h3>
           {b.packs
             ? `${b.packs} ${b.packs > 1 ? "packs" : "pack"} to open`
             : "No packs left"}
         </h3>
-        <p>
-          One free every day, one for every 500 curds you earn at anything, and
-          one for every game of cards you win.
-        </p>
+        <p className="tcHi">{series.find((s) => s.id === set)!.line}</p>
         <p className="tcGo">
-          <button className="tcMain" disabled={!b.packs} onClick={open}>
-            Open one
+          <button className="tcMain" disabled={!b.packs || torn} onClick={open}>
+            Open {series.find((s) => s.id === set)!.name}
           </button>
           <button
             disabled={purse().curds < PRICE}
@@ -468,13 +531,18 @@ function Packs({ changed, go }: { changed(): void; go(what: string): void }) {
           </button>
           <button onClick={() => go("menu")}>Go and earn some</button>
         </p>
+        <p>
+          One free every day, one for every 500 curds you earn at anything, and
+          one for every game of cards you win. Any pack can be any set.
+        </p>
         <details>
           <summary>What are the odds?</summary>
           <p>
             The first four are 78% common, 20% uncommon and 2% rare. The fifth
             is 62% uncommon, 27% rare, 9% very rare and 2% legendary. After ten
             packs with neither of the last two, the next one has one. Any card
-            has a 6% chance of being foil.
+            can come out special: 6% are foil, 1.6% are full art and 0.4% are
+            gold.
           </p>
         </details>
       </div>
@@ -508,44 +576,140 @@ const Sifter = ({ at, to }: { at: Sift; to(v: Sift): void }) => (
 )
 const sift = (v: Sift) =>
   cards.filter((c) => !v || (c.kind === "who" ? c.side === v : c.kind === v))
-function Binder() {
+type Owned = "all" | "got" | "left"
+function Binder({ packs }: { packs(): void }) {
   const b = box(),
+    [set, turn] = useState<SetId | "">(""),
     [at, to] = useState<Sift>(""),
+    [own, only] = useState<Owned>("all"),
     [up, hold] = useState(""),
-    list = sift(at),
-    have = cards.filter((c) => b.own[c.id]).length
+    list = sift(at).filter(
+      (c) => own === "all" || (own === "got") === !!b.own[c.id],
+    ),
+    pages = series.filter((s) => !set || s.id === set),
+    // What's on either side of the one being held.
+    row = pages.flatMap((s) => list.filter((c) => c.set === s.id)),
+    step = (by: number) => {
+      const i = row.findIndex((c) => c.id === up)
+      hold(row[(i + by + row.length) % row.length].id)
+      flight.sfx("tap")
+    }
   return (
     <section className="tcBinder">
-      <p className="tcLead">
-        {have} of {cards.length} cards, {Object.keys(b.foil).length} foil.
-      </p>
-      <Sifter at={at} to={to} />
-      <ul className="tcGrid">
-        {list.map((c) => {
-          const n = b.own[c.id] ?? 0
+      <div className="tcSets" role="group" aria-label="Sets">
+        {series.map((s) => {
+          const all = inSet(s.id),
+            n = all.filter((c) => b.own[c.id]).length
           return (
-            <li key={c.id}>
-              <button
-                data-none={!n || undefined}
-                onClick={() => (flight.sfx("tap"), hold(c.id))}
-                aria-label={n ? c.name : `Missing: ${c.name}`}
-              >
-                <CardFace id={c.id} foil={!!b.foil[c.id]} />
-                {n > 1 && <em>×{n}</em>}
-              </button>
-            </li>
+            <button
+              key={s.id}
+              aria-pressed={set === s.id}
+              style={
+                { "--ink": s.ink, "--deep": s.deep } as React.CSSProperties
+              }
+              onClick={() => {
+                turn(set === s.id ? "" : s.id)
+                flight.sfx("tap")
+              }}
+            >
+              <svg viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden>
+                <path d={s.mark} fill="currentColor" fillRule="evenodd" />
+              </svg>
+              <b>{s.name}</b>
+              <small>
+                {n === all.length ? (
+                  <>
+                    <Check size={14} /> All {n}
+                  </>
+                ) : (
+                  `${n} of ${all.length}`
+                )}
+              </small>
+              <i>
+                <i style={{ width: (n / all.length) * 100 + "%" }} />
+              </i>
+            </button>
           )
         })}
-      </ul>
+      </div>
+      <div className="tcFilter">
+        <Sifter at={at} to={to} />
+        <div className="tcSift tcOwned" role="group" aria-label="Which ones">
+          {(
+            [
+              ["all", "Every card"],
+              ["got", "Mine"],
+              ["left", "Missing"],
+            ] as const
+          ).map(([id, name]) => (
+            <button key={id} aria-pressed={own === id} onClick={() => only(id)}>
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+      {pages.map((s) => {
+        const some = list.filter((c) => c.set === s.id)
+        if (!some.length) return null
+        return (
+          <div key={s.id} className="tcLeaf">
+            <h3 style={{ color: s.ink }}>
+              {s.name}
+              <small>
+                {b.sets.includes(s.id)
+                  ? "The whole set. Nicely done"
+                  : `Every card in it pays ${WHOLE.toLocaleString("en-US")} curds`}
+              </small>
+            </h3>
+            <ul className="tcGrid">
+              {some.map((c) => {
+                const n = b.own[c.id] ?? 0
+                return (
+                  <li key={c.id}>
+                    <button
+                      data-none={!n || undefined}
+                      onClick={() => (flight.sfx("tap"), hold(c.id))}
+                      aria-label={n ? c.name : `Missing: ${c.name}`}
+                    >
+                      <CardFace id={c.id} foil={b.foil[c.id]} />
+                      {n > 1 && <em>×{n}</em>}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )
+      })}
+      {!row.length && (
+        <p className="tcLead">
+          {own === "got" ? "None of those yet." : "You have all of those."}{" "}
+          <button onClick={packs}>Open a pack</button>
+        </p>
+      )}
       {up && (
-        <div className="tcUp" onClick={() => hold("")}>
-          <Held id={up} foil={!!b.foil[up]} />
+        <div
+          className="tcUp"
+          onClick={(e) => e.target === e.currentTarget && hold("")}
+        >
+          <Held id={up} foil={b.foil[up]} />
           <p>
+            <b>
+              {[rank[cardOf(up).rare], finishes[b.foil[up] ?? 0]]
+                .filter(Boolean)
+                .join(", ")}
+            </b>
             {b.own[up]
               ? cardOf(up).line
-              : `Still missing. ${rank[cardOf(up).rare]}.`}
+              : `Still missing. It’s in ${series.find((s) => s.id === cardOf(up).set)!.name} packs.`}
           </p>
-          <button>Put it back</button>
+          <p className="tcGo">
+            <button onClick={() => step(-1)}>Back one</button>
+            <button className="tcMain" onClick={() => hold("")}>
+              Put it back
+            </button>
+            <button onClick={() => step(1)}>Next one</button>
+          </p>
         </div>
       )}
     </section>
@@ -636,7 +800,7 @@ function Decks({ changed }: { changed(): void }) {
               onClick={() => out(id)}
               aria-label={`Take out ${cardOf(id).name}`}
             >
-              <CardFace id={id} foil={!!b.foil[id]} />
+              <CardFace id={id} foil={b.foil[id]} />
               {n[id] > 1 && <em>×{n[id]}</em>}
             </button>
           </li>
@@ -656,7 +820,7 @@ function Decks({ changed }: { changed(): void }) {
                   onClick={() => put(c.id)}
                   aria-label={`Add ${c.name}`}
                 >
-                  <CardFace id={c.id} foil={!!b.foil[c.id]} />
+                  <CardFace id={c.id} foil={b.foil[c.id]} />
                   {more > 1 && <em>×{more}</em>}
                 </button>
               </li>

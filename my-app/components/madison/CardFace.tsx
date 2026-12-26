@@ -83,14 +83,14 @@ export const Back = () => (
 )
 function CardFace({
   id,
-  foil = false,
+  foil = 0,
   hp,
   big = false,
   className = "",
   children,
 }: {
   id: string
-  foil?: boolean
+  foil?: number
   hp?: number
   big?: boolean
   className?: string
@@ -156,7 +156,7 @@ function CardFace({
 }
 export default memo(CardFace)
 // One held up to the light: it leans toward the pointer and catches it.
-export function Held({ id, foil }: { id: string; foil?: boolean }) {
+export function Held({ id, foil }: { id: string; foil?: number }) {
   const el = useRef<HTMLDivElement>(null)
   return (
     <div

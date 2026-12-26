@@ -223,7 +223,10 @@ export default function ChangeUp({
           className="remixBox"
           ref={box}
           aria-label="Change it up"
-          onClose={() => set(false)}
+          onClose={(e) => {
+            e.stopPropagation()
+            set(false)
+          }}
           onClick={(e) => e.target === box.current && box.current.close()}
         >
           <div className="remixSheet">

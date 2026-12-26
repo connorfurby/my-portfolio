@@ -8,7 +8,7 @@ or the city behind it.
 
 | File | Lines | What it is |
 | --- | ---: | --- |
-| `Album.tsx` | 539 | Everything anybody can collect, in one room: a wall of collections, and behind each one its shelves. Whatever hasn't turned up yet is only a shape. |
+| `Album.tsx` | 577 | Everything anybody can collect, in one room: a wall of collections, and behind each one its shelves. Whatever hasn't turned up yet is only a shape. |
 | `Armory.tsx` | 660 | Every blaster there is: which three to carry, and how good to make them. |
 | `Arrivals.tsx` | 79 | Keeps track of where somebody has been in every mode that leaves them out in the city, and says so when they cross into another part of town or finish another quarter of one. |
 | `Ask.tsx` | 249 | The guide. Ask about Connor and it answers, then takes you to the stop that shows it. Or paste a job, and it plans a tour of only what matters for that. |
@@ -20,11 +20,11 @@ or the city behind it.
 | `Boards.tsx` | 912 | Pages are drawn at one size and stretched to fit the board, corner to corner. |
 | `Builder.tsx` | 1110 | A town of your own on a raft in the middle of Lake Mendota. Run it as its mayor, with money and opinions, or just build. Three of them are kept in this browser, and any of them fits in a link. |
 | `CardFace.tsx` | 183 | One trading card, at any size: it hides what won't fit. Pictures are drawn once, the first time they're about to be seen, and kept. |
-| `CardRoom.tsx` | 668 | Everything to do with the trading cards: somebody to play, packs to open, the binder, and the decks. |
+| `CardRoom.tsx` | 832 | Everything to do with the trading cards, as the first page of the collections: the binder, packs to open, somebody to play, and the decks. |
 | `CardTable.tsx` | 498 | The table, while a game of cards is on. duel.ts knows the rules; this shows what happened, one thing at a time, and asks what's next. |
 | `Career.tsx` | 361 | Lets a board in the city open a section at one of its tabs. |
 | `Carillon.tsx` | 452 | Bascom Hill's bell tower as a step sequencer. Thirty-two steps, ten bells and three drums, and the whole tune fits in a link. |
-| `ChangeUp.tsx` | 328 | Other ways to play the same game, as pictures: one sky, and as many twists as anybody can stand. The city behind changes as they are pressed. |
+| `ChangeUp.tsx` | 331 | Other ways to play the same game, as pictures: one sky, and as many twists as anybody can stand. The city behind changes as they are pressed. |
 | `CityMap.tsx` | 690 | The whole city on one sheet. Drag it, zoom it, pick a mark, and either follow a line of lights there or be set down on the spot. |
 | `Closet.tsx` | 548 | Everything somebody can wear while walking, driving, falling out of a plane or throwing snow. The mirror on one side, the racks on the other. |
 | `Coast.tsx` | 179 | The wipe follows a staircase of pixel columns across the horizon. |
@@ -35,7 +35,7 @@ or the city behind it.
 | `Demo.tsx` | 162 |  |
 | `Eggs.tsx` | 485 | -------------------------------------------------------------------- effects |
 | `Encore.tsx` | 185 | Closes on a pixel iris, changes the city while nobody can see, and opens at the very top of the page on the new one. |
-| `Explore.tsx` | 531 | Everything here that needs the city drawn. |
+| `Explore.tsx` | 514 | Everything here that needs the city drawn. |
 | `ExploreMenu.tsx` | 844 | The front desk. Where to go is down the side, what somebody owns is along the bottom, and the big screen at the top shows whatever is being looked at. The big screen gets the big picture. Everything else is drawn from small ones. |
 | `Fight.tsx` | 1851 | Bascom Hill, five a side, first to fifteen. Snowballs go where the crosshair points, walls of snow stop them until they are worn down, and three hits put anybody on their back. The regulars play either way: against one person, or filling in around whoever… |
 | `Finale.tsx` | 311 | How it went, for every game there is: the score running up, the stars landing one after another, the grade getting stamped, and then what it was worth. |
@@ -56,7 +56,7 @@ or the city behind it.
 | `Journey.tsx` | 141 | Phones scroll on their own thread, so anything tied to the scroll position trails by a frame there. Those only get the slow drift. |
 | `Jukebox.tsx` | 899 | Every tick redraws, so anything reading the deck reads it from here. |
 | `Keeper.tsx` | 81 | Where Connor reads notes before they go up on the hill. The key lives in the project's settings as GUESTBOOK_KEY and is only ever checked on the server. |
-| `kitbag.tsx` | 116 | What everybody carries: the way to the map, the clothes, the vehicles and the shops. The same list shows up in the pack, on the front desk and on foot. |
+| `kitbag.tsx` | 119 | What everybody carries: the way to the map, the clothes, the vehicles and the shops. The same list shows up in the pack, on the front desk and on foot. |
 | `LastBus.tsx` | 1171 | The glass in front of the last game on the 80: health, pockets, the storm and a map with nothing on it but places to land. The game itself is in royale.ts. |
 | `LastTrain.tsx` | 80 | The last bus home, crossing the Monona causeway under the opening skyline. |
 | `late.tsx` | 26 | A screen that is fetched ahead of time and then simply there. next/dynamic waits a third of a second before showing something for the first time even when it already has it, and that is most of what a slow menu feels like. |
@@ -142,7 +142,7 @@ or the city behind it.
 | `bat.ts` | 415 | Home run derby off the Terrace, out over Mendota. The pitcher stands on a raft. Early pulls it, late pushes it, under it lifts and over it buries it. |
 | `beasts.ts` | 2037 | Every animal in town, built from a line of text. A plan says which kind of body it has, and a handful of letters say what is different about this one: k=back u=belly h=head w=wings t=tail b=bill or nose l=legs c=cap m=mask i=bib r=wing bar s=streaks o=spots… |
 | `best.ts` | 20 | High scores, kept in this browser. |
-| `binder.ts` | 610 | The trading cards. Everybody, everywhere and everything on one is already in the game, so its picture and its line come from there: `art` is a letter for the collection and an id. People are all made up. duel.ts is the rules, sharks.ts is who plays,… |
+| `binder.ts` | 663 | The trading cards. Everybody, everywhere and everything on one is already in the game, so its picture and its line come from there: `art` is a letter for the collection and an id. People are all made up. duel.ts is the rules, sharks.ts is who plays,… |
 | `birds.ts` | 485 | Birding in Muir Woods, the strip of old forest below the Social Science building. Stand still, listen for which way it came from, and bring the glasses up slowly. Birds don't care for sudden moves. |
 | `blasts.ts` | 127 | Blasters, made up on the spot. They fire twenty times a second, which is no job for a recording. |
 | `blocks.ts` | 1424 | Every building nobody modelled by hand. Each one starts as its real outline and a height, and a small set of rules splits it up the way buildings are put together: a base, a body and a cap, then bays, balconies, a roof and whatever lives on the roof. |
@@ -362,6 +362,7 @@ or the city behind it.
 | `score.ts` | 115 | Original loops for the rides, the walks and the games, from scripts/sound/music.py. |
 | `scoreboard.ts` | 77 | What the video board at Camp Randall says. The Badgers are down four with four seconds left, right up until the catch. |
 | `sea.ts` | 818 | Things on the lake with nobody pulling them: a jet ski that only steers with the throttle open, and a kayak that goes as well as it's paddled. |
+| `series.ts` | 405 | The later sets of trading cards. The first is in binder.ts, which says how a row reads. A set needs enough of every rarity to fill a pack from. |
 | `serpent.ts` | 90 | Bozho, the sea serpent of Lake Mendota. Metres, y up, swimming west. |
 | `sharks.ts` | 167 | Whoever will sit down and play cards, and where they are. Everybody here is made up. Their looks are the "cards" rows in rivals.ts, in this order; easiest first. |
 | `shoals.ts` | 901 | The rest of the fish. A row is: name, body, colors (back, belly, marks), marks, extras, pounds, how common, where and when, what it eats, where it's from and something to say. Everything from l, r, g and c really does swim in Wisconsin; x does not swim… |

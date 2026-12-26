@@ -50,7 +50,7 @@ export default function CardTable({
 }: {
   shark: Shark
   deck: string[]
-  foils: Record<string, 1>
+  foils: Record<string, number>
   done(won: boolean, even: boolean): void
   leave(): void
 }) {
@@ -244,7 +244,7 @@ export default function CardTable({
         aria-label={`${f.name}, ${hp} of ${f.hp}${a ? ", choose" : ""}`}
         onClick={() => (a ? run(t, a) : (flight.sfx("tap"), hold_(u.id)))}
       >
-        <CardFace id={u.id} hp={hp} foil={w === 0 && !!foils[u.id]} />
+        <CardFace id={u.id} hp={hp} foil={w === 0 ? foils[u.id] : 0} />
         <i className="tbLife">
           <i
             style={{ transform: `scaleX(${hp / f.hp})` }}
@@ -419,7 +419,7 @@ export default function CardTable({
                 )
               }}
             >
-              <CardFace id={id} foil={!!foils[id]} />
+              <CardFace id={id} foil={foils[id]} />
             </button>
           ))}
         </div>
@@ -430,7 +430,7 @@ export default function CardTable({
           data-aim={(!straight && targets.length > 0) || undefined}
         >
           {straight || !targets.length ? (
-            <Held id={held.id} foil={!!foils[held.id]} />
+            <Held id={held.id} foil={foils[held.id]} />
           ) : (
             <p className="tbAsk">
               {lure
@@ -470,7 +470,7 @@ export default function CardTable({
           onClick={() => hold_("")}
           aria-label="Put it back"
         >
-          <Held id={look} foil={!!foils[look]} />
+          <Held id={look} foil={foils[look]} />
         </button>
       )}
       {shown && (

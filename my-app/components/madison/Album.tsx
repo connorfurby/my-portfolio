@@ -12,6 +12,9 @@ import { everySkin, GEARED, take, use } from "./kitroom"
 import { PICKED } from "./satchel"
 import { keepPet, myPet } from "./pets"
 import { buy, purse } from "./purse"
+import { box as cardBox, cards } from "./binder"
+import CardRoom from "./CardRoom"
+import { Back } from "./CardFace"
 import { COLLECTED } from "./treasures"
 import Turntable from "./Turntable"
 import { SPOTTED } from "./wildbook"
@@ -101,7 +104,7 @@ export default function Album({
     [turned, again] = useState(0),
     [at, go] = useState(() => {
       const id = first.split(".")[0]
-      return hoards.some((h) => h.id === id) ? id : ""
+      return id === "cards" || hoards.some((h) => h.id === id) ? id : ""
     }),
     [set, shelve] = useState(""),
     [show, only] = useState<Show>("all"),
@@ -118,8 +121,9 @@ export default function Album({
       [turned],
     ),
     h = all.find((v) => v.id === at),
-    have = all.reduce((n, v) => n + v.have, 0),
-    total = all.reduce((n, v) => n + v.all.length, 0)
+    held = cards.filter((c) => cardBox().own[c.id]).length,
+    have = all.reduce((n, v) => n + v.have, held),
+    total = all.reduce((n, v) => n + v.all.length, cards.length)
   useEffect(() => {
     box.current?.showModal()
     box.current?.focus()
@@ -190,19 +194,33 @@ export default function Album({
       ref={box}
       tabIndex={-1}
       aria-label="Collections"
-      onClose={close}
-      style={tone(h?.ink ?? "#ffcf8a", h?.deep ?? "#3a2a5e")}
+      onClose={(e) => e.target === e.currentTarget && close()}
+      style={
+        at === "cards"
+          ? tone("#ff9ae0", "#5c2250")
+          : tone(h?.ink ?? "#ffcf8a", h?.deep ?? "#3a2a5e")
+      }
     >
       <nav className="abSide" aria-label="Collections">
         <button
           className="abHome"
-          aria-current={!h ? "page" : undefined}
+          aria-current={!at ? "page" : undefined}
           onClick={() => move("")}
         >
           <b>Collections</b>
           <span>
             {have.toLocaleString("en-US")} of {total.toLocaleString("en-US")}
           </span>
+        </button>
+        <button
+          aria-current={at === "cards" ? "page" : undefined}
+          style={tone("#ff9ae0", "#5c2250")}
+          onClick={() => move("cards")}
+        >
+          <Mark id="cards" size={24} />
+          <span>Trading cards</span>
+          <small>{Math.floor((held / cards.length) * 100)}%</small>
+          <Bar n={held} of={cards.length} />
         </button>
         {all.map((v) => (
           <button
@@ -217,17 +235,6 @@ export default function Album({
             <Bar n={v.have} of={v.all.length} />
           </button>
         ))}
-        <button
-          style={tone("#ff9ae0", "#5c2250")}
-          onClick={() => {
-            box.current?.close()
-            start("cards:binder")
-          }}
-        >
-          <Mark id="cards" size={24} />
-          <span>Trading cards</span>
-          <small>Binder</small>
-        </button>
       </nav>
       <button
         className="abOut"
@@ -236,7 +243,17 @@ export default function Album({
       >
         <X size={22} />
       </button>
-      {!h ? (
+      {at === "cards" ? (
+        <CardRoom
+          first={who}
+          back={() => move("")}
+          changed={() => again((n) => n + 1)}
+          start={(what) => {
+            box.current?.close()
+            start(what)
+          }}
+        />
+      ) : !h ? (
         <div className="abPage abFront" ref={page}>
           <header>
             <h2>Everything you’ve found</h2>
@@ -247,6 +264,27 @@ export default function Album({
             </p>
           </header>
           <div className="abWall">
+            <button
+              className="abCase"
+              style={tone("#ff9ae0", "#5c2250")}
+              onClick={() => move("cards")}
+            >
+              <span className="abWindow abFan" aria-hidden>
+                <Back />
+                <Back />
+                <Back />
+              </span>
+              <b>Trading cards</b>
+              <small>
+                {cardBox().packs
+                  ? `${cardBox().packs} ${cardBox().packs > 1 ? "packs" : "pack"} waiting to be opened`
+                  : "Five sets, and ten people to play"}
+              </small>
+              <em>
+                {held} <i>of {cards.length}</i>
+              </em>
+              <Bar n={held} of={cards.length} />
+            </button>
             {all.map((v) => {
               // Three to stand in the window: the best ones, or shapes.
               const best = [...v.all]
