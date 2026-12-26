@@ -44,7 +44,11 @@ export const aisles: Aisle[] = [
       ["Over the net", "out:rally out:volley out:barn"],
       ["A steady hand", "out:putt out:discs out:lanes out:bags"],
       ["Ice and snow", "out:puck out:skate out:hill out:tray"],
-      ["Run and climb", "out:sprint out:climb"],
+      [
+        "Track and field",
+        "out:hurdles out:relay out:longjump out:highjump out:polevault out:throws out:marathon out:sprint",
+      ],
+      ["On the wall", "out:climb"],
     ],
   },
   {

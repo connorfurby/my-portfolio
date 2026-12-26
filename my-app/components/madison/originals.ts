@@ -1,3 +1,4 @@
+import { contests, type ContestId } from "./contests"
 import type { Dept } from "./ladder"
 import type { Field, P2, Pads, Sport, V3 } from "./play"
 
@@ -34,7 +35,8 @@ export type OriginalId =
   | "lamps"
   | "heist"
   | "dogfight"
-type Entry = {
+  | ContestId
+export type Entry = {
   name: string
   line: string
   sign: string
@@ -47,6 +49,7 @@ type Entry = {
   // For the controls card: "Keys=What they do|...".
   rows: string
   pads?: Pads
+  left?: string
   mouse?: boolean
   more?: boolean
   snowy?: boolean
@@ -64,6 +67,8 @@ type Entry = {
   begin(): Promise<(w: Field) => Sport>
 }
 export const originals: Record<OriginalId, Entry> = {
+  // The real sports. See contests.ts.
+  ...contests,
   flamingos: {
     name: "Flamingo drop",
     line: "Cover Bascom Hill in plastic flamingos before the groundskeeper turns around.",

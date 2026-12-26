@@ -360,6 +360,16 @@ The card before a game is `StartCard` in `GameMenu.tsx`, over the real place. Ni
 mirror, big heads and the rest are in `twists.ts`, and work on every game that starts from
 that card. A new one goes in `twists`, and does its work in `askew()` or in `stage.ts`.
 
+### A real sport, the short way
+
+Everything since track and field is one entry in `contests.ts` and a game built on
+`meet.ts`: `setup()` is the frame, the dust and a `pose()`, `legs()` is running by tapping
+left and right, `pacer()` is somebody in the next lane, `oval()` is a track. `contests.ts`
+takes the same entry as the odd games below, so nothing else has to know. Give it a home in
+`aisles.ts`. Call `cue(1)` when the small button should be pressed and `cue(2)` for the big
+one, and the bot called `running` in `romp.ts` can already play it. Its picture is one line
+at the end of `scripts/studio/sports.js`.
+
 ### A game that isn't a sport
 
 The odd ones (flamingos, the runaway Zamboni, a goose for a day) skip most of the list

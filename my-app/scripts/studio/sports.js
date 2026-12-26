@@ -1600,3 +1600,27 @@ shots["o-heist"] = {
     { from: [-3.4, 2.2, 8], to: [0.6, 1, -7], fov: 50 },
   ],
 }
+
+// The real sports from contests.ts. `run` is left, right, left, right.
+{
+  const run = (n) => Array.from({ length: n }, () => "+a,+d").join(","),
+    front = { from: [3.4, 1.1, 4.6], to: [-0.8, 1.1, -3], fov: 46 },
+    side = { from: [-4.4, 1.2, 2.6], to: [1.6, 1.1, -0.6], fov: 48 },
+    // Straight out of the game, and from two other places.
+    act = (id, keys, o = {}) =>
+      (shots["o-" + id] = out(id, {
+        keys,
+        dots: true,
+        wait: 0.1,
+        n: 2,
+        cams: [{ game: {} }, front, side],
+        ...o,
+      }))
+  act("hurdles", "~5," + run(12), { pick: [0, 2] })
+  act("relay", "~4," + run(16), { pick: [0, 1] })
+  act("longjump", run(17) + ",+Space", { n: 4, pick: [0, 2] })
+  act("highjump", run(10) + ",+Space", { n: 4, pick: [2, 0] })
+  act("polevault", run(16) + ",+Space", { n: 4, pick: [3, 0] })
+  act("throws", "~1,+d,~0.7,+d", { pick: [0, 1] })
+  act("marathon", "w,~9", { pick: [1, 1] })
+}

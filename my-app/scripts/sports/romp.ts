@@ -44,7 +44,7 @@ const { abs, atan2, hypot, PI, max, min, sin, cos, random } = Math,
   wrap = (a: number) => ((((a + PI) % (PI * 2)) + PI * 2) % (PI * 2)) - PI
 type Out = Partial<
   Pick<Hands, "x" | "y" | "main" | "second" | "fast" | "pick" | "held">
->
+> & { left?: boolean }
 type Brain = (f: Frame, t: number, skill: number) => Out
 // Heads for wherever the light is, around anybody who would mind.
 const toward = (skill: number, shy = 0): Out => {
@@ -66,9 +66,45 @@ const toward = (skill: number, shy = 0): Out => {
   const a = wrap(atan2(dx, dz) - yaw) + (random() - 0.5) * (1 - skill) * 2.4
   return { x: -sin(a), y: cos(a) }
 }
+let foot = false,
+  stepped = 0,
+  mark = 0.6,
+  wait = 0
+// Legs: left and right in turn, each as the bar comes into the green, and whatever
+// the game says to press, as soon as somebody that good would. See meet.ts.
+const running: Brain = (f, t, s) => {
+  if (t < stepped) stepped = wait = 0
+  const out: Out = {},
+    miss = () => (random() + random() + random() - 1.5) * (1 - s) * 0.62
+  if (f.main === "Right" && f.bar >= mark && t - stepped > 0.09) {
+    stepped = t
+    mark = max(0.2, min(0.95, (f.lo + f.hi) / 2 + miss()))
+    foot = !foot
+    if (foot) out.left = true
+    else out.main = true
+  }
+  if (probe.n >= 1) wait += 1 / 40
+  else wait = 0
+  if (wait > (1 - s) * 0.3 * random() * 2)
+    out[probe.n === 2 ? "main" : "second"] = wait > 0
+  // And now and then, too soon.
+  if (random() < (1 - s) ** 2 * 0.03) out.second = true
+  return out
+}
 let jammed = 0,
   stood = [0, 0, 0]
 export const brains: Partial<Record<OriginalId, Brain>> = {
+  hurdles: running,
+  relay: running,
+  longjump: running,
+  highjump: running,
+  polevault: running,
+  throws: running,
+  marathon: (f, t, s) => ({
+    x: max(-1, min(1, (probe.to!.x - Number(probe.me!.x)) * 2 * s)),
+    y: s < 0.3 ? (sin(t) > 0 ? 1 : -1) : probe.n > 0.02 ? 1 : -1,
+    main: s > 0.5 && probe.n > 0.12,
+  }),
   flamingos: (f, t, s) => {
     if (probe.n === 1 || (probe.n === 0.5 && random() < s))
       return random() < s + 0.02 ? {} : toward(s)
@@ -450,6 +486,7 @@ const run = async () => {
           k.hits = b.main && !k.main ? 1 : 0
           k.lets = !b.main && k.main ? 1 : 0
           k.hits2 = b.second && !k.second ? 1 : 0
+          k.hitsL = b.left ? 1 : 0
           k.main = !!b.main
           k.second = !!b.second
           k.fast = !!b.fast
