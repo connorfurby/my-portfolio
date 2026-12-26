@@ -1585,7 +1585,7 @@ export const prints = [
     tones: ["17161f", "45434e", "85807f", "c2b9aa", "f2e9d6"],
   },
 ]
-const byId = (id?: string | null) => themes.find((t) => t.id === id)
+export const byId = (id?: string | null) => themes.find((t) => t.id === id)
 export const current = { theme: dusk, print: prints[0], live: false }
 type Weather = { code: number; temp: number; month: number; day: boolean }
 // Turns the real sky over Madison into the closest theme.

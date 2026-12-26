@@ -66,6 +66,8 @@ export type Pastime = {
   wet?: boolean
   // Needs snow on the ground.
   snowy?: boolean
+  // The sky it's meant for, whatever the city is wearing.
+  mood?: string
   // Which room it is in, and where in there, when it isn't outside.
   room?: string
   spot?: V3

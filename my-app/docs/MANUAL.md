@@ -341,6 +341,11 @@ the controls card, the wallet and the trophies all read that entry.
    Three stars should be work for the good one. `TRACE=1` prints where the bot is.
 5. Its picture is `o-<id>` in `scripts/studio/sports.js`.
 
+Needs a room? `den.ts` stands one up from rows of letters, far off, with its own ground
+(`tunnels.ts`). Needs a certain sky? `mood` takes a scene's id. A person's `skin` in
+`whole()` is a color, not a number in a list. The shoebox game's photographs are
+`public/imgs/old/`: ordinary studio shots, shrunk and turned brown.
+
 `tallAt` is measured up from the ground, not from the lake. The Capitol's streets are 27
 metres up, so never compare a roof's full height with a number of floors.
 

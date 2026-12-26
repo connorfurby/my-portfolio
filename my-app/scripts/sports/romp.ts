@@ -4,7 +4,12 @@
 import fs from "node:fs"
 Object.assign(globalThis, {
   localStorage: { getItem: () => null, setItem() {} },
-  document: { documentElement: { dataset: {} }, body: {} },
+  document: {
+    documentElement: { dataset: {} },
+    body: {},
+    createElement: () => ({}),
+  },
+  Image: class {},
   innerWidth: 1200,
   innerHeight: 800,
   addEventListener() {},
@@ -60,7 +65,8 @@ const toward = (skill: number, shy = 0): Out => {
   const a = wrap(atan2(dx, dz) - yaw) + (random() - 0.5) * (1 - skill) * 2.4
   return { x: -sin(a), y: cos(a) }
 }
-let jammed = 0
+let jammed = 0,
+  stood = [0, 0, 0]
 export const brains: Partial<Record<OriginalId, Brain>> = {
   flamingos: (f, t, s) => {
     if (probe.n === 1 || (probe.n === 0.5 && random() < s))
@@ -147,6 +153,152 @@ export const brains: Partial<Record<OriginalId, Brain>> = {
     second: probe.n === 4 && sin(t * 5) > 0,
   }),
   giant: (f, t, s) => ({ ...toward(s), main: probe.n < 14 && sin(t * 5) > 0 }),
+  tunnels: (f, t, s) => ({
+    ...toward(s),
+    main: probe.n === 1,
+    second: s > 0.5 && sin(t) > 0.9,
+    fast: s > 0.8,
+  }),
+  // Walks up, holds the camera on them, and waits for a good one.
+  ghosts: (f, t, s) => {
+    const { me, to, yaw } = probe
+    if (!me || !to) return {}
+    const d = hypot(to.x - me.x, to.z - me.z),
+      a = wrap(atan2(to.x - me.x, to.z - me.z) - yaw)
+    if (d > 7) {
+      // Round whatever's in the way, one side and then the other.
+      if (t < 0.1) jammed = 0
+      if (t - stood[2] > 0.8 || t < 0.1) {
+        if (hypot(me.x - stood[0], me.z - stood[1]) < 1.2 && t > 1)
+          jammed = t + 1 + random() * 2.6
+        stood = [me.x, me.z, t]
+      }
+      const v = toward(s)
+      return t < jammed
+        ? sin(t * 0.21) > 0
+          ? { x: -(v.y ?? 0), y: v.x }
+          : { x: v.y, y: -(v.x ?? 0) }
+        : { ...v, fast: d > 18 && s > 0.5 }
+    }
+    return {
+      x: max(-1, min(1, -a * 2)),
+      second: true,
+      main: probe.n > s * 0.75 && sin(t * 6) > 0,
+    }
+  },
+  sonar: (f, t, s) => {
+    const a = steer(s)
+    if (probe.n < 1) return { ...a, y: 0.75, main: sin(t * 3) > 0 }
+    return {
+      ...a,
+      second: true,
+      main: probe.n > 1 + s * 0.6 && sin(t * 8) > 0,
+    }
+  },
+  crane: (f, t, s) => {
+    const { me, to, yaw, bad } = probe
+    if (!me || !to || bad.length < 2) return {}
+    // How far round and how far out the load is, against where it should be.
+    const [m, v] = bad,
+      turn = wrap(
+        atan2(to.x - m.x, to.z - m.z) - atan2(me.x - m.x, me.z - m.z),
+      ),
+      out = hypot(to.x - m.x, to.z - m.z) - hypot(me.x - m.x, me.z - m.z)
+    void yaw
+    return {
+      x: max(-1, min(1, -turn * (3 + s * 4))),
+      y: max(-1, min(1, out * 0.4)),
+      second: s > 0.3,
+      main:
+        probe.n < 0.4 + (1 - s) * 3.4 &&
+        hypot(v.x, v.z) < 1 + (1 - s) * 3 &&
+        sin(t * 9) > 0,
+    }
+  },
+  kites: (f, t, s) => {
+    const { me, to, yaw } = probe
+    if (!me || !to) return {}
+    const want =
+        me.z < 20
+          ? 0
+          : atan2(to.x - me.x, to.z - me.z) + (random() - 0.5) * (1 - s) * 3,
+      a = wrap(want - yaw)
+    return { x: max(-1, min(1, a * 2.5)), main: s > 0.3 }
+  },
+  storm: (f, t, s) => {
+    const a = steer(s)
+    if (t < 0.1) jammed = 0
+    if (Number(probe.me?.go) < 0.8 && t > 2 && jammed < t - 3) jammed = t + 1.2
+    if (t < jammed) return { x: -(a.x ?? 0), y: -1 }
+    return {
+      x: probe.n < 17 + s * 4 ? 1 : a.x,
+      y: 1,
+      main: probe.n < 20 + (1 - s) * 40 && sin(t * 5) > 0,
+    }
+  },
+  oldphoto: (f, t, s) => ({
+    ...around(t, s),
+    fast: s > 0.5,
+    main: probe.n < 6 + (1 - s) * 30 && sin(t * 6) > 0,
+  }),
+  cart: (f, t, s) => ({
+    pick:
+      probe.n >= 0 && random() < 0.02 + s * 0.05
+        ? random() < 0.7 + s * 0.3
+          ? probe.n
+          : 0
+        : -1,
+  }),
+  barter: (f, t, s) => ({
+    ...(probe.n === 3 || probe.n === 1 || probe.n === 2 ? {} : around(t, s)),
+    main:
+      probe.n === 3
+        ? sin(t * 6) > 0
+        : probe.n === 2 || (probe.n === 1 && random() < (1 - s) * 0.05),
+  }),
+  sleuth: (f, t, s) => ({
+    ...(probe.n ? {} : around(t, s)),
+    main: probe.n === 1 && sin(t * 6) > 0,
+    second: probe.n === 2 && sin(t * 6) > 0,
+  }),
+  liberty: (f, t, s) => ({
+    ...(probe.n ? {} : around(t, s, 19)),
+    main:
+      probe.n === 3
+        ? sin(t * 5) > 0
+        : probe.n === 2 || (probe.n === 1 && random() < (1 - s) * 0.05),
+  }),
+  marching: (f, t, s) => ({
+    ...(probe.n === 3 ? {} : toward(s)),
+    main: probe.n === 2 && random() < 0.3 + s * 0.6,
+  }),
+  lamps: (f, t, s) => {
+    const { me, to } = probe
+    if (!me || !to) return {}
+    return {
+      x: max(-1, min(1, (to.x - me.x) * s * 0.9)),
+      y: max(-1, min(1, (me.z - to.z) * s * 0.9)),
+      main: s > 0.8,
+      pick: probe.n >= 0 && random() < s * 0.3 ? probe.n : -1,
+    }
+  },
+}
+// Toward the light, but round whatever's in the way: one side, then the other.
+function around(t: number, skill: number, shy = 0): Out {
+  const { me } = probe
+  if (!me) return {}
+  if (t < 0.1) jammed = 0
+  if (t - stood[2] > 0.8 || t < 0.1) {
+    if (hypot(me.x - stood[0], me.z - stood[1]) < 1.2 && t > 1)
+      jammed = t + 1 + random() * 2.6
+    stood = [me.x, me.z, t]
+  }
+  const v = toward(skill, shy)
+  return t < jammed
+    ? sin(t * 0.21) > 0
+      ? { x: -(v.y ?? 0), y: v.x }
+      : { x: v.y, y: -(v.x ?? 0) }
+    : v
 }
 // The same, with a wheel.
 function steer(skill: number): Out {
@@ -176,7 +328,7 @@ const run = async () => {
     height = (x: number, z: number) => {
       const h = ground.low(x, z)
       if (h !== null) return h
-      if (z < -300 || x > 330) return -1.4
+      if (z < -261 || x > 330) return -1.4
       const key = `${Math.round(x / 3)},${Math.round(z / 3)}`
       let v = hill.get(key)
       for (let d = 2; v === undefined && d < 70; d += 3)
@@ -198,7 +350,7 @@ const run = async () => {
     },
     engine = {
       make: () => ({ ...thing(), at: ok }),
-      panel: () => ({ ...thing(), at: ok }),
+      panel: () => ({ ...thing(), at: ok, fresh() {} }),
       figure: () => ({
         ...thing(),
         pose: (p: { x: number; y: number; z: number }) => ok(p.x, p.y, p.z),

@@ -19,6 +19,19 @@ export type OriginalId =
   | "drones"
   | "grapple"
   | "giant"
+  | "tunnels"
+  | "ghosts"
+  | "sonar"
+  | "crane"
+  | "kites"
+  | "storm"
+  | "oldphoto"
+  | "cart"
+  | "barter"
+  | "sleuth"
+  | "liberty"
+  | "marching"
+  | "lamps"
 type Entry = {
   name: string
   line: string
@@ -36,6 +49,8 @@ type Entry = {
   more?: boolean
   snowy?: boolean
   wet?: boolean
+  // The id of a scene in themes.ts, when it needs one sky in particular.
+  mood?: string
   dept: Dept
   // One, two and three stars, on the first level.
   stars: [number, number, number]
@@ -305,6 +320,243 @@ export const originals: Record<OriginalId, Entry> = {
     stars: [500, 1000, 1700],
     mark: ["Big man on campus", "Score 1,700 as a hundred-foot badger", 1700],
     begin: () => import("./giant").then((m) => m.stomping),
+  },
+  tunnels: {
+    name: "Steam tunnels",
+    line: "Four wheels to turn, one way out, and it’s never the same way twice.",
+    sign: "Authorized steam only",
+    label: "Lift the lid",
+    start: [-1452, 38],
+    see: [-1470, 30],
+    goal: "Turn all four wheels, then find the hatch. Don’t get steamed, and don’t get seen.",
+    keys: "WASD moves, Shift runs. Hold Space by a wheel to turn it. E listens, and shows the way for a moment. Watch for a hiss before a jet.",
+    thumbs:
+      "The pad moves. Hold the button by a wheel to turn it. Listen shows the way for a moment. Watch for a hiss before a jet.",
+    rows: "W A S D=Move|Shift=Run|Space=Hold to turn a wheel|E=Listen for the way",
+    dept: "feet",
+    stars: [450, 950, 1350],
+    mark: ["Facilities", "Score 1,350 in the steam tunnels", 1350],
+    begin: () => import("./tunnels").then((m) => m.tunneling),
+  },
+  ghosts: {
+    name: "The late tour",
+    line: "Eight people who never finished something, and one camera.",
+    sign: "Tours nightly",
+    label: "Join the ghost tour",
+    start: [-1236, -74],
+    see: [-1290, -66],
+    goal: "Photograph all eight before the bells. Walk near them. Never run.",
+    keys: "WASD walks, Shift runs. The bar fills as it gets colder. Hold E for the camera, the mouse aims, and Space takes the picture.",
+    thumbs:
+      "The pad walks, and dragging looks around. The bar fills as it gets colder. Hold Camera to aim, and tap Take it.",
+    rows: "W A S D=Walk|Shift=Run, and scare them|E=Hold up the camera|Space=Take the picture|Mouse=Look around",
+    mouse: true,
+    mood: "aurora",
+    dept: "feet",
+    stars: [350, 800, 1300],
+    mark: ["Believer", "Score 1,300 on the late tour", 1300],
+    begin: () => import("./ghosts").then((m) => m.haunting),
+  },
+  sonar: {
+    name: "Looking for Bozho",
+    line: "Something very large lives in Mendota. Nobody’s ever got it in focus.",
+    sign: "Serpent sightings",
+    label: "Take the sonar boat out",
+    start: [-1210, -262],
+    see: [-1210, -300],
+    goal: "Ping, follow the big echo, and get four good pictures of whatever comes up.",
+    keys: "W goes, S slows, A and D steer. Space pings. Go gently when it surfaces, then hold E for the camera and take it with Space.",
+    thumbs:
+      "The pad drives. Ping, and follow the yellow echo. Go gently when it surfaces, then hold Camera and tap Take it.",
+    rows: "W S=Go, slow|A D=Steer|Space=Ping, or take the picture|E=Hold up the camera",
+    wet: true,
+    mouse: true,
+    dept: "lake",
+    stars: [350, 800, 1300],
+    mark: ["In focus", "Score 1,300 looking for Bozho", 1300],
+    begin: () => import("./sonar").then((m) => m.pinging),
+  },
+  crane: {
+    name: "Cheese stack",
+    line: "One tower crane, a great many wheels of cheese, and a record to break.",
+    sign: "Hard hats and crackers",
+    label: "Climb up to the crane",
+    start: [-1212, -26],
+    see: [-1236, -40],
+    goal: "Fetch wheels off the truck and stack them as high as they’ll go. Dead center pays most, and pays more each time.",
+    keys: "A and D swing the arm, W and S run the trolley out and in. Get the hook over the truck to pick up a wheel. Hold E to steady the load, and drop it with Space.",
+    thumbs:
+      "The pad swings the arm, and runs the trolley out and in. Get the hook over the truck to pick up a wheel. Hold Steady to calm the load, and tap Let go.",
+    rows: "A D=Swing the arm|W S=Out, in|E=Hold it steady|Space=Let go",
+    dept: "mind",
+    stars: [250, 600, 1100],
+    mark: ["Big wheel", "Score 1,100 stacking cheese", 1100],
+    begin: () => import("./crane").then((m) => m.craning),
+  },
+  kites: {
+    name: "Kite fight",
+    line: "A windy afternoon at James Madison Park, and everybody’s line is fair game.",
+    sign: "Wind from the lake",
+    label: "Put a kite up",
+    start: [66, -734],
+    see: [66, -780],
+    goal: "Fly through their lines, fast. Don’t let them fly through yours.",
+    keys: "A and D turn the kite. Hold Space to pull, which makes it fast enough to cut. Go through a line below the kite that’s on it.",
+    thumbs:
+      "The pad turns the kite. Hold Pull to go fast enough to cut. Go through a line below the kite that’s on it.",
+    rows: "A D=Turn the kite|Space=Hold to pull and speed up",
+    dept: "air",
+    stars: [900, 2200, 4000],
+    fixed: true,
+    mark: ["Clear skies", "Score 4,000 in a kite fight", 4000],
+    begin: () => import("./kites").then((m) => m.dueling),
+  },
+  storm: {
+    name: "Storm chaser",
+    line: "Out past the marsh with six probes and a borrowed truck.",
+    sign: "Severe weather",
+    label: "Chase it",
+    start: [-2574, -226],
+    see: [-2690, -238],
+    goal: "Get probes close to the tornado, or right in its path. Not the truck.",
+    keys: "W goes, S brakes, A and D steer. Space drops a probe behind you. Being near scores too, up to a point.",
+    thumbs:
+      "The pad drives. The button drops a probe behind you. Being near scores too, up to a point.",
+    rows: "W S=Go, brake|A D=Steer|Space=Drop a probe",
+    mood: "storm",
+    dept: "wheels",
+    stars: [500, 1000, 1600],
+    mark: ["Eye of the storm", "Score 1,600 storm chasing", 1600],
+    begin: () => import("./storm").then((m) => m.chasing),
+  },
+  oldphoto: {
+    name: "The shoebox",
+    line: "Five old photographs, nothing on the back, and the whole city to hold them up against.",
+    sign: "Lost and found: photos",
+    label: "Open the shoebox",
+    start: [-1206, -92],
+    see: [-1206, -56],
+    goal: "Go and stand where each picture was taken.",
+    keys: "WASD runs, Shift runs faster, Space says this is the place. E gives up on one. Stand still to see the photo bigger.",
+    thumbs:
+      "The pad runs. Tap It was here when you’re standing in the right spot. Stand still to see the photo bigger.",
+    rows: "W A S D=Run|Shift=Faster|Space=It was here|E=Give up on this one|Mouse=Look around",
+    mouse: true,
+    dept: "mind",
+    stars: [250, 650, 1100],
+    mark: ["Local historian", "Score 1,100 with the shoebox", 1100],
+    begin: () => import("./oldphoto").then((m) => m.matching),
+  },
+  cart: {
+    name: "Lunch rush",
+    line: "One cart, one cook, and all of Library Mall let out at noon.",
+    sign: "Cash or card",
+    label: "Get in the cart",
+    start: [-1204, -22],
+    see: [-1216, -30],
+    goal: "Build what they ask for, bottom to top, before they give up on you.",
+    keys: "Each order’s three colors over somebody’s head. Pick them in order with 1, 2, 3 and 4. Four walkouts and you’re done.",
+    thumbs:
+      "Each order’s three colors over somebody’s head. Tap them in order. Four walkouts and you’re done.",
+    rows: "1 2 3 4=Pick what goes on next",
+    dept: "mind",
+    stars: [700, 1600, 2700],
+    fixed: true,
+    mark: ["Sold out", "Score 2,700 in the lunch rush", 2700],
+    begin: () => import("./cart").then((m) => m.cooking),
+  },
+  barter: {
+    name: "Tomato to cow",
+    line: "It’s Saturday at the Capitol, you’ve got one tomato, and somebody here has a cow.",
+    sign: "No cash today",
+    label: "Start with a tomato",
+    start: [-140, 22],
+    see: [-100, 40],
+    goal: "Trade up and up until you’re leading a cow home.",
+    keys: "WASD walks, Shift runs. People who want what you’ve got wave at you. Space haggles, then shakes on it: stop the bar in the green.",
+    thumbs:
+      "The pad walks. People who want what you’ve got wave at you. Tap to haggle, then stop the bar in the green.",
+    rows: "W A S D=Walk|Shift=Run|Space=Haggle, then shake on it",
+    fixed: true,
+    dept: "mind",
+    stars: [250, 700, 1250],
+    mark: ["Cattle baron", "Score 1,250 trading a tomato", 1250],
+    begin: () => import("./barter").then((m) => m.haggling),
+  },
+  sleuth: {
+    name: "Case of the day",
+    line: "Somebody on Library Mall did it. A new mystery every morning.",
+    sign: "Witnesses wanted",
+    label: "Take the case",
+    start: [-1240, -58],
+    see: [-1270, -66],
+    goal: "Ask the people with question marks what they saw, then name whoever it has to be.",
+    keys: "WASD walks. Space asks a witness. E accuses whoever you’re standing by. Three wrong names and it’s over.",
+    thumbs:
+      "The pad walks. Tap Ask by a witness, and Accuse by whoever it has to be. Three wrong names and it’s over.",
+    rows: "W A S D=Walk|Shift=Run|Space=Ask|E=Accuse|Mouse=Look around",
+    mouse: true,
+    fixed: true,
+    dept: "mind",
+    stars: [300, 550, 750],
+    mark: ["Case closed", "Score 750 on the case of the day", 750],
+    begin: () => import("./sleuth").then((m) => m.sleuthing),
+  },
+  liberty: {
+    name: "Lady Liberty",
+    line: "She’s in five pieces along the shore. By sunrise she’s up to her nose in the lake.",
+    sign: "Bring gloves",
+    label: "Start hauling",
+    start: [-1236, -258],
+    see: [-1215, -330],
+    goal: "Drag all five pieces out onto the ice and stand them up before the sun does.",
+    keys: "WASD walks. Space ties on, lets go, and stands a piece up at the hole: press again when it’s straight. Keep off the cracked rings and out of the flashlights.",
+    thumbs:
+      "The pad walks. The button ties on, lets go, and stands a piece up: tap again when it’s straight. Keep off the cracked rings and out of the flashlights.",
+    rows: "W A S D=Walk|Shift=Run|Space=Tie on, let go, stand it up",
+    snowy: true,
+    fixed: true,
+    dept: "lake",
+    stars: [250, 600, 1200],
+    mark: ["Give me your tired", "Score 1,200 putting up Lady Liberty", 1200],
+    begin: () => import("./liberty").then((m) => m.hauling),
+  },
+  marching: {
+    name: "Halftime show",
+    line: "Forty people, eight shapes, and one of them’s you.",
+    sign: "Band entrance",
+    label: "Fall in",
+    start: [-2300, 540],
+    see: [-2322, 505],
+    goal: "Be on your lit spot when the counts run out, then blow on the beat.",
+    keys: "WASD marches, Shift hurries. Get to your lit spot before the bar fills. Then press Space on each of the four beats.",
+    thumbs:
+      "The pad marches. Get to your lit spot before the bar fills. Then tap Blow on each of the four beats.",
+    rows: "W A S D=March|Shift=Hurry|Space=Blow, on the beat",
+    fixed: true,
+    dept: "mind",
+    stars: [600, 1000, 1350],
+    mark: ["Stop at the top", "Score 1,350 in the halftime show", 1350],
+    begin: () => import("./marching").then((m) => m.parading),
+  },
+  lamps: {
+    name: "Follow spot",
+    line: "Up in the dark at the Orpheum with one hot lamp and a singer who won’t stand still.",
+    sign: "Stage door",
+    label: "Climb up to the lamp",
+    start: [-392, -14],
+    see: [-400, -30],
+    goal: "Keep her in the light, and change color on every cue.",
+    keys: "WASD or the mouse swings the lamp. 1 to 4 change color as each cue reaches the mark. Hold Space for a tighter light that pays more.",
+    thumbs:
+      "The pad or a drag swings the lamp. Tap a color as its cue reaches the mark. Hold Tighten for a smaller light that pays more.",
+    rows: "W A S D=Swing the lamp|Mouse=The same|1 2 3 4=Change color|Space=Hold for a tighter light",
+    mouse: true,
+    fixed: true,
+    dept: "mind",
+    stars: [900, 1700, 2600],
+    mark: ["Stage crew", "Score 2,600 on the follow spot", 2600],
+    begin: () => import("./lamps").then((m) => m.lighting),
   },
 }
 export const originalIds = Object.keys(originals) as OriginalId[]

@@ -1172,3 +1172,355 @@ Object.assign(shots, {
   shots["o-mascot"].pick = [0, 1]
   shots["o-eighty"].pick = [0, 1]
 }
+
+// And the second lot of them.
+{
+  const ghost = (S, seed) =>
+    S.k.figures.person(S.k.figures.outfit(seed)).map((l) => ({
+      ...l,
+      bits: l.bits.map((b) => [
+        ...b.slice(0, 6),
+        (b[6] & 255) + ((b[6] >> 8) & 255) > 200 ? 0x9fdcf0 : 0x3a5a78,
+        0.85,
+      ]),
+    }))
+  Object.assign(shots, {
+    "o-tunnels": out("tunnels", {
+      dots: true,
+      keys: "w,~3",
+      cams: [{ game: { fov: 44 } }, { game: { fov: 54 } }],
+    }),
+    "o-ghosts": {
+      theme: "aurora",
+      base: [-1224, -84, 200],
+      scene(S) {
+        S.who(me, 0.9, 3.4, {
+          face: 180,
+          swing: [0, 0, 1.6, 1.6, 0, 0],
+          flex: 0.3,
+        })
+        S.thing(
+          [
+            [0, 0, 0, 0.3, 0.24, 0.16, 0x1a1433],
+            [0, 0.05, 0.1, 0.14, 0.14, 0.08, 0x8ad0f0, 0.8],
+          ],
+          0.9,
+          2.75,
+          { up: 1.35, face: 180 },
+        )
+        S.who(ghost(S, 12), -1, -0.6, {
+          up: 0.5,
+          face: -14,
+          swing: [0, 0, 1.3, 1.1, 0.2, -0.2],
+          side: [0, 0, -0.4, 0.4, 0, 0],
+        })
+        S.who(ghost(S, 77), 1.9, -3.4, {
+          up: 0.8,
+          face: 12,
+          swing: [0, 0, 2.6, 0.6, 0.2, -0.2],
+        })
+        S.who(ghost(S, 140), -3.6, -5, {
+          up: 0.6,
+          face: 20,
+          swing: [0, 0, 0.8, 0.8, 0.2, -0.2],
+        })
+        for (let i = 0; i < 70; i++)
+          S.dot(
+            ((i * 7.3) % 9) - 4.5,
+            0.3 + ((i * 0.37) % 1) * 3,
+            -((i * 3.1) % 7),
+            0.05,
+            0x9fdcf0,
+          )
+      },
+      cams: [
+        { from: [2.4, 1.6, 7.6], to: [-0.5, 1.3, -2], fov: 48 },
+        { from: [-0.6, 1.5, 6.4], to: [0, 1.4, -3], fov: 48 },
+      ],
+    },
+    "o-sonar": out("sonar", {
+      dots: true,
+      keys: "w,~2",
+      scene(S) {
+        const G = 0x3aa06a,
+          L = 0x7ad08a,
+          hump = [
+            [0, -1.6, 0, 1.5, 2.6, 3, G, 0.2],
+            [0, 0.5, 0, 1.2, 0.8, 2.2, G, 0.2],
+            [0, 1.2, 0, 0.3, 0.6, 1.5, 0xffb03a, 0.5],
+          ]
+        S.thing(
+          [
+            [0, -1.6, 0, 1.1, 4.4, 1.1, G, 0.2],
+            [0, -1.6, 0.42, 0.8, 4.4, 0.4, L, 0.25],
+            [0, 2.6, 0.5, 1.4, 1.1, 2, G, 0.25],
+            [0, 2.6, 1.5, 1.1, 0.7, 0.8, L, 0.3],
+            [-0.5, 3.6, 0.6, 0.4, 0.5, 0.4, 0xfffbe8, 0.8],
+            [0.5, 3.6, 0.6, 0.4, 0.5, 0.4, 0xfffbe8, 0.8],
+            [-0.5, 3.7, 0.82, 0.18, 0.26, 0.06, 0x1a1433],
+            [0.5, 3.7, 0.82, 0.18, 0.26, 0.06, 0x1a1433],
+          ],
+          1.4,
+          11,
+          { face: 215, up: -0.6, size: 1.3 },
+        )
+        for (let i = 0; i < 3; i++)
+          S.thing(hump, 4.4 + i * 4, 14 + i * 2.6, {
+            face: 235,
+            up: -0.7 - i * 0.3,
+            size: 1.3,
+          })
+      },
+      cams: [
+        { from: [-3.4, 1.4, -6.4], to: [2.2, 1.6, 10], fov: 50 },
+        { from: [2.6, 1, -5], to: [1.4, 1.8, 10], fov: 50 },
+      ],
+    }),
+    "o-crane": out("crane", {
+      keys: "~1",
+      dots: true,
+      cams: [{ game: { fov: 40 } }, { game: { fov: 50 } }],
+    }),
+    "o-kites": out("kites", {
+      keys: "~2",
+      dots: true,
+      cams: [{ game: { fov: 52 } }, { game: { fov: 62 } }],
+    }),
+    "o-storm": out("storm", {
+      theme: "storm",
+      keys: "w,~2",
+      dots: true,
+      cams: [
+        { game: { fov: 50 } },
+        { prop: "big", from: [-6, 2, -9], to: [2, 7, 30], fov: 60 },
+      ],
+    }),
+    "o-oldphoto": out("oldphoto", {
+      keys: "~4",
+      dots: true,
+      cams: [{ game: {} }, { game: { fov: 48 } }],
+    }),
+    "o-cart": out("cart", {
+      keys: "~9",
+      dots: true,
+      cams: [{ game: { fov: 46 } }, { game: { fov: 40 } }],
+    }),
+    "o-barter": {
+      base: [-96, 34, 200],
+      scene(S) {
+        S.who(me, 0.9, 2, {
+          ...run(0.5),
+          face: 0,
+          swing: [0, 0, 2.8, -0.4, 0.4, -0.4],
+        })
+        const c = 0xfff6ec,
+          k = 0x2a2030
+        S.thing(
+          [
+            [0, 0.6, 0, 0.8, 0.8, 1.5, c, 0.2],
+            [0.2, 0.9, 0.2, 0.46, 0.52, 0.6, k],
+            [-0.2, 0.7, -0.4, 0.45, 0.5, 0.5, k],
+            [0, 1.2, 0.95, 0.5, 0.5, 0.5, c, 0.2],
+            [0, 1.16, 1.24, 0.4, 0.26, 0.16, 0xf0a0b0],
+            [-0.12, 1.5, 1.21, 0.08, 0.1, 0.05, k],
+            [0.12, 1.5, 1.21, 0.08, 0.1, 0.05, k],
+            ...[-0.26, 0.26].flatMap((x) =>
+              [-0.5, 0.5].map((z) => [x, 0, z, 0.2, 0.62, 0.2, c]),
+            ),
+          ],
+          -1,
+          1,
+          { size: 1.35, face: 8 },
+        )
+        S.thing(
+          [
+            [0, 0, 0, 0.42, 0.36, 0.42, 0xe0382a, 0.3],
+            [0, 0.36, 0, 0.2, 0.08, 0.2, 0x4a9a3a],
+          ],
+          0.55,
+          2.2,
+          { up: 2.45 },
+        )
+        S.who(other(3, 0x7a4ab0), 3.4, -3, {
+          face: -20,
+          swing: [0, 0, 2.8, 2.8, 0, 0],
+        })
+        S.who(other(8, 0x2f7a4a), -3.6, -3.6, { face: 15 })
+      },
+      crowd: true,
+      cams: [{ from: [1.4, 1.1, 7], to: [-0.2, 1.3, -3], fov: 46 }],
+    },
+    "o-sleuth": {
+      base: [-1222, -72, 40],
+      scene(S) {
+        const L = (coat, pants, hat, skin) => ({
+            top: "sweater",
+            coat,
+            trim: coat,
+            pants,
+            hat,
+            felt: 0xe8e0f0,
+            skin,
+          }),
+          c = [0xd8303a, 0x3a7ae0, 0x3aa05a, 0xffc83a]
+        for (let i = 0; i < 6; i++)
+          S.who(
+            L(
+              c[i % 4],
+              c[(i * 3 + 1) % 4],
+              ["beanie", "cap", "none"][i % 3],
+              [0xf2c9a0, 0xe0a878, 0xb87a50, 0x8a5638, 0xf6d8b8][i % 5],
+            ),
+            i * 1.75 - 4.4,
+            -1.6 - (i % 2) * 0.7,
+            { face: (2.5 - i) * -5 },
+          )
+        S.who(me, 1.4, 2.4, {
+          face: 165,
+          swing: [0, 0, 1.5, 0.1, 0, 0],
+          flex: 0.02,
+        })
+      },
+      cams: [
+        { from: [2.9, 1.7, 5.6], to: [-0.6, 1.1, -2], fov: 48 },
+        { from: [0.4, 1.8, 6.4], to: [0, 1.1, -2], fov: 48 },
+      ],
+    },
+    "o-liberty": {
+      theme: "winter",
+      base: [-1215, -352, 0, 0.26],
+      flat: true,
+      scene(S) {
+        const G = 0x7ac8a8,
+          D = 0x5aa88a,
+          o = { size: 1 }
+        S.thing(
+          [
+            [0, 0, 0, 3.6, 3.4, 3.4, G, 0.25],
+            [-0.8, 2, 1.72, 0.7, 0.3, 0.1, D, 0.2],
+            [0.8, 2, 1.72, 0.7, 0.3, 0.1, D, 0.2],
+            [0, 0.8, 1.8, 0.6, 1.4, 0.5, G, 0.3],
+            [0, 0, -1.7, 4.3, 3.6, 2, D, 0.2],
+            [-2, 0, -0.5, 0.6, 3, 2.6, D, 0.2],
+            [2, 0, -0.5, 0.6, 3, 2.6, D, 0.2],
+            [0, 3.4, 0, 4, 0.9, 3.7, G, 0.3],
+            ...[0, 1, 2, 3, 4, 5, 6].flatMap((i) => {
+              const a = (i - 3) * 0.5
+              return [
+                [
+                  Math.sin(a) * 2.3,
+                  4.1 + Math.cos(a) * 0.9,
+                  0,
+                  0.4,
+                  1.2,
+                  0.4,
+                  G,
+                  0.35,
+                ],
+                [
+                  Math.sin(a) * 2.9,
+                  4.7 + Math.cos(a) * 1.5,
+                  0,
+                  0.26,
+                  0.9,
+                  0.26,
+                  G,
+                  0.35,
+                ],
+              ]
+            }),
+          ],
+          0,
+          0,
+          o,
+        )
+        S.thing(
+          [
+            [0, 0, 0, 1.5, 5, 1.5, G, 0.25],
+            [0, 0, 0, 2.1, 1.2, 2.1, D, 0.2],
+            [0, 5, 0, 1.7, 1, 1.4, G, 0.3],
+            [0, 6, 0, 0.7, 1.4, 0.7, G, 0.3],
+            [0, 7.4, 0, 1.9, 0.4, 1.9, G, 0.3],
+            [0, 7.8, 0, 1.3, 1, 1.3, 0xffd04a, 1],
+            [0, 8.8, 0, 0.8, 0.9, 0.8, 0xffb03a, 1],
+          ],
+          6.4,
+          0,
+          o,
+        )
+        S.who(me, -1.6, 6, {
+          face: 150,
+          swing: [0, 0, 2.7, 2.7, 0.2, -0.2],
+          side: [0, 0, -0.3, 0.3, 0, 0],
+        })
+        S.who(red(2), 2, 5.4, { face: 200, swing: [0, 0, 2.8, 0, 0.2, -0.2] })
+        S.who(blue(4), 3.6, 6.4, { face: 215 })
+      },
+      cams: [
+        { from: [3.4, 1.4, 16], to: [2, 3.8, -4], fov: 46 },
+        { from: [-4, 1.6, 16], to: [2.6, 3.8, -4], fov: 46 },
+      ],
+    },
+    "o-marching": out("marching", {
+      keys: "~6",
+      dots: true,
+      cams: [
+        { game: { fov: 46 } },
+        { from: [3, 1.2, 5], to: [-1, 1.4, -4], fov: 52 },
+      ],
+    }),
+    "o-lamps": out("lamps", {
+      keys: "a,~0.4,-a,~2",
+      dots: true,
+      cams: [{ game: { fov: 34 } }, { game: { fov: 40 } }],
+    }),
+  })
+}
+
+{
+  const C = [
+      [0xffb03a, 0xe08a20],
+      [0xffe9a0, 0xe0c060],
+      [0xffd070, 0xc5203a],
+      [0xf0ecd8, 0x7a90c0],
+      [0xffc860, 0xd8703a],
+    ],
+    wheel = (i, s = 6) => {
+      const [ink, rind] = C[i % 5]
+      return [
+        [0, 0, 0, s * 0.72, 1.5, s, ink, 0.25],
+        [0, 0, 0, s, 1.5, s * 0.72, ink, 0.25],
+        [0, 0, 0, s * 0.88, 1.5, s * 0.88, ink, 0.25],
+        [0, 0.1, 0, s * 0.74, 1.3, s * 1.03, rind, 0.2],
+        [0, 0.1, 0, s * 1.03, 1.3, s * 0.74, rind, 0.2],
+      ]
+    }
+  shots["o-crane"] = {
+    base: [-1236, -40, 20],
+    scene(S) {
+      window.city.fell(() => true)
+      const off = [0, 0.4, -0.5, 0.3, 0.9, 0.2]
+      off.forEach((a, i) => S.thing(wheel(i), a, 0, { up: i * 1.5 }))
+      S.thing(wheel(3), 1.8, 0, { up: 12, face: 20, roll: 0.06 })
+      for (let i = 0; i < 40; i++)
+        S.dot(1.8 + i * 0.02, 13.6 + i * 0.2, 0, 0.13, 0x2a2440, 0.1)
+      S.who({ ...red(2), hat: "hardhat", felt: 0xffc53a }, -5, 5, {
+        face: 150,
+        swing: [0, 0, 2.8, 2.8, 0, 0],
+      })
+      S.who({ ...blue(5), hat: "hardhat", felt: 0xffc53a }, 5.4, 4.4, {
+        face: 210,
+        swing: [0, 0, 2.6, 0.2, 0, 0],
+      })
+    },
+    cams: [{ from: [6, 1.6, 21], to: [0.4, 6.6, -3], fov: 48 }],
+  }
+  for (const [id, n] of [
+    ["ghosts", 1],
+    ["sleuth", 1],
+    ["storm", 1],
+    ["sonar", 1],
+    ["cart", 1],
+  ])
+    shots["o-" + id].pick = [0, n]
+}

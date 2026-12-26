@@ -38,7 +38,7 @@ import {
   type Sport,
 } from "./play"
 import SportHud, { type Ended, type Shown } from "./SportHud"
-import { current, setTheme } from "./themes"
+import { byId, current, setTheme } from "./themes"
 import CityMap, { type Told } from "./CityMap"
 import { PackKey } from "./kitbag"
 import { company, type Company } from "./company"
@@ -831,6 +831,18 @@ export default function Roam({
       ) {
         const was = { id: current.theme.id, live: current.live }
         setTheme("winter", false, false)
+        thawed = () => setTheme(was.id, was.live, false)
+      }
+      // Ghosts want the dark, and a storm wants a storm.
+      const sky = spec.mood && byId(spec.mood)
+      if (
+        !thawed &&
+        sky &&
+        sky !== current.theme &&
+        !(sky.time === "night" && current.theme.time === "night")
+      ) {
+        const was = { id: current.theme.id, live: current.live }
+        setTheme(sky.id, false, false)
         thawed = () => setTheme(was.id, was.live, false)
       }
       dress()
