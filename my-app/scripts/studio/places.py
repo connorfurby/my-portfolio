@@ -40,7 +40,7 @@ with sync_playwright() as p:
           return document.querySelector('canvas.flyover').toDataURL('image/jpeg', .95) }""", [v, float(fov)])
         i = cv2.imdecode(np.frombuffer(base64.b64decode(d.split(",")[1]), np.uint8), 1)
         if write:
-            for w, h, q, sub in ((832, 468, 84, ""), (416, 234, 82, "s/")):
+            for w, h, q, sub in ((1664, 936, 80, "b/"), (832, 468, 84, ""), (416, 234, 82, "s/")):
                 cv2.imwrite(f"public/imgs/explore/{sub}{name}.webp", cv2.resize(i, (w, h), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, q])
         i = cv2.resize(i, (832, 468), interpolation=cv2.INTER_AREA)
         cv2.putText(i, name + " " + at, (8, 460), 0, .5, (0, 0, 255), 2)

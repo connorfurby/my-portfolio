@@ -7,6 +7,8 @@ from playwright.sync_api import sync_playwright
 R='./'
 P=next((x[2:] for x in sys.argv if x[:2]=='-p'),'3111');RAW=next((x[2:] for x in sys.argv if x[:2]=='-r'),'')
 a=[x for x in sys.argv[1:] if x[:1]!='-' or x=='-'];W='-w' in sys.argv;out=a[0];shots=open(R+'scripts/studio/shots.js').read()+chr(10)+open(R+'scripts/studio/sports.js').read();ids=a[2:]
+# c-kayak:1 keeps the second camera's picture.
+CAM={i.split(':')[0]:int(i.split(':')[1]) for i in ids if ':' in i};ids=[i.split(':')[0] for i in ids]
 hook=open(R+'scripts/studio/hook.js').read();kit=open('/tmp/kit.js').read();rows=[]
 def keys(g,s):
     for k in filter(None,s.split(',')):
@@ -44,7 +46,7 @@ with sync_playwright() as p:
             g.wait_for_function("()=>studio.left<=0",timeout=200000);g.wait_for_timeout(200)
             S=g.evaluate("studio.out");L=g.evaluate("studio.last");print(id,round(time.time()-t0),'',flush=True)
             I=[cv2.imdecode(np.frombuffer(base64.b64decode(s.split(',')[1]),np.uint8),1) for s in S]
-            K=len(j['cams']);pk=j.get('pick',[0,0]);n=min(pk[0]*K+pk[1],len(I)-1)
+            K=len(j['cams']);pk=j.get('pick',[0,0]);n=min(pk[0]*K+CAM.get(id,pk[1]),len(I)-1)
             # The untouched picture, for scripts/studio/keep.py to cut to size.
             if RAW: cv2.imwrite(RAW+'/'+j.get('name',id)+'.png',I[n])
             if W or (j.get('keep') and not RAW):
