@@ -232,7 +232,7 @@
     box-shadow: 0 4px #0b0b1c;
     z-index: 1;
   }
-  .closet[open] .closetSide > .armSlots {
+  .closet[open] .closetSide > :is(.armSlots, .rackBar) {
     grid-area: slots;
     padding-top: 14px;
     background: #2a2150;

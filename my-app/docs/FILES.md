@@ -9,7 +9,7 @@ or the city behind it.
 | File | Lines | What it is |
 | --- | ---: | --- |
 | `Album.tsx` | 528 | Everything anybody can collect, in one room: a wall of collections, and behind each one its shelves. Whatever hasn't turned up yet is only a shape. |
-| `Armory.tsx` | 645 | Every blaster there is: which three to carry, and how good to make them. |
+| `Armory.tsx` | 660 | Every blaster there is: which three to carry, and how good to make them. |
 | `Arrivals.tsx` | 79 | Keeps track of where somebody has been in every mode that leaves them out in the city, and says so when they cross into another part of town or finish another quarter of one. |
 | `Ask.tsx` | 249 | The guide. Ask about Connor and it answers, then takes you to the stop that shows it. Or paste a job, and it plans a tour of only what matters for that. |
 | `Bag.tsx` | 357 | What they are carrying, laid out. Drag one pocket onto another to swap them, drag something out to put it down, or drag it in off the ground. Tapping two in a row does the same as dragging. |
@@ -66,7 +66,7 @@ or the city behind it.
 | `Mixer.tsx` | 264 | The names live here so the sounds only load when somebody wants them. |
 | `Moves.tsx` | 104 | Things to do on the spot: wave, sit, dance. X opens it, a number picks one. |
 | `Mural.tsx` | 191 | Everybody's wall. What you paint goes up on Library Mall for the next person. |
-| `Muster.tsx` | 222 | What a round of anything with a blaster starts from: whoever is playing, standing where it will happen, with everything there is to choose around them. |
+| `Muster.tsx` | 246 | What a round of anything with a blaster starts from: whoever is playing, standing where it will happen, with everything there is to choose around them. |
 | `Navigation.tsx` | 233 | On a ride the boards say where we are. |
 | `Order.tsx` | 132 | What's on the counter, close up, and what it costs in curds. |
 | `Pack.tsx` | 216 | Everything somebody carries, open over whatever they were doing. |
@@ -79,6 +79,7 @@ or the city behind it.
 | `PlayStrip.tsx` | 43 | On the landing page: straight into the city without scrolling a thing. |
 | `Postcard.tsx` | 318 | A picture of this exact moment, stamped and postmarked, with a link that brings whoever gets it back to the same spot in the same scene. |
 | `Prize.tsx` | 30 | What a whole set wins, small. |
+| `RackView.tsx` | 328 | The racks, and the three on the one that's in use. |
 | `Radio.tsx` | 245 | Six stations on a dial, static in between, and a few buttons a student DJ would be told not to press. |
 | `RideHud.tsx` | 295 | What is on the screen while somebody is on something in free roam: the speed, the boost, how a wheelie is going, and a key under each thumb. |
 | `RideStill.tsx` | 96 | Little pictures of vehicles, each drawn once and kept. A few are drawn at a time, so opening the garage never holds up the city. |
@@ -94,7 +95,7 @@ or the city behind it.
 | `StageFrame.tsx` | 123 | The frame every full-screen thing shares: the picture to drag, a title, a way out, and everything a pair of thumbs needs on a touch screen. `aim` keys turn the view as well, for a trigger under a thumb. |
 | `Stages.tsx` | 665 | Small pixel stages that sit inside the chapters. Each one answers the controls around it and holds still when motion is off. |
 | `Store.tsx` | 474 | One place for everything there is to buy for yourself. Try it on first; it's all paid for in curds, and nothing here costs real money. |
-| `Swap.tsx` | 105 | The four places somebody's things live, and a way straight from one to the next. Each opens the same way as it would from the front desk. |
+| `Swap.tsx` | 106 | The four places somebody's things live, and a way straight from one to the next. Each opens the same way as it would from the front desk. |
 | `Tag.tsx` | 654 | Laser tag around town, with whatever is in the armory. The game itself is in tag.ts. This is the glass in front of it. |
 | `Tally.tsx` | 33 | Which stops people reach, which scenes they try and whether they open the resume. See count.ts for what is and isn't kept. |
 | `Telescope.tsx` | 267 | The 15.6-inch refractor at Washburn, pointed at the sky as it really is. |
@@ -288,6 +289,7 @@ or the city behind it.
 | `putt.ts` | 1012 | Mini golf. The ball rolls, climbs, flies off ramps, goes down pipes and gets hit by things; the holes themselves are in fairway.ts. |
 | `quests.ts` | 516 | One hidden thing in every scene. Each is drawn as rows of colour keys, and finding it stamps the passport. A full passport opens a scene of its own. |
 | `quirks.ts` | 506 | Odd things to come across on foot. Each one is on the same list as the sparkles on the rides, and most of them really happened. |
+| `racks.ts` | 120 | Five racks of three to switch between, the ones marked as favorites, and the ways to go through everything on the wall. |
 | `rail.ts` | 708 | The Last Train. Madison has talked about one for most of a century, so here it is: eight stations in a loop around the isthmus, up on a viaduct over the streets and out on a trestle over the lake. |
 | `rails.ts` | 591 | The real railroad through town: in from the west beside Campus Drive, past Union South and over Park Street, behind the Kohl Center, across West Washington at the old Milwaukee Road depot, under Monona Terrace, over the Blair Street crossing and out through… |
 | `rally.ts` | 646 | Tennis on the Cole courts, over the fence from the sand. Across is u, to the right; v is up the court, with the net at nought and the far side positive. The court runs downhill a little, as it does, so heights are the city's own. |

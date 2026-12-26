@@ -80,6 +80,7 @@ export const rackArt: Record<string, string> = {
   who: "M3 0h3v3H3zM2 3h5v1h1v3H7V5H6v4H5V6H4v3H3V5H2v2H1V4h1z",
   Blasters: "M0 2h1V1h6v1h2v2H7v1H4v1H3v3H1V5H0z",
   Parts: "M3 0h3v1h2v2h1v3H8v2H6v1H3V8H1V6H0V3h1V1h2zM3 3v3h3V3z",
+  Upgrade: "M4 0h1v1h1v1h1v1h1v1h1v1H6v4H3V5H0V4h1V3h1V2h1V1h1z",
   Throw: "M4 0h2v1h1v1H5v1h2v1h1v3H7v1H6v1H3V8H2V7H1V4h1V3h2z",
   Wear: "M1 0h2v1h3V0h2v5H7v2H6v1H5v1H4V8H3V7H2V5H1z",
   Visitors:

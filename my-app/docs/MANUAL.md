@@ -332,6 +332,10 @@ prints what it does.
 An entry in `arsenal.ts`, typed as `Arm` in `arms.ts`. If it does something new, that
 behavior goes in `gunplay.ts` or `gear.ts`, so all the shooters get it at once.
 
+The armory (`Armory.tsx`) has five racks of three, favorites, sorting and side-by-side
+numbers: the data is in `racks.ts`, the pieces in `RackView.tsx`. The start screen of every
+shooter switches racks too. A new `Kind` needs a name in `sorting`.
+
 ### A building
 1. Find photos of every side, its outline, its height and its floors.
 2. Campus: a few lines in `academy.ts`. A landmark: its own file, called from

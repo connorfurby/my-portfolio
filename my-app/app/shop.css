@@ -179,7 +179,7 @@ dialog[open] .payday {
   margin: 0;
 }
 .armRoom .shopStats > div {
-  grid-template-columns: 84px 1fr 104px;
+  grid-template-columns: 84px 1fr 118px;
 }
 .eggBook .shopStats small {
   margin: 0;
@@ -203,7 +203,7 @@ dialog[open] .payday {
 .explore dialog.shop[open] .closetSide {
   grid-template-rows: auto auto auto 1fr auto;
 }
-.explore dialog.shop[open]:has(.armSlots) .closetSide {
+.explore dialog.shop[open]:has(.rackBar) .closetSide {
   grid-template-rows: auto auto 1fr auto;
 }
 .closetSide header .balance {
@@ -1006,4 +1006,167 @@ dialog[open] .payday {
 }
 .paidOut {
   color: #ffd04a;
+}
+
+/* ---------------------------------------------- Racks, and the wall of them */
+.rackBar {
+  background: #161229;
+}
+.rackTabs {
+  display: flex;
+  gap: 4px;
+  padding: 10px 18px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.rackTabs button,
+.rackTools button,
+.wallBar button {
+  flex: none;
+  min-height: 38px;
+  padding: 6px 12px;
+  color: #cbbfe4;
+  background: #241c40;
+  font: 400 16px/1.2 var(--font-pixel);
+}
+.rackTabs button[aria-pressed="true"],
+.wallBar button[aria-pressed="true"] {
+  color: #1a1433;
+  background: #ffcf8a;
+}
+.rackBar .armSlots {
+  padding-bottom: 8px;
+}
+.rackBar .armSlots > div {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  background: #241c40;
+  border-bottom: 5px solid var(--rare);
+}
+.rackBar .armSlots > div[data-on] {
+  background: #4a3c80;
+}
+.rackBar .armSlots .rackGun {
+  width: 100%;
+  background: none;
+  border: 0;
+}
+.rackBar .armSlots .rackPut {
+  display: block;
+  min-height: 34px;
+  padding: 7px 4px;
+  color: #cbbfe4;
+  background: #1a1433;
+  border: 0;
+  font: 400 15px/1.2 var(--font-pixel);
+  text-align: center;
+}
+.rackBar .armSlots button.rackPut {
+  color: #1a1433;
+  background: #a1f5ec;
+}
+.rackTools {
+  display: flex;
+  gap: 6px;
+  padding: 0 18px 12px;
+}
+.rackTools input {
+  width: 180px;
+  min-height: 38px;
+  padding: 6px 10px;
+  color: #fff4e0;
+  background: #0f0b20;
+  border: 2px solid #ffcf8a;
+  font: 400 16px/1.2 var(--font-pixel);
+}
+.eggBook .shopStats > b:has(.loveIt) {
+  white-space: nowrap;
+}
+.numWith {
+  min-width: 0;
+}
+.numWith select {
+  flex: 1;
+  width: 0;
+}
+.armRoom .shopStats small {
+  white-space: nowrap;
+}
+.wallBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  color: #cbbfe4;
+  font: 400 16px/1.2 var(--font-pixel);
+}
+.wallBar > div {
+  display: flex;
+  gap: 4px;
+}
+.wallBar label,
+.numWith {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wallBar select,
+.numWith select {
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 8px;
+  color: #fff4e0;
+  background: #241c40;
+  border: 0;
+  font: inherit;
+}
+.wallBar > span {
+  margin-left: auto;
+}
+.armRoom .shopStats i > u {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 3px;
+  margin-left: -1px;
+  background: #fff4e0;
+}
+.armRoom .shopStats [data-way="up"] i > i {
+  background: #7ce08a;
+}
+.armRoom .shopStats [data-way="down"] i > i {
+  background: #f0806a;
+}
+.armRoom .shopStats small em {
+  color: #7ce08a;
+  font-style: normal;
+}
+.armRoom .shopStats [data-way="down"] small em {
+  color: #ff9a86;
+}
+.armRoom .shopStats > div:has(small em) {
+  align-items: start;
+}
+.loveIt {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 4px;
+  vertical-align: middle;
+  background: none;
+}
+@media (max-width: 760px) {
+  .rackTabs {
+    padding: 8px 12px 6px;
+  }
+  .rackBar .armSlots,
+  .rackTools {
+    padding-inline: 12px;
+  }
+  .numWith {
+    font-size: 0;
+  }
+  .numWith select {
+    font-size: 15px;
+  }
 }

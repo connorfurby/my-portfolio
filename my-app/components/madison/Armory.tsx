@@ -9,16 +9,13 @@ import {
   arms,
   BEST,
   carried,
-  carry,
   collection,
   golden,
   modelOf,
   PATTERN,
   patterns,
   paintArm,
-  punch,
   rarity,
-  sharp,
 } from "./arms"
 import { corps } from "./corps"
 import CorpsPage from "./Barracks"
@@ -32,7 +29,6 @@ import {
   gears,
   hasFitting,
   hasToss,
-  refit,
   slots,
   tosses,
 } from "./gear"
@@ -59,9 +55,26 @@ import { buy, improve, levelOf, owns } from "./purse"
 import { paints } from "./tuning"
 import { Balance, Curd, usePurse } from "./Wallet"
 import Turntable from "./Turntable"
+import {
+  Heart,
+  Numbers,
+  onWall,
+  plainWall,
+  RackBar,
+  WallBar,
+  type Wall,
+} from "./RackView"
+import { fill, love, racks } from "./racks"
 import Swap, { Rung } from "./Swap"
 
-const shelves = ["Blasters", "Parts", "Throw", "Wear", "Corps"] as const
+const shelves = [
+  "Blasters",
+  "Upgrade",
+  "Parts",
+  "Throw",
+  "Wear",
+  "Corps",
+] as const
 type Shelf = (typeof shelves)[number]
 // Every blaster there is: which three to carry, and how good to make them.
 const hex = (n: number) => "#" + n.toString(16).padStart(6, "0")
@@ -85,6 +98,10 @@ export default function Armory({
     [bits, model] = useState<Bit[]>([]),
     [shelf, turn] = useState<Shelf>(first === "corps" ? "Corps" : "Blasters"),
     [on, put] = useState(fitted),
+    [wall, hang] = useState<Wall>(plainWall),
+    [loved, adore] = useState(() => racks().loved),
+    // Counts up when the rack changes from outside of its own buttons.
+    [rack, restock] = useState(0),
     [trying, attempt] = useState<[string, number, number] | null>(null)
   useEffect(() => {
     box.current?.showModal()
@@ -93,7 +110,6 @@ export default function Armory({
   }, [])
   const a = armOf(id),
     level = armLevel(id),
-    now = refit(sharp(a, level), on[id]),
     rank = armRank(id),
     { xp } = recordOf(id),
     cap = sharpest(rank),
@@ -104,26 +120,7 @@ export default function Armory({
   useEffect(() => {
     model(dressArm(id, modelOf(armOf(id), coat), on[id]))
   }, [id, coat, on])
-  const equip = (slot: number) => {
-    const next = [...kit],
-      was = next.indexOf(id)
-    if (was >= 0) next[was] = next[slot]
-    next[slot] = id
-    set(next)
-    carry(next)
-    flight.sfx("grab")
-  }
-  const top = 700,
-    stats: [string, number, string][] = [
-      [
-        "Damage",
-        Math.sqrt(punch(now) / top),
-        `${Math.round(punch(now))} a second`,
-      ],
-      ["Reach", now.far / 120, `${Math.round(now.far)} meters`],
-      ["Magazine", Math.sqrt(now.mag / 200), `${now.mag}`],
-      ["Reload", 1 - now.load / 3.6, `${now.load.toFixed(1)} seconds`],
-    ]
+  const shown = onWall(arms, wall, armed, loved)
   return (
     <dialog
       className="eggBook closet shop armory"
@@ -139,7 +136,22 @@ export default function Armory({
       >
         <Turntable bits={bits} wide={320} high={200} spin label={a.name} />
         <div className="shopStats">
-          <b>{a.name}</b>
+          <b>
+            {a.name}{" "}
+            <button
+              className="loveIt"
+              aria-pressed={loved.includes(id)}
+              aria-label={
+                loved.includes(id) ? "Not a favorite" : "Make it a favorite"
+              }
+              onClick={() => {
+                adore(love(id).loved)
+                flight.sfx("tap")
+              }}
+            >
+              <Heart on={loved.includes(id)} />
+            </button>
+          </b>
           <span style={{ color: rarity[a.rare][1] }}>{rarity[a.rare][0]}</span>
           <span>{a.line}</span>
           {mine && (
@@ -164,15 +176,7 @@ export default function Armory({
               </small>
             </div>
           )}
-          {stats.map(([name, v, say]) => (
-            <div key={name}>
-              <span>{name}</span>
-              <i aria-hidden>
-                <i style={{ width: Math.max(4, Math.min(1, v) * 100) + "%" }} />
-              </i>
-              <small>{say}</small>
-            </div>
-          ))}
+          <Numbers id={id} kit={kit} key={kit.join()} />
         </div>
       </div>
       <div className="closetSide">
@@ -189,22 +193,16 @@ export default function Armory({
             <X size={20} />
           </button>
         </header>
-        <div className="armSlots" role="group" aria-label="What you carry">
-          {kit.map((k, i) => (
-            <button
-              key={i}
-              disabled={!mine}
-              aria-pressed={k === id}
-              style={{ ["--rare" as string]: rarity[armOf(k).rare][1] }}
-              onClick={() => (k === id ? undefined : equip(i))}
-            >
-              <Turntable bits={armOf(k).bits} wide={96} high={44} />
-              <span>
-                {i + 1}. {armOf(k).name}
-              </span>
-            </button>
-          ))}
-        </div>
+        <RackBar
+          key={rack}
+          id={id}
+          mine={mine}
+          look={(v) => {
+            pick(v)
+            attempt(null)
+          }}
+          changed={set}
+        />
         <div className="closetTabs armTabs" role="tablist" aria-label="Shelves">
           {shelves.map((s) => (
             <button
@@ -239,7 +237,7 @@ export default function Armory({
           {shelf === "Throw" && <Throwables level={levelOf(p.xp)} />}
           {shelf === "Wear" && <Wearables />}
           {shelf === "Corps" && <CorpsPage />}
-          {shelf === "Blasters" && mine ? (
+          {shelf === "Upgrade" && mine ? (
             <ul className="shopParts">
               <li>
                 <div>
@@ -291,19 +289,30 @@ export default function Armory({
               </li>
               {!kit.includes(id) && (
                 <li className="shopNote">
-                  Tap one of the three slots above to carry this instead.
+                  Tap “Put here” on one of the three above to carry this
+                  instead.
                 </li>
               )}
             </ul>
-          ) : shelf !== "Blasters" ? null : (
+          ) : shelf !== "Upgrade" ? null : (
             <p className="closetNote">
               {grown
-                ? "Buy it, then put it in one of the three slots above."
+                ? "Buy it and it goes straight on your rack."
                 : `Yours to buy from level ${a.level}. You’re level ${levelOf(p.xp)}, and everything you play counts.`}
             </p>
           )}
+          {shelf === "Blasters" && (
+            <WallBar w={wall} set={hang} n={shown.length} />
+          )}
+          {shelf === "Blasters" && !shown.length && (
+            <p className="closetNote">
+              {wall.own === "loved"
+                ? "No favorites yet. Tap the heart by a blaster’s name."
+                : "None like that."}
+            </p>
+          )}
           <div className="shopTiles armTiles" hidden={shelf !== "Blasters"}>
-            {arms.map((o) => {
+            {shown.map((o) => {
               const have = armed(o.id),
                 near = levelOf(p.xp) >= o.level
               return (
@@ -318,7 +327,9 @@ export default function Armory({
                   }}
                 >
                   <Turntable bits={o.bits} wide={96} high={56} dark={!have} />
-                  <b>{o.name}</b>
+                  <b>
+                    {o.name} {loved.includes(o.id) && <Heart on size={13} />}
+                  </b>
                   <small>
                     {have ? (
                       `Rank ${armRank(o.id)}`
@@ -334,7 +345,7 @@ export default function Armory({
               )
             })}
           </div>
-          {mine && shelf === "Blasters" && (
+          {mine && shelf === "Upgrade" && (
             <section>
               <h3>
                 Patterns{" "}
@@ -391,7 +402,7 @@ export default function Armory({
               </div>
             </section>
           )}
-          {mine && shelf === "Blasters" && (
+          {mine && shelf === "Upgrade" && (
             <section>
               <h3>Paint</h3>
               <p className="shopNote">
@@ -472,7 +483,11 @@ export default function Armory({
                 if (!buy("arm:" + id, a.price)) return
                 flight.sfx("all")
                 // Straight into the last slot, since that's why they bought it.
-                equip(2)
+                const next = [kit[0], kit[1], id]
+                fill(next)
+                set(next)
+                restock(rack + 1)
+                flight.sfx("grab")
               }}
             >
               {!grown ? (

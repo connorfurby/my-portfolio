@@ -27,7 +27,15 @@
   letter-spacing: 0;
 }
 .muster
-  :is(button, details, .musterModes, .musterPlaces, .musterSide, .pips, .quirks) {
+  :is(
+    button,
+    details,
+    .musterModes,
+    .musterPlaces,
+    .musterSide,
+    .pips,
+    .quirks
+  ) {
   pointer-events: auto;
 }
 /* The four children sit straight on the grid. */
@@ -693,4 +701,23 @@
     min-height: 32px;
     padding-block: 1px 4px;
   }
+}
+.musterRacks {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 3px;
+}
+.roam .musterKit .musterRacks button {
+  display: block;
+  min-height: 34px;
+  padding: 5px 9px;
+  color: #cbbfe4;
+  background: #161229d9;
+  box-shadow: none;
+  font-size: 15px;
+}
+.roam .musterKit .musterRacks button[aria-pressed="true"] {
+  color: #1a1433;
+  background: #ffcf8a;
 }

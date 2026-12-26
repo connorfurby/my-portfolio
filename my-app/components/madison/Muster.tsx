@@ -1,7 +1,8 @@
 "use client"
 import Image from "next/image"
-import { useEffect, useRef, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { armOf, rarity } from "./arms"
+import { racks, switchTo } from "./racks"
 import type { Bit } from "./engine"
 import { armRank } from "./mastery"
 import { Pips } from "./Levels"
@@ -62,6 +63,10 @@ export default function Muster({
   extra?: ReactNode
   children?: ReactNode
 }) {
+  // Which rack is in use, and what's on it once they've switched here.
+  const [rack, turn] = useState(racks),
+    [swapped, swap] = useState<string[] | null>(null)
+  const held = swapped ?? kit
   const strip = useRef<HTMLDivElement>(null),
     list = useRef<HTMLDivElement>(null),
     now = useRef({ modes, mode, choose, places, place, pick, go })
@@ -172,7 +177,22 @@ export default function Muster({
         )}
         <aside className="musterSide">
           <div className="musterKit">
-            {kit.map((id, i) => {
+            <div className="musterRacks" role="group" aria-label="Your racks">
+              {rack.list.map((r, i) => (
+                <button
+                  key={i}
+                  aria-pressed={i === rack.on}
+                  onClick={() => {
+                    const next = switchTo(i)
+                    turn(next)
+                    swap(next.list[i].ids)
+                  }}
+                >
+                  {r.name}
+                </button>
+              ))}
+            </div>
+            {held.map((id, i) => {
               const a = armOf(id)
               return (
                 <button
@@ -185,7 +205,11 @@ export default function Muster({
                     )
                   }
                 >
-                  <Turntable bits={models[i] ?? a.bits} wide={104} high={46} />
+                  <Turntable
+                    bits={(swapped ? null : models[i]) ?? a.bits}
+                    wide={104}
+                    high={46}
+                  />
                   <span>
                     <b>{a.name}</b>
                     <small>Rank {armRank(id)}</small>
