@@ -9,6 +9,7 @@ import * as v from "./volleys"
 import * as s from "./samples"
 import type { Bed, Hit } from "./samples"
 import { FIELD, saturday } from "./saturday"
+import { flight } from "./flight"
 import { tracks } from "./score"
 const { hypot, min, max, random } = Math
 const clamp = (v: number, a = 0, b = 1) => min(b, max(a, v))
@@ -456,6 +457,15 @@ export const sounds = {
   crash: s.plates,
   grab: s.grab,
   sip: s.espresso,
+  bounce: v.bounce,
+  net: v.net,
+  rim: v.rim,
+  board: v.board,
+  hole: v.hole,
+  caught: v.caught,
+  disc: v.disc,
+  tagged: v.tagged,
+  incoming: v.incoming,
   // Holding off the invaders.
   zap: b.zap,
   tick: b.tick,
@@ -539,13 +549,49 @@ export const sounds = {
 } satisfies Record<string, Hit>
 export type SoundName = keyof typeof sounds
 
-// Which tune suits where the camera is.
-function local({ leg, pos: [x], inside, snow }: Ear) {
-  const cold = snow > 0.3
+// Which tune suits where the camera is, and what is being played.
+function local({ leg, pos: [x], inside, snow, rain, night, shore }: Ear) {
+  const cold = snow > 0.3,
+    dark = night > 0.5,
+    mode = flight.mode,
+    kind = mode.includes(":") ? mode.slice(mode.indexOf(":") + 1) : ""
+  if (mode === "fight") return "hillfight"
+  if (mode === "defend") return "hold"
+  if (mode === "tag") return "lasertag"
+  if (mode === "royale") return "lastbus"
+  if (mode === "drive") return "race"
+  if (mode === "dive") return "sky"
+  if (mode === "craft") {
+    if (kind === "plane" || kind === "jet") return "sky"
+    if (kind === "train") return "terrace"
+    return "lake"
+  }
+  if (mode === "build") return "sport"
+  if (mode.startsWith("roam")) {
+    if (kind === "ride" || /^ride-/.test(kind)) {
+      const ride = kind === "ride" ? "" : kind.slice(5)
+      if (
+        /^(boat|jetski|standup|tourer|runabout|wakeboat|pontoon|sloop|kayak|canoe|sup|shell|airboat|flyboard|swan|swim)$/.test(
+          ride,
+        )
+      )
+        return "lake"
+      if (/^(plane|jetpack|heli|gyro|balloon|glider)$/.test(ride)) return "sky"
+      return "race"
+    }
+    if (/^out-/.test(kind))
+      return /fish|swim|angle|dive|boat|surf/.test(kind) ? "lake" : "sport"
+    if (rain) return "rainday"
+    if (cold && inside < 0.5) return "snow"
+    if (inside > 0.5) return "quiet"
+    if (shore < 40) return dark ? "nightwalk" : "lake"
+    if (dark) return "nightwalk"
+  }
+  if (rain && inside < 0.5) return "rainday"
   if (leg === "home") return "state"
   if (leg === "work") {
     if (inside > 0.5) return "quiet"
-    if (x > -1190) return "state"
+    if (x > -1190) return dark ? "nightwalk" : "state"
     if (x > -2000) return "terrace"
     return "gameday"
   }
@@ -553,9 +599,11 @@ function local({ leg, pos: [x], inside, snow }: Ear) {
     if (x > -1090) return "langdon"
     if (x < -2830) return "state"
     if (x < -2400) return cold && inside < 0.5 ? "snow" : "quiet"
-    return cold && x < -1700 ? "snow" : "terrace"
+    return cold && x < -1700 ? "snow" : dark ? "nightwalk" : "terrace"
   }
-  return cold ? "snow" : leg === "contact" ? "quiet" : "terrace"
+  if (cold) return "snow"
+  if (leg === "contact") return "quiet"
+  return dark ? "nightwalk" : "terrace"
 }
 
 export function createSound(mix: Mix) {

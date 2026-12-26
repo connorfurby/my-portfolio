@@ -10,7 +10,16 @@ import {
   type Arm,
 } from "./arms"
 import type { Bit, Engine, Figure, Free, Prop } from "./engine"
-import { ease, gait, outfit, person, stance, turned } from "./figures"
+import {
+  ease,
+  gait,
+  HITLONG,
+  outfit,
+  person,
+  stance,
+  struck,
+  turned,
+} from "./figures"
 import {
   dressArm,
   fitted,
@@ -108,6 +117,8 @@ type Folk = {
   sore: number
   from: Folk | null
   moved: number
+  hit: number
+  fallen: number
 }
 type Bunk = {
   x: number
@@ -581,6 +592,8 @@ export function tag(w: {
       sore: 9,
       from: null,
       moved: 0,
+      hit: 0,
+      fallen: 0,
     }
   }
   const foeH = w.hard,
@@ -627,7 +640,7 @@ export function tag(w: {
   const spawn = (f: Folk) => {
     ;[f.x, f.z] = spotFor(f)
     f.y = floorAt(f.x, f.z, homeY)
-    f.vy = f.down = f.load = f.pace = f.duck = 0
+    f.vy = f.down = f.load = f.pace = f.duck = f.hit = f.fallen = 0
     f.hp = f.me ? mostHp : HP
     f.safe = 1.6
     f.ammo = f.arm.mag
@@ -804,6 +817,7 @@ export function tag(w: {
   }
   const out = (f: Folk, by: Folk | null, weak: boolean) => {
     f.down = flags.length && !f.me ? 5.5 : BACK
+    f.fallen = 0
     f.outs++
     f.run = 0
     puff(f.x, f.y + 1.4, f.z, 34, solo ? gold : teams[f.team % 2].ink, 1.3)
@@ -838,7 +852,7 @@ export function tag(w: {
     }
     if (f.me) {
       combo = 0
-      w.sfx("thud")
+      w.sfx("tagged")
       shake = 1
     }
     if (
@@ -867,6 +881,7 @@ export function tag(w: {
       w.shout("Not yet", 1300)
     }
     f.sore = 0
+    f.hit = HITLONG
     f.from = by
     if (f.me) {
       painAt = clock
@@ -1781,7 +1796,6 @@ export function tag(w: {
     f.body.show(true)
     const p = f.pace / 5,
       { lean, bob } = gait(f.beat, p),
-      flat = f.down > 0 ? 1 : 0,
       won =
         phase === "over" &&
         (solo
@@ -1798,25 +1812,34 @@ export function tag(w: {
         clock + f.id,
       ),
       swing = st.swing!
-    if (!flat && !won) {
+    if (f.down <= 0 && !won) {
       swing[2] = 1.42 - f.pitch
       swing[3] = (f.load > 0 ? 0.9 : 1.3) - f.pitch
     }
+    const blow = struck(
+      swing,
+      f.down > 0 || won ? st.side : [0, 0, -0.1, -0.5, 0, 0],
+      f.hit,
+      f.down,
+      f.fallen,
+      clock,
+      f.id,
+    )
     f.body.pose({
       x: f.x,
-      y: f.y + bob - f.duck * 0.42 + flat * 0.25,
+      y: f.y + bob - f.duck * 0.42 + blow.lift,
       z: f.z,
       yaw: f.yaw,
-      pitch: flat * -PI * 0.48 + lean * (1 - flat),
-      roll: f.me ? -sideways * 0.06 : 0,
+      pitch: blow.pitch + lean * (1 - blow.fall),
+      roll: (f.me ? -sideways * 0.06 : 0) + blow.roll,
       floor: f.y,
       // Nobody can be tagged while they are still flickering.
       frost: f.safe > 0 && floor(clock * 10) % 2 ? 0.6 : 0,
-      swing,
-      side: flat || won ? st.side : [0, 0, -0.1, -0.5, 0, 0],
+      swing: blow.swing,
+      side: blow.side,
     })
     if (f.me) return
-    f.gun.show(!flat && !won)
+    f.gun.show(blow.fall < 0.35 && !won)
     f.gun.at(
       f.x + sin(f.yaw) * 0.62 - cos(f.yaw) * 0.34,
       f.y + 1.52 - f.duck * 0.55 - (f.load > 0 ? 0.25 : 0),
@@ -2084,8 +2107,10 @@ export function tag(w: {
       }
       mine(dt, h)
       for (const f of folk) {
+        f.hit = max(0, f.hit - dt)
         if (f.down > 0) {
           f.down -= dt
+          f.fallen += dt
           f.pace = 0
           if (f.down <= 0 && phase === "play") spawn(f)
           else if (f.down <= 0) f.down = 0.01

@@ -22,7 +22,7 @@ import {
   type Kind,
 } from "./arms"
 import type { Bit, Engine, Free, Prop } from "./engine"
-import { ease, gait, stance, turned } from "./figures"
+import { ease, gait, HITLONG, stance, struck, turned } from "./figures"
 import {
   cutout,
   dressArm,
@@ -863,6 +863,8 @@ export function siege(w: {
     armor = 0,
     down = 0,
     sore = 0,
+    flinch = 0,
+    fallen = 0,
     arm = 0,
     since = 9,
     spin = 0,
@@ -1523,6 +1525,7 @@ export function siege(w: {
     }
     hp -= left
     sore = 5 - tr.regen
+    flinch = HITLONG
     if (cold) icy = max(icy, cold)
     shake = max(shake, min(0.6, n / 40))
     painFrom = atan2(fx - x, fz - z)
@@ -1539,6 +1542,7 @@ export function siege(w: {
     if (hp <= 0) {
       hp = 0
       down = solo ? 3 : 5
+      fallen = 0
       downs++
       if (w.rule === "lone") return end(false)
       if (w.rule === "show") stepBack()
@@ -1734,7 +1738,7 @@ export function siege(w: {
       tale && wave === WAVES ? "Last wave" : tale ? n.name : `Wave ${wave}`,
       1500,
     )
-    w.sfx("whistle")
+    w.sfx("incoming")
   }
   const calm = () => {
     phase = "rest"
@@ -4045,8 +4049,10 @@ export function siege(w: {
       pitch += back_
     }
     pitch = max(-1.1, min(0.9, pitch + h.tip * drag))
+    flinch = max(0, flinch - dt)
     if (down > 0) {
       down -= dt
+      fallen += dt
       if (down <= 0 && playing) {
         hp = full()
         if (!solo) {
@@ -4059,6 +4065,8 @@ export function siege(w: {
         }
         y = floorAt(x, z, solo ? y : homeY)
         safe = 2
+        fallen = 0
+        flinch = 0
         // Room to get up again.
         if (solo)
           for (const e of list)
@@ -5491,7 +5499,6 @@ export function siege(w: {
   function bodyPose(armed: boolean, air: boolean) {
     const p = pace / 5,
       { lean, bob } = gait(beat, p),
-      flat = down > 0 ? min(1, (5 - down) * 3) : 0,
       cheer_ = phase === "over" && shield > 0,
       st = stance(
         {
@@ -5504,29 +5511,36 @@ export function siege(w: {
         clock,
       ),
       swing = st.swing!
-    if (armed && !flat) {
+    if (armed && down <= 0) {
       swing[2] = 1.42 - pitch - recoil * 0.25
       swing[3] = (loading > 0 || eating ? 0.9 : 1.3) - pitch
       if (eating) swing[2] = 2.1 + sin(clock * 14) * 0.2
       if (punch > 0.35) swing[2] = 2.4
     }
+    const blow = struck(
+      swing,
+      armed && down <= 0 ? [0, 0, -0.1, -0.5, 0, 0] : st.side,
+      flinch,
+      down,
+      fallen,
+      clock,
+    )
     me.pose({
       x,
       y:
         y +
         bob -
         duck * 0.42 +
-        flat * 0.25 +
+        blow.lift +
         (cheer_ ? abs(sin(clock * 6)) * 0.7 : 0),
       z,
       yaw,
-      pitch:
-        flat * -PI * 0.48 + (dashT > 0 && slide ? -0.6 : lean) * (1 - flat),
-      roll: -sideways * 0.06,
+      pitch: blow.pitch + (dashT > 0 && slide ? -0.6 : lean) * (1 - blow.fall),
+      roll: -sideways * 0.06 + blow.roll,
       floor: y,
       frost: icy > 0 ? 0.35 : 0,
-      swing,
-      side: armed && !flat ? [0, 0, -0.1, -0.5, 0, 0] : st.side,
+      swing: blow.swing,
+      side: blow.side,
     })
   }
   return {

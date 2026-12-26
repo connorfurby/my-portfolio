@@ -7,13 +7,23 @@ import type { Mix, SoundBox } from "./sound"
 const KEY = "madison-sound"
 // The names live here so the sounds only load when somebody wants them.
 const choices = [
-  ["ride", "Follow the ride", "Changes with the part of town"],
+  ["ride", "Follow the ride", "Changes with the ride, the walk and the game"],
   ["terrace", "Terrace Nights", "Electric piano on a warm evening"],
   ["state", "Eight Bit State", "Chiptune for a busy street"],
   ["gameday", "Game Day", "Brass and a drumline"],
   ["langdon", "Night Drive", "Synths with the windows down"],
   ["snow", "First Snow", "A music box and a quiet lake"],
   ["quiet", "Study Hours", "Soft piano for getting work done"],
+  ["nightwalk", "After Hours", "Walking home once the lamps are on"],
+  ["lake", "Mendota", "Slow water, and a wake behind you"],
+  ["race", "On the Clock", "A course, a throttle, and no spare seconds"],
+  ["hold", "Hold the Line", "Something is coming down the hill"],
+  ["lasertag", "Tagged", "Bright and quick, and nobody keeps bruises"],
+  ["lastbus", "Last Bus", "Fifty people, one way home"],
+  ["sport", "Rematch", "Bags, a ball, a disc, and another go"],
+  ["sky", "High Enough", "The streets as a pattern, not a place"],
+  ["rainday", "Hood Up", "Wet streets and nowhere that needs getting to"],
+  ["hillfight", "Bascom Snow", "Somebody on the hill is already winding up"],
   ["off", "No music", "Just the city"],
 ] as const
 type State = Mix & { on: boolean }

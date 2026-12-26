@@ -320,7 +320,7 @@ export function volley(w: Field): Sport {
                   bv = -Math.sign(bv) * 0.02
                   last = j
                   q.arms = 1
-                  w.sound("thud")
+                  w.sound("caught")
                   if (!j) {
                     blocks++
                     score += 6

@@ -300,11 +300,11 @@ export function cornhole(w: Field): Sport {
         if (hit === "hole") {
           const b = all.filter((q) => q.at === "in").pop(),
             who = all[all.length - 1]
-          w.sound("coin")
+          w.sound("hole")
           if (who?.mine) holes++
           if (b)
             w.shout(who?.mine ? "In the hole!" : "They drained it", !who?.mine)
-        } else if (hit) w.sound(hit === "board" ? "thump" : "thud")
+        } else if (hit) w.sound(hit === "board" ? "board" : "bounce")
       }
       if (
         phase === "fly" &&

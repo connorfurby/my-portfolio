@@ -5,7 +5,7 @@ import { X } from "./icons"
 import { setSound, soundBox, useSound } from "./Mixer"
 import type { SoundName } from "./sound"
 
-// Six stations on a dial, static in between, and a few buttons a student DJ
+// Nine stations on a dial, static in between, and a few buttons a student DJ
 // would be told not to press.
 const stations: [number, string, string, string, string][] = [
   [
@@ -14,6 +14,13 @@ const stations: [number, string, string, string, string][] = [
     "Study Hours",
     "College Library",
     "Soft piano. No talking, please.",
+  ],
+  [
+    90.7,
+    "nightwalk",
+    "After Hours",
+    "The walk home",
+    "Once the lamps are on and the street is quieter.",
   ],
   [
     92.3,
@@ -30,11 +37,25 @@ const stations: [number, string, string, string, string][] = [
     "Synths, with the windows down.",
   ],
   [
+    97.9,
+    "lake",
+    "Mendota",
+    "The lakeshore",
+    "Slow water, from somewhere out past the pier.",
+  ],
+  [
     99.1,
     "state",
     "Eight Bit State",
     "State Street",
     "Chiptune for a busy sidewalk.",
+  ],
+  [
+    101.3,
+    "rainday",
+    "Hood Up",
+    "A wet afternoon",
+    "Rain on the glass, and nowhere that needs getting to.",
   ],
   [
     103.5,
@@ -137,7 +158,7 @@ export default function Radio({ leave }: { leave: () => void }) {
       <header>
         <h2>
           Campus radio
-          <small>Six stations, one for each part of town.</small>
+          <small>Stations for the parts of town, and for the weather.</small>
         </h2>
         <button aria-label="Close" onClick={() => box.current?.close()}>
           <X size={20} />

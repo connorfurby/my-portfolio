@@ -15,6 +15,8 @@ export const riding = () => {
 // Shared by the hero controls and the canvas behind the whole page.
 export const flight = {
   night: false,
+  // What Explore has open: a mode, or a mode and what it was given, or "".
+  mode: "",
   wake: () => {},
   // Told where the camera is while the sound is on, or null with no city up.
   hear: null as null | ((ear: Ear | null) => void),

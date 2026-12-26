@@ -3,7 +3,9 @@ import type { Ctx, Hit, Out } from "./samples"
 
 // What a blaster sounds like, built up the way real ones are: a crack at the
 // front, a body with some weight, something low that you feel, and the street
-// giving a bit of it back. Everything is made on the spot, so nothing loads.
+// giving a bit of it back. The games have a few of their own at the end: a
+// ball, a net, a rim, a bag on a board, a disc, a tag. Everything is made on
+// the spot, so nothing loads.
 const { random } = Math
 type Desk = { dry: GainNode; loud: GainNode; wet: GainNode }
 const desks = new WeakMap<Ctx, Desk>()
@@ -482,4 +484,45 @@ export const rack: Hit = (c, out, at) => {
   burst(c, out, at, "bandpass", 1500, 900, 0.05, 0.4)
   burst(c, out, at + 0.1, "bandpass", 2300, 1500, 0.045, 0.46)
   slide(c, out, at + 0.1, "square", 260, 170, 0.04, 0.07)
+}
+// ------------------------------------------------------------------- the games
+export const bounce = shot((c, { dry, loud }, at) => {
+  low(c, dry, at, 180, 0.55, 0.08)
+  burst(c, loud, at, "bandpass", 680, 240, 0.07, 0.42)
+})
+export const net: Hit = (c, out, at) => {
+  burst(c, out, at, "highpass", 4200, 1800, 0.16, 0.38)
+  slide(c, out, at, "sine", 1400, 420, 0.12, 0.08)
+}
+export const rim = shot((c, { dry, loud }, at) => {
+  slide(c, loud, at, "triangle", 920, 640, 0.09, 0.22)
+  burst(c, dry, at, "bandpass", 1800, 700, 0.06, 0.35)
+  slide(c, dry, at + 0.05, "sine", 540, 280, 0.08, 0.1)
+})
+export const board = shot((c, { dry, loud }, at) => {
+  burst(c, loud, at, "lowpass", 1400, 280, 0.09, 0.55)
+  low(c, dry, at, 140, 0.4, 0.1)
+})
+export const hole: Hit = (c, out, at) => {
+  slide(c, out, at, "sine", 520, 180, 0.14, 0.16)
+  burst(c, out, at, "bandpass", 900, 260, 0.1, 0.28)
+  slide(c, out, at + 0.08, "triangle", 880, 1320, 0.12, 0.1)
+}
+export const caught = shot((c, { dry }, at) => {
+  burst(c, dry, at, "bandpass", 1100, 380, 0.06, 0.4)
+  low(c, dry, at, 160, 0.28, 0.07)
+})
+export const disc = shot((c, { dry, loud }, at) => {
+  burst(c, loud, at, "bandpass", 2400, 900, 0.08, 0.32)
+  slide(c, dry, at, "triangle", 1680, 920, 0.1, 0.12)
+})
+export const tagged: Hit = (c, out, at) => {
+  slide(c, out, at, "square", 740, 220, 0.16, 0.12)
+  slide(c, out, at + 0.08, "sine", 420, 140, 0.18, 0.14)
+  burst(c, out, at, "bandpass", 1600, 400, 0.12, 0.22)
+}
+export const incoming: Hit = (c, out, at) => {
+  slide(c, out, at, "sawtooth", 180, 420, 0.28, 0.1)
+  slide(c, out, at + 0.18, "square", 520, 180, 0.22, 0.08)
+  burst(c, out, at, "lowpass", 800, 160, 0.4, 0.3)
 }

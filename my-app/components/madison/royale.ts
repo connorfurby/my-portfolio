@@ -2,7 +2,16 @@ import { armOf, armPaint, modelOf, type Arm } from "./arms"
 import { quad, rally } from "./autos"
 import { sport } from "./cycles"
 import type { Bit, Engine, Figure, Free, Prop } from "./engine"
-import { ease, gait, outfit, person, stance, turned } from "./figures"
+import {
+  ease,
+  gait,
+  HITLONG,
+  outfit,
+  person,
+  stance,
+  struck,
+  turned,
+} from "./figures"
 import {
   dressArm,
   fitted,
@@ -114,6 +123,7 @@ export type Who = {
   oy: number
   side: number
   sore: number
+  hit: number
   by: Who | null
   stuck: number
   heal: number
@@ -722,6 +732,7 @@ export function royale(w: {
     oy: 0,
     side: random() < 0.5 ? -1 : 1,
     sore: 9,
+    hit: 0,
     by: null,
     stuck: 0,
     heal: 0,
@@ -1097,6 +1108,7 @@ export function royale(w: {
     f.warm -= soaked
     f.hp -= by_ - soaked
     f.heal = 0
+    f.hit = HITLONG
     if (by) {
       f.sore = 0
       f.by = by
@@ -2442,6 +2454,7 @@ export function royale(w: {
   const drift = (f: Who, dt: number) => {
     f.see = null
     f.sore += dt
+    f.hit = max(0, f.hit - dt)
     if (f.sore > 8 && f.hp < 100) f.hp = min(100, f.hp + 9 * dt)
     if (f.sore > 8 && f.warm < 50) f.warm = min(50, f.warm + 3 * dt)
     if (f.duel) return
@@ -2480,6 +2493,7 @@ export function royale(w: {
       react = 0.9 - h * 0.6,
       a = armOf(f.arm.id)
     f.sore += dt
+    f.hit = max(0, f.hit - dt)
     f.since += dt
     f.slow = max(0, f.slow - dt)
     f.look -= dt
@@ -2909,9 +2923,18 @@ export function royale(w: {
         ? [0, 0, -0.2, 0.2, 0, 0]
         : [0, 0, -1.25 + flap, 1.25 + flap, -0.3, 0.3]
     }
+    const blow =
+      !air && !open && !seat
+        ? struck(swing, side, f.hit, 0, 0, clock, f.id)
+        : null
     body.pose({
       x: f.x + (seat ? sin(car!.yaw) * seat[1] : 0),
-      y: f.y + bob - f.duck * 0.42 + (seat ? seat[0] - 0.3 : 0),
+      y:
+        f.y +
+        bob -
+        f.duck * 0.42 +
+        (seat ? seat[0] - 0.3 : 0) +
+        (blow ? blow.lift : 0),
       z: f.z + (seat ? cos(car!.yaw) * seat[1] : 0),
       yaw: seat ? car!.yaw : mine_ && open ? head : f.yaw,
       pitch:
@@ -2921,20 +2944,21 @@ export function royale(w: {
             : 1.35
           : open
             ? 0.12 + (mine_ ? nose * 0.5 : 0)
-            : lean - (mine_ && skid > 0 ? 0.55 : 0),
-      roll: mine_
-        ? open
-          ? -bank * 0.8
-          : air
-            ? -bank * 0.9
-            : -sideways * 0.06
-        : open
-          ? sin(clock * 0.7 + f.id) * 0.3
-          : 0,
+            : lean - (mine_ && skid > 0 ? 0.55 : 0) + (blow ? blow.pitch : 0),
+      roll:
+        (mine_
+          ? open
+            ? -bank * 0.8
+            : air
+              ? -bank * 0.9
+              : -sideways * 0.06
+          : open
+            ? sin(clock * 0.7 + f.id) * 0.3
+            : 0) + (blow ? blow.roll : 0),
       floor: air ? -99 : f.y,
       frost: f.slow > 0 ? 0.6 : outside(f.x, f.z) ? 0.3 : 0,
-      swing,
-      side,
+      swing: blow ? blow.swing : swing,
+      side: blow ? blow.side : side,
     })
     if (open)
       f.silk!.at(
@@ -3640,6 +3664,7 @@ export function royale(w: {
       } else if (phase === "air") sky(dt, h)
       else if (phase === "ground") {
         me.sore += dt
+        me.hit = max(0, me.hit - dt)
         if (car) drive(dt, h)
         else mine(dt, h)
         for (let i = lying.length - 1; i >= 0; i--) {

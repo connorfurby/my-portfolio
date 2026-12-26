@@ -406,6 +406,57 @@ export const gait = (beat: number, pace: number) => ({
   lean: min(0.22, pace * 0.08),
   bob: abs(cos(beat)) * min(0.12, pace * 0.07),
 })
+// How long a hit stays on the body, and how long a fall takes to finish.
+export const HITLONG = 0.62
+// A hit throws the arms and the head; going down is a fall, not a freeze.
+// `hit` and `down` are seconds left. `fallen` is how long they have been down.
+export function struck(
+  swing: number[],
+  side: number[] | undefined,
+  hit: number,
+  down: number,
+  fallen: number,
+  time: number,
+  seed = 0,
+) {
+  const out = side ? side.slice() : [0, 0, 0, 0, 0, 0],
+    fall = down > 0 ? min(1, fallen / 0.58) : 0,
+    rise = down > 0 && down < 0.5 ? 1 - down / 0.5 : 0,
+    shown = fall * (1 - rise * 0.88),
+    punch =
+      hit > 0
+        ? sin(min(1, (HITLONG - hit) / HITLONG) * PI) * min(1, hit * 8)
+        : 0,
+    lean = seed % 2 ? 1 : -1
+  if (punch) {
+    swing[1] -= 0.42 * punch
+    swing[2] += 1.05 * punch
+    swing[3] += 1.2 * punch
+    swing[4] += 0.42 * punch
+    swing[5] -= 0.28 * punch
+    out[2] += 0.5 * punch * lean
+    out[3] -= 0.42 * punch * lean
+    out[4] += 0.18 * punch
+    out[5] -= 0.14 * punch
+  }
+  if (shown) {
+    const twitch = down > 0.55 ? sin(time * 8 + seed) * 0.1 * shown : 0
+    swing[2] += (2.35 + twitch - swing[2]) * shown
+    swing[3] += (2.15 - twitch - swing[3]) * shown
+    swing[4] += (0.22 - swing[4]) * shown
+    swing[5] += (-0.18 - swing[5]) * shown
+    out[2] += (0.55 - out[2]) * shown
+    out[3] += (-0.5 - out[3]) * shown
+  }
+  return {
+    swing,
+    side: out,
+    fall: shown,
+    pitch: shown * -PI * 0.48 - punch * 0.62,
+    roll: punch * 0.32 * lean + shown * 0.14 * lean,
+    lift: shown * 0.28 - punch * 0.1 - rise * 0.12,
+  }
+}
 export const turned = (from: number, to: number, k: number) => {
   let d = (to - from) % (PI * 2)
   if (d > PI) d -= PI * 2

@@ -1,4 +1,4 @@
-// Six original loops, written and rendered by scripts/sound/music.py.
+// Original loops for the rides, the walks and the games, from scripts/sound/music.py.
 export const tracks = [
   {
     id: "terrace",
@@ -41,5 +41,75 @@ export const tracks = [
     note: "Soft piano for getting work done",
     long: 84.7059,
     level: 1,
+  },
+  {
+    id: "nightwalk",
+    name: "After Hours",
+    note: "Walking home once the lamps are on",
+    long: 73.8461,
+    level: 0.9,
+  },
+  {
+    id: "lake",
+    name: "Mendota",
+    note: "Slow water, and a wake behind you",
+    long: 82.2857,
+    level: 0.95,
+  },
+  {
+    id: "race",
+    name: "On the Clock",
+    note: "A course, a throttle, and no spare seconds",
+    long: 57.3134,
+    level: 0.85,
+  },
+  {
+    id: "hold",
+    name: "Hold the Line",
+    note: "Something is coming down the hill",
+    long: 54.0845,
+    level: 0.85,
+  },
+  {
+    id: "lasertag",
+    name: "Tagged",
+    note: "Bright and quick, and nobody keeps bruises",
+    long: 60,
+    level: 0.82,
+  },
+  {
+    id: "lastbus",
+    name: "Last Bus",
+    note: "Fifty people, one way home",
+    long: 71.1111,
+    level: 0.85,
+  },
+  {
+    id: "sport",
+    name: "Rematch",
+    note: "Bags, a ball, a disc, and another go",
+    long: 64,
+    level: 0.85,
+  },
+  {
+    id: "sky",
+    name: "High Enough",
+    note: "The streets as a pattern, not a place",
+    long: 62.6087,
+    level: 0.9,
+  },
+  {
+    id: "rainday",
+    name: "Hood Up",
+    note: "Wet streets and nowhere that needs getting to",
+    long: 77.8378,
+    level: 0.95,
+  },
+  {
+    id: "hillfight",
+    name: "Bascom Snow",
+    note: "Somebody on the hill is already winding up",
+    long: 51.4286,
+    level: 0.85,
   },
 ] as const

@@ -398,7 +398,365 @@ def quiet():
     s.finish(-19.0, 1.05)
 
 
-SONGS = dict(terrace=terrace, state=state, gameday=gameday, langdon=langdon, snow=snow, quiet=quiet)
+def nightwalk():
+    # After the lamps come on, walking home with nobody much about.
+    s = Song("nightwalk", 78, 96, swing=0.08, size=3.4, bright=3800)
+    C = {
+        "Am": (45, [57, 60, 64]),
+        "F": (41, [57, 60, 65]),
+        "C": (36, [55, 60, 64]),
+        "G": (43, [55, 59, 62]),
+        "Dm": (38, [53, 57, 62]),
+        "E": (40, [56, 59, 64]),
+    }
+    P = "Am F C G Am F Dm E".split() + "F C Dm Am F G E E".split() + "Am F C G Am F Dm Am".split()
+    pad, bass, keys = [], [], []
+    for i, c in enumerate(P):
+        r, v = C[c]
+        t = i * 4
+        pad += [(t, n, 3.9, 0.42) for n in v]
+        bass += [(t, r, 1.8, 0.7), (t + 2.5, r + 7, 1.2, 0.5)]
+        keys += [(t + 0.5, n, 0.7, 0.38) for n in v] + [(t + 2.5, n, 0.6, 0.32) for n in v[1:]]
+    s.play(89, pad, 0.48, 0, 0.55, low=2800)
+    s.play(32, bass, 0.9, 0, 0.04, low=900)
+    s.play(4, keys, 0.55, -0.2, 0.35, low=3600)
+    lead = tune("""r:1 A4:1 C5:1.5 B4:.5 | A4:2 E4:1 G4:1 | r:1 G4:1 C5:1 E5:1 | D5:2 B4:2
+      | r:1 A4:1 C5:1 E5:1 | F5:2 C5:1 A4:1 | D5:1.5 C5:.5 A4:2 | B4:3 r:1
+      | A4:1 C5:1 E5:2 | F5:1 E5:1 C5:2 | D5:2 A4:2 | E5:3 r:1
+      | F5:1 E5:1 C5:1 A4:1 | G4:1 B4:1 D5:2 | E5:2 B4:2 | A4:3 r:1
+      | r:1 C5:1 E5:1 A5:1 | G5:2 E5:2 | F5:1 E5:1 C5:2 | D5:3 r:1
+      | E5:1 D5:1 C5:1 A4:1 | G4:2 E4:2 | A4:4 | r:4""", vel=0.58)
+    s.play(73, lead, 0.7, 0.18, 0.5, low=4200)
+    d = bars("x.......x.......", 36, 24, vel=0.7) + bars("....x.......x...", 38, 24, vel=0.42)
+    d += bars("x.o.x.o.x.o.x.o.", 42, 24, vel=0.28)
+    s.play(8, d, 0.7, 0, 0.18, bank=128, low=6200)
+    dust(s, 0.06)
+    s.finish(-18.0, 1.12)
+
+
+def lake():
+    # Out on the water, slow enough that the wake can catch up.
+    s = Song("lake", 70, 96, size=3.8, bright=4600)
+    C = {
+        "D": (38, [54, 57, 62]),
+        "A": (45, [52, 57, 61]),
+        "Bm": (47, [54, 59, 62]),
+        "G": (43, [55, 59, 62]),
+        "Em": (40, [52, 55, 59]),
+        "F#m": (42, [54, 57, 61]),
+    }
+    P = "D A Bm G D A Em A".split() + "G D A Bm G A D D".split() + "Bm F#m G D Em A D D".split()
+    pad, bass, arp = [], [], []
+    for i, c in enumerate(P):
+        r, v = C[c]
+        t = i * 4
+        pad += [(t, n, 3.95, 0.4) for n in v]
+        bass += [(t, r, 3.6, 0.62)]
+        seq = v + v[::-1]
+        arp += [(t + k * 0.5, seq[k % 6] + 12, 0.42, 0.4 if k % 2 else 0.55) for k in range(8)]
+    s.play(89, pad, 0.42, 0, 0.6, low=2600)
+    s.play(32, bass, 0.85, 0, 0.05, low=800)
+    s.play(46, arp, 0.38, 0.35, 0.55, low=4800)
+    lead = tune("""r:1 F#4:1 A4:1 D5:1 | C#5:2 A4:2 | B4:1 D5:1 F#5:2 | E5:2 D5:2
+      | r:1 A4:1 D5:1 F#5:1 | E5:2 C#5:2 | D5:3 r:1 | E5:2 A4:2
+      | D5:1 F#5:1 A5:2 | G5:2 F#5:2 | E5:1 D5:1 C#5:2 | B4:3 r:1
+      | A4:1 B4:1 D5:2 | E5:2 C#5:2 | D5:4 | r:4
+      | F#5:2 D5:2 | E5:1 D5:1 C#5:2 | D5:1 E5:1 F#5:2 | A5:3 r:1
+      | G5:2 E5:2 | F#5:2 A5:2 | D5:4 | r:4""", vel=0.54)
+    s.play(73, lead, 0.72, -0.1, 0.55, low=4000)
+    s.play(11, [(b, midi(n) + 12, d, v * 0.4) for b, n, d, v in lead if n != "r" and b >= 32], 0.28, 0.4, 0.6)
+    dust(s, 0.04)
+    s.finish(-18.5, 1.08)
+
+
+def race():
+    # A course with a clock on it. Keep the throttle where it is.
+    s = Song("race", 134, 128, size=1.6, bright=6800)
+    prog = "Em C G D Em C D D".split() * 2 + "C G D Em C G Am D".split() + "Em C G D Em C D Em".split()
+    T = {"Em": [64, 67, 71], "C": [60, 64, 67], "G": [59, 62, 67], "D": [62, 66, 69], "Am": [57, 60, 64]}
+    R = {"Em": 40, "C": 36, "G": 43, "D": 38, "Am": 45}
+    bass, keys, arp = [], [], []
+    for i, c in enumerate(prog):
+        t = i * 4
+        for k in range(8):
+            bass.append((t + k * 0.5, R[c] + (12 if k in (3, 7) else 0), 0.38, 0.95 if k % 2 == 0 else 0.7))
+        keys += [(t, n, 1.6, 0.48) for n in T[c]] + [(t + 2, n, 1.5, 0.4) for n in T[c]]
+        up = [n + 12 for n in T[c]]
+        arp += [(t + k * 0.25, up[k % 3], 0.2, 0.45) for k in range(16)]
+    s.play(38, bass, 0.95, 0, 0.03, low=1400)
+    s.play(81, keys, 0.42, -0.3, 0.28, low=4200)
+    chip(s, arp, 0.25, 0.28, 0.4, 0.3, decay=8, low=5400)
+    lead = tune("""E5:1 B4:.5 E5:.5 G5:1 E5:1 | D5:1 C5:.5 D5:.5 E5:1 G5:1 | B4:1 D5:1 G5:1 D5:1 | A4:1 D5:1 F#5:2
+      | E5:1 B4:.5 E5:.5 G5:1 B5:1 | A5:1 G5:.5 E5:.5 D5:1 C5:1 | D5:1 F#5:1 A5:1 F#5:1 | E5:2 D5:1 B4:1
+      | E5:1 B4:.5 E5:.5 G5:1 E5:1 | D5:1 C5:.5 D5:.5 E5:1 G5:1 | B4:1 D5:1 G5:1 B5:1 | A5:2 F#5:2
+      | G5:1 E5:1 C5:1 E5:1 | D5:1 B4:1 G4:1 B4:1 | A4:1 D5:1 F#5:1 A5:1 | B4:1 D5:1 E5:2
+      | C5:1 E5:1 G5:2 | B4:1 D5:1 G5:2 | A4:1 D5:1 F#5:2 | E5:1 G5:1 B5:2
+      | C5:1 E5:1 G5:1 E5:1 | D5:1 G5:1 B5:2 | A5:1 E5:1 C5:1 A4:1 | D5:2 F#5:1 A5:1
+      | E5:1 B4:.5 E5:.5 G5:1 E5:1 | D5:1 C5:.5 D5:.5 E5:1 G5:1 | B4:1 D5:1 G5:1 D5:1 | A4:1 D5:1 F#5:2
+      | E5:1 G5:1 B5:1 G5:1 | A5:1 G5:1 E5:1 C5:1 | D5:1 F#5:1 A5:1 D5:1 | E5:3 r:1""", vel=0.74)
+    chip(s, lead, 0.5, 0.82, 0.04, 0.28, vibrato=0.02, decay=2.4, low=4400)
+    d = bars("x...x...x...x...", 36, 32, vel=0.95) + bars("....X.......X...", 38, 32, vel=0.78)
+    d += bars("x.x.x.x.x.x.x.x.", 42, 32, vel=0.4) + bars("........x.......", 46, 32, vel=0.34)
+    d += [(b, 49, 1, 0.45) for b in (0, 32, 64, 96)]
+    s.play(24, d, 1.0, 0, 0.1, bank=128)
+    t = np.arange(s.n) / SR * s.bpm / 60
+    s.finish(-17.2, 1.18, duck=1 - 0.28 * np.exp(-(t % 1) * 6))
+
+
+def hold():
+    # Something is coming down the hill, and it is not the bus.
+    s = Song("hold", 142, 128, size=2.0, bright=5200)
+    prog = "Dm Bb C Dm Dm Bb A A".split() * 2 + "Bb F C Dm Bb C A A".split() + "Dm Bb C Dm Dm Bb A Dm".split()
+    T = {"Dm": [62, 65, 69], "Bb": [58, 62, 65], "C": [60, 64, 67], "A": [57, 61, 64], "F": [57, 60, 65]}
+    R = {"Dm": 38, "Bb": 34, "C": 36, "A": 33, "F": 41}
+    bass, stab = [], []
+    for i, c in enumerate(prog):
+        t = i * 4
+        for k in range(8):
+            bass.append((t + k * 0.5, R[c], 0.28, 1 if k % 2 == 0 else 0.62))
+        stab += [(t + o, n, 0.28, 0.7) for n in T[c] for o in (0.5, 2.5)]
+    s.play(38, bass, 1.0, 0, 0.03, low=1200)
+    s.play(62, stab, 0.55, -0.25, 0.3, legato=0.7)
+    lead = tune("""D5:.5 F5:.5 A5:1 F5:.5 D5:.5 A4:1 | F4:.5 Bb4:.5 D5:1 Bb4:1 F4:1 | G4:.5 C5:.5 E5:1 C5:1 G4:1 | D5:1 F5:1 A5:2
+      | D5:.5 F5:.5 A5:1 F5:.5 D5:.5 A4:1 | F4:.5 Bb4:.5 D5:1 F5:1 D5:1 | A4:1 C#5:1 E5:1 A5:1 | A5:2 E5:2
+      | D5:.5 F5:.5 A5:1 F5:.5 D5:.5 A4:1 | F4:.5 Bb4:.5 D5:1 Bb4:1 F4:1 | G4:.5 C5:.5 E5:1 C5:1 G4:1 | D5:1 F5:1 A5:2
+      | D5:.5 F5:.5 A5:1 D6:1 A5:1 | F5:1 D5:1 Bb4:1 D5:1 | A4:1 C#5:1 E5:1 G5:1 | A5:3 r:1
+      | F5:1 D5:1 Bb4:1 D5:1 | C5:1 A4:1 F4:1 A4:1 | G4:1 C5:1 E5:2 | D5:1 F5:1 A5:2
+      | F5:1 D5:1 Bb4:1 F5:1 | G5:1 E5:1 C5:1 G4:1 | A4:1 C#5:1 E5:1 A5:1 | A5:2 r:2
+      | D5:.5 F5:.5 A5:1 F5:.5 D5:.5 A4:1 | F4:.5 Bb4:.5 D5:1 Bb4:1 F4:1 | G4:.5 C5:.5 E5:1 C5:1 G4:1 | D5:1 F5:1 A5:2
+      | D5:1 F5:1 A5:1 D6:1 | Bb5:1 F5:1 D5:1 Bb4:1 | A4:1 C#5:1 E5:1 A5:1 | D5:3 r:1""", vel=0.8)
+    s.play(81, lead, 0.7, 0.1, 0.32, low=3600, legato=0.78)
+    chip(s, shift(lead, 0, -12, 0.55), 0.25, 0.32, -0.35, 0.28, decay=3)
+    d = bars("x...x...x...x...", 36, 32, vel=1) + bars("....X.......X...", 38, 32, vel=0.82)
+    d += bars("x.xXx.xXx.xXx.xX", 42, 32, vel=0.42)
+    d += [e for k in (4, 8, 12, 16, 20, 24, 28, 32) for e in grid("x.xxX.X.", 45, start=k * 4 - 2, vel=0.5)]
+    s.play(16, d, 1.05, 0, 0.14, bank=128)
+    s.finish(-17.0, 1.2)
+
+
+def lasertag():
+    # Bright, quick, and nobody is keeping score of bruises.
+    s = Song("lasertag", 128, 128, swing=0.04, size=1.5, bright=7000)
+    prog = "F C Dm Bb F C Bb C".split() * 2 + "Dm Bb F C Dm Bb C C".split() + "F C Dm Bb F C Bb F".split()
+    T = {"F": [65, 69, 72], "C": [64, 67, 72], "Dm": [62, 65, 69], "Bb": [62, 65, 70]}
+    R = {"F": 41, "C": 36, "Dm": 38, "Bb": 46}
+    bass, arp = [], []
+    for i, c in enumerate(prog):
+        t = i * 4
+        for k, n in enumerate([0, 0, 12, 0, 7, 0, 12, 7]):
+            bass.append((t + k * 0.5, R[c] + n, 0.36, 0.9 if k % 2 == 0 else 0.6))
+        up = T[c]
+        arp += [(t + k * 0.25, up[k % 3] + (12 if k % 8 > 4 else 0), 0.18, 0.5) for k in range(16)]
+    s.play(33, bass, 0.9, 0, 0.03, low=2000)
+    chip(s, arp, 0.125, 0.32, 0.42, 0.32, decay=10, low=5600)
+    lead = tune("""A5:1 F5:.5 C5:.5 F5:1 A5:1 | G5:1 E5:.5 C5:.5 E5:1 G5:1 | A5:.5 F5:.5 D5:1 F5:1 A5:1 | F5:1 D5:1 Bb4:1 D5:1
+      | A5:1 F5:.5 C5:.5 F5:1 C6:1 | G5:1 E5:1 C5:1 G5:1 | F5:1 D5:1 Bb4:1 F5:1 | G5:1 E5:1 C5:2
+      | A5:1 F5:.5 C5:.5 F5:1 A5:1 | G5:1 E5:.5 C5:.5 E5:1 G5:1 | A5:.5 F5:.5 D5:1 F5:1 A5:1 | F5:1 D5:1 Bb4:1 D5:1
+      | A5:1 C6:1 A5:1 F5:1 | G5:1 E5:1 C5:1 G4:1 | F5:1 D5:1 Bb4:1 D5:1 | C5:1 E5:1 G5:2
+      | A5:1.5 F5:.5 D5:1 A5:1 | F5:1 D5:1 Bb4:2 | A4:1 C5:1 F5:2 | G5:1 E5:1 C5:2
+      | A5:1.5 F5:.5 D5:1 F5:1 | F5:1 D5:1 Bb4:2 | G5:1 E5:1 C5:1 E5:1 | G5:2 r:2
+      | A5:1 F5:.5 C5:.5 F5:1 A5:1 | G5:1 E5:.5 C5:.5 E5:1 G5:1 | A5:.5 F5:.5 D5:1 F5:1 A5:1 | F5:1 D5:1 Bb4:1 D5:1
+      | A5:1 F5:1 C5:1 F5:1 | G5:1 E5:1 C5:1 G5:1 | F5:1 D5:1 Bb4:1 D5:1 | F5:2 A5:1 C6:1""", vel=0.76)
+    chip(s, lead, 0.5, 0.88, 0.02, 0.26, vibrato=0.025, decay=2.1, low=4600)
+    chip(s, shift([n for n in lead if n[0] >= 64], 0, -12, 0.6), 0.25, 0.36, -0.38, 0.28, decay=2.4)
+    d = bars("x.....x.x.......", 36, 32, vel=0.92) + bars("....x.......x...", 38, 32, vel=0.76)
+    d += bars("x.o.x.o.x.x.x.o.", 42, 32, vel=0.4)
+    d += [e for k in (2, 4, 6, 8) for e in grid("x.xxx.xX", 38, start=32 * k - 2, vel=0.48)]
+    s.play(8, d, 0.95, 0, 0.12, bank=128)
+    s.finish(-17.3, 1.12)
+
+
+def lastbus():
+    # Fifty people, one way home, and the circle getting smaller.
+    s = Song("lastbus", 108, 128, size=2.8, bright=4800)
+    C = {
+        "Em": (40, [52, 55, 59, 64]),
+        "C": (36, [52, 55, 60, 64]),
+        "G": (43, [50, 55, 59, 62]),
+        "D": (38, [50, 54, 57, 62]),
+        "Am": (45, [52, 57, 60, 64]),
+        "B": (47, [51, 54, 59, 63]),
+    }
+    P = ("Em C G D ".split() * 4) + "Am C G D Am C B B".split() + "Em C G D Em C G Em".split()
+    pad, bass, pulse = [], [], []
+    for i, c in enumerate(P):
+        r, v = C[c]
+        t = i * 4
+        pad += [(t, n, 3.9, 0.46) for n in v]
+        for k in range(8):
+            bass.append((t + k * 0.5, r + (12 if k in (2, 6) else 0), 0.34, 0.88 if k % 2 == 0 else 0.58))
+        pulse += [(t + k * 0.5, v[k % 4] + 12, 0.22, 0.4) for k in range(8)]
+    s.play(89, pad, 0.5, 0, 0.5, low=3000)
+    s.play(38, bass, 0.92, 0, 0.04, low=1300)
+    s.play(80, pulse, 0.28, 0.4, 0.4, low=2800, legato=0.6)
+    lead = tune("""r:1 E5:1 G5:1 B5:1 | A5:2 G5:1 E5:1 | D5:1 G5:1 B5:2 | A5:2 F#5:2
+      | r:1 E5:1 G5:1 B5:1 | C6:2 G5:2 | D5:1 F#5:1 A5:2 | B4:3 r:1
+      | r:1 E5:1 G5:1 B5:1 | A5:2 G5:1 E5:1 | D5:1 G5:1 B5:2 | A5:2 F#5:2
+      | E5:1 G5:1 B5:2 | C6:1 B5:1 G5:2 | D5:1 F#5:1 A5:2 | B5:3 r:1
+      | A5:1 E5:1 C5:1 E5:1 | G5:1 E5:1 C5:2 | D5:1 G5:1 B5:2 | A5:2 F#5:2
+      | A5:1 E5:1 C5:1 E5:1 | G5:2 E5:2 | F#5:1 D#5:1 B4:2 | B4:2 r:2
+      | r:1 E5:1 G5:1 B5:1 | A5:2 G5:1 E5:1 | D5:1 G5:1 B5:2 | A5:2 F#5:2
+      | E5:1 G5:1 B5:1 E6:1 | C6:1 G5:1 E5:2 | D5:1 F#5:1 A5:2 | E5:3 r:1""", vel=0.64)
+    x = s.play(81, lead, 0.74, 0.06, 0.48, low=3200, legato=0.96)
+    for k in (1, 2, 3):
+        dly = int(0.75 * 60 / s.bpm * SR * k)
+        s.add(np.vstack([np.zeros((dly, 2)), x])[: len(x)], 0.55 * 0.4**k, (-0.65, 0.65, -0.4)[k - 1], 0.38)
+    d = bars("x...x...x...x...", 36, 32, vel=0.92) + bars("....X.......X...", 38, 32, vel=0.74)
+    d += bars("..x...x...x...x.", 42, 32, vel=0.38)
+    d += [(b, 49, 2, 0.42) for b in (0, 32, 64, 96)]
+    s.play(24, d, 1.0, 0, 0.12, bank=128)
+    t = np.arange(s.n) / SR * s.bpm / 60
+    s.finish(-17.4, 1.18, duck=1 - 0.3 * np.exp(-(t % 1) * 5.5))
+
+
+def sport():
+    # Bags, a ball, a disc: anything with a score and a rematch.
+    s = Song("sport", 120, 128, swing=0.06, size=1.7, bright=6400)
+    prog = "G D Em C G D C D".split() * 2 + "Em C G D Em C D D".split() + "G D Em C G D C G".split()
+    T = {"G": [59, 62, 67], "D": [57, 62, 66], "Em": [59, 64, 67], "C": [60, 64, 67]}
+    R = {"G": 43, "D": 38, "Em": 40, "C": 36}
+    bass, keys = [], []
+    for i, c in enumerate(prog):
+        t = i * 4
+        for k, n in enumerate([0, 7, 12, 7, 0, 7, 12, 10]):
+            bass.append((t + k * 0.5, R[c] + n, 0.36, 0.88 if k % 2 == 0 else 0.58))
+        keys += [(t + o, n, 0.7, 0.46) for n in T[c] for o in (0, 1.5, 3)]
+    s.play(33, bass, 0.92, 0, 0.03, low=1800)
+    s.play(4, keys, 0.5, -0.28, 0.28, low=4600)
+    lead = tune("""B4:1 D5:.5 G5:.5 A5:1 G5:1 | F#5:1 A5:1 D5:1 F#5:1 | G5:1 E5:.5 G5:.5 B5:1 G5:1 | E5:1 G5:1 C6:2
+      | B4:1 D5:.5 G5:.5 A5:1 B5:1 | A5:1 F#5:1 D5:1 A5:1 | G5:1 E5:1 C5:1 E5:1 | D5:1 F#5:1 A5:2
+      | B4:1 D5:.5 G5:.5 A5:1 G5:1 | F#5:1 A5:1 D5:1 F#5:1 | G5:1 E5:.5 G5:.5 B5:1 G5:1 | E5:1 G5:1 C6:2
+      | B5:1 G5:1 D5:1 G5:1 | A5:1 F#5:1 D5:2 | G5:1 E5:1 C5:1 E5:1 | D5:2 A5:1 F#5:1
+      | G5:1 E5:1 B4:1 E5:1 | G5:1 E5:1 C5:2 | B4:1 D5:1 G5:2 | A5:1 F#5:1 D5:2
+      | G5:1 E5:1 B4:1 G5:1 | G5:1 E5:1 C5:2 | A5:1 F#5:1 D5:1 A5:1 | A5:2 r:2
+      | B4:1 D5:.5 G5:.5 A5:1 G5:1 | F#5:1 A5:1 D5:1 F#5:1 | G5:1 E5:.5 G5:.5 B5:1 G5:1 | E5:1 G5:1 C6:2
+      | B4:1 D5:1 G5:1 B5:1 | A5:1 F#5:1 D5:1 A5:1 | G5:1 E5:1 C5:1 E5:1 | G5:3 r:1""", vel=0.74)
+    chip(s, lead, 0.5, 0.8, 0.05, 0.28, vibrato=0.02, decay=2.3, low=4400)
+    s.play(26, [(b, midi(n), d, v * 0.7) for b, n, d, v in lead if 64 <= b < 96], 0.45, 0.3, 0.4, low=4200)
+    d = bars("x.....x.x...x...", 36, 32, vel=0.9) + bars("....x.......x...", 38, 32, vel=0.72)
+    d += bars("x.o.x.x.x.o.x.x.", 42, 32, vel=0.4) + bars("....x.......x...", 39, 16, start=64, vel=0.36)
+    s.play(8, d, 0.92, 0, 0.12, bank=128)
+    s.finish(-17.4, 1.12)
+
+
+def sky():
+    # High enough that the streets are a pattern, not a place.
+    s = Song("sky", 92, 96, size=3.2, bright=5600)
+    C = {
+        "C": (36, [55, 60, 64, 67]),
+        "G": (43, [55, 59, 62, 67]),
+        "Am": (45, [52, 57, 60, 64]),
+        "F": (41, [53, 57, 60, 65]),
+        "Em": (40, [52, 55, 59, 64]),
+        "Dm": (38, [53, 57, 62, 65]),
+    }
+    P = "C G Am F C G F G".split() + "Am Em F C Dm G C C".split() + "F C Am G F C G C".split()
+    pad, bass, arp = [], [], []
+    for i, c in enumerate(P):
+        r, v = C[c]
+        t = i * 4
+        pad += [(t, n, 3.95, 0.48) for n in v]
+        bass += [(t, r, 1.8, 0.75), (t + 2, r + 7, 1.6, 0.55)]
+        seq = [v[0] + 12, v[2] + 12, v[3] + 12, v[1] + 24]
+        arp += [(t + k * 0.25, seq[k % 4], 0.2, 0.42) for k in range(16)]
+    s.play(89, pad, 0.55, 0, 0.52, low=3400)
+    s.play(50, pad, 0.26, 0.25, 0.5, low=2200)
+    s.play(38, bass, 0.8, 0, 0.04, low=1100)
+    s.play(46, [n for n in arp if n[0] >= 16], 0.32, -0.4, 0.5, low=5000)
+    lead = tune("""r:1 E5:1 G5:1 C6:1 | B5:2 G5:2 | A5:1 E5:1 C5:2 | F5:2 A5:2
+      | r:1 E5:1 G5:1 C6:1 | D6:2 B5:2 | A5:1 C6:1 A5:2 | G5:3 r:1
+      | A5:1 C6:1 E6:2 | D6:2 B5:2 | C6:1 A5:1 F5:2 | G5:2 E5:2
+      | F5:1 A5:1 C6:2 | B5:2 G5:2 | C6:4 | r:4
+      | A5:1 C6:1 F6:2 | E6:2 C6:2 | A5:1 C6:1 E6:2 | D6:2 B5:2
+      | A5:1 F5:1 C5:2 | E5:1 G5:1 C6:2 | D6:2 B5:2 | C6:3 r:1""", vel=0.6)
+    s.play(73, lead, 0.7, 0.12, 0.5, low=4200)
+    d = bars("x.......x.......", 36, 24, vel=0.78) + bars("....x.......x...", 38, 24, vel=0.5)
+    d += bars("x.x.x.x.x.x.x.x.", 42, 24, vel=0.3)
+    s.play(24, d, 0.72, 0, 0.16, bank=128)
+    s.finish(-17.8, 1.14)
+
+
+def rainday():
+    # Wet streets, a hood up, and nowhere that needs getting to.
+    s = Song("rainday", 74, 96, swing=0.1, size=3.0, bright=3400)
+    C = {
+        "Fm": (41, [53, 56, 60]),
+        "Db": (37, [53, 56, 61]),
+        "Ab": (44, [51, 56, 60]),
+        "Eb": (39, [51, 55, 58]),
+        "Bbm": (46, [53, 58, 61]),
+        "C": (36, [52, 55, 60]),
+    }
+    P = "Fm Db Ab Eb Fm Db Bbm C".split() * 2 + "Db Ab Eb Fm Db Ab C C".split()
+    pad, bass, keys = [], [], []
+    for i, c in enumerate(P):
+        r, v = C[c]
+        t = i * 4
+        pad += [(t, n, 3.9, 0.4) for n in v]
+        bass += [(t, r, 2.2, 0.68), (t + 2.75, r, 0.9, 0.42)]
+        keys += [(t + 1.5, n, 0.8, 0.36) for n in v]
+    s.play(89, pad, 0.46, 0, 0.55, low=2400)
+    s.play(32, bass, 0.88, 0, 0.04, low=800)
+    s.play(4, keys, 0.52, -0.18, 0.4, low=3200)
+    lead = tune("""r:1 C5:1 Eb5:1 F5:1 | Eb5:2 C5:2 | Ab4:1 C5:1 Eb5:2 | F5:3 r:1
+      | r:1 C5:1 Eb5:1 Ab5:1 | G5:2 Eb5:2 | F5:1 Db5:1 Bb4:2 | C5:3 r:1
+      | r:1 C5:1 Eb5:1 F5:1 | Eb5:2 C5:2 | Ab4:1 C5:1 Eb5:2 | F5:3 r:1
+      | Ab5:1 G5:1 F5:1 Eb5:1 | F5:2 C5:2 | Db5:1 C5:1 Bb4:2 | C5:4
+      | F5:2 Db5:2 | Eb5:1 C5:1 Ab4:2 | G4:1 Bb4:1 Eb5:2 | F5:3 r:1
+      | F5:2 Db5:2 | Eb5:2 C5:2 | C5:4 | r:4""", vel=0.54)
+    s.play(0, lead, 0.78, 0.14, 0.48, low=3000, loose=0.014)
+    d = bars("x.......x.......", 36, 24, vel=0.55) + bars("....x.......x...", 37, 24, vel=0.32)
+    s.play(40, d, 0.5, 0, 0.2, bank=128, low=5000)
+    dust(s, 0.08)
+    s.finish(-18.2, 1.1)
+
+
+def hillfight():
+    # Bascom Hill, snow, and somebody already winding up.
+    s = Song("hillfight", 112, 96, swing=0.07, size=1.8, bright=6000)
+    prog = "C F G C C F G G".split() + "Am F C G Am F G C".split() + "C F G C F G C C".split()
+    T = {"C": [60, 64, 67], "F": [60, 65, 69], "G": [59, 62, 67], "Am": [57, 60, 64]}
+    R = {"C": 36, "F": 41, "G": 43, "Am": 45}
+    bass, keys = [], []
+    for i, c in enumerate(prog):
+        t = i * 4
+        for k, n in enumerate([0, 0, 7, 0, 12, 0, 7, 5]):
+            bass.append((t + k * 0.5, R[c] + n, 0.34, 0.9 if k % 2 == 0 else 0.58))
+        keys += [(t + o, n, 0.55, 0.48) for n in T[c] for o in (0, 2)]
+    s.play(33, bass, 0.9, 0, 0.03, low=1800)
+    s.play(5, keys, 0.48, -0.3, 0.28, low=4800)
+    lead = tune("""E5:1 G5:.5 C6:.5 G5:1 E5:1 | F5:1 A5:1 C6:1 A5:1 | G5:1 B5:1 D6:1 B5:1 | C6:2 G5:2
+      | E5:1 G5:.5 C6:.5 G5:1 E5:1 | F5:1 A5:1 C6:2 | D6:1 B5:1 G5:1 D5:1 | G5:3 r:1
+      | A5:1 E5:1 C5:1 E5:1 | F5:1 A5:1 C6:2 | E5:1 G5:1 C6:1 G5:1 | D5:1 G5:1 B5:2
+      | A5:1 E5:1 C5:1 A4:1 | F5:1 A5:1 C6:2 | D6:1 B5:1 G5:1 B5:1 | C6:3 r:1
+      | E5:1 G5:.5 C6:.5 G5:1 E5:1 | F5:1 A5:1 C6:1 A5:1 | G5:1 B5:1 D6:1 B5:1 | C6:2 G5:2
+      | F5:1 A5:1 C6:2 | D6:1 B5:1 G5:2 | C6:1 G5:1 E5:1 C5:1 | C6:3 r:1""", vel=0.74)
+    chip(s, lead, 0.5, 0.84, 0.04, 0.28, vibrato=0.02, decay=2.2, low=4500)
+    d = bars("x.....x.x.......", 36, 24, vel=0.9) + bars("....x.......x...", 38, 24, vel=0.7)
+    d += bars("x.o.x.o.x.x.x.o.", 42, 24, vel=0.38)
+    d += [e for k in (2, 4, 6) for e in grid("x.xxX.X.", 38, start=32 * k - 2, vel=0.46)]
+    s.play(8, d, 0.9, 0, 0.12, bank=128)
+    s.finish(-17.4, 1.12)
+
+
+SONGS = dict(
+    terrace=terrace,
+    state=state,
+    gameday=gameday,
+    langdon=langdon,
+    snow=snow,
+    quiet=quiet,
+    nightwalk=nightwalk,
+    lake=lake,
+    race=race,
+    hold=hold,
+    lasertag=lasertag,
+    lastbus=lastbus,
+    sport=sport,
+    sky=sky,
+    rainday=rainday,
+    hillfight=hillfight,
+)
 if __name__ == "__main__":
     for name, go in SONGS.items():
         if not ONLY or name in ONLY:

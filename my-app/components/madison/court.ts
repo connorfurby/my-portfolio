@@ -188,7 +188,7 @@ export function pickup(w: Field): Sport {
       const l = max(0.1, gap)
       launch(((u - hu) / l) * 3, 2.4, ((d - hd) / l) * 3)
       streak = 0
-      w.sound("thud")
+      w.sound("caught")
       w.shout("Blocked", true)
       loose = 0
       return
@@ -243,7 +243,7 @@ export function pickup(w: Field): Sport {
     score += got
     live = false
     through = 0.6
-    w.sound("swish")
+    w.sound("net")
     if (streak > 2) w.sound("roar")
     else w.sound("coin")
     w.shout(
@@ -277,7 +277,7 @@ export function pickup(w: Field): Sport {
     ) {
       bd = -0.45 + R
       bvd *= -0.62
-      w.sound("thump")
+      w.sound("rim")
     }
     // The ring: the nearest point on it, and away from there.
     const l = hypot(bu, bd)

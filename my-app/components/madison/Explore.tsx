@@ -209,6 +209,7 @@ export default function Explore() {
       afoot.current = afoot.current || now.current === "roam"
     else afoot.current = false
     now.current = next
+    flight.mode = next ? (which ? next + ":" + which : next) : ""
     if (next === "tour") some(null)
     // Out where they last were, with it under them.
     if (next === "roam" && /^ride/.test(which)) town.put = town.last
@@ -337,6 +338,7 @@ export default function Explore() {
         return go("roam")
       }
       now.current = ""
+      flight.mode = ""
       set("")
       if (/^#[a-z]+:/.test(location.hash)) address("/")
     }, [go]),

@@ -184,7 +184,7 @@ export function discs(
             // Off a wall.
             d.vx *= -0.3
             d.vz *= -0.3
-            sound("thud")
+            sound("disc")
           } else {
             d.x = x
             d.z = z
@@ -208,7 +208,7 @@ export function discs(
                         ? "Bogey"
                         : `${n} over`
             say(word)
-            sound("pins")
+            sound("hole")
             sound(n < 1 ? "roar" : "coin")
             break
           }

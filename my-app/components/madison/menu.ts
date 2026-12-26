@@ -415,7 +415,7 @@ const shelves: Shelf[] = [
       {
         id: "radio",
         name: "Campus radio",
-        line: "Six stations, static in between, and a few buttons.",
+        line: "Nine stations, static in between, and a few buttons.",
         go: "radio",
       },
       {

@@ -186,7 +186,7 @@ export function pingPong(w: Field): Sport {
     } else {
       b++
       w.shout(why, true)
-      w.sound("thud")
+      w.sound("bounce")
     }
     said = ""
   }

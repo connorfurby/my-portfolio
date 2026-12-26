@@ -657,7 +657,7 @@ export function minigolf(w: Field): Sport {
         `${strokes === 1 ? "Hole in one" : d < -1 ? "Eagle" : d < 0 ? "Birdie" : d === 0 ? "Par" : d === 1 ? "Bogey" : `${d} over`} +${got}`,
         d > 1,
       )
-    w.sound(gave ? "gasp" : d < 1 ? "roar" : "coin")
+    w.sound(gave ? "gasp" : d < 1 ? "roar" : "hole")
     if (d < 1)
       cheer(
         dots,
@@ -714,9 +714,9 @@ export function minigolf(w: Field): Sport {
             clock_ - (dt - (dt * i) / steps) * pace,
           )
           if (hit === "wall") w.sound("tap")
-          else if (hit === "arm") w.sound("thud")
+          else if (hit === "arm") w.sound("bounce")
           else if (hit === "hop") w.sound("tap")
-          else if (hit === "pipe") w.sound(b.gone ? "swish" : "coin")
+          else if (hit === "pipe") w.sound(b.gone ? "swish" : "hole")
           else if (hit === "kick") {
             w.sound("pins")
             let near = 0

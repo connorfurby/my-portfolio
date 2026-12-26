@@ -118,6 +118,21 @@ a detail for it. Useful ones:
 `send()` in `kitbag.tsx` does the same. The other events are `themechange`, `roammap`,
 `roamride`, `gamepaused`, `soundchange`, `eggs`, `madison-spotted`.
 
+**Music, when the jukebox is off.** The mixer starts on *Follow the ride*. `sound.ts`
+picks a loop from where the camera is, the weather, the hour, and `flight.mode`, which
+Explore sets. A ride still follows the part of town, and after dark it can switch to
+*After Hours*. A walk uses rain, snow, indoors, the shore and night. A game gets its
+own loop: snow on Bascom, hold the line, laser tag, the last bus, a race, the lake,
+the sky, a sport. A boat or a plane you take out yourself follows the water or the
+sky. Picking a tune in the mixer or on the radio holds that one. The jukebox ducks
+all of it. New loops are written in `scripts/sound/music.py`, listed in `score.ts`,
+and named in the mixer. A loop's `long` is the printed length of the file, without
+the extra padding on each end.
+
+**Getting hit in a shooter.** `struck()` in `figures.ts` throws the arms and the head
+on a hit, and going down is a fall and a get-up, not a freeze. Laser tag, hold the
+line and the last bus all use it.
+
 **Game and glass are kept apart.** A mode is a `.tsx` for what is on the glass and a
 `.ts` for the game itself: `Defend.tsx` and `siege.ts`, `Tag.tsx` and `tag.ts`,
 `LastBus.tsx` and `royale.ts`. The `.ts` never touches React, so it can be played by a
@@ -169,6 +184,8 @@ Keep it that way: nothing new belongs in the first download.
 | The map                                              | `atlas.ts` (every mark: places, races, games), `CityMap.tsx`, `minimap.ts`             |
 | Portfolio copy                                       | `components/portfolio/data.ts`, `Boards.tsx`, and the plain page sections              |
 | The two rides                                        | `drive.ts`, `places.ts`, `spots.ts`, `stops.ts`                                        |
+| Music and the city's own sounds                      | `score.ts`, `sound.ts`, `Mixer.tsx`, `Radio.tsx`, `scripts/sound/music.py`             |
+| How somebody reacts to a hit                         | `figures.ts` (`struck`), then `tag.ts`, `siege.ts`, `royale.ts`                        |
 
 ## 4. Space, boxes and people
 
