@@ -933,6 +933,32 @@ Object.assign(shots, {
       { prop: "big", from: [-6, 1.8, -8], to: [1.6, 2.2, 9], fov: 54 },
     ],
   }),
+  "o-dogfight": out("dogfight", {
+    keys: "~2.7",
+    wait: 0.4,
+    n: 8,
+    pick: [6, 1],
+    dots: true,
+    cams: [
+      { game: { fov: 50 }, eyeBy: [-5, -1, 0] },
+      { game: { fov: 50 }, eyeBy: [4, 3, 0] },
+    ],
+  }),
+  "t-dome": out("dogfight@dome", {
+    keys: "Space,~4",
+    dots: true,
+    cams: [{ game: { fov: 60 } }],
+  }),
+  "t-stadium": out("dogfight@stadium", {
+    keys: "Space,~3",
+    dots: true,
+    cams: [{ game: { fov: 60 }, eyeBy: [0, 5, 0] }],
+  }),
+  "t-airship": out("dogfight@airship", {
+    keys: "Space,~4",
+    dots: true,
+    cams: [{ game: { fov: 52 } }],
+  }),
   "o-drones": out("drones", {
     keys: "~1.4",
     dots: true,

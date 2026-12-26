@@ -9,6 +9,7 @@ import {
   type Graded,
 } from "./ladder"
 import Finale from "./Finale"
+import Flightline from "./Flightline"
 import { Paused, StartCard, type Mode } from "./GameMenu"
 import { keyOf, turfsOf } from "./turfs"
 import { bestOf, book, choose as setCourse, menu } from "./planks"
@@ -263,10 +264,18 @@ export default function SportHud({
             open(false)
             again()
           }}
-        />
+        >
+          {spec.id === "dogfight" && <Flightline />}
+        </StartCard>
       )}
       {chips.length > 0 && !end && !held && (
-        <div className="spPicks" ref={row} role="group" aria-label="Choose">
+        <div
+          className="spPicks"
+          data-few={chips.length < 3}
+          ref={row}
+          role="group"
+          aria-label="Choose"
+        >
           {chips.map((c, i) => (
             <button
               key={c.name}

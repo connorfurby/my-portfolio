@@ -238,3 +238,41 @@
     overflow: auto;
   }
 }
+/* With choices along the bottom, whatever fills goes up out of their way. */
+.spHud:has(.spPicks) .spBar,
+.spHud[data-pads="sides"]:has(.spPicks) .spBar {
+  top: calc(26px + env(safe-area-inset-top));
+  bottom: auto;
+  width: 220px;
+  height: 18px;
+}
+.spHud:has(.spPicks) .spBar i {
+  inset: 4px 0;
+}
+@media (max-width: 720px) {
+  .spHud:has(.spPicks) .spBar,
+  .spHud[data-pads="sides"]:has(.spPicks) .spBar {
+    top: calc(104px + env(safe-area-inset-top));
+    left: 17px;
+    width: 180px;
+    height: 14px;
+    translate: none;
+  }
+}
+/* Only one or two of them: small, over the left thumb, clear of whoever's flying. */
+@media (max-width: 720px) {
+  .spPicks[data-few="true"] {
+    right: auto;
+    width: max-content;
+  }
+  .roam .spPicks[data-few="true"] button {
+    flex: none;
+    min-width: 76px;
+    min-height: 44px;
+    align-content: center;
+    padding: 6px 12px 9px;
+  }
+  .spPicks[data-few="true"] small {
+    display: none;
+  }
+}

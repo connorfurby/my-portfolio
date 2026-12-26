@@ -1,0 +1,177 @@
+/* The hangar on the card before a dogfight. */
+.flightline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.flightlineStand {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(130px, 34%);
+  align-items: center;
+  gap: 10px;
+  padding: 4px 14px 4px 4px;
+  background: linear-gradient(#33265c, #1d1738);
+}
+.flightlineStand canvas {
+  width: 100%;
+  height: auto;
+  max-height: 200px;
+  object-fit: contain;
+  cursor: grab;
+}
+.flightlineStand dl {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+}
+.flightlineStand dt {
+  font-size: 15px;
+  line-height: 1.1;
+}
+.flightlineStand dd {
+  height: 8px;
+  margin: 2px 0 0;
+  background: #100b24;
+}
+.flightlineStand dd i {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transform-origin: left;
+  transition: transform 0.25s steps(8);
+}
+.flightlineTabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.roam .flightlineTabs button,
+.flightlineTabs button {
+  flex: 1 0 auto;
+  min-height: 40px;
+  padding: 6px 12px 9px;
+  color: #cbbfe4;
+  background: #1d1738e6;
+  box-shadow: none;
+  font-size: 17px;
+}
+.roam .flightlineTabs button[aria-selected="true"],
+.flightlineTabs button[aria-selected="true"] {
+  color: #17102d;
+  background: var(--ink);
+}
+.flightlineRow {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #5a4a8a transparent;
+  padding-bottom: 4px;
+}
+.roam .flightlineRow button,
+.flightlineRow button {
+  flex: none;
+  display: grid;
+  justify-items: start;
+  align-content: end;
+  gap: 1px;
+  width: 116px;
+  min-height: 66px;
+  padding: 7px 9px 9px;
+  text-align: left;
+  color: #cbbfe4;
+  background: #1d1738e6;
+  border: 2px solid transparent;
+  box-shadow: none;
+}
+.flightlineRow b {
+  color: #fff4e0;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.12;
+}
+.flightlineRow small {
+  font-size: 14px;
+  color: #ffd98a;
+}
+.flightlineRow [data-got="true"] small {
+  color: #8fe0a8;
+}
+.roam .flightlineRow button[aria-pressed="true"],
+.flightlineRow button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 26%, #1d1738);
+}
+.flightlineInk {
+  width: 100%;
+  height: 26px;
+}
+.flightlineSay {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+}
+.flightlineSay p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.flightlineSay p b {
+  color: var(--ink);
+  font-weight: 400;
+}
+.flightlineSay p span {
+  color: #a89cc8;
+}
+.roam .flightlineSay button,
+.flightlineSay button {
+  flex: none;
+  min-height: 42px;
+  padding: 7px 14px 10px;
+}
+.flightlineSay button:disabled {
+  opacity: 0.6;
+}
+@media (max-width: 720px) {
+  .flightlineStand {
+    grid-template-columns: minmax(0, 1fr) 112px;
+    padding-right: 10px;
+  }
+  .roam .flightlineRow button,
+  .flightlineRow button {
+    width: 104px;
+  }
+}
+/* Room for it beside the picture, with the places in a row above. */
+@media (min-width: 861px) {
+  .starter:has(.flightline) {
+    grid-template-columns: minmax(380px, 500px) minmax(0, 1fr) minmax(
+        260px,
+        330px
+      );
+  }
+  .starter:has(.flightline) .starterPlaces {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 8px;
+  }
+  .roam .starter:has(.flightline) .starterPlaces button {
+    grid-template-columns: 1fr;
+    align-content: start;
+    padding: 0 0 8px;
+  }
+  .starter:has(.flightline) .starterPlaces img {
+    width: 100%;
+  }
+  .starter:has(.flightline) .starterPlaces b {
+    padding: 5px 8px 0;
+    font-size: 15px;
+  }
+}
+@media (min-width: 861px) and (max-width: 1320px) {
+  .starter:has(.flightline) .starterHere {
+    display: none;
+  }
+}

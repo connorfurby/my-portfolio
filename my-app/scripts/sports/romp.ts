@@ -40,7 +40,7 @@ import { knowTops } from "../../components/madison/tops"
 import { turfOf } from "../../components/madison/turfs"
 import { loadGround } from "../../components/madison/walk"
 
-const { atan2, hypot, PI, max, min, sin, cos, random } = Math,
+const { abs, atan2, hypot, PI, max, min, sin, cos, random } = Math,
   wrap = (a: number) => ((((a + PI) % (PI * 2)) + PI * 2) % (PI * 2)) - PI
 type Out = Partial<
   Pick<Hands, "x" | "y" | "main" | "second" | "fast" | "pick" | "held">
@@ -144,6 +144,20 @@ export const brains: Partial<Record<OriginalId, Brain>> = {
     return t < jammed ? { x: -x, y: -1 } : { x, y: 1 - Math.abs(x) * 0.45 }
   },
   iceboat: (f, t, s) => ({ x: steer(s).x, second: probe.n > 0.4 && s > 0.3 }),
+  // Points at the ring, fires when it's near, and flips now and then.
+  dogfight: (f, t, s) => {
+    const { me, to, yaw } = probe
+    if (!me || !to) return {}
+    const a = wrap(atan2(to.x - me.x, to.z - me.z) - yaw),
+      j = (1 - s) * 1.6
+    return {
+      x: max(-1, min(1, -a * 2.4 + sin(t * 2.3) * j)),
+      y: max(-1, min(1, probe.n * 1.3 + sin(t * 1.7) * j)),
+      main: abs(a) < 0.35 && s > 0.2,
+      second: abs(a) < 0.25 && s > 0.5 && t % 2 < 0.1,
+      pick: s > 0.6 && t % 9 < 0.05 ? 0 : abs(a) > 2.5 && s > 0.8 ? 1 : -1,
+    }
+  },
   drones: (f, t, s) => ({ x: steer(s).x, y: probe.n, main: s > 0.8 }),
   grapple: (f, t, s) => ({
     ...toward(s),

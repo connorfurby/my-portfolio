@@ -36,6 +36,7 @@ or the city behind it.
 | `Finale.tsx` | 305 | How it went, for every game there is: the score running up, the stars landing one after another, the grade getting stamped, and then what it was worth. |
 | `Finding.tsx` | 76 | The card that comes up when something is found: what it is, why it's worth having, and how the set is coming along. |
 | `Fireworks.tsx` | 131 | A short ascent, then ballistic sparks with drag. No idle render loop. |
+| `Flightline.tsx` | 172 | The hangar, on the card before a dogfight: a plane on a stand, and everything that can be bolted to it. Trying something on shows it. Buying it keeps it. |
 | `Flock.tsx` | 258 | The guestbook. In 1979 a thousand and eight pink flamingos turned up on this hill overnight. These come one at a time, each with a note. |
 | `Flyover.tsx` | 866 | Menus that sit over the city. Music and the scene picker are left out, since watching the city change is the point of those. |
 | `GameMenu.tsx` | 502 | What stands between somebody and a game: the card before it starts, the pause screen in the middle, and a list of the keys whenever Tab is held. |
@@ -89,7 +90,7 @@ or the city behind it.
 | `Shelves.tsx` | 406 | What stands on the jukebox's shelves besides the tapes: mixes made out of them, charts, posters, and a way to find one song among all of them. |
 | `Showroom.tsx` | 914 | The garage: every vehicle on a turntable, what it can do, and everything that can be done to it. Anything can be tried on first, and driven first too. |
 | `Skydive.tsx` | 793 | Out of the door at three thousand feet, down through a string of rings, and onto Bascom Hill as gently as possible. |
-| `SportHud.tsx` | 373 | What goes over the picture during a sport: the score, a bar for the timing, the buttons, and how it went. The numbers change every frame, so they are written straight to the page and only when they are different. |
+| `SportHud.tsx` | 382 | What goes over the picture during a sport: the score, a bar for the timing, the buttons, and how it went. The numbers change every frame, so they are written straight to the page and only when they are different. |
 | `Spotted.tsx` | 77 | The card that comes up when somebody wild has had their picture taken. |
 | `Sprite.tsx` | 166 | Each row is a scanline. Keep the artwork crisp at small sizes. |
 | `StageFrame.tsx` | 123 | The frame every full-screen thing shares: the picture to drag, a title, a way out, and everything a pair of thumbs needs on a touch screen. `aim` keys turn the view as well, for a trigger under a thumb. |
@@ -176,6 +177,7 @@ or the city behind it.
 | `details.ts` | 1146 | The small things that make the big landmarks feel stood next to: the street side of Memorial Union, the porches of Union South, the Capitol's grounds, the farmers' market round the square, and the Kohl Center's front yard. From photos. Positions are metres… |
 | `discs.ts` | 402 | Three holes of disc golf on Bascom Hill. Press to set the line, press again for how hard, and the camera goes with the disc. It flies like one: it holds its height while it's quick, and falls off to the left as it slows. |
 | `districts.ts` | 401 | The city in seventeen parts, how much of each one somebody has walked, and what they have found there. Kept in this browser, a square at a time. |
+| `dogfight.ts` | 1652 | The Rind Barons have taken to the sky, and somebody has to go up there. What is flown and what is bolted to it come from wings.ts. The place picks the job: waves over the lake, stink bombers after the dome, one ace at a time over Camp Randall, or an airship… |
 | `dorm.ts` | 2085 | The way home: the path past Cole and Leopold into the Kronshage courtyard, in through the right-hand door of Swenson House, up the stairs and into the room, then out the window to the Lakeshore Path. Outlines and paths are from OpenStreetMap, the halls follow… |
 | `drill.ts` | 668 | The two-minute drill at Camp Randall. Four receivers, somebody on each of them, and a rush that gets there sooner every level. Yours after the catch. |
 | `drive.ts` | 1150 | The two long takes. The first leaves the Capitol, runs the length of State Street, crosses Library Mall, turns left on East Campus Mall, right on University, left on Randall and right through the arch into Camp Randall. The second walks Langdon Street past… |
@@ -284,7 +286,7 @@ or the city behind it.
 | `neighbors.ts` | 481 | Gets the regulars up and walking, remembers what everybody has already told you, and lets them talk to each other when they meet. |
 | `oldphoto.ts` | 224 | A shoebox of old photographs with nothing written on the back. Somewhere in town there's a spot where each of them lines up. |
 | `openair.ts` | 239 | Whatever moves in a place without a roof: its animals, the zoo's train and carousel, and a fire that is always going. |
-| `originals.ts` | 581 | The odd ones: games that aren't anybody's sport. Each is one entry here and one file. The map, Explore, the levels, the controls card and what it pays all read this list, so nothing else has to know. Most are built on romp.ts. |
+| `originals.ts` | 600 | The odd ones: games that aren't anybody's sport. Each is one entry here and one file. The map, Explore, the levels, the controls card and what it pays all read this list, so nothing else has to know. Most are built on romp.ts. |
 | `outdoors.ts` | 977 | Three places past the edge of the walking map, each standing where it really is, so what can be seen from it is what can really be seen from it: Henry Vilas Zoo by Lake Wingra, Curtis Prairie at the Arboretum, and the tip of Picnic Point. They are rooms… |
 | `outings.ts` | 878 | Things to do out in the city itself, on foot, with everybody else still going past. Each one is told where the walker is every frame and answers with what to show: a line of text, somewhere to point the arrow, and what the button does. Disc golf takes over… |
 | `palette.ts` | 6 | Every ink in the original print. The city is only ever drawn in these, plus whatever a scene brings. |
@@ -406,7 +408,7 @@ or the city behind it.
 | `trims.ts` | 429 | More to put on: the second rack of hats, faces, packs and things to hold. Same person as wardrobe.ts, facing +z, with the top of the head at 2.5. |
 | `tuning.ts` | 848 | What can be done to a vehicle: how it looks, and how it goes. |
 | `tunnels.ts` | 376 | Steam really does run under campus, in tunnels nobody is let into. These ones are made up, and made up again every time. |
-| `turfs.ts` | 946 | The same games somewhere else. Each of these is a sport from pastimes.ts and another place to play it, and all of them count toward the same best score. |
+| `turfs.ts` | 979 | The same games somewhere else. Each of these is a sport from pastimes.ts and another place to play it, and all of them count toward the same best score. |
 | `twists.ts` | 180 | Other ways to play the same game: what the sky is doing, and rules that apply to nearly anything. Chosen on the card before a game, on while it is being played, and gone again afterwards. The odder it is, the more it pays. |
 | `underfoot.ts` | 177 | What a wheel or a shoe really stands on. The land is drawn as one big sheet of twenty-metre squares with paving laid on top, which is not quite the same as the smooth hill it was cut from: on a crest the two can be a metre apart. This answers with the drawn… |
 | `union.ts` | 565 | Union South, traced from the air and matched to photos: a stone wall on Randall, a long porch by the tracks, and a building that bends round its plaza. Then the plaza itself, and the walk where Orchard Street used to be. |
@@ -428,6 +430,7 @@ or the city behind it.
 | `wildbook.ts` | 209 | The list of everybody wild, and which of them somebody has met. Kept in this browser. |
 | `wildlife.ts` | 821 | Everything wild that happens to be about. A handful at a time, wherever somebody is walking: each picked from whoever lives in that sort of place at that time of year, going about its day until it notices you. |
 | `wind.ts` | 872 | Two things the wind does all the work for. Nothing sails straight at it, so getting upwind means zigzags, and every point of the wind wants the sail let out by a different amount. |
+| `wings.ts` | 991 | The hangar for dogfight.ts: planes, and everything that can be bolted to one. A new plane, gun or gadget is one entry here; Flightline.tsx shows it, and what's fitted is drawn on the plane. Prices are in curds. |
 | `wisps.ts` | 102 | Small things over the grass: butterflies in the day, fireflies once it's dark. Each keeps to its own few square metres, so walking away and back finds the same ones. |
 | `wits.ts` | 393 | The thinking behind the games on the coffee table: chess, checkers and four in a row. No pictures in here, so scripts/sports/wits.ts can check every rule. |
 | `wonders.ts` | 1553 | Everything that belongs to one scene and nowhere else: what swims, flies, grazes or lands in it, and how each of those is drawn. |

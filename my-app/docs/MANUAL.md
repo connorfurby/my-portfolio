@@ -358,6 +358,15 @@ only reach the collection through `pickUp()` once the car's in the garage.
 `TURF=vane sim.sh scripts/sports/romp.ts heist` plays one place. `byways.ts` is directions
 by road, for any game with wheels.
 
+### A plane, or something to bolt to one
+
+Everything in the dogfight's hangar is a line in `wings.ts`: planes, guns, heavies,
+gadgets and paint. A plane's `shape` is a few numbers and `airframe()` builds it, guns and
+all, so there is nothing to model. `Flightline.tsx` is the hangar on the start card.
+`dogfight.ts` is the flying, the shooting and the enemy; the place picks the job (`jobs`).
+A new gadget also needs its line where `k.pick === 0`. `TURF=dome sim.sh
+scripts/sports/romp.ts dogfight` plays one place.
+
 ### A vehicle
 The model in `autos.ts`, `cycles.ts` or `flotilla.ts`. Its numbers in `rides.ts`
 (`all`). Price in `prices.ts`. Then `sim.sh scripts/drive/test.ts`, which drives it and

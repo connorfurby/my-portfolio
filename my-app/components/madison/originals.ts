@@ -33,6 +33,7 @@ export type OriginalId =
   | "marching"
   | "lamps"
   | "heist"
+  | "dogfight"
 type Entry = {
   name: string
   line: string
@@ -576,6 +577,24 @@ export const originals: Record<OriginalId, Entry> = {
     fixed: true,
     mark: ["Gentleman thief", "Score 1,200 on one heist", 1200],
     begin: () => import("./heist").then((m) => m.robbing),
+  },
+  dogfight: {
+    name: "Dogfight",
+    line: "The Rind Barons have taken the sky over Mendota. Pick a plane, bolt things to it, and take it back.",
+    sign: "Pilots wanted, some assembly",
+    label: "Take off",
+    start: [-1262, -246],
+    see: [-1290, -270],
+    goal: "Keep them in the brackets, shoot at the blue ring, and shoot down everybody who isn’t you.",
+    keys: "A and D turn, W climbs, S dives, or steer with the mouse. Hold Space to fire, E for the heavy one, 1 for the gadget, 2 or Q to flip round and face whoever’s behind you.",
+    thumbs:
+      "The pad flies. Hold Fire for the guns, and tap the smaller button for the heavy one. The chips are your gadget and a flip that puts you behind whoever was behind you.",
+    rows: "A D=Turn|W S=Climb, dive|Mouse=Fly with it|Space=Guns|E=Heavy weapon|1=Gadget|2 or Q=Flip round",
+    mouse: true,
+    dept: "air",
+    stars: [500, 1100, 1700],
+    mark: ["Ace of the isthmus", "Score 1,700 in one dogfight", 1700],
+    begin: () => import("./dogfight").then((m) => m.dogfight),
   },
 }
 export const originalIds = Object.keys(originals) as OriginalId[]
