@@ -805,3 +805,32 @@ const boating = (base, more) => ({
 })
 shots["v-boat"] = boating([-1100, -520, -70, 0.1])
 shots["r-regatta"] = boating([-900, -640, -60, 0.1], true)
+
+// The same games in the places that are put up for the day. See turfs.ts.
+{
+  const again = (id, of, o = {}) =>
+      (shots["t-" + id] = {
+        ...shots["o-" + of],
+        go: `roam:out-${of}@${id}`,
+        ...o,
+      }),
+    cold = { theme: "winter" }
+  again("icecourt", "hoops", cold)
+  again("float", "hoops")
+  again("halftime", "hoops", { flat: true })
+  again("snowball", "volley", cold)
+  again("raft", "volley")
+  again("grass", "rally")
+  again("chill", "rally", cold)
+  again("endzone", "kicks", { flat: true })
+  again("endgoal", "saves", { flat: true })
+  again("park", "kicks", { flat: true })
+  again("frozen", "kicks", cold)
+  again("glove", "saves", cold)
+  again("north", "boot", { ...cold, base: undefined })
+  again("shanty", "bags", cold)
+  again("shore", "bags", { theme: "summer" })
+  again("lakefront", "bat")
+  again("monona", "skate", cold)
+  again("causeway", "puck", cold)
+}

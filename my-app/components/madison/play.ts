@@ -458,7 +458,12 @@ export function askew(make: (w: Field) => Sport): (w: Field) => Sport {
                     const [a, b, p, q] = gear.area,
                       x = A + a + ((i % 3) / 2) * (b - a),
                       z = B + p + (floor(i / 3) / 2) * (q - p)
-                    return e.height(X(x, z), Z(x, z))
+                    // Camp Randall's field is laid over the ground, not cut
+                    // into it.
+                    return max(
+                      e.height(X(x, z), Z(x, z)),
+                      g.low(X(x, z), Z(x, z)) ?? -9,
+                    )
                   }),
                 ),
       laid = (x: number, z: number) => {
