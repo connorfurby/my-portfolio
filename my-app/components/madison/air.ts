@@ -182,7 +182,7 @@ export function flying(w: World): Craft {
       const go = !ended && !hurt
       if (hurt) {
         hurt += dt
-        if (hurt > 1.6) back()
+        if (hurt > 1.6 && !(rings.length && next >= rings.length)) back()
       }
       if (k.down("shift") || k.down("go")) throttle = clamp(throttle + dt * 0.7)
       if (k.down("c") || k.down("q")) throttle = clamp(throttle - dt * 0.7)
@@ -248,7 +248,8 @@ export function flying(w: World): Craft {
         y += sink * dt
         if (y > 420) y = ease(y, 420, 2, dt)
         const under = water ? 0.4 : ground + 0.6
-        if (y <= under) {
+        if (y <= under && hurt) y = under
+        else if (y <= under) {
           if (water && sink > -5.4 && abs(roll) < 0.42 && pitch > -0.22) {
             const soft = sink > -1.8
             afloat = true
@@ -364,15 +365,16 @@ export function flying(w: World): Craft {
       if (
         rings.length &&
         next >= rings.length &&
-        afloat &&
         !ended &&
-        settle > 0.8
+        ((afloat && settle > 0.8) || hurt > 1.2)
       ) {
-        const bonus = max(0, round((210 - t) * 12))
+        // Putting it in the lake still counts as down. It just isn't worth much.
+        const bonus = hurt ? 0 : max(0, round((210 - t) * 12))
         ended = {
           score: score + bonus,
-          text:
-            score > 6500
+          text: hurt
+            ? "Every ring, and then the lake. The plane is somebody else’s problem."
+            : score > 6500
               ? "The tower doesn’t exist, and it’s impressed."
               : "Round the whole isthmus and back on the water in one piece.",
           rows: [

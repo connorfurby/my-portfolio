@@ -1,4 +1,5 @@
 import type { Bit, Engine, Figure, Limb, Pose, Prop, Swarm } from "./engine"
+import { platform, rigs, type Deck, type Rig } from "./rigs"
 import type { SoundName } from "./sound"
 import { twisted } from "./twists"
 import type { Ground } from "./walk"
@@ -130,6 +131,8 @@ export type Field = {
   turn?: number
   // For one that only knows its own spot: where that is.
   home?: P2
+  // For a place without a court of its own: what to put up, and what on.
+  rig?: [Rig, Deck]
   // And which of those places it is.
   turf?: string
   sound(s: SoundName): void
@@ -427,7 +430,7 @@ export function askew(make: (w: Field) => Sport): (w: Field) => Sport {
       scale = twisted("tiny") ? 0.56 : twisted("giant") ? 1.7 : 1,
       quake = twisted("quake"),
       box_ = twisted("box")
-    if (!turn && !w.home && !heads && scale === 1 && !quake && !box_)
+    if (!turn && !w.home && !w.rig && !heads && scale === 1 && !quake && !box_)
       return make(w)
     const c = cos(turn),
       s = sin(turn),
@@ -436,6 +439,38 @@ export function askew(make: (w: Field) => Sport): (w: Field) => Sport {
       X = (x: number, z: number) => TX + (x - A) * c + (z - B) * s,
       Z = (x: number, z: number) => TZ - (x - A) * s + (z - B) * c,
       e = w.engine,
+      g = w.ground,
+      // Where nothing was built for it, something level is laid down first, and
+      // as far as the game knows that is the ground.
+      gear = w.rig && rigs[w.rig[0]],
+      on = w.rig?.[1] ?? "lawn",
+      deck = !gear
+        ? undefined
+        : on === "ice"
+          ? 0.26
+          : on === "float"
+            ? 0.75
+            : on === "field"
+              ? (g.low(TX, TZ) ?? e.height(TX, TZ))
+              : 0.12 +
+                max(
+                  ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => {
+                    const [a, b, p, q] = gear.area,
+                      x = A + a + ((i % 3) / 2) * (b - a),
+                      z = B + p + (floor(i / 3) / 2) * (q - p)
+                    return e.height(X(x, z), Z(x, z))
+                  }),
+                ),
+      laid = (x: number, z: number) => {
+        if (deck === undefined || !gear) return false
+        const [a, b, p, q] = gear.area,
+          u = x - A,
+          v = z - B
+        return (
+          (u > a && u < b && v > p && v < q) ||
+          (on !== "lawn" && on !== "field" && e.height(X(x, z), Z(x, z)) < 0.1)
+        )
+      },
       prop = (p: Prop): Prop => ({
         at: (x, y, z, yaw = 0, pitch, roll, size) =>
           p.at(X(x, z), y, Z(x, z), yaw + turn, pitch, roll, size),
@@ -460,8 +495,9 @@ export function askew(make: (w: Field) => Sport): (w: Field) => Sport {
       kept: Pose = { x: 0, y: 0, z: 0, yaw: 0 },
       engine: Engine = {
         ...e,
-        height: (x, z) => e.height(X(x, z), Z(x, z)),
-        foot: (x, z) => e.foot(X(x, z), Z(x, z)),
+        height: (x, z) =>
+          laid(x, z) ? deck! - gear!.sunk : e.height(X(x, z), Z(x, z)),
+        foot: (x, z) => (laid(x, z) ? deck! : e.foot(X(x, z), Z(x, z))),
         make: (...a) => prop(e.make(...a)),
         panel: (...a) => {
           const p = e.panel(...a)
@@ -510,11 +546,10 @@ export function askew(make: (w: Field) => Sport): (w: Field) => Sport {
           )
         },
       },
-      g = w.ground,
       ground: Ground = {
         ...g,
-        floor: (x, z, y) => g.floor(X(x, z), Z(x, z), y),
-        low: (x, z) => g.low(X(x, z), Z(x, z)),
+        floor: (x, z, y) => (laid(x, z) ? deck! : g.floor(X(x, z), Z(x, z), y)),
+        low: (x, z) => (laid(x, z) ? deck! : g.low(X(x, z), Z(x, z))),
         over: (x, z, y) => g.over(X(x, z), Z(x, z), y),
       },
       game = make({
@@ -536,7 +571,11 @@ export function askew(make: (w: Field) => Sport): (w: Field) => Sport {
               : r,
           ),
       }),
+      stand =
+        gear &&
+        engine.make([...platform(w.rig![0], on), ...gear.bits(on)] as Bit[]),
       seen = frame()
+    stand?.at(A, deck!, B)
     return {
       frame(dt, time) {
         const f = game.frame(dt, time)
@@ -557,7 +596,10 @@ export function askew(make: (w: Field) => Sport): (w: Field) => Sport {
         }
         return seen
       },
-      drop: () => game.drop(),
+      drop() {
+        stand?.drop()
+        game.drop()
+      },
     }
   }
 }

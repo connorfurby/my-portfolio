@@ -913,6 +913,7 @@ export default function Roam({
             spot: turf?.spot,
             turn: turf?.turn,
             home: turf?.home,
+            rig: turf?.rig,
             turf: turf?.id,
             endless: long,
             at: spot && [

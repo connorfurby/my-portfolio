@@ -585,6 +585,11 @@ vec3 air(vec2 p){ vec3 c=dusk(p.y); float sy=378.-uSun.y;
  return mix(uEdge,c,.34+.66*clamp((620.-abs(p.x))/500.,0.,1.)); }
 vec2 onPrint(vec3 d){ float az=atan(d.x,-d.z)-uSun.x; az=mod(az+3.14159265,6.2831853)-3.14159265;
  return vec2(az,-asin(clamp(d.y,-1.,1.)))*uZoom*818.+vec2(0.,378.); }
+// Once round the whole sky, in the same pixels. It changes with the lens, so
+// anything that repeats has to be fitted to this or it is cut off behind you.
+float around(){ return uZoom*5139.65; }
+// Out to one side and back again, for patterns that can't be fitted.
+float there(float x){ float h=around()*.5; return abs(x)<h*.5?x:sign(x)*h-x; }
 vec3 haze(vec3 ray){ vec2 p=onPrint(normalize(ray)); vec3 c=mix(air(vec2(p.x,322.)),uHazeC,.45); return grade(c)*(1.+uFlash*.5); }
 // Which kind of world this is. See styles in themes.ts.
 bool sty(float k){ return abs(uStyle-k)<.5; }
@@ -1100,20 +1105,25 @@ void main(){
 const screenVertex = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,1.,1.); }`
 const skyFragment = /* glsl */ `
 ${common}
-varying vec2 vUv; uniform vec3 uRight,uUp,uFront; uniform vec2 uLens,uShift; uniform float uAurora,uPuff; uniform vec4 uBolt,uMoon;
+varying vec2 vUv; uniform vec3 uRight,uUp,uFront; uniform vec2 uLens,uShift; uniform float uAurora,uPuff,uWild; uniform vec4 uBolt,uMoon;
 // Heaped clouds, built from balls sitting on a flat base and lit from wherever
 // the sun is. Three rows: small ones along the horizon, big ones overhead.
-vec4 heap(vec2 p,float row,vec2 sun){ float wide=5140./(row<.5?46.:row<1.5?22.:11.), base=row<.5?338.:row<1.5?276.:150., tall=row<.5?26.:row<1.5?66.:120.;
- if(p.y>base+1.||p.y<base-tall) return vec4(0.); float n_=5140./wide, x=p.x+uTime*(row<.5?.35:row<1.5?.9:1.9), id0=floor(x/wide); vec4 got=vec4(0.); float front=-1e9;
+vec4 heap(vec2 p,float row,vec2 sun){ float n_=row<.5?46.:row<1.5?22.:11., wide=around()/n_, base=row<.5?338.:row<1.5?276.:150., tall=row<.5?26.:row<1.5?66.:120.;
+ if(p.y>base+1.||p.y<base-max(tall,wide*.46)) return vec4(0.); float x=p.x+uZoom*uTime*(row<.5?.35:row<1.5?.9:1.9), id0=floor(x/wide); vec4 got=vec4(0.); float front=-1e9;
  for(int j=-1;j<2;j++){ float id=mod(id0+float(j),n_), h=hash(vec2(id+3.,row+7.)); if(h>.34+.3*uPuff) continue;
   float cx=(id0+float(j)+.5+(hash(vec2(id,row+2.))-.5)*.5)*wide, w=wide*(.3+.26*hash(vec2(id,row+5.))), b=base-tall*.12*hash(vec2(id,row+9.)); if(abs(x-cx)>w*1.25||p.y>b) continue;
-  for(int i=0;i<9;i++){ float f=float(i), s=hash(vec2(id*7.+f,row+11.)), t=(f+.5)/9.*2.-1., r=w*(.17+.17*s)*(1.12-.62*t*t); vec2 o=vec2(cx+t*w*.86,b-r*(.1+.95*hash(vec2(id*5.+f,row+17.))*(1.-t*t))), d=vec2(x,p.y)-o; d+=(noise(vec2(x,p.y)*(row<.5?.5:.24))-.5)*r*.34; float q=dot(d,d)/(r*r);
+  for(int i=0;i<9;i++){ float f=float(i), s=hash(vec2(id*7.+f,row+11.)), t=(f+.5)/9.*2.-1., r=w*(.17+.17*s)*(1.12-.62*t*t); vec2 o=vec2(cx+t*w*.86,b-r*(.1+.95*hash(vec2(id*5.+f,row+17.))*(1.-t*t))), d=vec2(x,p.y)-o; d+=(noise(vec2(x-cx+id*61.,p.y)*(row<.5?.5:.24))-.5)*r*.34; float q=dot(d,d)/(r*r);
    if(q<1.){ float z=sqrt(1.-q), deep=z*r+s*r*.5; if(deep>front){ front=deep; vec3 n=vec3(d/r,z), l=normalize(vec3(sun.x-(cx-x+p.x),(sun.y-o.y)*1.3-w*.3,w*.7)); got=vec4(clamp(dot(n,l)*.62+.36+.24*(b-p.y)/tall,0.,1.),1.,exp(-length(sun-p)/210.),row); } } } }
  return got; }
 void main(){ vec2 q=vUv*2.-1.+uShift; vec3 d=normalize(uFront+uRight*q.x*uLens.x+uUp*q.y*uLens.y);
  if(uEye.x>16000.){ float up=d.y; vec3 c=abyss(uEye.y+up*42.); if(up>.02){ vec2 w=uEye.xz+d.xz*(640.-uEye.y)/up; float far=(640.-uEye.y)/up; c+=(vec3(.28,.5,.5)*caustic(w*.3)+vec3(.12,.2,.2)*step(.62,noise(w*.22+uTime*.4)))*exp(-far*.022); } gl_FragColor=vec4(c,.8); return; }
  vec2 p=onPrint(d); vec3 c=air(vec2(p.x,min(p.y,378.)));
- vec4 t=texture2D(uSky,vec2(fract((p.x+1024.)/2048.),1.-clamp(p.y,1.,398.)/400.));
+ // The painting covers what is either side of the sun, and the rest is the
+ // same again, pulled to meet it at both edges. Out walking or driving it goes
+ // round exactly twice, so it holds still when the lens widens with speed.
+ float half_=around()*.5, rest=half_-1024., far_=abs(p.x)-1024.;
+ float across=uWild>.5||rest<700.?p.x/half_+.5:far_<0.?(p.x+1024.)/2048.:sign(p.x)*far_/(rest/max(1.,floor(rest/1500.+.5)));
+ vec4 t=texture2D(uSky,vec2(fract(across),1.-clamp(p.y,1.,398.)/400.));
  float r=length(vec2(p.x,p.y-(378.-uSun.y))), R=mix(87.,40.,smoothstep(.55,.75,uNight))*uDisc, y=p.y-(378.-uSun.y);
  bool band=y>5.*R/87.&&mod(y+3.,11.)<ceil((y-4.)/18.)&&uNight<.6&&uBands>.5;
  if(sty(1.)||sty(3.)) t.a=0.;
@@ -1134,6 +1144,8 @@ void main(){ vec2 q=vUv*2.-1.+uShift; vec3 d=normalize(uFront+uRight*q.x*uLens.x
    k_=mix(grade(k_),haze(d),(k==0?.5:k==1?.2:.04)); c=mix(c,k_,smoothstep(0.,.35,uPuff)*(1.-smoothstep(.2,.8,uOver))*(k==0?.85:.96)); } }
  c*=1.+uFlash*.35;
  if(uOver>.01){ vec2 u=p*vec2(.0085,.024)+vec2(uTime*.05,0.); float n=noise(u)*.55+noise(u*2.3+4.)*.3+noise(u*5.1+uTime*.03)*.15;
+  // Faded into itself behind you, where the two ends of it meet.
+  float meet=.5*smoothstep(half_-320.,half_,abs(p.x)); if(meet>.001){ u.x-=sign(p.x)*around()*.0085; n=mix(n,noise(u)*.55+noise(u*2.3+4.)*.3+noise(u*5.1+uTime*.03)*.15,meet); }
   float deck=smoothstep(.2,.62,n+(1.-p.y/378.)*.3)*uOver; c=mix(c,grade(mix(uCloudA,uCloudB,floor(n*7.)/6.))*(1.+uFlash*(.5+n)),deck*.94); }
  if(uBolt.y>.01&&p.y<377.){ float q=p.y/16., row=floor(q), k=fract(q);
   float at=uBolt.x+mix(hash(vec2(row,uBolt.z)),hash(vec2(row+1.,uBolt.z)),k)*26.-13.+(noise(vec2(p.y*.02,uBolt.z))-.5)*90.*(1.-p.y/378.);
@@ -1150,8 +1162,8 @@ void main(){ vec2 q=vUv*2.-1.+uShift; vec3 d=normalize(uFront+uRight*q.x*uLens.x
   if(uAurora>1.&&q2>0.&&q2<1.) c=mix(c,q2<.1?hex(201.,113.,200.):mix(hex(120.,240.,170.),hex(110.,80.,190.),floor(q2*5.)/4.),(uAurora-1.)*(1.-q2)*(.3+.7*r2)*.75); }
  if(uStyle>.5&&p.y<378.){ vec2 s=vec2(p.x,p.y-(378.-uSun.y)); float a=atan(s.y,s.x), lift=378.-p.y; vec2 dot_=floor(p);
   if(sty(1.)){ // The surface, a long way up, and the light coming down from it.
-   float top=1.-smoothstep(-20.,210.,p.y); vec2 q=vec2(p.x*(.6+top),(p.y+60.)*3.4)*.13; c+=vec3(.5,.7,.62)*smoothstep(.1,0.,abs(noise(q+uTime*vec2(.5,.3))-noise(q*1.1-uTime*vec2(.35,.4)+4.)))*top;
-   float ray_=noise(vec2(p.x*.021+p.y*.012+uTime*.05,uTime*.11)); c+=vec3(.2,.4,.38)*smoothstep(.56,.86,ray_)*(1.-smoothstep(120.,378.,p.y)); }
+   float top=1.-smoothstep(-20.,210.,p.y); vec2 q=vec2(there(p.x)*(.6+top),(p.y+60.)*3.4)*.13; c+=vec3(.5,.7,.62)*smoothstep(.1,0.,abs(noise(q+uTime*vec2(.5,.3))-noise(q*1.1-uTime*vec2(.35,.4)+4.)))*top;
+   float ray_=noise(vec2(there(p.x)*.021+p.y*.012+uTime*.05,uTime*.11)); c+=vec3(.2,.4,.38)*smoothstep(.56,.86,ray_)*(1.-smoothstep(120.,378.,p.y)); }
   else if(sty(2.)){ // Phobos and Deimos, and the bright one is home.
    vec2 m=p-vec2(-215.,96.); m.x*=.8; float d=length(m)+3.*noise(p*.24); if(d<17.) c=mix(hex(150.,118.,104.),hex(214.,184.,160.),step(m.x*.6-m.y,noise(p*.4)*9.-3.))*(noise(p*.32)>.72?.8:1.);
    m=p-vec2(150.,62.); d=length(m*vec2(1.,1.2)); if(d<7.) c=hex(226.,200.,176.); m=p-vec2(-92.,170.); d=length(m); if(d<3.2) c=hex(120.,186.,255.); else if(d<7.) c+=vec3(.1,.22,.4)*(1.-d/7.); if(length(p-vec2(-84.,167.))<1.1) c=vec3(.95); }
@@ -1164,6 +1176,7 @@ void main(){ vec2 q=vUv*2.-1.+uShift; vec3 d=normalize(uFront+uRight*q.x*uLens.x
    float R2=87.*uDisc, d=length(s)/R2, crown=(.5+.5*noise(s/length(s)*2.6+9.))*(.62+.38*noise(s/length(s)*9.+20.+uTime*.1))*(1.+.7*abs(cos(a))); c+=hex(200.,216.,255.)*exp(-(d-1.)*mix(3.4,1.15,crown-.2))*crown*step(1.,d)*1.15; if(d>1.&&d<1.05) c=mix(hex(255.,120.,130.),vec3(1.),step(.4,noise(s/length(s)*7.+30.))); if(d<1.) c=vec3(0.,0.,.012);
    vec2 bead=s-vec2(.72,-.7)*R2; float on=smoothstep(.93,1.,sin(uTime*.35)); c+=vec3(1.,.98,.92)*on*(exp(-length(bead)/9.)*1.6+exp(-abs(bead.y)/1.4)*exp(-abs(bead.x)/42.)); }
   else if(sty(8.)){ // The Green Bay lobe, back and a mile thick.
+   p.x=there(p.x);
    float edge=94.+34.*noise(vec2(p.x*.012,1.))+16.*noise(vec2(p.x*.05,2.)), deep=lift/edge; if(lift<edge){ float slab=noise(vec2(p.x*.075+noise(p*.03)*2.,p.y*.012)), seam=step(.955,1.-abs(fract(p.x*.031+noise(vec2(p.x*.02,p.y*.02))*1.7)-.5)*2.);
     vec3 ice=mix(hex(47.,122.,176.),hex(160.,224.,244.),clamp(floor((slab*.8+deep*.45)*5.)/5.,0.,1.)); ice=mix(ice,hex(47.,122.,176.),seam*.8); if(lift>edge-6.-5.*slab) ice=hex(244.,252.,255.); c=mix(grade(ice),c,.16); } }
   else if(sty(9.)){ // The band of the galaxy, with its dark lanes.
@@ -1188,7 +1201,7 @@ void main(){ vec2 q=vUv*2.-1.+uShift; vec3 d=normalize(uFront+uRight*q.x*uLens.x
    for(int i=0;i<4;i++){ float f=float(i), x0=-330.+f*210., lean=sin(uTime*(.23+.06*f)+f*2.1)*.75, d=abs(p.x-x0-lift*lean)/(3.+lift*.075); if(d<1.) c+=hex(214.,240.,200.)*.2*(1.-d*.5)*(1.-lift/420.); } }
  }
  // Far shore, two thin layers of trees.
- float h=6.+5.*sin(p.x*.018)+3.*sin(p.x*.053)+3.*hash(vec2(floor(p.x),1.));
+ float hx=there(p.x), h=6.+5.*sin(hx*.018)+3.*sin(hx*.053)+3.*hash(vec2(floor(p.x),1.));
  if(p.y>378.-h*1.6) c=mix(haze(d),c,.2);
  if(p.y>378.-h*.8) c=mix(haze(d),grade(mix(uEarth,uSnowC,uSnow*.4)*mix(vec3(1.),uGain,.5)),.5);
  gl_FragColor=vec4(c,0.); }`
@@ -1548,6 +1561,7 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     uLitB: { value: Array.from({ length: LIT }, () => new Vector4()) },
     uLitC: { value: Array.from({ length: LIT }, () => new Vector4()) },
     uZoom: { value: 1 },
+    uWild: { value: 0 },
     uDisc: { value: 1 },
     uPx: { value: 0.001 },
     // How many pixels stand where the print had one.
@@ -4625,6 +4639,7 @@ void main(){
     uniforms.uTime.value = time
     uniforms.uNight.value = clamp(dark)
     uniforms.uZoom.value = 0.66 / rad
+    uniforms.uWild.value = free ? 1 : 0
     uniforms.uSun.value.set((sun * PI) / 180, (low + mood.rise) * 540, 0)
     if (real.sun)
       uniforms.uSun.value.set(
