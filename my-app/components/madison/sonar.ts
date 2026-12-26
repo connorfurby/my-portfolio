@@ -1,3 +1,4 @@
+import { fromGarage } from "./tuning"
 import type { Bit } from "./engine"
 import { edge, saw } from "./ladder"
 import { empty, speedboat } from "./models"
@@ -60,7 +61,7 @@ export function pinging(w: Field): Sport {
       ground: sea,
     }),
     { f, bits, kit } = r,
-    hull = kit.make(empty(speedboat)),
+    hull = kit.make(fromGarage("boat", empty(speedboat))),
     skipper = kit.figure(w.body),
     sp = posed(0.8),
     c = rig(r, PI),

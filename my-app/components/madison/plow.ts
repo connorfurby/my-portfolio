@@ -1,3 +1,4 @@
+import { fromGarage } from "./tuning"
 import { edge, saw } from "./ladder"
 import type { Bit } from "./engine"
 import { any, cheer, clamp, type Field, type Sport } from "./play"
@@ -7,19 +8,6 @@ import { readNames } from "./streets"
 // Ten inches fell overnight. School starts at eight. The blade goes down, the coffee
 // goes in the holder, and the whole neighborhood is asleep.
 const { hypot, max, min, floor, ceil, sin, cos, abs } = Math
-const truck: Bit[] = [
-  [0, 0.7, -0.6, 2.3, 1.2, 4.6, 0xf0863a, 0.15],
-  [0, 1.9, 0.8, 2.2, 1.1, 1.7, 0xf0863a, 0.15],
-  [0, 2.1, 1.1, 2.24, 0.7, 1.2, 0x9ad0f0, 0.5],
-  [0, 1.9, -1.6, 2.1, 0.9, 2.4, 0xd8c8b0],
-  [0, 3, 0.8, 1.2, 0.16, 0.4, 0xffc53a, 1],
-  [0, 0.15, 2.7, 3.6, 1.2, 0.3, 0xffd04a, 0.3],
-  [-1.4, 0.15, 2.55, 0.9, 1.2, 0.3, 0xe0b030, 0.3],
-  ...[-1, 1].flatMap((x) =>
-    [-2, 1.4].map((z): Bit => [x, 0, z, 0.5, 1.1, 1.1, 0x1a1433]),
-  ),
-  ...[-0.8, 0.8].map((x): Bit => [x, 1.1, 1.86, 0.4, 0.3, 0.06, 0xfff2c0, 1]),
-]
 const parked: Bit[] = [
   [0, 0.4, 0, 1.9, 0.8, 4, 0x5a6a9a, 0.1],
   [0, 1.2, -0.3, 1.7, 0.7, 2.3, 0x8ac0e0, 0.3],
@@ -50,7 +38,7 @@ export function plowing(w: Field): Sport {
       leash: 620,
     }),
     { f, bits, kit } = r,
-    body = kit.make(truck),
+    body = kit.make(fromGarage("plow")),
     c = rig(r, 1.2),
     white = kit.swarm(1500),
     // Every patch still to do: where, how deep, and how wide the pile beside it.

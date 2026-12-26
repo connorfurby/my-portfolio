@@ -1,7 +1,8 @@
+import { fromGarage } from "./tuning"
 import { edge as rough, saw } from "./ladder"
 import type { Free } from "./engine"
 import { stance } from "./figures"
-import { board, inked, towboat } from "./hulls"
+import { board } from "./hulls"
 import {
   any,
   aside,
@@ -58,7 +59,7 @@ export function wakesurfing(w: World): Craft {
         [u, v] = line[(i + 4) % all]
       return [mix(a, c, f), mix(b, d, f), facing([a, b], [u, v])]
     },
-    boat = kit.make(inked(towboat, w.ink)),
+    boat = kit.make(fromGarage("wakeboat")),
     deck = kit.make(board(w.ink ?? 0x7addd6)),
     body = e.figure(dressed({ ...w.look, hand: "none" })),
     wet = spray(e, 900),

@@ -1,3 +1,4 @@
+import { fromGarage } from "./tuning"
 import type { Bit } from "./engine"
 import { edge, saw } from "./ladder"
 import { zamboni } from "./models"
@@ -76,7 +77,7 @@ export function runaway(w: Field): Sport {
       fov: 60,
     }),
     { me, f, bits, kit } = r,
-    big = kit.make(zamboni),
+    big = kit.make(fromGarage("zamboni", zamboni)),
     c = rig(r, way.spot(2)[2]),
     items: It[] = []
   w.engine.empty([-1040, -870, -300, 560])

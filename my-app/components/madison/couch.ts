@@ -1,3 +1,4 @@
+import { fromGarage } from "./tuning"
 import { couch as model } from "./autos"
 import type { Bit } from "./engine"
 import { edge, saw } from "./ladder"
@@ -109,7 +110,7 @@ export function surfing(w: Field): Sport {
     kit = bag(e),
     f = frame(62),
     bits = kit.keep(dust(e, 200, 260)),
-    ride = kit.make(model),
+    ride = kit.make(fromGarage("couch", model)),
     rider = kit.figure(w.body),
     p = posed(0.78),
     safe = guard(e),

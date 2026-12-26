@@ -1,3 +1,4 @@
+import { fromGarage } from "./tuning"
 import type { Bit } from "./engine"
 import { edge, saw } from "./ladder"
 import { pickup } from "./models"
@@ -9,7 +10,8 @@ import { drive, paint, probe, rig, romp } from "./romp"
 const { sin, cos, hypot, atan2, max, min, abs, floor, ceil, PI, random } = Math
 const MID: P2 = [-2690, -238],
   BOX = [-2785, -2590, -296, -182]
-const truck = paint(pickup, 0x4a90e2, 0xe8e4f0),
+const truck = () =>
+    fromGarage("pickup", pickup, undefined, paint(pickup, 0x4a90e2, 0xe8e4f0)),
   dish: Bit[] = [
     [0, 0, 0, 0.2, 1.1, 0.2, 0x8a8098],
     [0, 1, 0.1, 1.3, 1, 0.2, 0xfff6ec, 0.3],
@@ -56,7 +58,7 @@ export function chasing(w: Field): Sport {
     }),
     { f, bits, kit } = r,
     body = kit.make([
-      ...truck,
+      ...truck(),
       ...dish.map((b): Bit => [
         b[0],
         b[1] + 1.3,

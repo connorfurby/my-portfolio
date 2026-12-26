@@ -1,4 +1,4 @@
-import type { Bit } from "./engine"
+import { fromGarage } from "./tuning"
 import { edge, saw } from "./ladder"
 import {
   aim,
@@ -19,25 +19,6 @@ import { knowTops, tallAt } from "./tops"
 // Four little props, one camera and no permit. From the end of the Terrace pier, up
 // over Bascom, the length of State Street, and three times round the dome.
 const { sin, cos, hypot, atan2, max, min, abs, floor, PI } = Math
-const body: Bit[] = [
-  [0, 0, 0, 0.36, 0.14, 0.5, 0x1a1433],
-  [0, 0.03, 0.26, 0.16, 0.12, 0.06, 0x7addd6, 1],
-  ...[-1, 1].flatMap((x) =>
-    [-1, 1].flatMap((z): Bit[] => [
-      [x * 0.26, 0.04, z * 0.26, 0.4, 0.05, 0.06, 0xc5203a, 0.3, x * z * 0.78],
-      [
-        x * 0.42,
-        0.06,
-        z * 0.42,
-        0.12,
-        0.12,
-        0.12,
-        z > 0 ? 0xffd04a : 0xff5a4a,
-        0.9,
-      ],
-    ]),
-  ),
-]
 // x, z and how high over whatever is under it.
 const LINE: [number, number, number][] = [
   [-1290, -262, 9],
@@ -80,7 +61,7 @@ export function buzzing(w: Field): Sport {
     kit = bag(e),
     f = frame(76),
     bits = kit.keep(dust(e, 160, 420)),
-    self = kit.make(body),
+    self = kit.make(fromGarage("drone")),
     under = (x: number, z: number) => max(0, e.height(x, z)) + tallAt(x, z),
     gates = LINE.map(([x, z, h], i) => {
       const [nx, nz] = LINE[min(LINE.length - 1, i + 1)],

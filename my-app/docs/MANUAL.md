@@ -430,6 +430,12 @@ The model in `autos.ts`, `cycles.ts` or `flotilla.ts`. Its numbers in `rides.ts`
 (`all`). Price in `prices.ts`. Then `sim.sh scripts/drive/test.ts`, which drives it and
 prints what it does.
 
+A game with something to drive in it builds it with `fromGarage("couch")`, so it wears
+whatever has been done to it in the garage, and has a line in `inGames` in `rides.ts`, which
+puts the garage on its start card and the game's name in the garage. Something that is only
+ever driven in one game still goes in `rides.ts`, with `only`. Dogfighters are in `wings.ts`,
+and `Flightline.tsx` is their bench in both places.
+
 ### A blaster
 
 An entry in `arsenal.ts`, typed as `Arm` in `arms.ts`. If it does something new, that

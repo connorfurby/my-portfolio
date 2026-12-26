@@ -22,6 +22,7 @@ import {
   unending,
 } from "./ladder"
 import { twistOn } from "./twists"
+import Bay from "./Bay"
 import ChangeUp from "./ChangeUp"
 import { Tonight } from "./Lockers"
 import { Pips, useLadder } from "./Levels"
@@ -54,7 +55,15 @@ export const Keys = ({ id, thumbs }: { id: string; thumbs?: string }) => (
   </>
 )
 // ------------------------------------------------------------ before it starts
-export type Mode = [id: string, name: string, line: string, shot?: string]
+export type Mode = [
+  id: string,
+  name: string,
+  line: string,
+  shot?: string,
+  // How hard it is, as a color, and how anybody did on it.
+  ink?: string,
+  told?: string,
+]
 // The places it can be played, as pictures, or the kinds of it, as a list.
 function Modes({
   modes,
@@ -79,7 +88,7 @@ function Modes({
       aria-label={shown ? "Where" : "What to do"}
       ref={row}
     >
-      {modes.map(([k, n, l, shot]) => (
+      {modes.map(([k, n, l, shot, ink, told]) => (
         <button key={k} aria-pressed={mode === k} onClick={() => choose?.(k)}>
           {shot && (
             <Image
@@ -90,7 +99,11 @@ function Modes({
               alt=""
             />
           )}
-          <b>{n}</b>
+          <b>
+            {ink && <i style={{ background: ink }} aria-hidden />}
+            {n}
+            {told && <span>{told}</span>}
+          </b>
           <small>{l}</small>
         </button>
       ))}
@@ -111,6 +124,7 @@ export function StartCard({
   leave,
   children,
   more,
+  facts,
   verb = "Play",
   sport = false,
   wet = false,
@@ -131,6 +145,8 @@ export function StartCard({
   leave?(): void
   children?: ReactNode
   more?: ReactNode
+  // For one with courses in place of levels: what there is to know about this one.
+  facts?: [string, string][]
   verb?: string
   // Played by people made of boxes, so there is more that can be done to them.
   sport?: boolean
@@ -138,10 +154,10 @@ export function StartCard({
   wet?: boolean
 }) {
   useLadder()
-  const game = gameOf(id),
+  const game = facts ? undefined : gameOf(id),
     m = markOf(id),
     ink = game ? depts[game.dept].ink : "#ffcf8a",
-    open = unending(id),
+    open = !facts && unending(id),
     long = open && endless(id),
     main = useRef<HTMLButtonElement>(null),
     at = modes?.findIndex((q) => q[0] === mode) ?? -1,
@@ -170,6 +186,7 @@ export function StartCard({
           <Modes modes={modes} mode={mode} choose={choose} />
         )}
         {children}
+        <Bay game={id} />
         <ChangeUp sport={sport} wet={wet} />
         <Tonight game={id} level={levelNow(id)} />
       </div>
@@ -229,6 +246,16 @@ export function StartCard({
                 {starsOf(id)} of {TOP * 3}
               </dd>
             </div>
+          </dl>
+        )}
+        {facts && (
+          <dl className="starterFacts">
+            {facts.map(([t, d]) => (
+              <div key={t}>
+                <dt>{t}</dt>
+                <dd>{d}</dd>
+              </div>
+            ))}
           </dl>
         )}
         <section className="starterKeys">

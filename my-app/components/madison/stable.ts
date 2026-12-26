@@ -54,9 +54,10 @@ export const favorites = () =>
   )
 export const keepFavorites = (v: Ride[]) => write(FAVS, v)
 // Which shelf of the garage something is on.
-export type Shelf = "bikes" | "cars" | "water" | "air"
+export type Shelf = "bikes" | "cars" | "water" | "air" | "games" | "planes"
 export const shelfOf = (r: Ride): Shelf => {
-  const { kind, wet } = garage[r]
+  const { kind, wet, only } = garage[r]
+  if (only) return "games"
   return wet
     ? "water"
     : kind === "plane" || kind === "lift"

@@ -1,3 +1,4 @@
+import { fromGarage } from "./tuning"
 import { edge as rough, twisted } from "./ladder"
 import type { Free } from "./engine"
 import { stance } from "./figures"
@@ -23,7 +24,7 @@ import {
   type P2,
   type World,
 } from "./vessel"
-import { inked, jib, mainsail, rig, sloop, windboard } from "./hulls"
+import { jib, mainsail, rig, sloop, windboard } from "./hulls"
 import { dressed, seated } from "./wardrobe"
 
 // Two things the wind does all the work for. Nothing sails straight at it, so
@@ -161,7 +162,7 @@ export function sailing(w: World): Craft {
       spin: 0,
     },
     hull = kit.make([
-      ...inked(sloop, w.ink),
+      ...fromGarage("sloop", sloop, 0xc5203a),
       ...seated(w.look, 0.62, 0.9, -1.75),
     ]),
     main = kit.make(mainsail(w.ink ?? 0xc5203a)),
@@ -549,7 +550,7 @@ export function surfing(w: World): Craft {
       m.at(p[0], 0, p[1], 0, 0, 0, 0.8)
       return m
     }),
-    deck = kit.make(inked(windboard, w.ink)),
+    deck = kit.make(fromGarage("windsurf", windboard)),
     sail = kit.make(rig(w.ink ?? 0xc5203a)),
     body = e.figure(dressed({ ...w.look, hand: "none" })),
     wet = spray(e, 620),

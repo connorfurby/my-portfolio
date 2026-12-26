@@ -1146,3 +1146,82 @@
     width: 46px;
   }
 }
+
+/* The planes have a bench of their own. */
+.bayPlanes {
+  --ink: #ffcf8a;
+  grid-area: floor / floor / work / work;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px 16px 18px;
+}
+.bayPlanes .flightline {
+  width: min(980px, 100%);
+  margin: 0 auto;
+}
+.bayPlanes .flightlineStand canvas {
+  max-height: 34dvh;
+}
+.eggBook .bayGames {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 5px 12px 7px 20px;
+  color: #fff4e0;
+  background: #161229d9;
+  font-size: 16px;
+}
+.bayGames button {
+  min-height: 0;
+  padding: 0;
+  color: #ffd04a;
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* On the card before a game. */
+.bayDoor button {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 12px;
+  width: 100%;
+  min-height: 62px;
+  padding: 0 12px 0 0;
+  text-align: left;
+  color: #fff4e0;
+}
+.roam .bayDoor button,
+.explore .bayDoor button,
+.bayDoor button {
+  background: #1d1738e6;
+  box-shadow: none;
+}
+.starter .bayDoor button:hover {
+  background: #352a66;
+}
+.bayDoor .rideStill {
+  width: 104px;
+  height: 62px;
+}
+.bayDoor b,
+.bayDoor small {
+  display: block;
+}
+.bayDoor b {
+  font-size: 18px;
+}
+.bayDoor small {
+  color: #cbbfe4;
+  font-size: 15px;
+  line-height: 1.2;
+}
+@media (max-width: 760px) {
+  .bayPlanes {
+    grid-area: work;
+  }
+}

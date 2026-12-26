@@ -135,6 +135,11 @@ export const takes = (r: Ride, slot: Slot | "upgrades"): boolean => {
   const { kind, wet } = garage[r],
     road = kind === "car" || kind === "bike",
     rolls = road && !/^(hover|sled)$/.test(r)
+  if (
+    garage[r].only &&
+    /rims|tires|pipes|wing|plate|glow|seat|flame|horn|upgrades/.test(slot)
+  )
+    return false
   switch (slot) {
     case "rims":
       return rolls && r !== "bike"
@@ -509,6 +514,30 @@ const cured = (ink: number, finish: string | undefined): [number, number] => {
       return [ink, 0.34]
   }
   return [ink, 0]
+}
+// What a game puts on the road: the model it brings, or the garage's, wearing whatever
+// has been done to it there. `was` is the color on the model that new paint goes over.
+export const fromGarage = (
+  r: Ride,
+  own: readonly Bit[] = garage[r].bits,
+  was = garage[r].coat,
+  // What it looks like until somebody has been at it.
+  stock = own,
+): Bit[] => {
+  const b = builds()[r]
+  if (!b || !unlocked(r)) return [...stock]
+  const { coat } = garage[r]
+  return dress(
+    r,
+    was === coat
+      ? own
+      : own.map((v): Bit => {
+          const k = [...v] as unknown as Bit
+          if (k[6] === was) k[6] = coat
+          return k
+        }),
+    b,
+  )
 }
 // A vehicle's boxes, dressed up.
 // The same without its lamps, for a picture with no road to light.

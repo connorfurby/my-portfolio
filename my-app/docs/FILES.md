@@ -15,6 +15,7 @@ or the city behind it.
 | `Bag.tsx` | 357 | What they are carrying, laid out. Drag one pocket onto another to swap them, drag something out to put it down, or drag it in off the ground. Tapping two in a row does the same as dragging. |
 | `BaitShop.tsx` | 122 | The shop on the pier: something better to breathe from or fish with, and the log of everything the lake has turned up so far. |
 | `Barracks.tsx` | 171 | The Defense Corps, on paper: rank, points, orders and the field manual. |
+| `Bay.tsx` | 26 | On the card before a game with a vehicle in it: what it's played in, as it stands in the garage right now, and the way there. |
 | `Blueprint.tsx` | 170 | Project an orbiting orthographic camera into the SVG viewbox. The landmark stays fixed at the origin, with a clear corridor on the lake-facing side. |
 | `Boards.tsx` | 912 | Pages are drawn at one size and stretched to fit the board, corner to corner. |
 | `Builder.tsx` | 1110 | A town of your own on a raft in the middle of Lake Mendota. Run it as its mayor, with money and opinions, or just build. Three of them are kept in this browser, and any of them fits in a link. |
@@ -28,7 +29,7 @@ or the city behind it.
 | `Closet.tsx` | 548 | Everything somebody can wear while walking, driving, falling out of a plane or throwing snow. The mirror on one side, the racks on the other. |
 | `Coast.tsx` | 179 | The wipe follows a staircase of pixel columns across the horizon. |
 | `Contact.tsx` | 99 |  |
-| `Craft.tsx` | 461 | Whatever isn't a car. One frame for all of them: a card that says how it is worked, the numbers while it goes, and how it went. |
+| `Craft.tsx` | 434 | Whatever isn't a car. One frame for all of them: a card that says how it is worked, the numbers while it goes, and how it went. |
 | `Credits.tsx` | 19 |  |
 | `Defend.tsx` | 1418 | Hold a landmark for a story of ten waves, or for as long as you can. The game itself is in siege.ts. This is everything on the glass in front of it. |
 | `Demo.tsx` | 162 |  |
@@ -43,7 +44,7 @@ or the city behind it.
 | `Flightline.tsx` | 172 | The hangar, on the card before a dogfight: a plane on a stand, and everything that can be bolted to it. Trying something on shows it. Buying it keeps it. |
 | `Flock.tsx` | 258 | The guestbook. In 1979 a thousand and eight pink flamingos turned up on this hill overnight. These come one at a time, each with a note. |
 | `Flyover.tsx` | 866 | Menus that sit over the city. Music and the scene picker are left out, since watching the city change is the point of those. |
-| `GameMenu.tsx` | 431 | What stands between somebody and a game: the card before it starts, the pause screen in the middle, and a list of the keys whenever Tab is held. |
+| `GameMenu.tsx` | 458 | What stands between somebody and a game: the card before it starts, the pause screen in the middle, and a list of the keys whenever Tab is held. |
 | `Garage.tsx` | 1617 | Things to do with a set of wheels, or a hull: ten timed courses with the last ten people who ran each one, a shift delivering curds, and ninety seconds of tricks. Just driving about happens in free roam. All of them drive the same way there as here. See… |
 | `Hangar.tsx` | 84 | What to wear and what to hang from, before getting on the bus. |
 | `Here.tsx` | 253 | Everyone else with the city open. Each page says where it is every few seconds, and shows the others as people standing where they are looking from. |
@@ -61,7 +62,6 @@ or the city behind it.
 | `late.tsx` | 26 | A screen that is fetched ahead of time and then simply there. next/dynamic waits a third of a second before showing something for the first time even when it already has it, and that is most of what a slow menu feels like. |
 | `Ledger.tsx` | 646 | Everything there is to finish, on one screen: how far along it all is, what every game has been graded, how much of the city has been walked, and the records. The Capitol lights up a block at a time as the number goes up. |
 | `Levels.tsx` | 176 | The ten levels of a game, wherever one is about to start or has just ended. |
-| `Lines.tsx` | 90 | Which course to run, marked the way ski hills mark theirs. |
 | `Links.tsx` | 34 | Every link inside the page goes through here first, so it can drive to a board instead of scrolling to a section that isn't laid out. |
 | `LiveCity.tsx` | 111 | Real buses on the streets, and the real score over the stadium. |
 | `Lockers.tsx` | 134 | Before a game: who is waiting, and what to play them with. |
@@ -90,11 +90,11 @@ or the city behind it.
 | `RideStill.tsx` | 96 | Little pictures of vehicles, each drawn once and kept. A few are drawn at a time, so opening the garage never holds up the city. |
 | `Roam.tsx` | 3429 | Off the rides and on foot. The camera follows a pixel person who can go anywhere there is a floor, indoors included. |
 | `SceneRow.tsx` | 47 | Every scene in one row to swipe through, changing the city as they are tapped. |
-| `Scenes.tsx` | 556 | A stage select. The city itself is the preview: it stays in sight above the panel and changes the moment a card is picked. |
+| `Scenes.tsx` | 558 | A stage select. The city itself is the preview: it stays in sight above the panel and changes the moment a card is picked. |
 | `Shelves.tsx` | 406 | What stands on the jukebox's shelves besides the tapes: mixes made out of them, charts, posters, and a way to find one song among all of them. |
-| `Showroom.tsx` | 914 | The garage: every vehicle on a turntable, what it can do, and everything that can be done to it. Anything can be tried on first, and driven first too. |
+| `Showroom.tsx` | 980 | The garage: every vehicle on a turntable, what it can do, and everything that can be done to it. Anything can be tried on first, and driven first too. |
 | `Skydive.tsx` | 793 | Out of the door at three thousand feet, down through a string of rings, and onto Bascom Hill as gently as possible. |
-| `SportHud.tsx` | 382 | What goes over the picture during a sport: the score, a bar for the timing, the buttons, and how it went. The numbers change every frame, so they are written straight to the page and only when they are different. |
+| `SportHud.tsx` | 428 | What goes over the picture during a sport: the score, a bar for the timing, the buttons, and how it went. The numbers change every frame, so they are written straight to the page and only when they are different. |
 | `Spotted.tsx` | 77 | The card that comes up when somebody wild has had their picture taken. |
 | `Sprite.tsx` | 166 | Each row is a scanline. Keep the artwork crisp at small sizes. |
 | `StageFrame.tsx` | 123 | The frame every full-screen thing shares: the picture to drag, a title, a way out, and everything a pair of thumbs needs on a touch screen. `aim` keys turn the view as well, for a trigger under a thumb. |
@@ -124,7 +124,7 @@ or the city behind it.
 | --- | ---: | --- |
 | `academy.ts` | 2488 | The class buildings, each in a few lines: the county's outline, its height and floors, what it is made of and how its windows run, from photos where there were any. edifice.ts builds them. Heights are metres over the ground under `on`. |
 | `acorn.ts` | 439 | Bascom Hill in November, from about eight inches off the ground. Trees to climb, things to glide between, two neighbors who watch where you dig, and a hawk. |
-| `air.ts` | 1023 | A floatplane off the lake, and a jet pack over the rooftops. Both know how tall everything is, so a roof is somewhere to land or somewhere to hit. |
+| `air.ts` | 1021 | A floatplane off the lake, and a jet pack over the rooftops. Both know how tall everything is, so a roof is somewhere to land or somewhere to hit. |
 | `aisles.ts` | 167 | Where every game is kept. One home each, by what somebody does in it: Free play no clock and no score Sports real sports with their real rules On foot made-up missions, running, climbing and hiding Wheels, The lake, The air: by what they are on Game night… |
 | `aloft.ts` | 136 | Things that leave the ground. |
 | `angling.ts` | 1165 | Fishing. Wind up, let go, work the lure, and strike when the float goes under and not before. After that it is an argument about line. |
@@ -168,7 +168,7 @@ or the city behind it.
 | `controls.ts` | 98 | What every key does in every game, a few words each, so the same list can be drawn as keycaps before a game, while Tab is held down, and when it's paused. |
 | `corners.ts` | 381 | Small scenes on the grass between the big buildings: places somebody was a minute ago. Each is on open lawn a few steps off a path, clear of streets, walls and anything you have to stand on. The last number turns the front toward the path. |
 | `corps.ts` | 488 | The Defense Corps: one rank for everything done with any blaster, a point to spend at every rank, orders that change by the day and the week, and a field manual that never quite runs out. None of it is for sale. |
-| `couch.ts` | 521 | Moving day. State Street runs downhill from the Capitol, near enough, and there is a couch with wheels on it. |
+| `couch.ts` | 522 | Moving day. State Street runs downhill from the Capitol, near enough, and there is a couch with wheels on it. |
 | `count.ts` | 13 | Counts the moments worth knowing about, as pages, because that is what the free plan counts. Each one only counts once a visit. Vercel sets no cookies and keeps nothing that says who somebody is. |
 | `court.ts` | 704 | Pickup on the courts by Kronshage: a warm-up, then somebody to beat, then five racks from behind the arc. Measured from the hoop: across to the right as the shooter sees it, and out from under the rim. |
 | `crane.ts` | 411 | Library Mall, one tower crane, and an attempt on the tallest stack of cheese anybody has ever bothered to measure. The load swings. It always swings. |
@@ -189,11 +189,11 @@ or the city behind it.
 | `dorm.ts` | 2085 | The way home: the path past Cole and Leopold into the Kronshage courtyard, in through the right-hand door of Swenson House, up the stairs and into the room, then out the window to the Lakeshore Path. Outlines and paths are from OpenStreetMap, the halls follow… |
 | `drill.ts` | 668 | The two-minute drill at Camp Randall. Four receivers, somebody on each of them, and a rush that gets there sooner every level. Yours after the catch. |
 | `drive.ts` | 1150 | The two long takes. The first leaves the Capitol, runs the length of State Street, crosses Library Mall, turns left on East Campus Mall, right on University, left on Randall and right through the arch into Camp Randall. The second walks Langdon Street past… |
-| `drones.ts` | 354 | Four little props, one camera and no permit. From the end of the Terrace pier, up over Bascom, the length of State Street, and three times round the dome. |
+| `drones.ts` | 335 | Four little props, one camera and no permit. From the end of the Terrace pier, up over Bascom, the length of State Street, and three times round the dome. |
 | `duel.ts` | 527 | The card game, with nothing to look at: what's on the table, what can be done, what happens, and somebody to play against. CardTable.tsx draws it. Everything goes through act(), so the other side plays by the same rules. scripts/cards/test.ts plays a few… |
 | `edifice.ts` | 702 | A building in a few lines: an outline, how tall, how many floors, what the walls are made of and what shape the windows are. Each wall is one painted quad, so a whole hall costs less than one window used to. What stands proud of the wall, like piers,… |
 | `eggs.ts` | 397 | Everything hidden around the city. Each one belongs to a sign on one of the rides and can be tapped while that sign is up. |
-| `eighty.ts` | 285 | The 80, from the driver's seat. Nobody remembers a good bus driver. Everybody remembers a bad one. |
+| `eighty.ts` | 286 | The 80, from the driver's seat. Nobody remembers a good bus driver. Everybody remembers a bad one. |
 | `engine.ts` | 5441 | Paints the campus in the style of the opening skyline. The scene is drawn at the same pixel scale, roof edges get a one-pixel highlight, haze separates it into flat layers, and every colour snaps to the skyline's own palette. |
 | `entries.ts` | 229 | The front doors of the six buildings that open from museums.ts, so there is something to walk up to. Local z runs back into the wall, and everything here stands a little proud of it. |
 | `extent.ts` | 2 | The corner of the detailed map, and how far it runs, in metres. |
@@ -238,15 +238,15 @@ or the city behind it.
 | `hamlet.ts` | 887 | The town on the raft, drawn: buildings in sixteen batches so that putting up a house only redraws its corner, and everything that moves on top of them. |
 | `happenings.ts` | 851 | Small things that go on whether or not anybody is watching: a dog with a theory about squirrels, geese who own the road, a question on the Terrace. Each is worked out from the clock, so it costs nothing until somebody is near enough to see it, and picks up… |
 | `heats.ts` | 18 | The street races by name and length, for everything that lists them without needing the roads. The roads are in circuits.ts, and the names have to match. |
-| `heist.ts` | 1128 | Two games, one after the other. Inside: quiet, from above, past guards, cameras and lights on a timer, to whatever's in the cases and the safe. Outside: loud, in a fast car, with everybody after you. What's still in the bag at the hideout goes in the… |
+| `heist.ts` | 1136 | Two games, one after the other. Inside: quiet, from above, past guards, cameras and lights on a timer, to whatever's in the cases and the safe. Outside: loud, in a fast car, with everybody after you. What's still in the bag at the hideout goes in the… |
 | `herd.ts` | 339 | Many of the same thing in one go. A herd is a crowd of jointed figures that share a body, and a stock is a pile of the same rigid model. Both are one draw call however many there are, and neither makes anything new per frame. |
 | `hill.ts` | 372 | Between the Terrace and the Observatory: Park Street and its footbridge, the walks up Bascom Hill, Observatory Drive, and the ground around the Carillon. |
 | `hoards.ts` | 506 | Everything there is to collect, brought to one shape so one screen can show it all. A new collection is one more entry in `hoards`. |
 | `honk.ts` | 433 | A goose, a mall full of people and a list. |
 | `hull.ts` | 65 | The ice boat and its sail, on their own so the page can have a boat without loading the whole town to get it. |
-| `hulls.ts` | 408 | Everything that floats, flies or runs on rails, made of boxes, facing along +z with its feet at nought. The person on it is added by whoever makes it. |
+| `hulls.ts` | 428 | Everything that floats, flies or runs on rails, made of boxes, facing along +z with its feet at nought. The person on it is added by whoever makes it. |
 | `hunt.ts` | 93 | Bucky hides somewhere new every day, the same place for everybody. All he leaves is a hint. |
-| `iceboat.ts` | 325 | Mendota, frozen a foot thick, mostly. The wind pushes hardest from the side, not from behind, and the ice says when it's about to go. |
+| `iceboat.ts` | 326 | Mendota, frozen a foot thick, mostly. The wind pushes hardest from the side, not from behind, and the ice says when it's about to go. |
 | `interiors.ts` | 2022 | Everywhere with a door. The first four rooms are in rooms.ts, the big ones here are furnished by hand, and every shop on State Street gets fitted out from what it sells and the colours on its own sign. Rooms are only built on the way in. |
 | `invaders.ts` | 844 | Who is coming, and what for: robots, critters and saucers. They want the landmark, and they are made of the same pixels as everything else. |
 | `jets.ts` | 167 | Four single-engine fighters in a diamond, pointing south. Metres, y up. |
@@ -314,11 +314,11 @@ or the city behind it.
 | `pins.ts` | 62 | Something that hangs in the city by one of the signs along a ride, and only shows while that sign is up. |
 | `pitch.ts` | 774 | Spot kicks at the Near West Fields. Everything is measured from the middle of the goal: across to the right as the kicker sees it, up, and out from the line. The keeper remembers where people like to put them. |
 | `places.ts` | 650 | What the camera turns to look at on each long take, in order, with the sign that comes up as it does. Spots are metres from the Capitol, x east and z south. `high` is how far above the ground there to aim. The camera watches from `from` metres short of the… |
-| `planks.ts` | 858 | The courses for free running, and how somebody has done on each. Everything is laid out along a line through town: a is how far down it, s is off to the right, and the line can bend, go round a tower or never end. |
+| `planks.ts` | 860 | The courses for free running, and how somebody has done on each. Everything is laid out along a line through town: a is how far down it, s is off to the right, and the line can bend, go round a tower or never end. |
 | `plans.ts` | 25 | The outline and height of every building, straight from the map file. |
 | `play.ts` | 626 | What every sport played out in the city has in common. One of these takes the camera for as long as it lasts: it is told what both thumbs are doing, and answers with where to look from and what to write on the screen. Roam.tsx gives it the controls, and… |
 | `plays.ts` | 199 | The playbook for the quarterback game. Everything is in yards from where a man lines up: across, with plus always toward the middle of the field, then up it. |
-| `plow.ts` | 334 | Ten inches fell overnight. School starts at eight. The blade goes down, the coffee goes in the holder, and the whole neighborhood is asleep. |
+| `plow.ts` | 322 | Ten inches fell overnight. School starts at eight. The blade goes down, the coffee goes in the holder, and the whole neighborhood is asleep. |
 | `plunge.ts` | 1004 | Going under, anywhere there is lake. The bottom is worked out from where the shore really is, a patch at a time as somebody swims over it, and the same spot always has the same things lying on it. It is built out east past the rooms, with the surface at 640,… |
 | `pond.ts` | 82 | A sheet of ice somebody cleared on the lake: the same size as the one at the Bakke, with banks of shoveled snow where its boards would be. |
 | `pong.ts` | 551 | Ping pong in the corner of the house. The bat follows by itself; when to swing and where to put it is up to you. First to seven. |
@@ -340,7 +340,7 @@ or the city behind it.
 | `records.ts` | 595 | Everything somebody has managed so far, all of it kept in this browser. |
 | `region.ts` | 336 | Everything past the edge of the detailed map, out to the horizon: Lake Monona's far shore, Middleton, the east side and the farms beyond. Water, built-up land and woods were traced from OpenStreetMap at about 65 metres to a pixel (public/map/region.png: red… |
 | `relics.ts` | 731 | The forty-eight things in the collection, in small boxes. Each one stands about a metre tall on the ground, facing +z, and is shown smaller in a case. |
-| `rides.ts` | 1635 | Everything with an engine, a pedal, a sail or a paddle, and everywhere there is to race it. |
+| `rides.ts` | 1727 | Everything with an engine, a pedal, a sail or a paddle, and everywhere there is to race it. |
 | `rig.ts` | 277 | The camera behind anything somebody is driving. It stands on an arm from the vehicle, so there are only two things it can do about something in the way: swing up over it, or come in along the arm. It never comes in further than a length of the vehicle, it… |
 | `rigs.ts` | 285 | The gear for games played where there is none: a hoop, a net, a goal, and something level to put it on. Some of it is rolled out on a lawn, some of it is on a patch of lake somebody shoveled, and some of it floats. Everything here is measured from the middle… |
 | `rink.ts` | 577 | Open skate at the Bakke, against the clock. Skates only go the way they are pointed, so turning is a matter of edges, and everything keeps moving. |
@@ -361,7 +361,7 @@ or the city behind it.
 | `schoolrooms.ts` | 1890 | The insides of the campus buildings somebody can walk into. The halls are drawn from what the university shows and says of each one: the courts at the Nick, the stations at Gordon, the red and white stairs in Chemistry. They are one good room each, not floor… |
 | `score.ts` | 115 | Original loops for the rides, the walks and the games, from scripts/sound/music.py. |
 | `scoreboard.ts` | 77 | What the video board at Camp Randall says. The Badgers are down four with four seconds left, right up until the catch. |
-| `sea.ts` | 817 | Things on the lake with nobody pulling them: a jet ski that only steers with the throttle open, and a kayak that goes as well as it's paddled. |
+| `sea.ts` | 818 | Things on the lake with nobody pulling them: a jet ski that only steers with the throttle open, and a kayak that goes as well as it's paddled. |
 | `serpent.ts` | 90 | Bozho, the sea serpent of Lake Mendota. Metres, y up, swimming west. |
 | `sharks.ts` | 167 | Whoever will sit down and play cards, and where they are. Everybody here is made up. Their looks are the "cards" rows in rivals.ts, in this order; easiest first. |
 | `shoals.ts` | 901 | The rest of the fish. A row is: name, body, colors (back, belly, marks), marks, extras, pounds, how common, where and when, what it eats, where it's from and something to say. Everything from l, r, g and c really does swim in Wisconsin; x does not swim… |
@@ -376,20 +376,20 @@ or the city behind it.
 | `slipway.ts` | 126 | Getting from the shore onto the water, and off it again. Anything that floats uses these, whoever is building it. |
 | `slope.ts` | 724 | Bascom Hill, with snow on it. Down from Abe on skis or a board, through the gates and over whatever has been built, and back up on the end of a rope. |
 | `solid.ts` | 135 | Where townspeople can't stand: walls, benches, planters and trunks, one bit for every metre. scripts/walk works it out along with the walking map. |
-| `sonar.ts` | 368 | Bozho: friendly, enormous, and photographed properly exactly never. The sonar says where something is. It doesn't say what. |
+| `sonar.ts` | 369 | Bozho: friendly, enormous, and photographed properly exactly never. The sonar says where something is. It doesn't say what. |
 | `sound.ts` | 1011 | The sound of the ride. Every source sits at a real spot in the city. It fades in as the camera comes near, moves between the speakers as the camera turns, and drops to a murmur on the far side of a wall. |
 | `spawns.ts` | 32 | Where the free walk can start. scripts/walk makes sure each one has a floor. |
 | `species.ts` | 438 | Everybody who lives here, one to a line: name, where, when, how rare, how big, what they look like (see beasts.ts), and something true about them. Where: l lawn, w woods, s shore, o open water, r street, g flowers, n lamps after dark, a in the air, t on a… |
 | `spots.ts` | 222 | The parts of the portfolio that stand in the city. Each one is a flat panel with a place on the map. The camera stops square in front of it, and Boards.tsx lays a real, clickable page over it, corner to corner. frames.ts builds whatever holds it up. |
 | `sprigs.ts` | 1071 | Everything that grows, drops or turns up on the ground round here. All of it lives in Wisconsin. The models are drawn from a handful of shapes: a new one is a line in one of the lists below. |
-| `stable.ts` | 377 | Whatever somebody has brought out of the garage while they are out walking. Free roam keeps going around it: this only takes over the feet and the camera for as long as they are on it, and gives both back where they got off. |
+| `stable.ts` | 378 | Whatever somebody has brought out of the garage while they are out walking. Free roam keeps going around it: this only takes over the feet and the camera for as long as they are on it, and gives both back where they got off. |
 | `stage.ts` | 330 | Takes the city away from the scroll bar for as long as something else is using it: driving, falling out of a plane, building. Whoever takes it draws the camera, and the ride is back where it was afterwards. |
 | `stock.ts` | 393 | Everything there is to buy for yourself, in one list: what it is, what it costs today, and what happens once it's yours. Engines and blasters keep their own shops. |
 | `stops.ts` | 80 | The boards in the order the rides reach them. This much is all the page needs before the city has loaded; spots.ts says where each one stands. |
 | `storefronts.ts` | 622 | The ground floors off State Street: who is at each address, on the building that really has that address. Names and numbers follow the Downtown Madison Map & Guide for 2025-26 and later news of what opened and closed. A front is a couple of dozen flat pieces… |
 | `storerooms.ts` | 708 | Rooms for the places off State Street that people know by sight. Each keeps to what photographs and write-ups agree on: the red stools and checkerboard at Mickies, books on one side and a bar on the other at Leopold’s. |
 | `stories.ts` | 85 | In the order the rides reach them. |
-| `storm.ts` | 331 | Out past the marsh, with a truck full of instruments and a sky the color of a bruise. The closer the probe, the better the science. The closer the truck, the worse the truck. |
+| `storm.ts` | 333 | Out past the marsh, with a truck full of instruments and a sky the color of a bruise. The closer the probe, the better the science. The closer the truck, the worse the truck. |
 | `story.ts` | 459 | People with something to say, a handful of errands, and one long day. |
 | `strangers.ts` | 277 | Anybody on the sidewalk, once you stop and say hello. Who they are comes from the number they were made with, so the same person is the same person all day, and remembers you. |
 | `strays.ts` | 448 | The third lot. They turned themselves into whatever they saw first, and came in families: a kitchen, a desk drawer, a toy box. One to a row: name/manners/legs/arms/eyes@height/shape/health,speed,hurt/wave/habit/role/tell Legs: 2 or 4 or 6, 0 floats, s a… |
@@ -400,7 +400,7 @@ or the city behind it.
 | `suites.ts` | 283 | What fills the rooms that aren't shops: lobbies, banks, barbers, gyms and offices. Laid out from the back wall forward, like the shops are. |
 | `suits.ts` | 504 | Whole-body outfits, built on the same six joints as everybody else. Each one takes its main color from the coat and its second from the trim. |
 | `sums.ts` | 296 | Everything there is to finish, in one place. Each line of it is something kept elsewhere, brought down to how much is done and how much there is. |
-| `surf.ts` | 454 | Wakesurfing. A slow heavy boat pulls up a wave that never breaks, and once the rope is let go the wave does all the work, for as long as the rider stays in the good part of it. |
+| `surf.ts` | 455 | Wakesurfing. A slow heavy boat pulls up a wave that never breaks, and once the rope is let go the wave does all the work, for as long as the rider stays in the good part of it. |
 | `swim.ts` | 492 | Dock to raft and back again, off the shore below Tripp and Adams. One hand, then the other, at the speed the glide asks for, and a breath now and then. |
 | `tables.ts` | 606 | The games on the coffee table at 237 Langdon. Marcus plays everybody, and he gets better every time he loses. |
 | `tackle.ts` | 112 | What a diver and somebody with a rod can spend curds on, and the log of everything either of them has come across. |
@@ -411,7 +411,7 @@ or the city behind it.
 | `thicket.ts` | 303 | What grows under trees: ferns, brush, woodland flowers and last year's leaves. Like the grass (meadow.ts) it is only there round whoever is walking, but it knows how many trees are close by, so lawns stay mown and woods don't. The same spot always grows the… |
 | `tilt.ts` | 48 | Steering by leaning the phone. Off until somebody asks for it, since some phones want to be asked first and most people don't want it. |
 | `tops.ts` | 50 | How high the city stands, for anything in the air. scripts/tops works it out: two-metre squares, in half metres above the ground or the lake. |
-| `tow.ts` | 659 | Everything done on the end of a rope. The boat holds its line and its speed. The rider swings behind it like a weight on a string, and an edge dug in is what moves them from one side to the other. |
+| `tow.ts` | 660 | Everything done on the end of a rope. The boat holds its line and its speed. The rider swings behind it like a weight on a string, and an edge dug in is what moves them from one side to the other. |
 | `towers.ts` | 1413 | The apartment towers around campus, each one on its real outline with the height, massing and colors it has in photographs. Walls are the same painted windows as every plain building, so a tower costs little more than the block it replaces: a few masses, some… |
 | `town.ts` | 102 | Where somebody was standing, and in which room if they were indoors. |
 | `traces.ts` | 172 | What feet and wheels do to the ground: prints and tyre tracks in snow, black marks on the road after a slide, and whatever is lying there kicked up. A mark is a small cube with only its top showing, so all of them together are one thing to draw. |
@@ -423,7 +423,7 @@ or the city behind it.
 | `tray.ts` | 505 | Down Observatory Hill on a cafeteria tray, the way it has been done for as long as there have been trays. The hill is the real one: every bump is in the survey, and so are the trees. |
 | `treasures.ts` | 638 | The collection: forty-eight small things left all over the map, in six sets. Every fact here was looked up. Where a line is only a joke, it reads like one. |
 | `trims.ts` | 429 | More to put on: the second rack of hats, faces, packs and things to hold. Same person as wardrobe.ts, facing +z, with the top of the head at 2.5. |
-| `tuning.ts` | 848 | What can be done to a vehicle: how it looks, and how it goes. |
+| `tuning.ts` | 877 | What can be done to a vehicle: how it looks, and how it goes. |
 | `tunnels.ts` | 376 | Steam really does run under campus, in tunnels nobody is let into. These ones are made up, and made up again every time. |
 | `turfs.ts` | 979 | The same games somewhere else. Each of these is a sport from pastimes.ts and another place to play it, and all of them count toward the same best score. |
 | `twists.ts` | 274 | Other ways to play the same game: what the sky is doing, and rules that apply to nearly anything. Chosen on the card before a game, on while it is being played, and gone again afterwards. The odder it is, the more it pays. |
@@ -446,7 +446,7 @@ or the city behind it.
 | `wheels.ts` | 291 | How anything with wheels gets past things: a box that slides along walls, is turned by glancing blows, and can always get out of wherever it got in. |
 | `wildbook.ts` | 209 | The list of everybody wild, and which of them somebody has met. Kept in this browser. |
 | `wildlife.ts` | 821 | Everything wild that happens to be about. A handful at a time, wherever somebody is walking: each picked from whoever lives in that sort of place at that time of year, going about its day until it notices you. |
-| `wind.ts` | 872 | Two things the wind does all the work for. Nothing sails straight at it, so getting upwind means zigzags, and every point of the wind wants the sail let out by a different amount. |
+| `wind.ts` | 873 | Two things the wind does all the work for. Nothing sails straight at it, so getting upwind means zigzags, and every point of the wind wants the sail let out by a different amount. |
 | `wings.ts` | 991 | The hangar for dogfight.ts: planes, and everything that can be bolted to one. A new plane, gun or gadget is one entry here; Flightline.tsx shows it, and what's fitted is drawn on the plane. Prices are in curds. |
 | `wisps.ts` | 102 | Small things over the grass: butterflies in the day, fireflies once it's dark. Each keeps to its own few square metres, so walking away and back finds the same ones. |
 | `wits.ts` | 391 | The thinking behind the games on the coffee table: chess, checkers and four in a row. No pictures in here, so scripts/sports/wits.ts can check every rule. |
@@ -456,7 +456,7 @@ or the city behind it.
 | `yard.ts` | 227 | Things visitors leave in the city: one shared wall on Library Mall, and a flock of flamingos on Bascom Hill. |
 | `yards.ts` | 569 | What is behind the houses: fences, sheds, gardens, a grill, whatever somebody left on the grass. And cars in the lots, which otherwise stand empty. Where they all go was worked out ahead of time. See scripts/yards. |
 | `years.ts` | 194 | When each building went up. The well-known ones are looked up. The rest are guesses from where they stand and how tall they are, and the page says so. |
-| `zam.ts` | 329 | The rink door was open, the brake was not on, and Frances Street runs downhill to the lake. There is no stopping it. There is only steering it. |
+| `zam.ts` | 330 | The rink door was open, the brake was not on, and Frances Street runs downhill to the lake. There is no stopping it. There is only steering it. |
 | `zoofolk.ts` | 182 | The ones at the zoo who aren't built like anybody in town. |
 
 ## Written by scripts, so don’t open or edit these

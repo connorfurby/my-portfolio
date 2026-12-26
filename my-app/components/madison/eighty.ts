@@ -1,3 +1,4 @@
+import { fromGarage } from "./tuning"
 import { bus as model } from "./models"
 import { outfit, person } from "./figures"
 import { drive as hillRoad } from "./hill"
@@ -30,7 +31,7 @@ export function driving(w: Field): Sport {
       fov: 58,
     }),
     { f, bits, kit } = r,
-    body = kit.make(model),
+    body = kit.make(fromGarage("bus", model)),
     c = rig(r, way.spot(24)[2]),
     names = [
       "Park Street",

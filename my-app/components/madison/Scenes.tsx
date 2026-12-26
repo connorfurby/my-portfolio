@@ -118,7 +118,9 @@ export default function Scenes({ close }: { close: () => void }) {
       left: sideways
         ? a.left - b.left - (middle ? (b.width - a.width) / 2 : 20)
         : 0,
-      top: sideways ? 0 : a.top - b.top - (middle ? (b.height - a.height) / 2 : 8),
+      top: sideways
+        ? 0
+        : a.top - b.top - (middle ? (b.height - a.height) / 2 : 8),
       behavior: still(),
     })
   }

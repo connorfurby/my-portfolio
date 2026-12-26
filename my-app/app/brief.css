@@ -28,7 +28,7 @@
 }
 .roam:has(.starter)
   > :is(.roamTop, .roamPlace, .miniMap, .roamHint, .pauseKeys),
-.roam:has(.starter) :is(.spScore, .lbTop) {
+.roam:has(.starter) :is(.spScore, .lbTop, .arrival) {
   display: none;
 }
 .starter :is(b, small, dt, dd, h2, h3, kbd) {
@@ -123,6 +123,20 @@
 .starterPlaces b {
   font-size: 17px;
   line-height: 1.1;
+}
+/* A square for how hard it is, and the best there's been. */
+.starterPlaces b i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  box-shadow: 0 0 0 2px #100c22;
+}
+.starterPlaces b span {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  opacity: 0.8;
 }
 .starterPlaces small {
   display: none;

@@ -1,3 +1,4 @@
+import { fromGarage } from "./tuning"
 import { edge as rough, twisted } from "./ladder"
 import type { Free } from "./engine"
 import { seated } from "./wardrobe"
@@ -24,7 +25,7 @@ import {
   type World,
 } from "./vessel"
 import { LAPS } from "./waters"
-import { animals, inked, jetski, kayak, kicker, paddle } from "./hulls"
+import { animals, kicker, paddle } from "./hulls"
 
 // Things on the lake with nobody pulling them: a jet ski that only steers with
 // the throttle open, and a kayak that goes as well as it's paddled.
@@ -81,7 +82,7 @@ export function skiing(w: World): Craft {
       : gates.filter((g) => g.ramp).map(({ x, z, yaw }) => ({ x, z, yaw }))
   ramps.forEach((r) => kit.make(kicker).at(r.x, 0, r.z, r.yaw))
   const me = kit.make([
-      ...inked(jetski, w.ink),
+      ...fromGarage("jetski"),
       ...seated(w.look, 0, 0.86, -0.45, { astride: true }),
     ]),
     wet = spray(e, 620),
@@ -550,7 +551,7 @@ export function paddling(w: World): Craft {
     }
   })
   const hull = kit.make([
-      ...inked(kayak, w.ink),
+      ...fromGarage("kayak"),
       ...seated(w.look, 0, 0.42, -0.1, { reach: 1.1 }),
     ]),
     blade = kit.make(paddle),

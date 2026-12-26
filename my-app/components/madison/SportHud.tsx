@@ -1,4 +1,5 @@
 "use client"
+import { TUNED } from "./tuning"
 import {
   gameOf,
   goalsAt,
@@ -12,14 +13,12 @@ import Finale from "./Finale"
 import Flightline from "./Flightline"
 import { Paused, StartCard, type Mode } from "./GameMenu"
 import { keyOf, turfsOf } from "./turfs"
-import { bestOf, book, choose as setCourse, menu } from "./planks"
+import { bestOf, book, choose as setCourse, menu, tiers } from "./planks"
 import { useEffect, useRef, useState } from "react"
-import dynamic from "next/dynamic"
 import { X } from "./icons"
 import type { Spec } from "./pastimes"
 import type { Frame, Result } from "./play"
 
-const Lines = dynamic(() => import("./Lines"), { ssr: false })
 // What goes over the picture during a sport: the score, a bar for the timing,
 // the buttons, and how it went. The numbers change every frame, so they are
 // written straight to the page and only when they are different.
@@ -35,6 +34,30 @@ export type Ended = Result & {
   fresh: boolean
   paid: number
   g: Graded | null
+}
+const medals = ["Finished", "Bronze", "Silver", "Gold"]
+const factsOf = (id: string): [string, string][] => {
+  const c = menu.find((c) => c.id === id) ?? menu[0],
+    best = bestOf(c.id),
+    ever = c.id === "ever"
+  return [
+    ["Course", tiers[c.tier][0]],
+    [
+      "Your best",
+      ever
+        ? best?.far
+          ? best.far + " m"
+          : "None yet"
+        : best?.t
+          ? best.t.toFixed(1) + " s"
+          : "None yet",
+    ],
+    ever
+      ? ["Finish", "There isn’t one"]
+      : best?.t
+        ? ["Medal", medals[best.m]]
+        : ["Gold time", c.par ? c.par + " s" : "New today"],
+  ]
 }
 export default function SportHud({
   spec,
@@ -192,19 +215,27 @@ export default function SportHud({
   const sides = spec.pads === "sides",
     game = spec.loose ? undefined : gameOf("" + spec.id),
     // The card before it starts, and whenever they want another level.
-    [brief, open] = useState(!spec.loose && !spec.lines),
+    [brief, open] = useState(!spec.loose),
     now = game ? playing() : 0,
     elsewhere = spec.loose ? [] : turfsOf("" + spec.id),
-    // Which course, before the first one and whenever they like after that.
-    [course, courses] = useState(!!spec.lines),
-    [fresh, begun] = useState(true),
-    held = brief || course,
+    held = brief,
+    // Free running has courses where the others have levels.
+    [line, onto] = useState(() => (spec.lines ? book().at : "")),
     hold_ = useRef(wait)
   hold_.current = wait
   useEffect(() => {
     hold_.current(held)
   }, [held])
   useEffect(() => () => hold_.current(false), [])
+  // New paint in the garage goes straight on what's standing behind the card.
+  const redo = useRef(again)
+  redo.current = again
+  useEffect(() => {
+    if (!brief) return
+    const fresh = () => redo.current()
+    addEventListener(TUNED, fresh)
+    return () => removeEventListener(TUNED, fresh)
+  }, [brief])
   // On to the next course, once this one has been finished.
   const at = spec.lines && end ? menu.findIndex((c) => c.id === book().at) : -1,
     after =
@@ -232,7 +263,7 @@ export default function SportHud({
           live={!end && !held}
           again={again}
           quit={stop}
-          choose={() => (spec.lines ? courses(true) : open(true))}
+          choose={() => open(true)}
         />
       )}
       {brief && (
@@ -245,21 +276,46 @@ export default function SportHud({
           keys={"" + spec.id}
           thumbs={spec.thumbs}
           leave={stop}
+          facts={spec.lines ? factsOf(line) : undefined}
+          verb={spec.lines ? "Run it" : undefined}
           modes={
-            elsewhere.length
-              ? [
-                  ["", spec.name, spec.line, "o-" + spec.id],
-                  ...elsewhere.map((t): Mode => [
-                    keyOf(t),
-                    t.name,
-                    t.line,
-                    t.shot ?? "t-" + t.id,
-                  ]),
-                ]
-              : undefined
+            spec.lines
+              ? menu.map((c): Mode => {
+                  const best = bestOf(c.id)
+                  return [
+                    c.id,
+                    c.name,
+                    c.line,
+                    "v-" + c.id,
+                    tiers[c.tier][1],
+                    c.id === "ever"
+                      ? best?.far
+                        ? best.far + " m"
+                        : ""
+                      : best?.t
+                        ? `${best.t.toFixed(1)} s, ${medals[best.m].toLowerCase()}`
+                        : "",
+                  ]
+                })
+              : elsewhere.length
+                ? [
+                    ["", spec.name, spec.line, "o-" + spec.id],
+                    ...elsewhere.map((t): Mode => [
+                      keyOf(t),
+                      t.name,
+                      t.line,
+                      t.shot ?? "t-" + t.id,
+                    ]),
+                  ]
+                : undefined
           }
-          mode={turf}
-          choose={(key) => key !== turf && shift(key)}
+          mode={spec.lines ? line : turf}
+          choose={(key) => {
+            if (!spec.lines) return key !== turf && shift(key)
+            setCourse(key)
+            onto(key)
+            again()
+          }}
           start={() => {
             open(false)
             again()
@@ -296,17 +352,6 @@ export default function SportHud({
           ))}
         </div>
       )}
-      {spec.lines && course && (
-        <Lines
-          pick={() => {
-            courses(false)
-            begun(false)
-            again()
-          }}
-          close={fresh ? undefined : () => courses(false)}
-          leave={stop}
-        />
-      )}
       <p className="spCall" ref={word} aria-live="polite" />
       {!end && !held && (
         <>
@@ -337,7 +382,7 @@ export default function SportHud({
                 </span>
               )}
               {/* The card it started from already said how. */}
-              {(!game || spec.lines) && (
+              {!game && (
                 <>
                   <span className="forKeys">{spec.keys}</span>
                   <span className="forThumbs">{spec.thumbs}</span>
@@ -365,13 +410,14 @@ export default function SportHud({
                     label: "Next: " + after.name,
                     go: () => {
                       setCourse(after.id)
+                      onto(after.id)
                       again()
                     },
                   },
                 ]
               : []),
             spec.lines
-              ? { label: "Courses", go: () => courses(true) }
+              ? { label: "Courses", go: () => open(true) }
               : { label: "Levels", go: () => open(true) },
             { label: "Done", go: stop },
           ]}

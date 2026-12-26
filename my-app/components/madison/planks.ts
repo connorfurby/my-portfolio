@@ -598,7 +598,9 @@ const camp = make(
     skin: [0xa49cc0, 0x948cb0, 0xc5203a],
     road: road(
       [
-        [-2236, 592],
+        // Clear of the back of the scoreboards.
+        [-2241.5, 592],
+        [-2238.5, 540],
         [-2236, 432],
         [-2398, 432],
         [-2398, 590],

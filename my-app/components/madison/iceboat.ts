@@ -1,3 +1,4 @@
+import { fromGarage } from "./tuning"
 import type { Bit } from "./engine"
 import { edge, saw } from "./ladder"
 import { iceboat as model } from "./models"
@@ -40,7 +41,7 @@ export function sailing(w: Field): Sport {
       ground: ice,
     }),
     { me, f, bits, kit } = r,
-    boat = kit.make(model),
+    boat = kit.make(fromGarage("iceboat", model)),
     c = rig(r, 2.9),
     flags = MARKS.map((_, i) =>
       kit.make([

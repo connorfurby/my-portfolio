@@ -1,3 +1,4 @@
+import { fromGarage } from "./tuning"
 import type { Bit } from "./engine"
 import { muscle } from "./autos"
 import { byways, type Byways } from "./byways"
@@ -432,7 +433,14 @@ export function robbing(w: Field): Sport {
     }
     car = rig(r, yaw)
     r.cam = yaw
-    carBody = r.kit.make(paint(muscle, muscle[0][6], 0x2a2440))
+    carBody = r.kit.make(
+      fromGarage(
+        "muscle",
+        muscle,
+        undefined,
+        paint(muscle, muscle[0][6], 0x2a2440),
+      ),
+    )
     e.traffic?.(false)
     e.empty([
       street[0] - 900,

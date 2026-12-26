@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 import Swap from "./Swap"
 import { count } from "./count"
 import type { Bit } from "./engine"
@@ -20,7 +20,10 @@ import { outfit } from "./motor"
 import { prized } from "./prices"
 import { buy, improve, owns } from "./purse"
 import RideStill from "./RideStill"
-import { garage, rides, type Ride } from "./rides"
+import { garage, guests, inGames, rides, type Ride } from "./rides"
+import Flightline from "./Flightline"
+import { mineTo, planes } from "./wings"
+import { gameOf } from "./ladder"
 import type { SoundName } from "./sound"
 import { lastRide, shelfOf, type Shelf } from "./stable"
 import {
@@ -71,6 +74,8 @@ const shelves: [Shelf, string][] = [
   ["cars", "Cars and trucks"],
   ["water", "Water"],
   ["air", "Air"],
+  ["games", "Only in games"],
+  ["planes", "Dogfighters"],
 ]
 // The bays, each with a picture nine squares by nine.
 const bays = [
@@ -243,8 +248,10 @@ export default function Showroom({
     [ride, pick] = useState<Ride>(
       first && first in garage ? (first as Ride) : lastRide(),
     ),
-    [shelf, turn] = useState<Shelf>(() => shelfOf(ride)),
-    [bay, enter] = useState<Bay>("Upgrades"),
+    [shelf, turn] = useState<Shelf>(() =>
+      first === "planes" ? "planes" : shelfOf(ride),
+    ),
+    [wanted, enter] = useState<Bay>("Upgrades"),
     [all, put] = useState(builds),
     [trying, attempt] = useState<Trying | null>(null),
     // Whatever the pointer is over, to see what it would do.
@@ -282,7 +289,7 @@ export default function Showroom({
       : now,
     [bits, set] = useState<Bit[]>([]),
     stamp = JSON.stringify(shown) + ride,
-    list = rides
+    list = [...rides, ...guests]
       .filter((r) => shelfOf(r) === shelf)
       .sort(
         (a, b) =>
@@ -418,6 +425,27 @@ export default function Showroom({
   )
   const spec = garage[ride],
     rank = rankOf(ride),
+    // The games it turns up in, and how to start one.
+    seen = Object.entries(inGames)
+      .filter(([, r]) => r === ride)
+      .map(([k]): [string, string] => [
+        k,
+        (gameOf(k) ?? gameOf("craft-" + k))?.name ?? k,
+      ]),
+    play = (k: string) => {
+      box.current?.close()
+      dispatchEvent(
+        new CustomEvent("explore", {
+          detail: gameOf(k) ? "roam:out-" + k : "craft:" + k,
+        }),
+      )
+    },
+    myBays = spec.only
+      ? bays.filter(([name]) => !/Upgrades|Setup|Wheels/.test(name))
+      : bays,
+    bay: Bay =
+      spec.only && /Upgrades|Setup|Wheels/.test(wanted) ? "Paint" : wanted,
+    sky = shelf === "planes",
     road = !spec.wet && spec.kind !== "plane" && spec.kind !== "lift",
     has = (s: Slot) => takes(ride, s),
     short = (n: number) => `${n - p.curds} more curds to go`
@@ -437,62 +465,78 @@ export default function Showroom({
           <X size={20} />
         </button>
       </header>
-      <div className="bayFloor">
-        <div className="bayRoom">
-          <Stand bits={bits} dark={!mine} />
-          <div className="bayName">
-            <b>{spec.name}</b>
-            <span>{spec.line}</span>
-            {mine && (
-              <span className="bayRank">
-                Rank {rank}
-                <i
-                  role="img"
-                  aria-label={
-                    rank >= RANKS
-                      ? "Top rank"
-                      : Math.round(toNext(ride) * 100) + " percent to the next"
-                  }
-                >
-                  <i style={{ width: toNext(ride) * 100 + "%" }} />
-                </i>
-                {((logOf(ride).far ?? 0) / 1000).toFixed(1)} km driven
+      {!sky && (
+        <div className="bayFloor">
+          <div className="bayRoom">
+            <Stand bits={bits} dark={!mine} />
+            <div className="bayName">
+              <b>{spec.name}</b>
+              <span>{spec.line}</span>
+              {mine && !spec.only && (
+                <span className="bayRank">
+                  Rank {rank}
+                  <i
+                    role="img"
+                    aria-label={
+                      rank >= RANKS
+                        ? "Top rank"
+                        : Math.round(toNext(ride) * 100) +
+                          " percent to the next"
+                    }
+                  >
+                    <i style={{ width: toNext(ride) * 100 + "%" }} />
+                  </i>
+                  {((logOf(ride).far ?? 0) / 1000).toFixed(1)} km driven
+                </span>
+              )}
+            </div>
+            {seen.length > 0 && (
+              <p className="bayGames">
+                You drive this one in{" "}
+                {seen.map(([k, name], i) => (
+                  <Fragment key={k}>
+                    {i > 0 && ", "}
+                    <button onClick={() => play(k)}>{name}</button>
+                  </Fragment>
+                ))}
+              </p>
+            )}
+            {!mine && (
+              <span className="bayLock">
+                <Curd size={16} /> {price}
               </span>
             )}
           </div>
-          {!mine && (
-            <span className="bayLock">
-              <Curd size={16} /> {price}
-            </span>
+          {!spec.only && (
+            <dl className="bayStats" aria-live="polite">
+              {now.map((v, i) => {
+                const t = then[i],
+                  up = t.k - v.k,
+                  moved = Math.abs(up) > 0.002
+                return (
+                  <div key={v.name} data-up={moved ? up > 0 : undefined}>
+                    <dt>{v.name}</dt>
+                    <dd>
+                      <i aria-hidden>
+                        <i
+                          style={{ width: Math.max(v.k, t.k) * 100 + "%" }}
+                          data-new
+                        />
+                        <i style={{ width: Math.min(v.k, t.k) * 100 + "%" }} />
+                      </i>
+                      <span>{t.say}</span>
+                    </dd>
+                  </div>
+                )
+              })}
+            </dl>
           )}
         </div>
-        <dl className="bayStats" aria-live="polite">
-          {now.map((v, i) => {
-            const t = then[i],
-              up = t.k - v.k,
-              moved = Math.abs(up) > 0.002
-            return (
-              <div key={v.name} data-up={moved ? up > 0 : undefined}>
-                <dt>{v.name}</dt>
-                <dd>
-                  <i aria-hidden>
-                    <i
-                      style={{ width: Math.max(v.k, t.k) * 100 + "%" }}
-                      data-new
-                    />
-                    <i style={{ width: Math.min(v.k, t.k) * 100 + "%" }} />
-                  </i>
-                  <span>{t.say}</span>
-                </dd>
-              </div>
-            )
-          })}
-        </dl>
-      </div>
+      )}
       <div className="bayRides">
         <div className="bayShelves" role="tablist" aria-label="Kinds">
           {shelves.map(([id, name]) => {
-            const own = rides.filter((r) => shelfOf(r) === id)
+            const own = [...rides, ...guests].filter((r) => shelfOf(r) === id)
             return (
               <button
                 key={id}
@@ -502,358 +546,374 @@ export default function Showroom({
               >
                 {name}{" "}
                 <small>
-                  {own.filter(unlocked).length}/{own.length}
+                  {id === "planes"
+                    ? `${planes.filter((q) => mineTo("plane", q)).length}/${planes.length}`
+                    : `${own.filter(unlocked).length}/${own.length}`}
                 </small>
               </button>
             )
           })}
         </div>
-        <div className="bayRail" ref={rail}>
-          {list.map((r) => (
-            <button
-              key={r}
-              aria-pressed={r === ride}
-              data-locked={!unlocked(r) || undefined}
-              onClick={(e) => {
-                go(r)
-                e.currentTarget.scrollIntoView({
-                  inline: "center",
-                  block: "nearest",
-                  behavior: "smooth",
-                })
-              }}
-            >
-              <RideStill ride={r} build={all[r] ?? {}} dark={!unlocked(r)} />
-              <span>{garage[r].name}</span>
-              {!unlocked(r) && (
-                <small>
-                  <Curd size={13} /> {cost(r)}
-                </small>
-              )}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="bayWork">
-        <div className="bayTabs" role="tablist" aria-label="What to change">
-          {bays.map(([name, d]) => (
-            <button
-              key={name}
-              role="tab"
-              id={"bay-" + name}
-              aria-controls="bay-page"
-              aria-selected={bay === name}
-              onClick={() => {
-                enter(name)
-                attempt(null)
-                hover(null)
-                page.current?.scrollTo({ top: 0 })
-              }}
-            >
-              <svg
-                viewBox="0 0 9 9"
-                width={18}
-                height={18}
-                shapeRendering="crispEdges"
-                aria-hidden
+        {!sky && (
+          <div className="bayRail" ref={rail}>
+            {list.map((r) => (
+              <button
+                key={r}
+                aria-pressed={r === ride}
+                data-locked={!unlocked(r) || undefined}
+                onClick={(e) => {
+                  go(r)
+                  e.currentTarget.scrollIntoView({
+                    inline: "center",
+                    block: "nearest",
+                    behavior: "smooth",
+                  })
+                }}
               >
-                <path d={d} fill="currentColor" fillRule="evenodd" />
-              </svg>
-              {name}
-            </button>
-          ))}
-        </div>
-        <div
-          className="bayPage"
-          role="tabpanel"
-          id="bay-page"
-          aria-labelledby={"bay-" + bay}
-          ref={page}
-        >
-          {!mine && (
-            <p className="bayNote">
-              Not yours yet. Try anything on it, or take it for a minute first.
-            </p>
-          )}
-          {bay === "Upgrades" && (
-            <ul className="bayParts">
-              {upgrades.map((u) => {
-                const n = levels[u.id],
-                  cost_ = nextCost(n),
-                  full = n >= MOST,
-                  [name, line] = partName(ride, u.id),
-                  t: Trying = {
-                    id: "part:" + u.id,
-                    name: `${name} ${n + 1}`,
-                    price: cost_,
-                    change: {},
-                    part: u.id,
-                  }
-                return (
-                  <li key={u.id}>
-                    <button
-                      disabled={full}
-                      aria-pressed={trying?.id === t.id}
-                      onClick={() => choose(t)}
-                      {...(full ? {} : peek(t))}
-                    >
-                      <b>{name}</b>
-                      <span>{line}</span>
-                      <i role="img" aria-label={`${n} of ${WORKS}`}>
-                        {Array.from({ length: WORKS }, (_, i) => (
-                          <i
-                            key={i}
-                            data-works={i === MOST || undefined}
-                            data-on={
-                              i < n
-                                ? "yes"
-                                : i === n && eyed?.id === t.id
-                                  ? "soon"
-                                  : undefined
-                            }
-                          />
-                        ))}
-                      </i>
-                      {full && (
-                        <span className="bayAsk">
-                          {earnedPart(ride, u.id)
-                            ? "Race part fitted"
-                            : `${asks(ride, u.id).line} for the race part. ${sofar(ride, u.id)}.`}
-                        </span>
-                      )}
-                      <small>
-                        {full ? (
-                          earnedPart(ride, u.id) ? (
-                            "Best there is"
-                          ) : (
-                            "Drive for it"
-                          )
-                        ) : (
-                          <>
-                            <Curd size={16} /> {cost_}
-                          </>
-                        )}
-                      </small>
-                    </button>
-                  </li>
-                )
-              })}
-              <li className="bayNote">
-                Race times made with better parts stay off the shared board, so
-                it’s fair on everybody. They still pay.
-              </li>
-            </ul>
-          )}
-          {bay === "Setup" && (
-            <>
-              <p className="bayNote">
-                Free to change, any time. Each one opens as you drive this
-                vehicle more. Fair races ignore all of it.
-              </p>
-              <ul className="bayTune">
-                {(
-                  [
-                    ["gears", "Gearing", "Quick away", "Fast flat out", true],
-                    [
-                      "height",
-                      "Ride height",
-                      "Low and flat",
-                      "Tall and soft",
-                      road,
-                    ],
-                    ["loose", "Balance", "Planted", "Slides easily", road],
-                  ] as const
-                )
-                  .filter((s) => s[4])
-                  .map(([id, name, less, more]) => {
-                    const open_ = mine && rank >= SETUP[id],
-                      v = build[id] ?? 0
-                    return (
-                      <li key={id} data-locked={!open_ || undefined}>
-                        <label>
-                          <b>{name}</b>
-                          <input
-                            type="range"
-                            min={-1}
-                            max={1}
-                            step={0.25}
-                            value={v}
-                            disabled={!open_}
-                            aria-valuetext={
-                              !v
-                                ? "In the middle"
-                                : `${Math.abs(v * 100)} percent ${v < 0 ? less : more}`
-                            }
-                            onChange={(e) =>
-                              apply({ [id]: Number(e.target.value) })
-                            }
-                          />
-                        </label>
-                        <span>
-                          <span>{less}</span>
-                          <span>{more}</span>
-                        </span>
-                        {!open_ && (
-                          <small>
-                            {mine
-                              ? `Opens at rank ${SETUP[id]}`
-                              : "Once it’s yours"}
-                          </small>
-                        )}
-                      </li>
-                    )
-                  })}
-              </ul>
-              {mine && (build.gears || build.height || build.loose) ? (
-                <button
-                  className="bayReset"
-                  onClick={() => apply({ gears: 0, height: 0, loose: 0 })}
-                >
-                  Put it back to factory
-                </button>
-              ) : null}
-            </>
-          )}
-          {bay === "Paint" && (
-            <>
-              {dyes(
-                "Body",
-                "paint",
-                paints,
-                shown.paint ?? coatOf(ride),
-                (paint) => ({
-                  paint,
-                }),
-              )}
-              {parts("Finish", "finish", finishes, "finish", "gloss")}
-              {parts("Pattern", "wrap", wraps, "wrap", "none")}
-              {parts("Decal", "decal", decals, "decal", "none")}
-              {dyes(
-                "Second color, for patterns and decals",
-                "paint",
-                paints,
-                shown.trim ?? 0xfff1e2,
-                (trim) => ({ trim }),
-              )}
-            </>
-          )}
-          {bay === "Wheels" &&
-            (has("rims") || has("tires") ? (
-              <>
-                {has("rims") &&
-                  dyes(
-                    "Rims",
-                    "rims",
-                    wheels,
-                    shown.rims ?? 0x8f88a0,
-                    (rims) => ({
-                      rims,
-                    }),
-                  )}
-                {has("tires") &&
-                  parts("Tires", "tire", tires, "tires", "street")}
-              </>
-            ) : (
-              <p className="bayNote">No wheels on this one.</p>
+                <RideStill ride={r} build={all[r] ?? {}} dark={!unlocked(r)} />
+                <span>{garage[r].name}</span>
+                {!unlocked(r) && (
+                  <small>
+                    <Curd size={13} /> {cost(r)}
+                  </small>
+                )}
+              </button>
             ))}
-          {bay === "Body" && (
-            <>
-              {has("wing") && parts("Spoiler", "wing", wings, "wing", "none")}
-              {has("pipes") &&
-                parts("Exhaust", "pipe", pipes, "pipes", "stock")}
-              {has("seat") &&
-                dyes(
-                  "Seats",
-                  "seat",
-                  seats,
-                  shown.seat ?? 0x9a5a34,
-                  (seat) => ({
-                    seat,
+          </div>
+        )}
+      </div>
+      {sky && (
+        <div className="bayPlanes">
+          <Flightline />
+        </div>
+      )}
+      {!sky && (
+        <div className="bayWork">
+          <div className="bayTabs" role="tablist" aria-label="What to change">
+            {myBays.map(([name, d]) => (
+              <button
+                key={name}
+                role="tab"
+                id={"bay-" + name}
+                aria-controls="bay-page"
+                aria-selected={bay === name}
+                onClick={() => {
+                  enter(name)
+                  attempt(null)
+                  hover(null)
+                  page.current?.scrollTo({ top: 0 })
+                }}
+              >
+                <svg
+                  viewBox="0 0 9 9"
+                  width={18}
+                  height={18}
+                  shapeRendering="crispEdges"
+                  aria-hidden
+                >
+                  <path d={d} fill="currentColor" fillRule="evenodd" />
+                </svg>
+                {name}
+              </button>
+            ))}
+          </div>
+          <div
+            className="bayPage"
+            role="tabpanel"
+            id="bay-page"
+            aria-labelledby={"bay-" + bay}
+            ref={page}
+          >
+            {!mine && (
+              <p className="bayNote">
+                Not yours yet. Try anything on it, or take it for a minute
+                first.
+              </p>
+            )}
+            {bay === "Upgrades" && (
+              <ul className="bayParts">
+                {upgrades.map((u) => {
+                  const n = levels[u.id],
+                    cost_ = nextCost(n),
+                    full = n >= MOST,
+                    [name, line] = partName(ride, u.id),
+                    t: Trying = {
+                      id: "part:" + u.id,
+                      name: `${name} ${n + 1}`,
+                      price: cost_,
+                      change: {},
+                      part: u.id,
+                    }
+                  return (
+                    <li key={u.id}>
+                      <button
+                        disabled={full}
+                        aria-pressed={trying?.id === t.id}
+                        onClick={() => choose(t)}
+                        {...(full ? {} : peek(t))}
+                      >
+                        <b>{name}</b>
+                        <span>{line}</span>
+                        <i role="img" aria-label={`${n} of ${WORKS}`}>
+                          {Array.from({ length: WORKS }, (_, i) => (
+                            <i
+                              key={i}
+                              data-works={i === MOST || undefined}
+                              data-on={
+                                i < n
+                                  ? "yes"
+                                  : i === n && eyed?.id === t.id
+                                    ? "soon"
+                                    : undefined
+                              }
+                            />
+                          ))}
+                        </i>
+                        {full && (
+                          <span className="bayAsk">
+                            {earnedPart(ride, u.id)
+                              ? "Race part fitted"
+                              : `${asks(ride, u.id).line} for the race part. ${sofar(ride, u.id)}.`}
+                          </span>
+                        )}
+                        <small>
+                          {full ? (
+                            earnedPart(ride, u.id) ? (
+                              "Best there is"
+                            ) : (
+                              "Drive for it"
+                            )
+                          ) : (
+                            <>
+                              <Curd size={16} /> {cost_}
+                            </>
+                          )}
+                        </small>
+                      </button>
+                    </li>
+                  )
+                })}
+                <li className="bayNote">
+                  Race times made with better parts stay off the shared board,
+                  so it’s fair on everybody. They still pay.
+                </li>
+              </ul>
+            )}
+            {bay === "Setup" && (
+              <>
+                <p className="bayNote">
+                  Free to change, any time. Each one opens as you drive this
+                  vehicle more. Fair races ignore all of it.
+                </p>
+                <ul className="bayTune">
+                  {(
+                    [
+                      ["gears", "Gearing", "Quick away", "Fast flat out", true],
+                      [
+                        "height",
+                        "Ride height",
+                        "Low and flat",
+                        "Tall and soft",
+                        road,
+                      ],
+                      ["loose", "Balance", "Planted", "Slides easily", road],
+                    ] as const
+                  )
+                    .filter((s) => s[4])
+                    .map(([id, name, less, more]) => {
+                      const open_ = mine && rank >= SETUP[id],
+                        v = build[id] ?? 0
+                      return (
+                        <li key={id} data-locked={!open_ || undefined}>
+                          <label>
+                            <b>{name}</b>
+                            <input
+                              type="range"
+                              min={-1}
+                              max={1}
+                              step={0.25}
+                              value={v}
+                              disabled={!open_}
+                              aria-valuetext={
+                                !v
+                                  ? "In the middle"
+                                  : `${Math.abs(v * 100)} percent ${v < 0 ? less : more}`
+                              }
+                              onChange={(e) =>
+                                apply({ [id]: Number(e.target.value) })
+                              }
+                            />
+                          </label>
+                          <span>
+                            <span>{less}</span>
+                            <span>{more}</span>
+                          </span>
+                          {!open_ && (
+                            <small>
+                              {mine
+                                ? `Opens at rank ${SETUP[id]}`
+                                : "Once it’s yours"}
+                            </small>
+                          )}
+                        </li>
+                      )
+                    })}
+                </ul>
+                {mine && (build.gears || build.height || build.loose) ? (
+                  <button
+                    className="bayReset"
+                    onClick={() => apply({ gears: 0, height: 0, loose: 0 })}
+                  >
+                    Put it back to factory
+                  </button>
+                ) : null}
+              </>
+            )}
+            {bay === "Paint" && (
+              <>
+                {dyes(
+                  "Body",
+                  "paint",
+                  paints,
+                  shown.paint ?? coatOf(ride),
+                  (paint) => ({
+                    paint,
                   }),
                 )}
-              {has("plate") &&
-                parts("Plate", "plate", plates, "plate", "none", (v) => (
-                  <em
-                    className="bayPlate"
-                    data-none={v.id === "none" || undefined}
-                  >
-                    {v.id === "none" ? "" : v.name}
-                  </em>
-                ))}
-              {!has("wing") &&
-                !has("pipes") &&
-                !has("seat") &&
-                !has("plate") && (
-                  <p className="bayNote">Nothing here to swap on this one.</p>
+                {parts("Finish", "finish", finishes, "finish", "gloss")}
+                {parts("Pattern", "wrap", wraps, "wrap", "none")}
+                {parts("Decal", "decal", decals, "decal", "none")}
+                {dyes(
+                  "Second color, for patterns and decals",
+                  "paint",
+                  paints,
+                  shown.trim ?? 0xfff1e2,
+                  (trim) => ({ trim }),
                 )}
-            </>
-          )}
-          {bay === "Extras" && (
-            <>
-              {parts(
-                "On top",
-                "top",
-                toppers.filter(
-                  (t) => !prized["top:" + t.id] || owns("top:" + t.id),
-                ),
-                "topper",
-                "none",
-                (v) => (
-                  <Piece id={v.id} />
-                ),
-              )}
-              {has("glow") &&
-                dyes("Underglow", "glow", glows, shown.glow ?? 0, (glow) => ({
-                  glow,
-                }))}
-              {has("flame") &&
-                parts("Boost", "flame", flames, "flame", "fire", (v) => (
-                  <i
-                    className="bayFlame"
-                    aria-hidden
-                    style={{
-                      background: `linear-gradient(90deg, ${plume[v.id]
-                        .map(
-                          (c, i, a) =>
-                            `${hex(c)} ${(i / a.length) * 100}% ${((i + 1) / a.length) * 100}%`,
-                        )
-                        .join(", ")})`,
-                    }}
-                  />
-                ))}
-              {has("horn") &&
-                parts(
-                  "Horn",
-                  "horn",
-                  horns,
-                  "horn",
-                  spec.horn ?? "horn",
-                  () => (
-                    <svg
-                      viewBox="0 0 9 9"
-                      width={27}
-                      height={27}
-                      shapeRendering="crispEdges"
-                      aria-hidden
+              </>
+            )}
+            {bay === "Wheels" &&
+              (has("rims") || has("tires") ? (
+                <>
+                  {has("rims") &&
+                    dyes(
+                      "Rims",
+                      "rims",
+                      wheels,
+                      shown.rims ?? 0x8f88a0,
+                      (rims) => ({
+                        rims,
+                      }),
+                    )}
+                  {has("tires") &&
+                    parts("Tires", "tire", tires, "tires", "street")}
+                </>
+              ) : (
+                <p className="bayNote">No wheels on this one.</p>
+              ))}
+            {bay === "Body" && (
+              <>
+                {has("wing") && parts("Spoiler", "wing", wings, "wing", "none")}
+                {has("pipes") &&
+                  parts("Exhaust", "pipe", pipes, "pipes", "stock")}
+                {has("seat") &&
+                  dyes(
+                    "Seats",
+                    "seat",
+                    seats,
+                    shown.seat ?? 0x9a5a34,
+                    (seat) => ({
+                      seat,
+                    }),
+                  )}
+                {has("plate") &&
+                  parts("Plate", "plate", plates, "plate", "none", (v) => (
+                    <em
+                      className="bayPlate"
+                      data-none={v.id === "none" || undefined}
                     >
-                      <path
-                        fill="#ffcf8a"
-                        d="M0 3h2V2h2V1h2v7H4V7H2V6H0zM7 3h1v3H7z"
-                      />
-                    </svg>
+                      {v.id === "none" ? "" : v.name}
+                    </em>
+                  ))}
+                {!has("wing") &&
+                  !has("pipes") &&
+                  !has("seat") &&
+                  !has("plate") && (
+                    <p className="bayNote">Nothing here to swap on this one.</p>
+                  )}
+              </>
+            )}
+            {bay === "Extras" && (
+              <>
+                {parts(
+                  "On top",
+                  "top",
+                  toppers.filter(
+                    (t) => !prized["top:" + t.id] || owns("top:" + t.id),
+                  ),
+                  "topper",
+                  "none",
+                  (v) => (
+                    <Piece id={v.id} />
                   ),
                 )}
-              {has("horn") && (
-                <p className="bayNote">
-                  You’ll need the sound on to hear the horns.
-                </p>
-              )}
-            </>
-          )}
+                {has("glow") &&
+                  dyes("Underglow", "glow", glows, shown.glow ?? 0, (glow) => ({
+                    glow,
+                  }))}
+                {has("flame") &&
+                  parts("Boost", "flame", flames, "flame", "fire", (v) => (
+                    <i
+                      className="bayFlame"
+                      aria-hidden
+                      style={{
+                        background: `linear-gradient(90deg, ${plume[v.id]
+                          .map(
+                            (c, i, a) =>
+                              `${hex(c)} ${(i / a.length) * 100}% ${((i + 1) / a.length) * 100}%`,
+                          )
+                          .join(", ")})`,
+                      }}
+                    />
+                  ))}
+                {has("horn") &&
+                  parts(
+                    "Horn",
+                    "horn",
+                    horns,
+                    "horn",
+                    spec.horn ?? "horn",
+                    () => (
+                      <svg
+                        viewBox="0 0 9 9"
+                        width={27}
+                        height={27}
+                        shapeRendering="crispEdges"
+                        aria-hidden
+                      >
+                        <path
+                          fill="#ffcf8a"
+                          d="M0 3h2V2h2V1h2v7H4V7H2V6H0zM7 3h1v3H7z"
+                        />
+                      </svg>
+                    ),
+                  )}
+                {has("horn") && (
+                  <p className="bayNote">
+                    You’ll need the sound on to hear the horns.
+                  </p>
+                )}
+              </>
+            )}
+          </div>
         </div>
-      </div>
+      )}
       <footer className="bayFoot">
-        {!mine ? (
+        {sky ? (
+          <button className="main" onClick={() => play("dogfight")}>
+            Take it into a dogfight
+          </button>
+        ) : !mine ? (
           <>
             <button disabled={!can} onClick={() => drive("try-" + ride)}>
               Test drive
@@ -896,12 +956,18 @@ export default function Showroom({
             </button>
           </>
         ) : (
-          <button className="main" disabled={!can} onClick={() => drive(ride)}>
-            {spec.wet
-              ? "Take it out on the lake"
-              : spec.climb
-                ? "Take it up"
-                : "Take it for a drive"}
+          <button
+            className="main"
+            disabled={!can}
+            onClick={() => (spec.only ? play(spec.only) : drive(ride))}
+          >
+            {spec.only
+              ? `Play ${seen[0]?.[1] ?? "it"}`
+              : spec.wet
+                ? "Take it out on the lake"
+                : spec.climb
+                  ? "Take it up"
+                  : "Take it for a drive"}
           </button>
         )}
       </footer>

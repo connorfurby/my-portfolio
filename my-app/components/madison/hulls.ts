@@ -406,3 +406,23 @@ export const animals: Record<string, Bit[]> = {
     [0, 0, -1.2, 0.1, 0.6, 0.4, 0xb0503a],
   ],
 }
+// The one that races around town.
+export const drone: Bit[] = [
+  [0, 0, 0, 0.36, 0.14, 0.5, 0x1a1433],
+  [0, 0.03, 0.26, 0.16, 0.12, 0.06, 0x7addd6, 1],
+  ...[-1, 1].flatMap((x) =>
+    [-1, 1].flatMap((z): Bit[] => [
+      [x * 0.26, 0.04, z * 0.26, 0.4, 0.05, 0.06, 0xc5203a, 0.3, x * z * 0.78],
+      [
+        x * 0.42,
+        0.06,
+        z * 0.42,
+        0.12,
+        0.12,
+        0.12,
+        z > 0 ? 0xffd04a : 0xff5a4a,
+        0.9,
+      ],
+    ]),
+  ),
+]

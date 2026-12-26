@@ -58,6 +58,8 @@ export type Spec = {
   soft?: number
   // Only steers with the throttle open.
   jet?: boolean
+  // Lives in one game, so it can be painted and dressed but not taken for a drive.
+  only?: string
   // Likes snow.
   snow?: boolean
   // Metres a second, going up.
@@ -1385,6 +1387,70 @@ const all = {
     climb: 5,
     spins: { bits: f.fan, at: [0, 1.2, -1.18], axis: "z" },
   },
+  iceboat: {
+    name: "Ice boat",
+    line: "Three steel runners and more sail than sense",
+    bits: m.iceboat,
+    top: 30,
+    go: 5,
+    turn: 1.4,
+    long: 3,
+    wide: 1.6,
+    back: 12,
+    up: 5,
+    wet: true,
+    grip: 6,
+    kind: "sail",
+    mass: 0.6,
+    coat: 0xc5203a,
+    roof: [0, 1.2, -1, 0.5],
+    only: "iceboat",
+  },
+  drone: {
+    name: "Racing drone",
+    line: "Four rotors and one very small camera",
+    bits: h.drone,
+    top: 40,
+    go: 20,
+    turn: 3,
+    long: 0.6,
+    wide: 0.6,
+    back: 5,
+    up: 2,
+    wet: false,
+    grip: 6,
+    kind: "lift",
+    mass: 0.05,
+    coat: 0xc5203a,
+    roof: [0, 0.14, 0, 0.4],
+    only: "drones",
+  },
+  windsurf: {
+    name: "Windsurfer",
+    line: "A board, a mast and a very good reason to lean back",
+    bits: [
+      ...h.windboard,
+      ...h.rig(0xc5203a).map((v): Bit => {
+        const k = [...v] as unknown as Bit
+        k[2] += 0.2
+        return k
+      }),
+    ],
+    top: 14,
+    go: 4,
+    turn: 1.8,
+    long: 1.6,
+    wide: 0.5,
+    back: 9,
+    up: 4,
+    wet: true,
+    grip: 4,
+    kind: "sail",
+    mass: 0.1,
+    coat: 0xc5203a,
+    roof: [0, 0.3, 1, 0.4],
+    only: "windsurf",
+  },
   // Not in the garage: this is what happens when somebody walks into the lake.
   swim: {
     name: "Swimming",
@@ -1407,7 +1473,33 @@ const all = {
 } satisfies Record<string, Spec>
 export type Ride = keyof typeof all
 export const garage: Record<Ride, Spec> = all
-export const rides = (Object.keys(all) as Ride[]).filter((r) => r !== "swim")
+export const rides = (Object.keys(all) as Ride[]).filter(
+  (r) => r !== "swim" && !garage[r].only,
+)
+// The ones that only come out for a game.
+export const guests = (Object.keys(all) as Ride[]).filter((r) => garage[r].only)
+// What each game is played in, by what the menu calls the game. Whatever the garage
+// has done to it is on it there too.
+export const inGames: Record<string, Ride> = {
+  couch: "couch",
+  runaway: "zamboni",
+  eighty: "bus",
+  plow: "plow",
+  storm: "pickup",
+  heist: "muscle",
+  sonar: "boat",
+  iceboat: "iceboat",
+  drones: "drone",
+  jetski: "jetski",
+  wake: "wakeboat",
+  ski: "wakeboat",
+  surf: "wakeboat",
+  kayak: "kayak",
+  sail: "sloop",
+  windsurf: "windsurf",
+  plane: "plane",
+  jet: "jetpack",
+}
 
 export type Course = {
   id: string
