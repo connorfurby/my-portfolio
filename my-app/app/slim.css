@@ -80,3 +80,180 @@
     height: 122px;
   }
 }
+/* While something is being played on a phone: one row of keys along the top, and
+   pause is one of them. How it is controlled is on the pause screen. */
+@media (hover: none) {
+  .roam .pauseKeys .peekKey {
+    display: none;
+  }
+}
+@media (hover: none) and (orientation: portrait) {
+  .takeover > .pauseKeys {
+    top: calc(14px + env(safe-area-inset-top));
+    right: calc(112px + env(safe-area-inset-right));
+  }
+  .takeover:has(> .roamTop .toolsKey) > .pauseKeys {
+    right: calc(160px + env(safe-area-inset-right));
+  }
+  .takeover > .stageTitle {
+    max-width: calc(100vw - 190px);
+  }
+  /* Last one off the 80: the pockets and both bars are one strip along the foot,
+     and the thumbs work just above it. Nothing in the middle, where they are. */
+  .roam .lbTop {
+    width: calc(100vw - 132px);
+    top: calc(50px + env(safe-area-inset-top));
+  }
+  .roam .lbTop p b {
+    padding: 2px 8px 4px;
+    font-size: 15px;
+  }
+  .roam .lbTop canvas {
+    height: 28px;
+  }
+  .roam .lbTop small {
+    font-size: 14px;
+  }
+  .roam .lbMini {
+    top: calc(58px + env(safe-area-inset-top));
+    right: 12px;
+    width: 92px;
+    height: 92px;
+  }
+  .roam .feed.lbFeed {
+    top: calc(146px + env(safe-area-inset-top));
+  }
+  .roam .lbKit {
+    left: 8px;
+    right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    gap: 5px;
+  }
+  .roam .lbKit > div {
+    display: grid;
+    grid-template-columns: 0.8fr repeat(5, 1fr);
+    gap: 4px;
+    width: 100%;
+  }
+  .roam .lbKit button,
+  .roam .lbKit button.lbBag {
+    width: auto;
+    height: 44px;
+    background: #191834a6;
+  }
+  .roam .lbKit button[aria-pressed="true"] {
+    background: #5a4a94d9;
+    translate: none;
+  }
+  .roam .lbKit p {
+    align-items: center;
+    flex-wrap: nowrap;
+    max-width: calc(100% - 162px);
+    height: 32px;
+    white-space: nowrap;
+  }
+  .roam .lbKit p b {
+    font-size: 24px;
+  }
+  .roam .lbKit p span {
+    font-size: 16px;
+  }
+  .roam .lbKit p small {
+    width: auto;
+    overflow: hidden;
+    font-size: 14px;
+    text-overflow: ellipsis;
+  }
+  .roam .lbSelf {
+    left: 8px;
+    bottom: calc(59px + env(safe-area-inset-bottom));
+    gap: 4px;
+    width: 152px;
+  }
+  .roam .lbSelf > i {
+    height: 16px;
+    box-shadow: 0 0 0 2px #14102c;
+  }
+  .roam .lbSelf > .lbWarm {
+    height: 11px;
+  }
+  .roam .lbSelf > i > b {
+    left: 6px;
+    font-size: 14px;
+  }
+  .roam .lbSelf > .lbWarm > b {
+    display: none;
+  }
+  .roam:has(.lb, .holdArm) .roamPad {
+    left: 14px;
+    bottom: calc(112px + env(safe-area-inset-bottom));
+    width: 108px;
+    height: 108px;
+  }
+  .roam:has(.lb, .holdArm) .thumbKeys.right {
+    right: 14px;
+    bottom: calc(126px + env(safe-area-inset-bottom));
+    gap: 8px;
+    width: 166px;
+  }
+  .roam:has(.lb, .holdArm) .thumbKeys.right span {
+    width: 66px;
+    height: 50px;
+    background: #191834a6;
+    font-size: 16px;
+  }
+  .roam:has(.lb, .holdArm) .thumbKeys.right span[data-key="fire"],
+  .roam:has(.lb, .holdArm) .thumbKeys.right span[data-big] {
+    width: 88px;
+    height: 88px;
+    background: #ffcf8acc;
+  }
+  .roam:has(.lb, .holdArm) .thumbKeys.right span[data-on] {
+    background: #a1f5ec;
+  }
+  /* The other blaster games, the same way: what is carried and what can be built
+     along the foot, and the picture left alone. */
+  .roam > .holdArm,
+  .roam:not(:has(.holdBuild)) > .holdArm {
+    left: 10px;
+    right: auto;
+    top: auto;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    translate: none;
+  }
+  .roam > .holdSelf {
+    top: calc(74px + env(safe-area-inset-top));
+    bottom: auto;
+  }
+  .roam:has(> .holdBuild) > .holdSelf {
+    top: calc(158px + env(safe-area-inset-top));
+  }
+  .roam:not(:has(> .holdBuild)) > .holdTop {
+    top: calc(96px + env(safe-area-inset-top));
+  }
+  .roam > .holdBuild {
+    bottom: calc(66px + env(safe-area-inset-bottom));
+    background: none;
+  }
+  .roam > .holdBuild button {
+    background: #191834b8;
+  }
+  .roam > .holdPocket {
+    top: calc(252px + env(safe-area-inset-top));
+    bottom: auto;
+  }
+  .roam:has(> .holdBuild) > .roamPad {
+    bottom: calc(136px + env(safe-area-inset-bottom));
+  }
+  .roam:has(> .holdBuild) > .thumbKeys.right {
+    bottom: calc(154px + env(safe-area-inset-bottom));
+  }
+  .roam:has(> .holdArm):not(:has(> .holdBuild)) > .roamPad {
+    bottom: calc(66px + env(safe-area-inset-bottom));
+  }
+  .roam:has(> .holdArm):not(:has(> .holdBuild)) > .thumbKeys.right {
+    bottom: calc(66px + env(safe-area-inset-bottom));
+  }
+}

@@ -1,7 +1,7 @@
 "use client"
 import Image from "next/image"
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
-import { kinds, pois } from "./atlas"
+import { games, kinds, pois } from "./atlas"
 import { X } from "./icons"
 import { corners, find, pinnedList, recent, score, worlds } from "./menu"
 import { tally } from "./records"
@@ -132,7 +132,9 @@ const all = (): Row[] => [
   ),
   ...pois()
     // Games have a card of their own already.
-    .filter((p) => p.kind !== "bike" && p.kind !== "water" && p.kind !== "do")
+    .filter(
+      (p) => p.kind !== "bike" && p.kind !== "water" && !games.includes(p.kind),
+    )
     .map((p): Row => ({
       id: "at:" + p.id,
       name: p.name,
@@ -209,7 +211,8 @@ const flat = (s: string) =>
 const fit = (r: Row, q: string): number => {
   const n = flat(r.name),
     at = n.indexOf(q)
-  if (at === 0) return (/\w/.test(n[q.length] ?? "") ? 90 : 100) - n.length * 0.1
+  if (at === 0)
+    return (/\w/.test(n[q.length] ?? "") ? 90 : 100) - n.length * 0.1
   if (at > 0) return (/\W/.test(n[at - 1]) ? 80 : 60) - n.length * 0.1
   const words = q.split(/\s+/),
     rest = flat(r.name + " " + (r.also ?? "") + " " + r.line)

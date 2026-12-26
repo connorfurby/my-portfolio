@@ -8,9 +8,10 @@ event    what the menu would open: "wild", "fish", "arms", "roam:out-discs",
 spot     somewhere to stand: x,z or x,z,yaw in metres and radians
 keys     w,a held down; -w let go; +e pressed; ~2 waits two seconds; click:CSS
 seconds  how long to wait before the picture (6)
+SAVE=file.json loads a save first (scripts/look/found.ts makes one).
 Put "phone " in front of a job for a phone-sized screen. There is no graphics card
 here, so it runs at a frame or two a second: good for looks, not for speed."""
-import sys, cv2, numpy as np
+import json, os, sys, cv2, numpy as np
 from playwright.sync_api import sync_playwright
 
 out, jobs, shots = sys.argv[1], sys.argv[2:], []
@@ -22,6 +23,9 @@ with sync_playwright() as p:
         c = b.new_context(**(dict(viewport=dict(width=390, height=844), device_scale_factor=2, has_touch=True, is_mobile=True)
                              if phone else dict(viewport=dict(width=1280, height=760))))
         c.add_init_script(f"localStorage.setItem('madison-theme','{theme or 'dusk'}')")
+        if os.environ.get("SAVE"):
+            for k, v in json.load(open(os.environ["SAVE"])).items():
+                c.add_init_script(f"localStorage.setItem({json.dumps(k)},{json.dumps(json.dumps(v))})")
         g = c.new_page()
         g.on("pageerror", lambda e: print("PAGE ERROR", str(e)[:400]))
         g.on("console", lambda m: m.type == "error" and "KHR" not in m.text and "Failed to load" not in m.text and print("CONSOLE", m.text[:300]))

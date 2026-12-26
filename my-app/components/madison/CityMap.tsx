@@ -28,10 +28,13 @@ export type Told = {
   others: P2[]
 }
 const order: Kind[] = [
+  "race",
+  "play",
+  "zap",
+  "water",
+  "do",
   "inside",
   "work",
-  "do",
-  "water",
   "talk",
   "bike",
   "shop",
@@ -39,9 +42,12 @@ const order: Kind[] = [
 ]
 // The least zoom each kind shows its marks at, in screen pixels to the metre.
 const from: Record<Kind, number> = {
-  inside: 0,
-  work: 0,
-  do: 0,
+  race: 0,
+  play: 0,
+  zap: 0,
+  inside: 0.4,
+  work: 0.4,
+  do: 0.5,
   water: 0,
   talk: 0.5,
   see: 0.62,
@@ -54,6 +60,7 @@ export default function CityMap({
   target,
   walk,
   jump,
+  play,
   clear,
   close,
   wide,
@@ -65,6 +72,8 @@ export default function CityMap({
   // Follow a trail there, for somebody already on foot.
   walk?: (p: Poi) => void
   jump: (p: Poi) => void
+  // Start whatever it is, there and then.
+  play?: (p: Poi) => void
   clear?: () => void
   close: () => void
   // Opens on as much of the city as fits.
@@ -72,18 +81,15 @@ export default function CityMap({
   children?: React.ReactNode
 }) {
   const sheet = useRef<HTMLCanvasElement>(null),
-    // The whole lake is open, so only the ramps down to it are marked.
-    list = useMemo(
-      () => pois().filter((p) => !/^craft-/.test(p.id) || p.kind !== "water"),
-      [],
-    ),
-    [hide, sift] = useState<Kind[]>([]),
+    list = useMemo(pois, []),
+    // The kinds asked for. None is all of them.
+    [some, sift] = useState<Kind[]>([]),
     [pick, choose] = useState<Poi | null>(target),
     [tab, turn] = useState<"map" | "list" | "more">("map"),
     [seek, find] = useState(""),
     [town, tint] = useState(false),
-    now = useRef({ hide, pick, town })
-  now.current = { hide, pick, town }
+    now = useRef({ some, pick, town })
+  now.current = { some, pick, town }
   const lens = useRef({
       x: 0,
       z: 0,
@@ -187,7 +193,7 @@ export default function CityMap({
           c.stroke()
         }
       }
-      const { hide, pick } = now.current,
+      const { some, pick } = now.current,
         size = k > 1.4 ? 20 : k > 0.6 ? 17 : 14
       c.textBaseline = "middle"
       c.font = "16px " + getComputedStyle(el).fontFamily
@@ -213,9 +219,50 @@ export default function CityMap({
           c.fillStyle = on ? "#17102d" : "#fff4e0"
           c.fillText(text, box[0] + 6, y)
         }
-      const shown = list.filter(
-        (p) => !hide.includes(p.kind) && (k >= from[p.kind] || p === pick),
-      )
+      const shown = list.filter((p) => shows(p.kind, some, k) || p === pick)
+      // Where the races go: every one of them faintly, and the picked one lit.
+      const route = (p: Poi, on: boolean) => {
+        c.lineJoin = c.lineCap = "round"
+        for (const [w, ink] of (on
+          ? [
+              [11, "#17102d"],
+              [7, "#ffd04a"],
+              [2, "#fff4e0"],
+            ]
+          : [
+              [5, "#17102d80"],
+              [2.5, "#ffd04a"],
+            ]) as [number, string][]) {
+          c.lineWidth = w
+          c.strokeStyle = ink
+          c.beginPath()
+          p.path!.forEach(([x, z]) => c.lineTo(X(x), Y(z)))
+          c.stroke()
+        }
+      }
+      if (some.includes("race"))
+        shown.forEach((p) => p.path && p !== pick && route(p, false))
+      if (pick?.path) {
+        route(pick, true)
+        // Which way round.
+        const v = pick.path
+        let gone = 30
+        for (let i = 1; i < v.length; i++) {
+          const x = X(v[i - 1][0]),
+            y = Y(v[i - 1][1]),
+            dx = X(v[i][0]) - x,
+            dy = Y(v[i][1]) - y,
+            d = Math.hypot(dx, dy)
+          for (; gone < d; gone += 70) {
+            c.save()
+            c.translate(x + (dx * gone) / d, y + (dy * gone) / d)
+            c.rotate(Math.atan2(dy, dx) + PI / 2)
+            arrow(c, 0.62)
+            c.restore()
+          }
+          gone -= d
+        }
+      }
       shown.forEach((p) => {
         const x = X(p.at[0]),
           y = Y(p.at[1])
@@ -364,7 +411,7 @@ export default function CityMap({
       let best: Poi | null = null,
         near = e.pointerType === "mouse" ? 18 : 28
       for (const p of list) {
-        if (now.current.hide.includes(p.kind) || l.k < from[p.kind]) continue
+        if (!shows(p.kind, now.current.some, l.k)) continue
         const d = Math.hypot(
           (p.at[0] - l.x) * l.k + W / 2 - was[0],
           (p.at[1] - l.z) * l.k + H / 2 - was[1],
@@ -421,7 +468,7 @@ export default function CityMap({
       el.removeEventListener("wheel", wheel)
     }
   }, [list, told, found, wide])
-  useEffect(() => nudge.current(), [hide, pick])
+  useEffect(() => nudge.current(), [some, pick])
   const zoom = (by: number) => {
     lens.current.tk *= by
     nudge.current()
@@ -468,11 +515,16 @@ export default function CityMap({
         />
         {tab === "map" && (
           <>
-            <div className="atlasKey" role="group" aria-label="What to show">
+            <div
+              className="atlasKey"
+              data-some={some.length > 0 || undefined}
+              role="group"
+              aria-label="Show only"
+            >
               {order.map((k) => (
                 <button
                   key={k}
-                  aria-pressed={!hide.includes(k)}
+                  aria-pressed={some.includes(k)}
                   onClick={() =>
                     sift((h) =>
                       h.includes(k) ? h.filter((v) => v !== k) : [...h, k],
@@ -516,8 +568,9 @@ export default function CityMap({
             </div>
             {!pick && (
               <p className="atlasNote">
-                Everything here is open, the lake included. Pick a mark, or tap
-                any empty spot to go there.
+                {some.length === 1 && some[0] === "race"
+                  ? "Pick a race to see where it goes."
+                  : "Everything here is open, the lake included. Pick a mark, or tap any empty spot to go there."}
               </p>
             )}
           </>
@@ -531,17 +584,25 @@ export default function CityMap({
             <h3>{pick.name}</h3>
             <p>{pick.line}</p>
             <div>
+              {play && pick.go && pick.label && (
+                <button className="main" onClick={() => play(pick)}>
+                  {pick.kind === "race" ? "Race it now" : "Play it now"}
+                </button>
+              )}
               {target?.id === pick.id ? (
                 <button onClick={clear}>Stop the trail</button>
               ) : (
                 walk && (
-                  <button className="main" onClick={() => walk(pick)}>
+                  <button
+                    className={pick.go ? undefined : "main"}
+                    onClick={() => walk(pick)}
+                  >
                     Show me the way
                   </button>
                 )
               )}
               <button
-                className={walk ? undefined : "main"}
+                className={walk || pick.go ? undefined : "main"}
                 onClick={() => jump(pick)}
               >
                 Go there now
@@ -594,6 +655,9 @@ export default function CityMap({
   )
 }
 const { PI } = Math
+// Asked for by name, a kind shows however far out the map is.
+const shows = (kind: Kind, some: Kind[], k: number) =>
+  some.length ? some.includes(kind) : k >= from[kind]
 export const Badge = ({ kind }: { kind: Kind }) => (
   <svg viewBox="-1 -1 18 18" shapeRendering="crispEdges" aria-hidden>
     <path fill={kinds[kind].ink} d="M0-1h16v18H0zM-1 0h18v16H-1z" />

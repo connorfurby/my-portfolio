@@ -160,8 +160,9 @@ Keep it that way: nothing new belongs in the first download.
 | Themes | `themes.ts`, `wonders.ts` |
 | Explore menu | `menu.ts` (what), `ExploreMenu.tsx` (how), `app/hub.css` |
 | Money, levels, unlocks | `purse.ts`, `prices.ts`, `stock.ts`, `ladder.ts` |
-| Progress and collections | `sums.ts`, `records.ts`, `Ledger.tsx` |
-| The map | `atlas.ts`, `CityMap.tsx`, `minimap.ts` |
+| Progress | `sums.ts`, `records.ts`, `Ledger.tsx` |
+| Collections | `hoards.ts` (what), `Album.tsx` (how), `app/album.css` |
+| The map | `atlas.ts` (every mark: places, races, games), `CityMap.tsx`, `minimap.ts` |
 | Portfolio copy | `components/portfolio/data.ts`, `Boards.tsx`, and the plain page sections |
 | The two rides | `drive.ts`, `places.ts`, `spots.ts`, `stops.ts` |
 
@@ -257,9 +258,11 @@ its own body, then vary color, marks and extras by hand.
 - Icons are drawn on an 11-pixel grid (`icons.tsx`) or a 9-pixel one (`Mark` in
   `kitbag.tsx`). Don't mix in smooth icons.
 - Phones: 760 px and narrower. A thumb needs 44 px to hit, but the thing drawn can be
-  smaller. Keep the middle of the screen clear while playing.
-- Dialogs are `<dialog>` with class `eggBook`, opened with `showModal()`. The two-column
-  collection screen is `caseBox` (`app/collection.css`). `FaunaBook.tsx` is the cleanest one to copy.
+  smaller. Keep the middle of the screen clear while playing: what is carried goes along
+  the foot, thumbs just above it, numbers along the top. The phone layout of anything over
+  the city is in `slim.css`, which comes last and wins.
+- Dialogs are `<dialog>` with class `eggBook`, opened with `showModal()`. A screen
+  that fills the window is `Album.tsx`.
 - CSS is one file to a subject in `app/`, imported in `app/layout.tsx`. Class names are
   global, so give a new screen its own prefix and search before naming anything.
 
@@ -278,13 +281,13 @@ Check with `sim.sh scripts/wild/check.ts`. Nothing else: it lives in the city, h
 can be a pet.
 
 ### A fish
-One line in `shoals.ts` (the format is at the top), and the number in `kitbag.tsx`. A new body goes in `B`, a new hat or
+One line in `shoals.ts` (the format is at the top), A new body goes in `B`, a new hat or
 prop in `finned()`.
 
 ### An alien
 A name in `Extra` and an entry in `extras`, both in `menagerie.ts`. `like()` borrows the
 manners of one of the first lot, and `habit` adds a trick. `waves.ts` brings it in by
-itself, from `from`, `odds` and `cost`. The field guide lists it by itself.
+itself, from `from`, `odds` and `cost`. Collections lists it by itself.
 
 ### A sport out in the city
 1. A file that exports `(w: Field) => Sport` (`play.ts`). Copy `bags.ts`: it is short.
@@ -344,9 +347,11 @@ Copy an entry in `themes.ts`. Set its colors, sky and `life`. Things only it has
 `wardrobe.ts`, `trims.ts`, `finery.ts` and `suits.ts`.
 
 ### Something to collect
-Keep the data in a plain file with a localStorage key that starts `madison-`. Add a line
-to `sums.ts` so progress counts it, and an entry in `gear` in `kitbag.tsx` if it has a
-screen.
+Keep the data in a plain file with a localStorage key that starts `madison-`. Then one
+entry in `hoards` in `hoards.ts` gives it shelves, sets, rarity, search by what's missing
+and a place on the front wall. Give it an icon in `kitbag.tsx`, and a line in `sums.ts` so
+progress counts it. To look at it full: `sim.sh scripts/look/found.ts` makes a save, and
+`SAVE=/tmp/found.json look.py ...` loads it. Add the new key to `found.ts`.
 
 ### A picture for the Explore menu
 Three sizes of webp in `public/imgs/explore`: `b/` (1664×936) for the big screen, which

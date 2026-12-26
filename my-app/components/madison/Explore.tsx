@@ -33,9 +33,7 @@ const Roam = dynamic(() => import("./Roam"), { ssr: false }),
   Pack = late(() => import("./Pack")),
   MapRoom = late(() => import("./MapRoom")),
   Store = late(() => import("./Store")),
-  Collection = late(() => import("./Collection")),
-  WildBook = late(() => import("./FaunaBook")),
-  FishBook = late(() => import("./FishBook")),
+  Album = late(() => import("./Album")),
   Ledger = late(() => import("./Ledger")),
   Arrivals = dynamic(() => import("./Arrivals"), { ssr: false }),
   Payday = dynamic(() => import("./Wallet"), { ssr: false }),
@@ -151,9 +149,7 @@ const ahead = [
   Ledger,
   Store,
   Armory,
-  WildBook,
-  FishBook,
-  Collection,
+  Album,
 ]
 const calm = (then: () => void) =>
   "requestIdleCallback" in window
@@ -188,10 +184,8 @@ export default function Explore() {
     [bag, carry] = useState<string | null>(null),
     [chart, unfold] = useState(false),
     [buying, browse] = useState<string | null>(null),
-    [looking, look] = useState(false),
-    [fishy, log] = useState(false),
-    // The wildlife book, and who it was opened at.
-    [wilder, leaf] = useState<string | null>(null),
+    // Which collection is open: "" is the wall of them, and null is shut.
+    [album, shelve] = useState<string | null>(null),
     [counting, tot] = useState(""),
     [seen, want] = useState(false),
     [what, detail] = useState(""),
@@ -227,16 +221,17 @@ export default function Explore() {
       const [what, which] = halves(String((e as CustomEvent).detail))
       if (what === "menu") return open()
       if (
-        /^(wear|shop|arms|pack|map|store|museum|wild|fish|progress|grades)$/.test(
+        /^(wear|shop|arms|pack|map|store|album|museum|wild|fish|visitors|progress|grades)$/.test(
           what,
         )
       ) {
         allow(riding())
         if (what === "pack") carry(which ?? "")
         else if (what === "store") browse(which ?? "")
-        else if (what === "museum") look(true)
-        else if (what === "fish") log(true)
-        else if (what === "wild") leaf(which ?? "")
+        else if (/^(album|museum|fish|wild|visitors)$/.test(what))
+          shelve(
+            [what === "album" ? "" : what, which].filter(Boolean).join("."),
+          )
         else if (what === "progress") tot(which || "all")
         else if (what === "grades") tot("games")
         else if (what === "map") {
@@ -349,9 +344,10 @@ export default function Explore() {
       const [mode, which] = halves(what)
       if (mode === "wear") return robe(true)
       if (mode === "store") return browse(which ?? "")
-      if (mode === "museum") return look(true)
-      if (mode === "fish") return log(true)
-      if (mode === "wild") return leaf(which ?? "")
+      if (/^(album|museum|fish|wild|visitors)$/.test(mode))
+        return shelve(
+          [mode === "album" ? "" : mode, which].filter(Boolean).join("."),
+        )
       if (mode === "progress") return tot(which || "all")
       if (mode === "grades") return tot("games")
       if (mode === "shop") return lift(which ?? "")
@@ -483,34 +479,19 @@ export default function Explore() {
       {buying !== null && (
         <Store can={can} first={buying} close={() => browse(null)} />
       )}
-      {looking && (
-        <Collection
+      {album !== null && (
+        <Album
+          key={album}
           can={can}
-          close={() => look(false)}
-          visit={() => {
-            look(false)
-            go("roam", "at-cabinet")
-          }}
-        />
-      )}
-      {fishy && (
-        <FishBook
-          can={can}
-          close={() => log(false)}
-          go={() => {
-            log(false)
-            go("craft", "angle")
-          }}
-        />
-      )}
-      {wilder !== null && (
-        <WildBook
-          can={can}
-          first={wilder}
-          close={() => leaf(null)}
-          walk={() => {
-            leaf(null)
-            if (now.current !== "roam") go("roam")
+          first={album}
+          close={() => shelve(null)}
+          start={(what) => {
+            shelve(null)
+            if (what === "roam" && now.current === "roam") return
+            setTimeout(
+              () => dispatchEvent(new CustomEvent("explore", { detail: what })),
+              60,
+            )
           }}
         />
       )}

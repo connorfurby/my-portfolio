@@ -428,6 +428,7 @@
 }
 .roam .atlasKey button {
   display: flex;
+  justify-content: flex-start;
   align-items: center;
   gap: 9px;
   min-height: 40px;
@@ -441,12 +442,12 @@
   width: 22px;
   height: 22px;
 }
-.roam .atlasKey button[aria-pressed="false"] {
-  color: #9c91b8;
-  text-decoration: line-through;
+.roam .atlasKey button[aria-pressed="true"] {
+  background: #fff4e0;
+  color: #17102d;
 }
-.atlasKey button[aria-pressed="false"] svg {
-  opacity: 0.35;
+.atlasKey[data-some] button[aria-pressed="false"] {
+  opacity: 0.72;
 }
 .atlasZoom {
   position: absolute;

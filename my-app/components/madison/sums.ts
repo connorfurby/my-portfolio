@@ -114,7 +114,7 @@ export function ledger(): Ledger {
         done: metAll(),
         of: everyone.length,
         worth: 2,
-        go: "arms:visitors",
+        go: "visitors",
         shot: "bosses",
       },
       {

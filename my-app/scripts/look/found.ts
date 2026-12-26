@@ -1,0 +1,34 @@
+// A made-up save with about half of everything in it, for looking at the
+// collections with something on the shelves:
+//   scripts/dev/sim.sh scripts/look/found.ts > /tmp/found.json
+//   SAVE=/tmp/found.json python3 scripts/dev/look.py ...
+import { writeFileSync } from "fs"
+import { fish } from "../../components/madison/angling"
+import { everyone } from "../../components/madison/fieldbook"
+import { treasures } from "../../components/madison/treasures"
+import { wild } from "../../components/madison/wildbook"
+
+const now = Date.now(),
+  some = <T extends { id: string }>(v: T[], f: (i: number) => unknown) =>
+    Object.fromEntries(
+      v.flatMap((t, i) => (((i * 7) % 11) % 2 ? [] : [[t.id, f(i)]])),
+    )
+writeFileSync(
+  "/tmp/found.json",
+  JSON.stringify({
+    "madison-wild": some(wild, (i) => ({
+      n: 1 + (i % 4),
+      best: 1 + (i % 3),
+      at: now - i * 9e6,
+      ...(i % 13 ? {} : { gold: 1 }),
+    })),
+    "madison-catches": some(fish, (i) => 1.5 + (i % 9)),
+    "madison-treasures": {
+      got: some(treasures, (i) => now - i * 5e6),
+    },
+    "madison-visitors": some(
+      everyone.map((id) => ({ id })),
+      (i) => ({ n: i * 3, met: 1 }),
+    ),
+  }),
+)

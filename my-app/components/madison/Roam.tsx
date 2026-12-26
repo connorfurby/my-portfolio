@@ -14,7 +14,7 @@ import {
 } from "./ladder"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { Bit, Engine, Figure, Pose, Prop, Swarm } from "./engine"
-import { poiOf, pois, stations, way, type Poi } from "./atlas"
+import { games, poiOf, pois, stations, way, type Poi } from "./atlas"
 import { discs, TEE } from "./discs"
 import { flyers } from "./flyers"
 import { curd, dropped, PAY, pocket } from "./loose"
@@ -418,7 +418,7 @@ export default function Roam({
       props = new Map<string, Prop>(),
       beats = new Map<string, number>(),
       spots = pois(),
-      things = spots.filter((p) => p.kind === "do"),
+      things = spots.filter((p) => games.includes(p.kind)),
       plaques = spots.filter((p) => p.tell)
     const dressUp = () => {
       body?.drop()
@@ -3073,6 +3073,11 @@ export default function Roam({
           target={target}
           walk={(p) => lead.current(p)}
           jump={(p) => jump.current(p)}
+          play={(p) => {
+            open(false)
+            keep(found.add(p.id))
+            launch(p.go!)
+          }}
           clear={() => lead.current(null)}
           close={() => open(false)}
         >

@@ -3,6 +3,8 @@ import { doors } from "./interiors"
 import { pastimes } from "./pastimes"
 import { regulars } from "./roster"
 import { errands, people } from "./story"
+import { sites } from "./invaders"
+import { courses } from "./rides"
 import { boards } from "./spots"
 import { BOX, WALL } from "./yard"
 import type { Ground } from "./walk"
@@ -14,7 +16,17 @@ const TILE = 480,
   EACH = TILE / SHEET.px
 type P2 = [number, number]
 export type Kind =
-  "inside" | "work" | "do" | "talk" | "shop" | "bike" | "see" | "water"
+  | "race"
+  | "play"
+  | "zap"
+  | "water"
+  | "do"
+  | "inside"
+  | "work"
+  | "talk"
+  | "bike"
+  | "shop"
+  | "see"
 export type Poi = {
   id: string
   name: string
@@ -29,11 +41,36 @@ export type Poi = {
   // Where to be set down, if that isn't the spot itself.
   stand?: P2
   y?: number
+  // A race, drawn on the map from end to end.
+  path?: P2[]
 }
+// Anything with a button that starts something.
+export const games: Kind[] = ["race", "play", "zap", "do"]
 export const kinds: Record<
   Kind,
   { name: string; one: string; ink: string; dark: string; d: string }
 > = {
+  race: {
+    name: "Races",
+    one: "A race starts here",
+    ink: "#ffd04a",
+    dark: "#4a2c08",
+    d: "M2 1h2v14H2zM5 2h3v3H5zM11 2h3v3h-3zM8 5h3v3H8zM5 8h3v2H5zM11 8h3v2h-3z",
+  },
+  play: {
+    name: "Games",
+    one: "A game to play",
+    ink: "#7ce0a0",
+    dark: "#0f4430",
+    d: "M3 4h10v1h1v1h1v6h-3v-1h-1v-1H5v1H4v1H1V6h1V5h1zM4 6v1H3v1h1v1h1V8h1V7H5V6zM10 6v1h2V6zM10 8v1h2V8z",
+  },
+  zap: {
+    name: "Blasters",
+    one: "Bring a blaster",
+    ink: "#ff7a6a",
+    dark: "#54101c",
+    d: "M1 4h11V2h2v2h1v5h-3v1H9v2H7v3H3v-5H1z",
+  },
   inside: {
     name: "Go inside",
     one: "You can go in",
@@ -123,36 +160,9 @@ const inWorld: Poi[] = [
 ]
 const things: Poi[] = [
   {
-    id: "siege-capitol",
-    name: "The Capitol under attack",
-    kind: "do",
-    at: [-104, 34],
-    line: "Something landed on the lawn.",
-    go: "defend:capitol",
-    label: "Hold the line",
-  },
-  {
-    id: "siege-library",
-    name: "Library Mall under attack",
-    kind: "do",
-    at: [-1240, -78],
-    line: "They want the mall. Hold the line.",
-    go: "defend:library",
-    label: "Hold the line",
-  },
-  {
-    id: "siege-randall",
-    name: "Camp Randall under attack",
-    kind: "do",
-    at: [-2322, 520],
-    line: "Visitors on the fifty-yard line, and not from Iowa.",
-    go: "defend:randall",
-    label: "Hold the line",
-  },
-  {
     id: "fight",
     name: "Snowball fight",
-    kind: "do",
+    kind: "zap",
     at: [-1446, -56],
     line: "Five a side on Bascom Hill, first to fifteen.",
     go: "fight",
@@ -170,7 +180,7 @@ const things: Poi[] = [
   {
     id: "out-geese",
     name: "Goose patrol",
-    kind: "do",
+    kind: "play",
     at: [-1470, -52],
     line: "Eight geese, one lawn, and no plan.",
     go: "roam:out-geese",
@@ -179,7 +189,7 @@ const things: Poi[] = [
   {
     id: "out-papers",
     name: "Blown away",
-    kind: "do",
+    kind: "play",
     at: [-1204, -84],
     line: "Somebody’s homework is all over the mall. Catch it.",
     go: "roam:out-papers",
@@ -188,7 +198,7 @@ const things: Poi[] = [
   {
     id: "out-lunch",
     name: "Lunch rush",
-    kind: "do",
+    kind: "play",
     at: [-1131, -23.6],
     line: "Run lunches out from the food carts while they’re hot.",
     go: "roam:out-lunch",
@@ -197,7 +207,7 @@ const things: Poi[] = [
   {
     id: "out-photos",
     name: "Photo walk",
-    kind: "do",
+    kind: "play",
     at: [-128, -10],
     line: "Eight famous views, one camera, 24 stars.",
     go: "roam:out-photos",
@@ -206,7 +216,7 @@ const things: Poi[] = [
   {
     id: "out-sprint",
     name: "Hill sprint",
-    kind: "do",
+    kind: "race",
     at: [-1408, -72],
     line: "Seven gates from the bottom of Bascom Hill to Abe.",
     go: "roam:out-sprint",
@@ -215,7 +225,7 @@ const things: Poi[] = [
   {
     id: "out-discs",
     name: "Disc golf",
-    kind: "do",
+    kind: "play",
     at: [-1540, -56],
     line: "Three holes down the hill, and back up it.",
     go: "roam:out-discs",
@@ -225,7 +235,8 @@ const things: Poi[] = [
     id: "craft-jetski",
     name: "Jet ski",
     kind: "water",
-    at: [-1216, -240],
+    at: [-1150, -690],
+    stand: [-1216, -240],
     line: "Sixteen gates, four ramps, one very loud engine.",
     go: "craft:jetski",
     label: "Take the jet ski out",
@@ -234,7 +245,8 @@ const things: Poi[] = [
     id: "craft-wake",
     name: "Wakeboard",
     kind: "water",
-    at: [-1188, -238],
+    at: [-1010, -480],
+    stand: [-1188, -238],
     line: "A boat, a rope, and a hundred seconds to show off.",
     go: "craft:wake",
     label: "Get on the board",
@@ -243,7 +255,8 @@ const things: Poi[] = [
     id: "craft-sail",
     name: "Sailing",
     kind: "water",
-    at: [-1284, -238],
+    at: [-1300, -560],
+    stand: [-1284, -238],
     line: "Four boats, one lap, and whatever wind there is.",
     go: "craft:sail",
     label: "Join the race",
@@ -252,7 +265,8 @@ const things: Poi[] = [
     id: "craft-windsurf",
     name: "Windsurf",
     kind: "water",
-    at: [-1300, -240],
+    at: [-1500, -470],
+    stand: [-1300, -240],
     line: "Hold on tight and lean out.",
     go: "craft:windsurf",
     label: "Rig up",
@@ -261,7 +275,8 @@ const things: Poi[] = [
     id: "craft-ski",
     name: "Water ski",
     kind: "water",
-    at: [-1172, -236],
+    at: [-860, -540],
+    stand: [-1172, -236],
     line: "Six buoys, and the boat never slows down.",
     go: "craft:ski",
     label: "Grab the rope",
@@ -306,7 +321,8 @@ const things: Poi[] = [
     id: "craft-surf",
     name: "Wakesurf",
     kind: "water",
-    at: [-1240, -262],
+    at: [-1420, -880],
+    stand: [-1240, -262],
     line: "One wave that never breaks, and no rope.",
     go: "craft:surf",
     label: "Get on the wave",
@@ -315,7 +331,8 @@ const things: Poi[] = [
     id: "craft-scuba",
     name: "Scuba diving",
     kind: "water",
-    at: [-1704, -330],
+    at: [-1704, -390],
+    stand: [-1704, -330],
     line: "Ten things on the bottom of the lake. Bring them up.",
     go: "craft:scuba",
     label: "Suit up",
@@ -324,7 +341,8 @@ const things: Poi[] = [
     id: "craft-angle",
     name: "Fishing",
     kind: "water",
-    at: [-1560, -326],
+    at: [-1560, -372],
+    stand: [-1560, -326],
     line: "Eight kinds of fish, and one of them is a muskie.",
     go: "craft:angle",
     label: "Cast a line",
@@ -333,7 +351,8 @@ const things: Poi[] = [
     id: "craft-kayak",
     name: "Kayak",
     kind: "water",
-    at: [-2400, -410],
+    at: [-2400, -470],
+    stand: [-2400, -410],
     line: "Quietly, along the Lakeshore.",
     go: "craft:kayak",
     label: "Push off",
@@ -342,7 +361,8 @@ const things: Poi[] = [
     id: "craft-plane",
     name: "Floatplane",
     kind: "water",
-    at: [-1256, -240],
+    at: [-1080, -420],
+    stand: [-1256, -240],
     line: "Off the lake and over the dome.",
     go: "craft:plane",
     label: "Climb aboard",
@@ -350,7 +370,7 @@ const things: Poi[] = [
   {
     id: "craft-jet",
     name: "Jet pack",
-    kind: "do",
+    kind: "play",
     at: [-1186, -100],
     line: "The rooftops, in order.",
     go: "craft:jet",
@@ -359,7 +379,7 @@ const things: Poi[] = [
   {
     id: "craft-train",
     name: "The Last Train",
-    kind: "do",
+    kind: "play",
     at: [-100, 34],
     line: "Eight stations Madison never got around to building.",
     go: "craft:train",
@@ -376,25 +396,43 @@ const things: Poi[] = [
   {
     id: "pier",
     name: "Off the pier",
-    kind: "do",
+    kind: "play",
     at: [-1240, -254.5],
     line: "Bluegill, walleye, and one very old muskie.",
     go: "craft:angle",
     label: "Cast a line",
   },
   {
-    id: "race",
-    name: "State Street race",
-    kind: "do",
-    at: [-186, -10],
-    line: "Any vehicle, down State Street, against the clock and the others.",
-    go: "drive:state",
-    label: "Race down State Street",
+    id: "royale",
+    name: "Last one off the 80",
+    kind: "zap",
+    at: [-1206, -96],
+    line: "Fifty people, one flying bus, and nowhere to stand for long.",
+    go: "royale",
+    label: "Get on the bus",
+  },
+  {
+    id: "tag",
+    name: "Laser tag",
+    kind: "zap",
+    at: [-1190, 70],
+    line: "Teams, flags or everybody for themselves, at twelve places in town.",
+    go: "tag:teams",
+    label: "Suit up for laser tag",
+  },
+  {
+    id: "stunts",
+    name: "Trick show",
+    kind: "race",
+    at: [-1880, 366],
+    line: "Ramps, and somebody holding up numbers.",
+    go: "drive:stunt",
+    label: "Put on a trick show",
   },
   {
     id: "curds",
     name: "Curd run",
-    kind: "do",
+    kind: "play",
     at: [-466, -22],
     line: "Fetch hot cheese curds and get them there while they squeak.",
     go: "drive:curds",
@@ -412,7 +450,7 @@ const things: Poi[] = [
   {
     id: "dive",
     name: "Skydive",
-    kind: "do",
+    kind: "play",
     at: [-1186, -30],
     line: "Three thousand feet up, and down through the rings.",
     go: "dive",
@@ -638,7 +676,7 @@ export const pois = (): Poi[] =>
       .map((p): Poi => ({
         id: "out-" + p.id,
         name: p.name,
-        kind: "do",
+        kind: "play",
         at: p.start,
         line: p.line,
         go: "roam:out-" + p.id,
@@ -648,11 +686,36 @@ export const pois = (): Poi[] =>
     ...turfs.map((t): Poi => ({
       id: "out-" + keyOf(t),
       name: t.name,
-      kind: "do",
+      kind: "play",
       at: t.start,
       line: t.line,
       go: "roam:out-" + keyOf(t),
       label: t.label,
+    })),
+    // Every race, from its first gate.
+    ...courses.map((c): Poi => {
+      const afloat = c.ride === "boat"
+      return {
+        id: "race-" + c.id,
+        name: c.name,
+        kind: "race",
+        at: c.gates[0],
+        ...(afloat ? { stand: [-1284, -238] as P2 } : {}),
+        line: c.line + ".",
+        go: "drive:" + c.id,
+        label: "Race: " + c.name,
+        path: c.path ?? c.road ?? c.gates,
+      }
+    }),
+    // And everywhere there's something to hold on to.
+    ...sites.map((v): Poi => ({
+      id: "siege-" + v.id,
+      name: v.name + ", under attack",
+      kind: "zap",
+      at: v.at,
+      line: v.line,
+      go: "defend:" + v.id,
+      label: "Hold the line",
     })),
     ...people
       .filter((p) => !p.room)

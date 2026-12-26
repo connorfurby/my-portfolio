@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
-import { bitsFor, Stars } from "./FaunaBook"
+import { bitsFor } from "./creatures"
+import { Stars } from "./Marks"
 import Turntable from "./Turntable"
 import {
   beastOf,

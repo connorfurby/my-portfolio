@@ -21,6 +21,14 @@ const art: Record<string, [string, string]> = {
     "#6ac8ff",
     "M3 2h3v1h1v1h1v2H7v1H6v1H3V7H2V6H1v1H0V3h1v1h1V3h1zM5 4v1h1V4z",
   ],
+  visitors: [
+    "#7ce0a0",
+    "M1 0h1v1h1v1h3V1h1V0h1v2H7v1h1v4H7V5H6v4H5V7H4v2H3V5H2v2H1V3h1V2H1zM3 3v1h1V3zM5 3v1h1V3z",
+  ],
+  album: [
+    "#ffcf8a",
+    "M0 0h9v4H0zM1 1v2h2V1zM4 1v2h1V1zM6 1v2h2V1zM0 5h9v4H0zM1 6v2h1V6zM3 6v2h3V6zM7 6v2h1V6z",
+  ],
   juke: ["#ff7a9a", "M3 1h5v6H7V3H4v5H3v1H1V8H0V7h1V6h2zM6 6h1v3H4V8h1V6z"],
   menu: [
     "#a1f5ec",
@@ -47,9 +55,7 @@ export const gear: { id: string; name: string; line: string }[] = [
   { id: "map", name: "Map", line: "Go anywhere" },
   { id: "progress", name: "Progress", line: "Grades, finds and what’s left" },
   { id: "store", name: "Store", line: "Outfits, pets, moves" },
-  { id: "wild", name: "Wildlife", line: "434 animals to meet" },
-  { id: "fish", name: "Fish", line: "217 kinds to catch" },
-  { id: "museum", name: "Museum", line: "48 things to find" },
+  { id: "album", name: "Collections", line: "Everything there is to find" },
   { id: "wear", name: "Outfits", line: "What you have on" },
   { id: "shop", name: "Garage", line: "Rides, paint and parts" },
   { id: "arms", name: "Armory", line: "Blasters" },

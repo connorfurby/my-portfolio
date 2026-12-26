@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { Poi } from "./atlas"
 import CityMap, { type Told } from "./CityMap"
-import { recall } from "./finds"
+import { keep, recall } from "./finds"
 import { flight } from "./flight"
 import { town } from "./town"
 
@@ -54,6 +54,11 @@ export default function MapRoom({
       box.current?.close()
       setTimeout(() => start("roam:at-" + p.id), 30)
     }
+  const play = (p: Poi) => {
+    box.current?.close()
+    keep(found.add(p.id))
+    setTimeout(() => start(p.go!), 30)
+  }
   return (
     <dialog
       className="mapRoom"
@@ -68,6 +73,7 @@ export default function MapRoom({
           found={found}
           target={null}
           jump={go}
+          play={play}
           close={() => box.current?.close()}
         />
       </div>
