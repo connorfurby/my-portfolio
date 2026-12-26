@@ -1090,6 +1090,12 @@ void main(){
  vec2 q=fract(vWorld.xz/804.)*804.; float road=step(min(q.x,q.y),max(9.,px*.9));
  vec2 s=fract(vWorld.xz/vec2(134.,96.))*vec2(134.,96.); road=max(road,town*step(min(s.x,s.y),max(7.,px*.7))*.7);
  c=mix(c,uRoad,road*.7);
+ // Close to town it is more of the same town: the same tar, walks and lawns, on
+ // streets that run with the compass. No line where the drawn map runs out.
+ { vec2 p=vWorld.xz, lo=uExtent.xy, hi=uExtent.xy+uExtent.zw; float off=length(max(max(lo-p,p-hi),0.)), near_=(1.-smoothstep(1100.,2600.,off+500.*noise(p*.004)))*smoothstep(.05,.2,town+.25*(1.-smoothstep(0.,300.,off)));
+  if(near_>0.){ vec3 slab=hex(118.,112.,124.)*uGain*.86, tar=mix(hex(84.,71.,110.),hex(81.,78.,86.),smoothstep(1.15,1.7,uGain.g)*.7)*uGain*.86, turf=mix(uGrass,uLeafB,.35*wood)*(.92+.14*step(.62,speck));
+   vec2 b=vec2(134.,96.), u=abs(fract(p/b+.5)-.5)*b; float edge=min(u.x,u.y), plot=hash(floor(p/vec2(26.8,48.))+3.), q=max(px*.6,.01);
+   vec3 t=mix(turf,mix(slab,uEarth*1.15,.3),step(.74,plot)); if(wood>.7) t=turf; t=mix(t,slab,step(edge,7.6+q)*step(px,3.)); t=mix(t,tar,step(edge,max(4.6,q))); c=mix(c,expose(t),near_); } }
  c=grade(c)*(1.+uFlash*.6);
  // Windows and streetlights, never smaller than a pixel.
  float n=exp2(max(0.,ceil(log2(px*6./34.)))), cell=34.*n; vec2 k=floor(vWorld.xz/cell), o=(k+.25+.5*vec2(hash(k),hash(k+9.)))*cell, d=abs(vWorld.xz-o);
@@ -1293,6 +1299,9 @@ export type Free = {
   night?: number
   // Framed for this screen already, so nobody should move it.
   set?: boolean
+  // How fast it feels and how hard they are boosting, both 0 to 1.
+  rush?: number
+  boost?: number
   // What the camera is following, when that isn't the middle of the picture.
   on?: [number, number, number]
   // How bright a lamp somebody is holding, under the lake.
@@ -4049,6 +4058,8 @@ void main(){ gl_FragColor=vec4(tap(0.)*.27+(tap(1.)+tap(-1.))*.22+(tap(2.2)+tap(
     // corners get, and how much the finish does at all.
     uRays: { value: new Vector4(0.5, 0.5, 0, 1) },
     uCrease: { value: 0.5 },
+    // Going fast, boosting, and how long since the boost caught.
+    uDash: { value: new Vector3(0, 0, 9) },
   }
   const finish = keep(
     new ShaderMaterial({
@@ -4059,7 +4070,8 @@ void main(){ gl_FragColor=vec4(tap(0.)*.27+(tap(1.)+tap(-1.))*.22+(tap(2.2)+tap(
       blending: NoBlending,
       fragmentShader: /* glsl */ `
 precision highp float; precision highp sampler3D;
-varying vec2 vUv; uniform sampler2D uColor,uDepth,uGlow; uniform sampler3D uCube; uniform vec2 uSize; uniform vec2 uView; uniform float uNight,uGrain,uBloom,uTrim,uSplit,uCrease; uniform vec3 uRim,uGlowC,uGain; uniform vec4 uRays; uniform vec3 uRight,uUp,uFront,uEye; uniform vec2 uLens,uShift;
+varying vec2 vUv; uniform sampler2D uColor,uDepth,uGlow; uniform sampler3D uCube; uniform vec2 uSize; uniform vec2 uView; uniform float uNight,uGrain,uBloom,uTrim,uSplit,uCrease; uniform vec3 uRim,uGlowC,uGain; uniform vec4 uRays; uniform vec3 uRight,uUp,uFront,uEye; uniform vec2 uLens,uShift; uniform vec3 uDash; uniform float uTime;
+float pick(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453); }
 uniform float uNear; float far(vec2 uv){ float z=texture2D(uDepth,uv).r*2.-1.; return 2.*uNear*12000./(12000.+uNear-z*(12000.-uNear)); }
 float bayer(vec2 p){ p=mod(p,2.); return 2.*p.x+3.*p.y-4.*p.x*p.y; }
 float dither(vec2 p){ return (4.*bayer(p)+bayer(floor(p*.5))+.5)/16.; }
@@ -4089,6 +4101,17 @@ void main(){
  c+=texture2D(uGlow,vUv).rgb*mix(.2,.3,uNight)*uBloom*(1.-c*(1.-uBloom));
  // A gentle grade: cooler in the shade, warmer in the light, a little contrast.
  if(deep<.9999){ float l=dot(c,vec3(.3,.55,.15)); c*=mix(vec3(.95,.98,1.07),vec3(1.05,1.01,.95),smoothstep(.12,.8,l)); c=mix(c,c*c*(3.-2.*c),.16); vec2 v=(vUv-.5)*vec2(1.05,.95); c*=1.-.13*smoothstep(.2,.62,dot(v,v)*1.5); }
+ // Speed: streaks of air coming past from wherever they are headed, in whole
+ // pixels, and nothing over the middle where they are looking. A boost sets
+ // them alight, licks round the edges and goes off with a ring.
+ if(uDash.x+uDash.y>.01){ vec2 q=(vUv-vec2(.5,.53))*vec2(uSize.x/uSize.y,1.); float r=length(q), turn=atan(q.y,q.x)/6.2831853+.5, fire=uDash.y;
+  for(int k=0;k<3;k++){ float f=float(k), n=34.+f*29., slot=floor(turn*n), h=pick(vec2(slot,f)), pace=uTime*(1.1+h*1.1+fire*1.2)+h*9., go=fract(pace), on=pick(vec2(slot+f*71.,floor(pace)));
+   if(on>.18+.34*uDash.x+.4*fire) continue; float head=.3+go*go*1.1, tail=head-(.05+.26*go)*(1.+fire*.6); if(r>head||r<tail) continue;
+   float wide=(.6+1.9*go+fire)/uSize.y/max(r,.1)*n/6.2831853; if(abs(fract(turn*n)-.5)>wide*.5) continue;
+   float fade=(r-tail)/(head-tail)*smoothstep(.24,.5,r); vec3 ink=mix(vec3(1.),on<.3?vec3(1.,.82,.36):vec3(1.,.5,.24),fire); if(floor(fade*4.+d)>=1.) c=mix(c,ink,(.2+.34*uDash.x+.4*fire)*floor(fade*4.+d)/4.); }
+  if(fire>.02){ float a=turn*64., beat=floor(uTime*13.), l0=pick(vec2(floor(a),beat)), lick=l0*l0*(1.-abs(fract(a)*2.-1.)); vec2 m=abs(vUv-.5)*2.; float rim=max(m.x,m.y*.99)+lick*.26*fire-1.05+.07*fire, step_=floor(rim*22.+d*.4);
+   if(step_>=0.) c=mix(c,step_<1.?vec3(.93,.3,.2):step_<2.?vec3(1.,.6,.22):vec3(1.,.88,.5),min(.9,.5+.15*step_)*fire); }
+  float ring=uDash.z*2.6; if(ring<1.5&&abs(r-ring)<.018+.03*ring&&d<1.-ring*.55) c=mix(c,vec3(1.,.93,.72),.65); }
  c+=(d-.5)*uGrain;
  gl_FragColor=vec4(texture(uCube,(clamp(c,0.,1.)*31.+.5)/32.).rgb,1.);
 }`,
@@ -4117,6 +4140,8 @@ void main(){
   bulbInk.uniforms.uGarland = uniforms.uGarland
   for (const m of solid.children as Points[])
     (m.material as ShaderMaterial).uniforms.uSteam = uniforms.uSteam
+  let dashed = 0
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1
   let from = flatten(theme),
     goal = from,
     shown = from,
@@ -4640,6 +4665,16 @@ void main(){
     uniforms.uNight.value = clamp(dark)
     uniforms.uZoom.value = 0.66 / rad
     uniforms.uWild.value = free ? 1 : 0
+    {
+      const v = finishUniforms.uDash.value,
+        step = clamp(time - dashed, 0, 0.1),
+        hot = (free?.boost ?? 0) * calm
+      if (hot > 0.3 && v.y <= 0.3 && v.z > 0.8) v.z = 0
+      else v.z = min(9, v.z + step)
+      v.x += ((free?.rush ?? 0) * calm - v.x) * (1 - Math.exp(-step * 5))
+      v.y += (hot - v.y) * (1 - Math.exp(-step * 9))
+      dashed = time
+    }
     uniforms.uSun.value.set((sun * PI) / 180, (low + mood.rise) * 540, 0)
     if (real.sun)
       uniforms.uSun.value.set(

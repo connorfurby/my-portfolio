@@ -39,7 +39,7 @@ or the city behind it.
 | `Flock.tsx` | 258 | The guestbook. In 1979 a thousand and eight pink flamingos turned up on this hill overnight. These come one at a time, each with a note. |
 | `Flyover.tsx` | 866 | Menus that sit over the city. Music and the scene picker are left out, since watching the city change is the point of those. |
 | `GameMenu.tsx` | 500 | What stands between somebody and a game: the card before it starts, the pause screen in the middle, and a list of the keys whenever Tab is held. |
-| `Garage.tsx` | 1603 | Things to do with a set of wheels, or a hull: ten timed courses with the last ten people who ran each one, a shift delivering curds, and ninety seconds of tricks. Just driving about happens in free roam. All of them drive the same way there as here. See… |
+| `Garage.tsx` | 1617 | Things to do with a set of wheels, or a hull: ten timed courses with the last ten people who ran each one, a shift delivering curds, and ninety seconds of tricks. Just driving about happens in free roam. All of them drive the same way there as here. See… |
 | `Hangar.tsx` | 84 | What to wear and what to hang from, before getting on the bus. |
 | `Here.tsx` | 253 | Everyone else with the city open. Each page says where it is every few seconds, and shows the others as people standing where they are looking from. |
 | `Hero.tsx` | 434 | Without WebGL the painted skyline stays put. |
@@ -114,7 +114,7 @@ or the city behind it.
 | File | Lines | What it is |
 | --- | ---: | --- |
 | `academy.ts` | 2488 | The class buildings, each in a few lines: the county's outline, its height and floors, what it is made of and how its windows run, from photos where there were any. edifice.ts builds them. Heights are metres over the ground under `on`. |
-| `air.ts` | 1019 | A floatplane off the lake, and a jet pack over the rooftops. Both know how tall everything is, so a roof is somewhere to land or somewhere to hit. |
+| `air.ts` | 1023 | A floatplane off the lake, and a jet pack over the rooftops. Both know how tall everything is, so a roof is somewhere to land or somewhere to hit. |
 | `aloft.ts` | 136 | Things that leave the ground. |
 | `angling.ts` | 1165 | Fishing. Wind up, let go, work the lure, and strike when the float goes under and not before. After that it is an argument about line. |
 | `annex.ts` | 8 | Two rooms that are built out of what somebody has found and bought. They fill this in when a walk begins, so a list of doors doesn't have to know how. |
@@ -169,7 +169,7 @@ or the city behind it.
 | `drive.ts` | 1150 | The two long takes. The first leaves the Capitol, runs the length of State Street, crosses Library Mall, turns left on East Campus Mall, right on University, left on Randall and right through the arch into Camp Randall. The second walks Langdon Street past… |
 | `edifice.ts` | 702 | A building in a few lines: an outline, how tall, how many floors, what the walls are made of and what shape the windows are. Each wall is one painted quad, so a whole hall costs less than one window used to. What stands proud of the wall, like piers,… |
 | `eggs.ts` | 397 | Everything hidden around the city. Each one belongs to a sign on one of the rides and can be tapped while that sign is up. |
-| `engine.ts` | 5381 | Paints the campus in the style of the opening skyline. The scene is drawn at the same pixel scale, roof edges get a one-pixel highlight, haze separates it into flat layers, and every colour snaps to the skyline's own palette. |
+| `engine.ts` | 5416 | Paints the campus in the style of the opening skyline. The scene is drawn at the same pixel scale, roof edges get a one-pixel highlight, haze separates it into flat layers, and every colour snaps to the skyline's own palette. |
 | `entries.ts` | 229 | The front doors of the six buildings that open from museums.ts, so there is something to walk up to. Local z runs back into the wall, and everything here stands a little proud of it. |
 | `extent.ts` | 2 | The corner of the detailed map, and how far it runs, in metres. |
 | `fables.ts` | 399 | The few that aren't shaped like anything else. |
@@ -241,13 +241,13 @@ or the city behind it.
 | `menagerie.ts` | 2159 | Everybody else who came. Each of these behaves like one of the first lot, in invaders.ts, with a body of its own and a habit of its own on top. |
 | `menu.ts` | 711 | The front desk: everything there is to do here, with a picture of each, how far somebody has got, and a way to be set down anywhere in town. |
 | `miles.ts` | 101 | What every vehicle has been through. Driving one teaches it things that can't be bought: a rank, the setup bay, and one last step for each of its parts. |
-| `minimap.ts` | 122 | The little map in the corner. It turns so that ahead is always up. |
+| `minimap.ts` | 189 | The little map in the corner. It turns so that ahead is always up. |
 | `models.ts` | 553 | Everything here is made of boxes, facing along +z, with its middle at nought and its feet on the ground. Sizes are the city's metres. |
 | `monona.ts` | 601 | Monona Terrace, from photographs and from what has been written about it: a bowed wall of aqua glass over the lake under a row of wide arches, a drum and a dome at each end, a spiral ramp beyond those, and a garden on the roof that the street walks straight… |
 | `moods.ts` | 196 | Things to do with your arms and legs. Each one is a pose at a moment, laid over however somebody would otherwise be standing. |
 | `morgridge.ts` | 1442 | Morgridge Hall, 1205 University Avenue, outside and in. The outline, the doors and the shape of the atrium follow the architects' floor plans and section, and the materials follow photos: maple panels full of holes that ripple around every floor, a white… |
 | `mosse.ts` | 648 | The Mosse Humanities Building and its footbridge over Park Street, from the county outline, the aerial photo and pictures of every side. Two courts open to the sky, a walkway round them raised over the sidewalk, dark metal fins hung between round columns, a… |
-| `motor.ts` | 1839 | One of anything in the garage, out in the city, with somebody on it. Free roam and the races both drive these, so everything feels the same in both. const m = motor(engine, ground, "jetski", host) m.put(x, z, yaw) set down on the nearest spot that fits const… |
+| `motor.ts` | 1854 | One of anything in the garage, out in the city, with somebody on it. Free roam and the races both drive these, so everything feels the same in both. const m = motor(engine, ground, "jetski", host) m.put(x, z, yaw) set down on the nearest spot that fits const… |
 | `museums.ts` | 1671 | Five more real rooms, from photos and from what each place says about itself: the Geology Museum in Weeks Hall, the Babcock Dairy Store, the Field House, the Wisconsin Veterans Museum and the Discovery Building. |
 | `nameplates.ts` | 119 | Street names on the map, set along the middle of each street and turned to run with it, the way a paper map does. Wide streets get theirs first, and a name is left off where it would land on something or go round a corner. |
 | `neighbors.ts` | 481 | Gets the regulars up and walking, remembers what everybody has already told you, and lets them talk to each other when they meet. |
@@ -286,9 +286,9 @@ or the city behind it.
 | `randall.ts` | 548 | Randall Avenue from University to Camp Randall: the engineering site, Union South and its plaza, the Memorial Arch and the walk to the stadium. Then the markings and benches the game needs. From photos, over the map. |
 | `ray.ts` | 40 | Where a point on the screen meets the ground, for the camera that drew it. |
 | `records.ts` | 583 | Everything somebody has managed so far, all of it kept in this browser. |
-| `region.ts` | 206 | Everything past the edge of the detailed map, out to the horizon: Lake Monona's far shore, Middleton, the east side and the farms beyond. Water, built-up land and woods were traced from OpenStreetMap at about 65 metres to a pixel (public/map/region.png: red… |
+| `region.ts` | 336 | Everything past the edge of the detailed map, out to the horizon: Lake Monona's far shore, Middleton, the east side and the farms beyond. Water, built-up land and woods were traced from OpenStreetMap at about 65 metres to a pixel (public/map/region.png: red… |
 | `relics.ts` | 731 | The forty-eight things in the collection, in small boxes. Each one stands about a metre tall on the ground, facing +z, and is shown smaller in a case. |
-| `rides.ts` | 1616 | Everything with an engine, a pedal, a sail or a paddle, and everywhere there is to race it. |
+| `rides.ts` | 1635 | Everything with an engine, a pedal, a sail or a paddle, and everywhere there is to race it. |
 | `rig.ts` | 277 | The camera behind anything somebody is driving. It stands on an arm from the vehicle, so there are only two things it can do about something in the way: swing up over it, or come in along the arm. It never comes in further than a length of the vehicle, it… |
 | `rigs.ts` | 285 | The gear for games played where there is none: a hoop, a net, a goal, and something level to put it on. Some of it is rolled out on a lawn, some of it is on a patch of lake somebody shoveled, and some of it floats. Everything here is measured from the middle… |
 | `rink.ts` | 577 | Open skate at the Bakke, against the clock. Skates only go the way they are pointed, so turning is a matter of edges, and everything keeps moving. |
@@ -306,7 +306,7 @@ or the city behind it.
 | `schoolrooms.ts` | 1891 | The insides of the campus buildings somebody can walk into. The halls are drawn from what the university shows and says of each one: the courts at the Nick, the stations at Gordon, the red and white stairs in Chemistry. They are one good room each, not floor… |
 | `score.ts` | 45 | Six original loops, written and rendered by scripts/sound/music.py. |
 | `scoreboard.ts` | 77 | What the video board at Camp Randall says. The Badgers are down four with four seconds left, right up until the catch. |
-| `sea.ts` | 808 | Things on the lake with nobody pulling them: a jet ski that only steers with the throttle open, and a kayak that goes as well as it's paddled. |
+| `sea.ts` | 817 | Things on the lake with nobody pulling them: a jet ski that only steers with the throttle open, and a kayak that goes as well as it's paddled. |
 | `serpent.ts` | 90 | Bozho, the sea serpent of Lake Mendota. Metres, y up, swimming west. |
 | `shoals.ts` | 901 | The rest of the fish. A row is: name, body, colors (back, belly, marks), marks, extras, pounds, how common, where and when, what it eats, where it's from and something to say. Everything from l, r, g and c really does swim in Wisconsin; x does not swim… |
 | `shore.ts` | 410 | The shore between the Kronshage houses and the woods, from photos and the county's outlines: the crew's boathouse, and Adams and Tripp, two rings of sandstone houses with red tile roofs. |

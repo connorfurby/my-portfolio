@@ -301,7 +301,16 @@ itself, from `from`, `odds` and `cost`. Collections lists it by itself.
 6. `scripts/studio/sports.js`: how to pose its picture, then make it (see below).
 7. `scripts/sports/play.ts`: a bot that can finish it.
 
-Another place to play the same thing is one entry in `turfs.ts`: where it is, `turn` if it
+Anything that goes fast gives `rush` and `boost` (0 to 1) back with its camera, and the
+finish shader in `engine.ts` draws the streaks and flames. Don't switch the lens on a boost
+that can flicker: once a tank is empty it has to be let go of before it catches again.
+
+The little map is `minimap.ts`. Give it the whole route once and it finds the place on it.
+Courses that go round more than once share arches (`again()` in `rides.ts`).
+
+Past the drawn map, `region.ts` builds more streets and houses so there is no edge to see.
+
+Another place to play the same thing is one entry in `turfs.ts`: where it is, `rig` if there is no court there (see `rigs.ts`), `turn` if it
 doesn't run north and south, and `home` if the game only knows its own spot. `askew()` in
 `play.ts` moves the whole game there, so the game itself never has to change. Give it a
 picture (`t-` and its id).

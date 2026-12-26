@@ -243,6 +243,8 @@ export default function Drive({
         pace_ = 20,
         key = "",
         gates: Prop[] = [],
+        // Which arch each gate is. Laps share them.
+        arch: number[] = [],
         next: Prop | null = null,
         // Before the start, a countdown. After it, the clock.
         t = -3.2,
@@ -658,7 +660,15 @@ export default function Drive({
             prop: engine.make(cheese, "bright"),
           })
         }
+        const standing: P2[] = []
+        arch = c.gates.map((g) => {
+          const k = standing.findIndex(
+            (q) => hypot(q[0] - g[0], q[1] - g[1]) < 3,
+          )
+          return k < 0 ? standing.push(g) - 1 : k
+        })
         c.gates.forEach((g, i) => {
+          if (arch.indexOf(arch[i]) < i) return
           const p = engine.make(models.gate(c.wide, false)),
             [u, w] = c.gates[min(i + 1, c.gates.length - 1)],
             [q, r] = c.gates[max(0, i - 1)]
@@ -711,7 +721,11 @@ export default function Drive({
       }
       function aim() {
         const c = parts.current.course
-        gates.forEach((g, i) => g.show(i > mark))
+        // Up for as long as there is another time through it, and out of the way
+        // of the gold one.
+        gates.forEach((g, i) =>
+          g.show(arch.lastIndexOf(i) > mark && i !== arch[mark]),
+        )
         if (!c || !next || mark >= c.gates.length) return next?.show(false)
         const [u, w] = c.gates[min(mark + 1, c.gates.length - 1)],
           [q, r] = c.gates[max(0, mark - 1)],

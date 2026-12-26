@@ -124,12 +124,14 @@ export function buildRegion({ pixels, w, h }: MapData) {
     h: number,
     d: number,
     turn: number,
+    ink = 0,
+    flat = true,
   ) => {
     const y = height(x, z) - 1.5,
       c = cos(turn),
       t = sin(turn),
       seed = rand() * 255,
-      rgb = inks[floor(rand() * inks.length)],
+      rgb = ink || inks[floor(rand() * inks.length)],
       H = h * LIFT + 1.5,
       p = (u: number, v: number, q: number) => [
         x + u * c - v * t,
@@ -139,15 +141,16 @@ export function buildRegion({ pixels, w, h }: MapData) {
       a = w / 2,
       b = d / 2
     if (clear(x, z)) return
-    quad(
-      [p(-a, b, H), p(a, b, H), p(a, -b, H), p(-a, -b, H)],
-      [0, 1, 0],
-      rgb,
-      0,
-      0,
-      0,
-      seed,
-    )
+    if (flat)
+      quad(
+        [p(-a, b, H), p(a, b, H), p(a, -b, H), p(-a, -b, H)],
+        [0, 1, 0],
+        rgb,
+        0,
+        0,
+        0,
+        seed,
+      )
     for (const [u0, v0, u1, v1, l] of [
       [-a, b, a, b, w],
       [a, -b, -a, -b, w],
@@ -167,21 +170,148 @@ export function buildRegion({ pixels, w, h }: MapData) {
       )
     }
   }
+  // A house with a roof on it, the ridge running one way or the other.
+  const gabled = (
+    x: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    ink: number,
+  ) => {
+    block(x, z, w, h, d, 0, ink, false)
+    if (clear(x, z)) return
+    const y = height(x, z) + h * LIFT,
+      top = y + 2.6 + rand() * 1.4,
+      roof = tiles[floor(rand() * tiles.length)],
+      a = w / 2 + 0.4,
+      b = d / 2 + 0.4,
+      seed = rand() * 255,
+      n = 0.7
+    if (rand() < 0.5)
+      for (const q of [-1, 1]) {
+        quad(
+          [
+            [x - a * q, y, z + b * q],
+            [x + a * q, y, z + b * q],
+            [x + a * q, top, z],
+            [x - a * q, top, z],
+          ],
+          [0, n, q * n],
+          roof,
+          0,
+          0,
+          0,
+          seed,
+        )
+        quad(
+          [
+            [x + a * q, y, z + b * q],
+            [x + a * q, y, z - b * q],
+            [x + a * q, top, z],
+            [x + a * q, top, z],
+          ],
+          [q, 0, 0],
+          ink,
+          0,
+          0,
+          0,
+          seed,
+        )
+      }
+    else
+      for (const q of [-1, 1]) {
+        quad(
+          [
+            [x + a * q, y, z + b * q],
+            [x + a * q, y, z - b * q],
+            [x, top, z - b * q],
+            [x, top, z + b * q],
+          ],
+          [q * n, n, 0],
+          roof,
+          0,
+          0,
+          0,
+          seed,
+        )
+        quad(
+          [
+            [x - a * q, y, z + b * q],
+            [x + a * q, y, z + b * q],
+            [x, top, z + b * q],
+            [x, top, z + b * q],
+          ],
+          [0, 0, q],
+          ink,
+          0,
+          0,
+          0,
+          seed,
+        )
+      }
+  }
+  // The first mile past the drawn map is built up like the rest of town: houses
+  // in rows along the streets that the ground is painted with, and trees behind.
+  const near = 1000,
+    paint = [
+      0x8a4a3e, 0xb48c6c, 0x9c98aa, 0x7c5a52, 0xc8b89c, 0x74808e, 0xa8604a,
+    ],
+    tiles = [0x4a3a4c, 0x5a4440, 0x3e3850, 0x6a4a42]
+  for (
+    let bx = Math.ceil((MAP.x0 - near) / 134);
+    bx * 134 < MAP.x0 + MAP.w + near;
+    bx++
+  )
+    for (
+      let bz = Math.ceil((MAP.z0 - near) / 96);
+      bz * 96 < MAP.z0 + MAP.d + near;
+      bz++
+    )
+      for (let i = 0; i < 18; i++) {
+        const row = i % 2,
+          x = bx * 134 + 14 + floor(i / 2) * 13.2 + rand() * 1.5,
+          z = bz * 96 + (row ? 78 : 18) + rand() * 3,
+          far = beyond(x, z),
+          town = at(x, z, 1),
+          thin = 1 - smooth(500, near, far)
+        if (far < 14 || far > near || at(x, z, 0) > 0.03) continue
+        if (rand() < 0.5 * thin && trees.length < 3400 * 5) {
+          const u = x + rand() * 8,
+            v = bz * 96 + 34 + rand() * 28
+          if (!clear(u, v) && at(u, v, 0) < 0.03 && beyond(u, v) > 8)
+            trees.push(
+              u,
+              height(u, v) - 0.4,
+              v,
+              9 + rand() * 8,
+              3 + floor(rand() * 4),
+            )
+        }
+        if (rand() > (town * 1.3 + 0.2 * (1 - smooth(0, 300, far))) * thin)
+          continue
+        const c = paint[floor(rand() * paint.length)]
+        if (rand() > 0.97 && i < 14) {
+          block(x + 6, z, 22, 9 + rand() * 9, 16, 0, c)
+          i += 2
+        } else
+          gabled(x, z, 8 + rand() * 2.4, 4.6 + rand() * 2.4, 9 + rand() * 3, c)
+      }
   for (let i = 0; i < 26000; i++) {
     const a = rand() * Math.PI * 2,
       r = 1200 + rand() ** 1.5 * 8200,
       x = -950 + cos(a) * r,
       z = -350 + sin(a) * r
-    if (beyond(x, z) < 26 || at(x, z, 0) > 0.06) continue
+    if (beyond(x, z) < 26 + 700 * rand() || at(x, z, 0) > 0.06) continue
     const town = at(x, z, 1),
       woods = at(x, z, 2)
-    if (trees.length < 2600 * 5 && rand() < 0.22 + woods * 0.7) {
+    if (trees.length < 5200 * 5 && rand() < 0.22 + woods * 0.7) {
       const pine = rand() < 0.3,
         tall = 13 + rand() * 9,
         kind = pine ? floor(rand() * 3) : 3 + floor(rand() * 4)
       if (clear(x, z)) continue
       trees.push(x, height(x, z) - 0.4, z, tall, kind)
-    } else if (rand() < town * 1.1 && position.length < 3400 * 60) {
+    } else if (rand() < town * 1.1 && position.length < 9000 * 60) {
       // Streets run with the compass out here.
       const big = rand()
       if (big > 0.985) block(x, z, 26, 26 + rand() * 24, 22, 0)

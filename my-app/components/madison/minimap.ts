@@ -2,9 +2,54 @@ import { paint, stampMark, type Poi } from "./atlas"
 import { arrow } from "./CityMap"
 
 // The little map in the corner. It turns so that ahead is always up.
-const { cos, sin, min, max, abs, PI, round } = Math
+const { cos, sin, min, max, abs, PI, round, hypot } = Math
 type P2 = [number, number]
 const later = () => {}
+// How far along the line each little map has got to. Only ever looked for near
+// the last place, so where the way crosses itself it doesn't jump to the wrong
+// branch, unless they have wandered right off.
+const kept = new WeakMap<HTMLCanvasElement, { line: unknown; at: number }>()
+function ahead(
+  el: HTMLCanvasElement,
+  line: ArrayLike<ArrayLike<number>>,
+  n: number,
+  x: number,
+  z: number,
+  from?: number,
+) {
+  const was = kept.get(el),
+    same = was?.line === line,
+    // The nearest bit of the line, not the nearest corner of it.
+    look = (a: number, b: number) => {
+      let best = 1e9,
+        at = a
+      for (let i = max(1, a); i <= min(line.length - 1, b); i++) {
+        const u = line[i - 1][0],
+          v = line[i - 1][n],
+          du = line[i][0] - u,
+          dv = line[i][n] - v,
+          l = du * du + dv * dv || 1,
+          t = max(0, min(1, ((x - u) * du + (z - v) * dv) / l)),
+          d = hypot(u + du * t - x, v + dv * t - z)
+        if (d < best - 0.01) {
+          best = d
+          at = i
+        }
+      }
+      return [at, best]
+    },
+    start = from ?? (same ? was!.at : 0)
+  let [at, off] = look(
+    max(0, start - 3),
+    start + (from === undefined ? 26 : 40),
+  )
+  if ((!same && from === undefined) || off > 130) {
+    const [k, d] = look(0, line.length - 1)
+    if (d < off - 20 || !same) [at, off] = [k, d]
+  }
+  kept.set(el, { line, at })
+  return min(line.length - 1, at)
+}
 export type Mini = {
   x: number
   z: number
@@ -27,7 +72,7 @@ export function drawMini(el: HTMLCanvasElement, m: Mini) {
     size = el.clientWidth
   if (!size) return
   if (el.width !== round(size * px)) el.width = el.height = round(size * px)
-  const { x, z, yaw, zoom, line, from = 0 } = m,
+  const { x, z, yaw, zoom, line } = m,
     half = size / 2,
     low = half * 1.24,
     reach = (half * 1.45) / zoom
@@ -42,8 +87,21 @@ export function drawMini(el: HTMLCanvasElement, m: Mini) {
   c.translate(-x, -z)
   paint(c, x - reach, z - reach, x + reach, z + reach, 1, later)
   if (line && line.length) {
-    const n = line[0].length - 1
-    c.lineJoin = "round"
+    const n = line[0].length - 1,
+      from = ahead(el, line, n, x, z, m.from)
+    // The whole way round, faintly, so a turn can be seen coming.
+    c.lineJoin = c.lineCap = "round"
+    c.strokeStyle = "#17102d"
+    c.globalAlpha = 0.42
+    c.lineWidth = 5 / zoom
+    c.beginPath()
+    for (let i = 0; i < line.length; i += line.length > 200 ? 2 : 1)
+      c.lineTo(line[i][0], line[i][n])
+    c.stroke()
+    c.globalAlpha = 1
+    // And the next stretch of it, bright. No further, or a second lap is drawn
+    // on top of the first and it points both ways at once.
+    const far = (size * 1.6) / zoom
     for (const [w, ink] of [
       [9, "#17102d"],
       [5, "#ffd04a"],
@@ -52,8 +110,17 @@ export function drawMini(el: HTMLCanvasElement, m: Mini) {
       c.lineWidth = w / zoom
       c.beginPath()
       c.moveTo(x, z)
-      for (let i = from; i < line.length; i += 2)
-        c.lineTo(line[i][0], line[i][n])
+      let gone = 0,
+        px_ = x,
+        pz_ = z
+      for (let i = from; i < line.length && gone < far; i++) {
+        const u = line[i][0],
+          v = line[i][n]
+        gone += hypot(u - px_, v - pz_)
+        px_ = u
+        pz_ = v
+        c.lineTo(u, v)
+      }
       c.stroke()
     }
   }

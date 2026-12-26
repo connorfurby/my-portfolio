@@ -284,7 +284,8 @@ export function motor(
     slung = 0,
     missed = -9,
     quickest = 0,
-    boosted = false
+    boosted = false,
+    dry = false
   const passed = new Map<number, number>()
   // What it has been through since it was last written down.
   const done = { far: 0, drift: 0, stops: 0, air: 0, boosts: 0, knocks: 0 }
@@ -672,7 +673,12 @@ export function motor(
     }
     // Tucked in behind somebody going the same way.
     const draft = road && !flying ? wake(dt, v) : 0
-    const boosting = !held && tank > 0 && v > 2 && p.boost && kind !== "paddle"
+    // Once it runs dry it has to be let go of and fill up a little. It used to
+    // catch on every other frame, and the whole picture shook in and out.
+    if (tank <= 0) dry = true
+    else if (dry && !p.boost && tank > 0.06) dry = false
+    const boosting =
+      !held && !dry && tank > 0 && v > 2 && p.boost && kind !== "paddle"
     if (boosting) {
       tank = max(0, tank - dt / 2.6 / s.tank)
       kick = min(1.3, max(kick, min(1, kick + dt * 4)))
@@ -709,7 +715,7 @@ export function motor(
           off < 0.62
             ? 0.12
             : min(1, 0.42 + (off - 0.62) * 0.55 - max(0, off - 2.2) * 0.4),
-        want = top * fill * (gas < 0 ? 0.2 : 1) * (p.boost ? 1.12 : 1)
+        want = top * fill * (gas < 0 ? 0.2 : 1) * (p.boost && !dry ? 1.12 : 1)
       v += (want - v) * ease(0.5, dt)
     }
     // Hills pull. Left alone on one it stays put, brake on.
@@ -1126,7 +1132,8 @@ export function motor(
     const gas = held ? 0 : max(-1, min(1, p.gas)),
       sea = swell(me.x, me.z, now),
       flying = me.air > 0
-    sprinting = !held && !flying && p.boost && gas > 0.2 && tank > 0.02
+    sprinting =
+      !held && !flying && p.boost && gas > 0.2 && tank > (sprinting ? 0 : 0.12)
     tank = sprinting
       ? max(0, tank - dt / 7)
       : min(1, tank + dt * (abs(me.v) < 1 ? 0.24 : 0.13))
@@ -1462,10 +1469,14 @@ export function motor(
     } else {
       const lazy = s.grip < 1,
         a = ease(lazy ? 0.35 : 1.5, dt),
-        quick = s.top * (p.boost && tank > 0 ? 1.35 : 1),
+        go_ = p.boost && !dry && tank > 0,
+        quick = s.top * (go_ ? 1.35 : 1),
         // The balloon goes with the wind and the rest hover.
         drift = lazy && !down ? 2.4 : 0
-      if (p.boost && tank > 0) tank = max(0, tank - dt / 3 / s.tank)
+      if (tank <= 0) dry = true
+      else if (dry && !p.boost && tank > 0.06) dry = false
+      if (go_) tank = max(0, tank - dt / 3 / s.tank)
+      kick = max(0, min(1, kick + dt * (go_ ? 4 : -2)))
       me.yaw -= x * s.turn * dt
       const go = down && !lazy ? min(1, 0.35) * y : y
       vx += (sin(me.yaw) * go * quick - sin(wind.from) * drift - vx) * a
@@ -1797,6 +1808,10 @@ export function motor(
           -lean * (view === "hood" && onTop(ride) ? 0.45 : bike ? 0.12 : 0.16),
         tall,
       })
+      free.rush =
+        max(0, min(1, (abs(me.v) / s.top - 0.62) / 0.5)) *
+        min(1, abs(me.v) / 24)
+      free.boost = min(1, kick)
       if (shake > 0.02) {
         free.eye[0] += sin(now * 71) * shake * 0.22
         free.eye[1] += sin(now * 83) * shake * 0.24

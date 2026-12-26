@@ -1428,6 +1428,25 @@ const along = (from: number, to: number, n: number): P2[] =>
     const x = from + ((to - from) * i) / (n - 1)
     return [x, stateLine(x)]
   })
+// A course that goes round more than once uses the same arches every time. The
+// circuits had theirs spaced out along the whole distance, so each lap's landed
+// a few steps from the last one's.
+const again = (gates: P2[]) => {
+  const out: P2[] = []
+  gates.forEach((g, i) => {
+    let near = g,
+      most = 45
+    for (const q of out.slice(0, Math.max(0, i - 4))) {
+      const d = Math.hypot(q[0] - g[0], q[1] - g[1])
+      if (d < most) {
+        most = d
+        near = q
+      }
+    }
+    if (near !== out[out.length - 1]) out.push(near)
+  })
+  return out
+}
 const laps = (n: number, p: P2[]): P2[] => [
   ...Array.from({ length: n }, () => p).flat(),
   p[0],
@@ -1612,5 +1631,5 @@ export const courses: Course[] = [
     ]),
     wide: 9,
   },
-  ...circuits.map((c): Course => ({ ...c, wide: 12 })),
+  ...circuits.map((c): Course => ({ ...c, gates: again(c.gates), wide: 12 })),
 ]

@@ -545,6 +545,7 @@ export function flying(w: World): Craft {
         eye: ey,
         look: lk,
         fov: 50 + clamp(v / 55) * 12,
+        rush: afloat ? 0 : clamp((v - 34) / 24) * 0.8,
         room: false,
         roll: -roll * 0.35,
       }
@@ -738,7 +739,10 @@ export function jetting(w: World): Craft {
     ended: End | null = null
   return {
     at: () => ({ x, z, yaw }),
-    line: () => pads.slice(max(0, next - 1)).map((p) => [...p.at]),
+    line: () =>
+      next < pads.length
+        ? [[x, z], ...pads.slice(next).map((p) => [...p.at])]
+        : [],
     dots: () =>
       pads.slice(next).map((p) => ({ x: p.at[0], z: p.at[1], ink: "#ffd04a" })),
     end: () => ended,

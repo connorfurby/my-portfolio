@@ -116,7 +116,10 @@ export function skiing(w: World): Craft {
     over: End | null = null,
     foam = 0,
     tricks = 0,
-    tank = 1
+    tank = 1,
+    dry = false,
+    // How hard it is being boosted, coming and going smoothly.
+    punch = 0
   const trail: number[][] = []
   return {
     at: () => ({ x, z, yaw }),
@@ -135,9 +138,13 @@ export function skiing(w: World): Craft {
       }
       const gas = held || swim > 0 ? 0 : max(k.y, k.down("go") ? 1 : 0),
         brake = !held && (k.y < -0.3 || k.down("s")),
-        boost = gas > 0 && k.down("shift") && tank > 0,
+        // Run dry, it has to be let go of before it will catch again.
+        boost = gas > 0 && k.down("shift") && tank > 0 && !dry,
         steer = held || swim > 0 ? 0 : k.x
       tank = clamp(tank + (boost ? -dt / 2.2 : dt / 14))
+      if (tank <= 0) dry = true
+      else if (dry && !k.down("shift") && tank > 0.05) dry = false
+      punch = ease(punch, boost ? 1 : 0, boost ? 7 : 3, dt)
       rev = ease(rev, gas, gas > rev ? 3 : 5, dt)
       const [fx, fz] = [sin(yaw), cos(yaw)],
         fwd = vx * fx + vz * fz,
@@ -397,10 +404,10 @@ export function skiing(w: World): Craft {
               any(0.3, 0.7),
             )
           }
-        if (foam > 1.1) {
+        if (foam > 0.62) {
           foam = 0
           trail.push([x - fx, z - fz, fz * 0.5, -fx * 0.5, now])
-          if (trail.length > 70) trail.shift()
+          if (trail.length > 120) trail.shift()
         }
       }
       if (boost)
@@ -422,10 +429,10 @@ export function skiing(w: World): Craft {
           if (old > 4.5) return
           for (const q of [-1, 1])
             put(
-              a + u * q * (1 + old * 2.4),
-              0.04,
-              b + v * q * (1 + old * 2.4),
-              0.5 * (1 - old / 4.6),
+              a + u * q * (1 + old * 2.4) + sin(born * 91 + q) * 0.16,
+              0.02,
+              b + v * q * (1 + old * 2.4) + cos(born * 73 + q) * 0.16,
+              (0.2 + 0.1 * sin(born * 57)) * (1 - old / 4.6),
               FOAM,
               0.25,
             )
@@ -445,7 +452,9 @@ export function skiing(w: World): Craft {
       return {
         eye: ey,
         look: lk,
-        fov: 52 + fast * 14 + (boost ? 7 : 0),
+        fov: 52 + fast * 14 + punch * 8,
+        rush: clamp((speed - 13) / 14),
+        boost: punch,
         room: false,
         roll: air > 0 ? 0 : -lean * 0.22,
       }
