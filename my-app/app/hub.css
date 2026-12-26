@@ -607,6 +607,26 @@ html[data-motion="on"] .vista[data-in] img + img {
 .hubSort small {
   opacity: 0.7;
 }
+.hub .hubWhat {
+  margin-top: 16px;
+  color: #e8dff8;
+  font-size: 18px;
+}
+.hubLot + .hubLot {
+  margin-top: 30px;
+}
+.hub .hubLot > h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.hub .hubLot > h3::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: var(--ink);
+}
 /* --------------------------------------------------------------- the worlds */
 .hubTiles {
   display: grid;
@@ -615,7 +635,7 @@ html[data-motion="on"] .vista[data-in] img + img {
 }
 .hub .hubTile {
   position: relative;
-  grid-column: span 3;
+  grid-column: span 4;
   display: block;
   height: 158px;
   padding: 0;
@@ -624,10 +644,6 @@ html[data-motion="on"] .vista[data-in] img + img {
   color: #e8dff8;
   background: #17102d;
   clip-path: var(--notch);
-}
-.hub .hubTile:nth-child(-n + 3),
-.hubTiles.small .hubTile {
-  grid-column: span 4;
 }
 .hubTile img {
   position: absolute;

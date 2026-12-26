@@ -34,7 +34,7 @@ or the city behind it.
 | `Eggs.tsx` | 485 | -------------------------------------------------------------------- effects |
 | `Encore.tsx` | 185 | Closes on a pixel iris, changes the city while nobody can see, and opens at the very top of the page on the new one. |
 | `Explore.tsx` | 529 | Everything here that needs the city drawn. |
-| `ExploreMenu.tsx` | 834 | The front desk. Where to go is down the side, what somebody owns is along the bottom, and the big screen at the top shows whatever is being looked at. The big screen gets the big picture. Everything else is drawn from small ones. |
+| `ExploreMenu.tsx` | 848 | The front desk. Where to go is down the side, what somebody owns is along the bottom, and the big screen at the top shows whatever is being looked at. The big screen gets the big picture. Everything else is drawn from small ones. |
 | `Fight.tsx` | 1851 | Bascom Hill, five a side, first to fifteen. Snowballs go where the crosshair points, walls of snow stop them until they are worn down, and three hits put anybody on their back. The regulars play either way: against one person, or filling in around whoever… |
 | `Finale.tsx` | 311 | How it went, for every game there is: the score running up, the stars landing one after another, the grade getting stamped, and then what it was worth. |
 | `Finding.tsx` | 76 | The card that comes up when something is found: what it is, why it's worth having, and how the set is coming along. |
@@ -124,6 +124,7 @@ or the city behind it.
 | `academy.ts` | 2488 | The class buildings, each in a few lines: the county's outline, its height and floors, what it is made of and how its windows run, from photos where there were any. edifice.ts builds them. Heights are metres over the ground under `on`. |
 | `acorn.ts` | 439 | Bascom Hill in November, from about eight inches off the ground. Trees to climb, things to glide between, two neighbors who watch where you dig, and a hawk. |
 | `air.ts` | 1023 | A floatplane off the lake, and a jet pack over the rooftops. Both know how tall everything is, so a roof is somewhere to land or somewhere to hit. |
+| `aisles.ts` | 163 | Where every game is kept. One home each, by what somebody does in it: Free play no clock and no score Sports real sports with their real rules On foot made-up missions, running, climbing and hiding Wheels, The lake, The air: by what they are on Game night… |
 | `aloft.ts` | 136 | Things that leave the ground. |
 | `angling.ts` | 1165 | Fishing. Wind up, let go, work the lure, and strike when the float goes under and not before. After that it is an argument about line. |
 | `annex.ts` | 8 | Two rooms that are built out of what somebody has found and bought. They fill this in when a walk begins, so a list of doors doesn't have to know how. |
@@ -249,7 +250,7 @@ or the city behind it.
 | `kites.ts` | 336 | James Madison Park on a windy afternoon. Every line up there is somebody else's, and a fast enough kite goes through one like cheese. |
 | `kitroom.ts` | 1160 | What people play with: paddles, rackets, bats, helmets, balls, bags and the rest, a dozen ways each. Every one is a small model painted by a pattern, so a new one is a line in `racks`, and a new kind of thing is one entry in `kinds`. |
 | `kohl.ts` | 337 | The Kohl Center, LaBahn Arena and the pavilion between them, from photos and the map. Two sweeps of glass, north and south, wrapped round a stack of pale concrete drums with a big flat box on top. |
-| `ladder.ts` | 504 | How hard every game is, and how good somebody is at each. A game has ten levels. One star on a level opens the next, and a game asks here, while it is being played, how hard to be. Kept in this browser. |
+| `ladder.ts` | 503 | How hard every game is, and how good somebody is at each. A game has ten levels. One star on a level opens the next, and a game asks here, while it is being played, how hard to be. Kept in this browser. |
 | `lakelife.ts` | 465 | Everything in the lake that isn't a fish on a line: what it looks like, where it lives and how it gets about. All of it really is in Madison's lakes, except for one, which people have been arguing about since the 1890s. |
 | `lamplight.ts` | 200 | Every lamp in the city, found by looking for it: something small, higher than a person, that glows from three sides at once. Windows glow too, but only the one way. After dark the nearest few light the street for real, and each has a cone of lit air under it. |
 | `lamps.ts` | 353 | Up in the dark at the back of the Orpheum with a hot lamp, a list of cues, and a singer who has never once stood where she said she would. |
@@ -277,7 +278,7 @@ or the city behind it.
 | `mayor.ts` | 747 | How a town gets on, a week at a time: who moves in, who finds work, what comes in, what goes out and how everybody feels about it. No pictures in here, so scripts/town/play.ts can run one for ten years in a second. |
 | `meadow.ts` | 330 | Grass you can walk through. Only the few metres round whoever is walking have any: tufts on a grid that moves along with them, each made once as it comes into range and left alone after that. |
 | `menagerie.ts` | 2159 | Everybody else who came. Each of these behaves like one of the first lot, in invaders.ts, with a body of its own and a habit of its own on top. |
-| `menu.ts` | 739 | The front desk: everything there is to do here, with a picture of each, how far somebody has got, and a way to be set down anywhere in town. |
+| `menu.ts` | 654 | The front desk: everything there is to do here, with a picture of each, how far somebody has got, and a way to be set down anywhere in town. |
 | `miles.ts` | 101 | What every vehicle has been through. Driving one teaches it things that can't be bought: a rank, the setup bay, and one last step for each of its parts. |
 | `minimap.ts` | 189 | The little map in the corner. It turns so that ahead is always up. |
 | `models.ts` | 553 | Everything here is made of boxes, facing along +z, with its middle at nought and its feet on the ground. Sizes are the city's metres. |

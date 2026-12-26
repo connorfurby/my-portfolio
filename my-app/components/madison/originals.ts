@@ -450,7 +450,7 @@ export const originals: Record<OriginalId, Entry> = {
     begin: () => import("./oldphoto").then((m) => m.matching),
   },
   cart: {
-    name: "Lunch rush",
+    name: "Food cart",
     line: "One cart, one cook, and all of Library Mall let out at noon.",
     sign: "Cash or card",
     label: "Get in the cart",

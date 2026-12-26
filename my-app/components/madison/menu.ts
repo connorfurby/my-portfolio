@@ -1,13 +1,6 @@
+import { aisles } from "./aisles"
 import { keyOf, turfs } from "./turfs"
-import {
-  depts,
-  gameOf,
-  games,
-  markOf,
-  reached,
-  starsOf,
-  type Dept,
-} from "./ladder"
+import { gameOf, games, markOf, reached, starsOf } from "./ladder"
 import { read } from "./best"
 import { fleet } from "./fleet"
 import { courses, rides, type Course } from "./rides"
@@ -30,7 +23,7 @@ export type Item = {
   // What its picture is called, when that isn't its own name.
   shot?: string
 }
-type Shelf = { name: string; short?: string; items: Item[] }
+export type Shelf = { name: string; items: Item[] }
 // Things to do on the water and in the air, by what they are rather than by what
 // they are done on. What to do them on is chosen once they are open.
 const craft = (id: CraftId, name: string, line = fleet[id].line): Item => ({
@@ -108,7 +101,6 @@ const play: Shelf[] = [
   },
   {
     name: "With a blaster",
-    short: "Blasters",
     items: [
       {
         id: "royale",
@@ -198,7 +190,6 @@ const play: Shelf[] = [
   },
   {
     name: "On the lake",
-    short: "Lake",
     items: [
       {
         id: "lake",
@@ -227,7 +218,6 @@ const play: Shelf[] = [
   },
   {
     name: "In the air",
-    short: "Air",
     items: [
       craft("plane", "Rings and air mail", "Eighteen rings, or fourteen sacks"),
       craft("jet", "Rooftop run"),
@@ -241,7 +231,6 @@ const play: Shelf[] = [
   },
   {
     name: "On the road",
-    short: "Road",
     items: [
       {
         id: "stunt",
@@ -255,17 +244,14 @@ const play: Shelf[] = [
   },
   {
     name: "Race day",
-    short: "Races",
     items: courses.filter((c) => !c.path).map(race),
   },
   {
     name: "Street races",
-    short: "Streets",
     items: courses.filter((c) => c.path).map(race),
   },
   {
     name: "Out in the city",
-    short: "On foot",
     items: [
       out("geese", "Goose patrol", "Eight geese, one lawn, and no plan."),
       out("papers", "Blown away", "Somebody’s homework is all over the mall."),
@@ -283,14 +269,12 @@ const play: Shelf[] = [
   },
   {
     name: "Only in Madison",
-    short: "The odd ones",
     items: originalIds.map((id) =>
       out(id, originals[id].name, originals[id].line),
     ),
   },
   {
     name: "Same games, other places",
-    short: "More courts",
     items: turfs.map((t) => ({
       ...out(keyOf(t), t.name, t.line),
       shot: t.shot ?? "t-" + t.id,
@@ -533,7 +517,10 @@ export const gradedAs = (id: string): string | null => {
   const [kind, which] = id.split(":"),
     v =
       kind === "craft"
-        ? games.find((g) => g.id.startsWith("craft-" + which))?.id
+        ? games.find((g) =>
+            // Not the jet ski for the jet.
+            (g.id + "-").startsWith("craft-" + which + "-"),
+          )?.id
         : kind === "race"
           ? "race-" + which
           : kind === "out"
@@ -546,17 +533,8 @@ export const gradedAs = (id: string): string | null => {
                 : id
   return v && gameOf(v) ? v : null
 }
-// Everything, once, and then sorted into worlds. A game goes where its
-// department is. Anything that isn't marked goes where it was listed.
-const every = [...play, ...shelves].flatMap((s) => s.items),
-  homes: Record<string, string> = {
-    roam: "feet",
-    day: "feet",
-    bucky: "feet",
-    cards: "mind",
-    ride: "wheels",
-    lake: "lake",
-  }
+// Everything, once. aisles.ts says where each of them is kept.
+const every = [...play, ...shelves].flatMap((s) => s.items)
 export const everything: Item[] = [...every, ...insides]
 export const find = (id: string) => everything.find((i) => i.id === id)
 export type World = {
@@ -569,87 +547,24 @@ export type World = {
   // The picture on its tile.
   shot: string
   items: Item[]
+  // The same, in smaller lots.
+  groups?: Shelf[]
 }
-const world = (
-  id: Dept,
-  name: string,
-  line: string,
-  shot: string,
-  art: string,
-): World => ({
-  id,
-  name,
-  line,
-  ink: depts[id].ink,
-  art,
-  shot,
-  items: every.filter((i) => {
-    const g = gradedAs(i.id)
-    // The odd ones have a world of their own.
-    if (g && g in originals) return false
-    return g ? gameOf(g)?.dept === id : homes[i.id] === id
-  }),
+const racing = (path: boolean) =>
+  courses.filter((c) => !!c.path === path).map((c) => "race:" + c.id)
+export const worlds: World[] = aisles.map(({ groups, ...a }) => {
+  const lots = groups.map(([name, ids]) => ({
+    name,
+    items: ids
+      .split(" ")
+      .flatMap((id) =>
+        id === "race:*" ? racing(false) : id === "race:~" ? racing(true) : [id],
+      )
+      .map((id) => every.find((i) => i.id === id))
+      .filter((v): v is Item => !!v),
+  }))
+  return { ...a, groups: lots, items: lots.flatMap((l) => l.items) }
 })
-export const worlds: World[] = [
-  {
-    id: "odd",
-    name: "Only in Madison",
-    line: "Runaway Zambonis, flamingos and a very large badger.",
-    ink: "#ff8cc0",
-    art: "M4 0h1v3h4v1H7v2h1v3H6V7H3v2H1V6h1V4H0V3h4z",
-    shot: "o-giant",
-    items: every.filter((i) => (gradedAs(i.id) ?? "") in originals),
-  },
-  world(
-    "aim",
-    "Blasters",
-    "Fifty off a bus, laser tag and a lot of invaders.",
-    "royale",
-    "M0 3h7V2h1v1h1v2H7v1H5v1H4v2H2V6H0z",
-  ),
-  world(
-    "feet",
-    "On foot",
-    "Rooftops, geese and somebody’s homework.",
-    "o-vault",
-    "M4 0h2v2H4zM2 3h5v1h1v1H6v1h1v3H6V7H4v1H2v1H1V8h1V7h1V5H2V4H1V3h1z",
-  ),
-  world(
-    "wheels",
-    "Wheels",
-    "Nine races, a train and hot cheese curds.",
-    "v-racer",
-    "M2 2h5v1h1v1h1v3H8v1H6V7H3v1H1V7H0V4h1V3h1zM3 3v1h3V3z",
-  ),
-  world(
-    "lake",
-    "The lake",
-    "Skis, sails and whatever is at the bottom.",
-    "c-jetski",
-    "M4 0h1v1h1v1h1v2H5V1H4zM3 1h1v4H1V4h1V2h1zM0 6h9v1H8v1H1V7H0z",
-  ),
-  world(
-    "air",
-    "The air",
-    "Planes, jet packs and a long way down.",
-    "c-plane",
-    "M4 0h1v3h4v2H5v2h1v1H3V7h1V5H0V3h4z",
-  ),
-  world(
-    "ball",
-    "Ball sports",
-    "Camp Randall, the Kohl Center and the sand.",
-    "o-bat",
-    "M3 0h3v1h2v2h1v3H8v2H6v1H3V8H1V6H0V3h1V1h2zM4 1v3H1v1h3v3h1V5h3V4H5V1z",
-  ),
-  world(
-    "mind",
-    "Game night",
-    "Pool, chess and a few slower pleasures.",
-    "o-pool",
-    "M1 1h7v7H1zM2 2v1h1V2zM6 2v1h1V2zM4 4v1h1V4zM2 6v1h1V6zM6 6v1h1V6z",
-  ),
-]
 const shelfOf = (name: string) =>
   shelves.find((s) => s.name === name)?.items ?? []
 export const corners: World[] = [

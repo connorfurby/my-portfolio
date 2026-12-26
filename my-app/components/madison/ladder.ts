@@ -1,4 +1,5 @@
 import { heats } from "./heats"
+import { aisles, homeOf } from "./aisles"
 import { count } from "./count"
 import { originalIds, originals } from "./originals"
 
@@ -7,16 +8,12 @@ import { originalIds, originals } from "./originals"
 // being played, how hard to be. Kept in this browser.
 const { min, max, round, floor } = Math
 export const TOP = 10
-export type Dept = "ball" | "lake" | "wheels" | "air" | "feet" | "mind" | "aim"
-export const depts: Record<Dept, { name: string; ink: string }> = {
-  ball: { name: "Ball sports", ink: "#ff9a5a" },
-  lake: { name: "Lake studies", ink: "#5ab4ff" },
-  wheels: { name: "Transportation", ink: "#ffd04a" },
-  air: { name: "Aeronautics", ink: "#b8a0ff" },
-  feet: { name: "Kinesiology", ink: "#7ce0a0" },
-  mind: { name: "Game theory", ink: "#ff8ab8" },
-  aim: { name: "Applied defense", ink: "#ff6a5a" },
-}
+export type Dept =
+  "ball" | "feet" | "wheels" | "lake" | "air" | "mind" | "jobs" | "aim"
+// Sorted the way the menu is. See aisles.ts.
+export const depts = Object.fromEntries(
+  aisles.map((a) => [a.id, { name: a.name, ink: a.ink }]),
+) as Record<Dept, { name: string; ink: string }>
 export type Twist =
   "wind" | "heavy" | "small" | "quick" | "one" | "dark" | "slick" | "crowd"
 export const twists: Record<Twist, [name: string, line: string]> = {
@@ -225,6 +222,7 @@ export const games: Game[] = [
   g("aim", "raid", "Raid of the day", [4, 8, 13], "defend:raid", hold, "waves"),
   g("aim", "bosses", "Boss parade", [2, 4, 7], "defend:bosses", hold, "bosses"),
 ]
+for (const v of games) v.dept = (homeOf(v.id) as Dept) ?? v.dept
 const table = new Map(games.map((v) => [v.id, v]))
 export const gameOf = (id: string) => table.get(id)
 // ---------------------------------------------------------------- the levels
@@ -484,8 +482,9 @@ export function report() {
     stars: games.reduce((a, v) => a + starsOf(v.id), 0),
     most: games.length * TOP * 3,
     gpa: mean(taken, (v) => points[letter(markOf(v.id).r)] ?? 0),
-    depts: (Object.keys(depts) as Dept[]).map((id) => {
+    depts: (Object.keys(depts) as Dept[]).flatMap((id) => {
       const all = games.filter((v) => v.dept === id)
+      if (!all.length) return []
       return {
         id,
         ...depts[id],

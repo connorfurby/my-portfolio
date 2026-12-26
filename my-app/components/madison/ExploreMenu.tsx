@@ -394,6 +394,15 @@ export default function ExploreMenu({
         )
       )
     })
+  // One lot of games under its own name.
+  const lot = (id: string, name: string, items: Item[], ink: string) => (
+    <section key={id} className="hubLot" style={tint(ink)}>
+      <h3>
+        {name} <small>{items.length}</small>
+      </h3>
+      <div className="hubGrid">{items.map(card)}</div>
+    </section>
+  )
   const sorter = (items: Item[]) => {
     const shown = ordered(items, by)
     return (
@@ -414,7 +423,11 @@ export default function ExploreMenu({
             ))}
           </div>
         )}
-        {shown.length ? (
+        {by === "all" && !here ? (
+          worlds.map((w) => lot(w.id, w.name, w.items, w.ink))
+        ) : by === "all" && here?.groups ? (
+          here.groups.map((g) => lot(g.name, g.name, g.items, here.ink))
+        ) : shown.length ? (
           <div className="hubGrid">
             {shown.map(card)}
             {here?.id === "see" && (
@@ -574,7 +587,7 @@ export default function ExploreMenu({
         {row("Pinned", held)}
         {again.length > 1 && row("Jump back in", again)}
         <section className="hubRow">
-          <h3>Pick a world</h3>
+          <h3>What do you want to do?</h3>
           <div className="hubTiles">{worlds.map(tile)}</div>
         </section>
         <section className="hubRow">
@@ -783,7 +796,7 @@ export default function ExploreMenu({
       <nav className="hubRail" aria-label="Sections">
         {key("home", "Home", art.home)}
         {key("all", "All games", art.all)}
-        <h3>Worlds</h3>
+        <h3>Games</h3>
         {worlds.map((w) => key(w.id, w.name, w.art, w.ink, stars(w)))}
         <h3>Madison</h3>
         {key("places", "Places", art.places, "#7fe0c0")}
@@ -805,6 +818,7 @@ export default function ExploreMenu({
         ) : here && main ? (
           <>
             {stage(main)}
+            <p className="hubWhat">{here.line}</p>
             {sorter(here.items)}
           </>
         ) : at === "all" ? (

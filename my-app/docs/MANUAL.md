@@ -162,7 +162,7 @@ Keep it that way: nothing new belongs in the first download.
 | Light, sky, water, shaders                           | `engine.ts` (`stuff()` guesses what a painted box is made of)                          |
 | Footprints, tyre marks, kicked-up dust               | `traces.ts`                                                                            |
 | Themes                                               | `themes.ts`, `wonders.ts`                                                              |
-| Explore menu                                         | `menu.ts` (what), `ExploreMenu.tsx` (how), `app/hub.css`                               |
+| Explore menu                                         | `aisles.ts` (where), `menu.ts` (what), `ExploreMenu.tsx`                               |
 | Money, levels, unlocks                               | `purse.ts`, `prices.ts`, `stock.ts`, `ladder.ts`                                       |
 | Progress                                             | `sums.ts`, `records.ts`, `Ledger.tsx`                                                  |
 | Collections                                          | `hoards.ts` (what), `Album.tsx` (how), `app/album.css`                                 |
@@ -307,7 +307,9 @@ itself, from `from`, `odds` and `cost`. Collections lists it by itself.
 3. `ladder.ts`: a `Game` with what three stars take. Levels come from there. Read how
    hard it is with `edge()` and `saw()`.
 4. `controls.ts`: its keys. `purse.ts`: what it pays. `records.ts`: its best score.
-5. `menu.ts`: an item, so Explore shows it.
+5. `aisles.ts`: its one home in Explore, in one group. Real sports go in Sports, made-up
+   missions in On foot, and anything on wheels, water or wings goes with those. Then
+   `sim.sh scripts/menu/test.ts` says if a game has no home, or two.
 6. `scripts/studio/sports.js`: how to pose its picture, then make it (see below).
 7. `scripts/sports/play.ts`: a bot that can finish it.
 
@@ -503,7 +505,7 @@ with the real place behind it.
 ### A new mode
 
 Only if it can't be a sport. It ends with `Finale.tsx`, like every other game. A `.ts` for the game, a `.tsx` for the glass, a case in
-`Explore.tsx`, an item in `menu.ts`, an entry in `ladder.ts` and `controls.ts`. Start
+`Explore.tsx`, an item in `menu.ts`, an entry in `ladder.ts` and `controls.ts`. Give it a home in `aisles.ts`. Start
 from `StageFrame` and `GameMenu`.
 
 ## 7. The ground, collisions and baking
