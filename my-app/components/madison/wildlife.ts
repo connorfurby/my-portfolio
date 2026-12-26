@@ -5,6 +5,7 @@ import type { Near } from "./neighbors"
 import type { Pen, World } from "./outdoors"
 import { current } from "./themes"
 import type { Ground } from "./walk"
+import { tallAt } from "./tops"
 import { called, pages, snap, wild, type Beast } from "./wildbook"
 
 // Everything wild that happens to be about. A handful at a time, wherever
@@ -100,7 +101,9 @@ export function wildlife(
     wait = 0,
     // Something put out for them, and how long it will last.
     lure: { x: number; z: number; kind: string; left: number } | null = null,
-    hush = 0
+    hush = 0,
+    // The one in the picture just now.
+    framed: One | null = null
   const wet = (x: number, z: number) =>
       world
         ? !!world.kind?.(x - MX, z - MZ).includes("o") &&
@@ -367,9 +370,29 @@ export function wildlife(
               ? 2.6
               : 1.3
   }
+  // How near is near enough. The nervous ones allow a step or two more, and so do
+  // the ones in the air, on the water or behind a rail.
+  const lensOf = (o: One) =>
+    (o.pen || o.at === "o" || o.at === "a"
+      ? 11
+      : min(10.5, max(6.5, nerve(o) + 1.5))) + min(2, o.size * 0.5)
+  // Whether they could see it from there, or there is a building between.
+  const clear = (me: Walker, o: One) => {
+    if (world) return true
+    const y0 = me.y + 1.9,
+      y1 = o.y + 0.5 * o.size
+    for (let k = 1; k < 8; k++) {
+      const t = k / 8,
+        x = me.x + (o.x - me.x) * t,
+        z = me.z + (o.z - me.z) * t
+      if (engine.height(x, z) + tallAt(x, z) > y0 + (y1 - y0) * t + 0.6)
+        return false
+    }
+    return true
+  }
   const picture = (o: One, d: number) => {
     const [u, v] = engine.spot(o.x, o.y + 0.4 * o.size, o.z, true),
-      close = 1 - min(1, max(0, d - 3) / 13),
+      close = 1 - min(1, max(0, d - 3) / 8),
       middle = 1 - min(1, hypot(u - 0.5, (v - 0.5) * 0.7) * 2.4),
       busy = o.state === "go" || o.state === "fly" || o.state === "flee",
       score =
@@ -747,9 +770,19 @@ export function wildlife(
             )
           }
         }
-        if (!quiet && d < 17 && o.shot <= 0 && d < best) {
-          const [u, v, far] = engine.spot(o.x, o.y + 0.4 * o.size, o.z, true)
-          if (far > 0 && u > 0.08 && u < 0.92 && v > 0.08 && v < 0.94) {
+        if (!quiet && o.shot <= 0 && d < best && d < lensOf(o)) {
+          // Close, in the middle of the picture, and nothing in the way. A bit
+          // looser once it's framed, so the button doesn't come and go.
+          const [u, v, far] = engine.spot(o.x, o.y + 0.4 * o.size, o.z, true),
+            slack = o === framed ? 1.4 : 1,
+            wide =
+              typeof innerWidth === "undefined" ? 1.6 : innerWidth / innerHeight
+          if (
+            far > 0 &&
+            hypot((u - 0.5) * min(1.6, max(0.8, wide)), v - 0.5) <
+              0.27 * slack &&
+            clear(me, o)
+          ) {
             near = o
             best = d
           }
@@ -765,10 +798,11 @@ export function wildlife(
         dust.set(i++, p[0], p[1], p[2], 0.1 * min(1, p[6] * 2), p[7], 0.8)
       }
       dust.draw(i)
+      framed = near
       if (near) {
         const o = near as One,
           page = pages()[o.b.id]
-        host.offer(max(best, 9), 17, {
+        host.offer(min(best, 4), 17, {
           key: "wild",
           label: page
             ? `Photograph the ${called(o.b)}${page.best < 3 ? "" : " again"}`
