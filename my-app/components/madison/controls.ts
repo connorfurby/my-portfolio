@@ -1,3 +1,4 @@
+import { originals, type OriginalId } from "./originals"
 // What every key does in every game, a few words each, so the same list can be
 // drawn as keycaps before a game, while Tab is held down, and when it's paused.
 export type Row = { keys: string[]; does: string }
@@ -89,6 +90,9 @@ const list: Record<string, string> = {
 export const controlsOf = (id: string): Row[] => {
   const k = id.split("@")[0]
   return rows(
-    list[k] ?? list[k.split("-")[0]] ?? "W A S D=Move|Space=The main thing",
+    originals[k as OriginalId]?.rows ??
+      list[k] ??
+      list[k.split("-")[0]] ??
+      "W A S D=Move|Space=The main thing",
   )
 }

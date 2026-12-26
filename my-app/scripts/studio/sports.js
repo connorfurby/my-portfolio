@@ -849,3 +849,326 @@ shots["r-regatta"] = boating([-900, -640, -60, 0.1], true)
   table("pong", "witte ogg chadbourne nick park union mall kron")
   table("board", "collegelibrary bookstore park mall square hill")
 }
+
+// The odd games from originals.ts, caught in the act.
+Object.assign(shots, {
+  "o-flamingos": out("flamingos", {
+    keys: "Space,~2,-Space,w,~1,+Space,~0.6,+Space,-w",
+    dots: false,
+    cams: [
+      { from: [-3.4, 1.5, -4.4], to: [1.4, 1, 6], fov: 52 },
+      { from: [3, 1.2, 4.6], to: [-1, 1, -4], fov: 50 },
+    ],
+  }),
+  "o-mascot": out("mascot", {
+    theme: "aurora",
+    keys: "w,~1.5",
+    dots: true,
+    cams: [
+      { from: [-3.6, 2, -4.6], to: [1.4, 1, 7], fov: 52 },
+      { from: [3, 1.4, 5], to: [-1, 1.1, -4], fov: 50 },
+    ],
+  }),
+  "o-honk": out("honk", {
+    keys: "w,~2",
+    cams: [
+      { from: [1.6, 0.7, 2.6], to: [-0.4, 0.6, -2], fov: 46 },
+      { from: [-2, 0.9, -2.6], to: [0.8, 0.9, 5], fov: 50 },
+    ],
+  }),
+  "o-acorn": out("acorn", {
+    keys: "w,~2",
+    cams: [
+      { from: [1.3, 0.8, 2.2], to: [-0.3, 0.5, -2], fov: 46 },
+      { from: [-1.6, 0.9, -2.2], to: [0.8, 0.6, 5], fov: 50 },
+    ],
+  }),
+  "o-couch": out("couch", {
+    keys: "w,~3",
+    cams: [
+      { from: [3, 1.5, 6], to: [-0.8, 1, -3], fov: 48 },
+      { from: [-3.6, 2, -4.6], to: [1.2, 1, 8], fov: 54 },
+    ],
+  }),
+  "o-curdball": out("curdball", {
+    keys: "w,~6",
+    dots: true,
+    cams: [{ from: [-4, 1.8, -5], to: [1.2, 0.8, 6], fov: 52 }, { game: {} }],
+  }),
+  "o-props": out("props", {
+    keys: "~2",
+    cams: [{ from: [-3.4, 2, -4.4], to: [1.4, 1, 7], fov: 52 }, { game: {} }],
+  }),
+  "o-runaway": out("runaway", {
+    keys: "~7",
+    dots: true,
+    cams: [
+      { prop: "big", from: [4.6, 2, 8.5], to: [-1, 1.4, -4], fov: 46 },
+      { prop: "big", from: [-6, 3, -8], to: [1.6, 1.2, 9], fov: 52 },
+    ],
+  }),
+  "o-eighty": out("eighty", {
+    keys: "w,~5",
+    dots: false,
+    cams: [
+      { prop: "big", from: [6, 2, 13], to: [-1, 1.8, -4], fov: 46 },
+      { prop: "big", from: [-7, 4, -13], to: [2, 1.6, 8], fov: 52 },
+    ],
+  }),
+  "o-plow": out("plow", {
+    theme: "winter",
+    keys: "w,~4",
+    dots: true,
+    cams: [
+      { prop: "big", from: [4.6, 2.2, 9], to: [-0.6, 1.2, -4], fov: 46 },
+      { prop: "big", from: [-6, 3.4, -8], to: [2, 1, 9], fov: 52 },
+    ],
+  }),
+  "o-iceboat": out("iceboat", {
+    theme: "winter",
+    keys: "~8",
+    dots: true,
+    cams: [
+      { prop: "big", from: [5, 1, 8], to: [-1, 2.4, -3], fov: 50 },
+      { prop: "big", from: [-6, 1.8, -8], to: [1.6, 2.2, 9], fov: 54 },
+    ],
+  }),
+  "o-drones": out("drones", {
+    keys: "~1.4",
+    dots: true,
+    cams: [{ game: { fov: 54 } }, { game: {}, eyeBy: [-0.8, 0.2, 0.6] }],
+  }),
+  "o-grapple": out("grapple", {
+    keys: "w,Space,~1.1",
+    dots: true,
+    cams: [
+      { from: [-3.4, -0.6, -4.6], to: [1.4, 1.8, 6], fov: 58 },
+      { from: [3, 0, 5], to: [-1, 1.6, -4], fov: 58 },
+    ],
+  }),
+  "o-giant": out("giant", {
+    keys: "w,~3",
+    dots: true,
+    crowd: true,
+    cams: [
+      { from: [16, 3, 34], to: [-4, 13, -10], fov: 56 },
+      { from: [-26, 16, -36], to: [8, 10, 40], fov: 56 },
+    ],
+  }),
+})
+
+{
+  const bird = [
+      [0, 0, 0, 0.05, 0.7, 0.05, 0x8a8098],
+      [0, 0.6, 0, 0.3, 0.3, 0.56, 0xff7ab0, 0.35],
+      [0, 0.7, -0.32, 0.2, 0.18, 0.2, 0xff9ac8, 0.35],
+      [0, 0.86, 0.26, 0.1, 0.5, 0.1, 0xff7ab0, 0.35],
+      [0, 1.3, 0.34, 0.14, 0.16, 0.26, 0xff7ab0, 0.35],
+      [0, 1.28, 0.5, 0.08, 0.1, 0.1, 0x1a1433],
+    ],
+    swing = {
+      swing: [0, 0, 2.9, 2.6, 0.7, -0.3],
+      side: [0, 0, 0.1, -0.2, -0.1, 0.2],
+      flex: 0.1,
+      pitch: -0.25,
+    }
+  Object.assign(shots, {
+    "o-flamingos": {
+      base: [-1530, -58, 80],
+      scene(S) {
+        for (let i = 0; i < 46; i++)
+          S.thing(
+            bird,
+            ((i * 7.3) % 17) - 8.5 + (i % 3) * 0.4,
+            ((i * 3.7) % 23) - 13,
+            { face: 180 + ((i * 47) % 70) - 35 },
+          )
+        S.who(me, 0.2, 1.6, { ...run(1.1), face: 0 })
+        S.thing(bird, 0.75, 1.9, { up: 0.7, roll: 0.9 })
+      },
+      cams: [
+        { from: [1.6, 1, 6.4], to: [-0.5, 1.1, -3], fov: 50 },
+        { from: [-3, 1.6, 7], to: [0.6, 0.9, -3], fov: 50 },
+      ],
+    },
+    "o-mascot": {
+      theme: "aurora",
+      base: [-2112, 470, -58],
+      scene(S) {
+        window.city.fell(() => true)
+        S.who(me, 0.6, 1.6, { ...run(1.2), face: 0 })
+        const f = S.k.reginald
+        S.who(f, -0.9, 0, { ...run(0.7), size: 1, face: 0 })
+        for (let i = 0; i < 12; i++)
+          S.dot(
+            0.5 - i * 0.11,
+            1.15 - Math.sin((i / 11) * 3.1) * 0.25,
+            1.5 - i * 0.07,
+            0.06,
+            0xe0b030,
+          )
+        for (const [a, b] of [
+          [-3.4, -9],
+          [3.2, -11],
+        ]) {
+          S.who(blue(a > 0 ? 2 : 1), a, b, { ...run(1), face: 0 })
+          for (let i = 0; i < 60; i++) {
+            const d = 0.6 + (i / 60) * 7
+            S.dot(
+              a * (1 - i / 90) + Math.sin(i * 2.4) * d * 0.16,
+              1.2 - d * 0.12,
+              b + d,
+              0.1 + d * 0.02,
+              0xfff0b0,
+            )
+          }
+        }
+      },
+      cams: [
+        { from: [2.4, 1, 6.6], to: [-0.6, 1.1, -3], fov: 48 },
+        { from: [-2.8, 1.4, 6], to: [0.6, 1, -3], fov: 50 },
+      ],
+    },
+    "o-curdball": {
+      base: [-132, -5, 270],
+      scene(S) {
+        const C = 0xffd77a
+        for (let i = 0; i < 420; i++) {
+          const v = (i * 2.399) % 6.283,
+            t = Math.acos(1 - (2 * (i + 0.5)) / 420)
+          S.dot(
+            Math.sin(t) * Math.cos(v) * 3.3,
+            3.3 + Math.cos(t) * 3.3,
+            Math.sin(t) * Math.sin(v) * 3.3,
+            0.95,
+            i % 3 ? C : 0xffe9ae,
+            0.35,
+          )
+        }
+        S.who(blue(1), 2.6, 2.6, {
+          up: 3.4,
+          roll: 1.5,
+          face: 30,
+          swing: [0, 0, 2.9, 2.6, 0.6, -0.6],
+        })
+        S.who(red(3), -2.4, 2.3, {
+          up: 4.6,
+          roll: -1.2,
+          swing: [0, 0, 2.9, 2.6, 0.6, -0.6],
+        })
+        S.thing(
+          [
+            [0, 0, 0, 0.7, 0.8, 0.7, 0x2f7a4a],
+            [0, 0.8, 0, 0.76, 0.12, 0.76, 0x1f5a36],
+          ],
+          0.4,
+          3.4,
+          { up: 2.2, roll: 0.7, pitch: 0.5 },
+        )
+        S.thing(
+          [
+            [0, 0, 0, 0.7, 0.07, 0.7, 0xf07a3c],
+            [0, 0.07, 0, 0.42, 0.4, 0.42, 0xf07a3c],
+            [0, 0.4, 0, 0.3, 0.2, 0.3, W],
+            [0, 0.6, 0, 0.16, 0.3, 0.16, 0xf07a3c],
+          ],
+          -1,
+          3.3,
+          { up: 4.6, pitch: 1, size: 1.3 },
+        )
+        S.who(other(4, 0x2f7a4a), -3.6, 7, { ...run(1.4), face: 0 })
+        S.who(other(5, 0x7a4ab0), 2.6, 8, { ...run(1.4), face: 10 })
+        S.who(red(6), 0.3, 9, { ...run(1.4), face: -8 })
+      },
+      cams: [
+        { from: [2.2, 0.9, 14.5], to: [-0.4, 3, -3], fov: 50 },
+        { from: [-3, 1.1, 14.5], to: [0.6, 3, -3], fov: 50 },
+      ],
+    },
+    "o-grapple": {
+      base: [-470, -9, -90],
+      pick: [0, 1],
+      scene(S) {
+        S.who(me, 0, 0, { ...swing, up: 8 })
+        for (let i = 0; i < 40; i++)
+          S.dot(0.1 + i * 0.16, 9.8 + i * 0.26, 0.5 + i * 0.42, 0.11, W, 0.6)
+      },
+      cams: [
+        { from: [-2.2, 6.6, -5], to: [0.9, 9.4, 6], fov: 62 },
+        { from: [2.4, 7.2, 5], to: [-0.8, 9, -5], fov: 62 },
+      ],
+    },
+    "o-giant": {
+      base: [-1206, -56, 180],
+      scene(S) {
+        S.who(S.k.figures.bucky, 0, 0, {
+          size: 11.5,
+          swing: [0, 0, 2.7, 0.5, 0.5, -0.5],
+          side: [0, 0, 0.25, -0.2, 0, 0],
+          flex: 0.1,
+        })
+        for (let i = 0; i < 14; i++)
+          S.who(
+            i % 2 ? red(i) : blue(i),
+            (i % 7) * 3.4 - 10,
+            20 + (i % 3) * 3,
+            { ...run(1.3), face: ((i * 40) % 60) - 30 },
+          )
+      },
+      crowd: true,
+      cams: [
+        { from: [7, 2, 46], to: [-1, 14.5, -10], fov: 58 },
+        { from: [-12, 5, 42], to: [3, 13, -10], fov: 52 },
+      ],
+    },
+    "o-plow": {
+      theme: "winter",
+      base: [-537, -222, -46],
+      scene(S) {
+        S.thing(
+          [
+            [0, 0.7, -0.6, 2.3, 1.2, 4.6, 0xf0863a, 0.15],
+            [0, 1.9, 0.8, 2.2, 1.1, 1.7, 0xf0863a, 0.15],
+            [0, 2.1, 1.1, 2.24, 0.7, 1.2, 0x9ad0f0, 0.5],
+            [0, 1.9, -1.6, 2.1, 0.9, 2.4, 0xd8c8b0],
+            [0, 3, 0.8, 1.2, 0.16, 0.4, 0xffc53a, 1],
+            [0, 0.15, 2.7, 3.6, 1.2, 0.3, 0xffd04a, 0.3],
+            ...[-1, 1].flatMap((x) =>
+              [-2, 1.4].map((z) => [x, 0, z, 0.5, 1.1, 1.1, 0x1a1433]),
+            ),
+            ...[-0.8, 0.8].map((x) => [
+              x,
+              1.1,
+              1.86,
+              0.4,
+              0.3,
+              0.06,
+              0xfff2c0,
+              1,
+            ]),
+          ],
+          0,
+          0,
+        )
+        for (let i = 0; i < 260; i++) {
+          const u = (i % 26) / 26,
+            q = (i * 0.618) % 1
+          S.dot(
+            (i % 2 ? 1 : -1) * (1.7 + u * 2.6),
+            0.4 + Math.sin(u * 3) * 1.9 * q,
+            3 - u * 3.4 + q * 0.7,
+            0.2 + q * 0.34,
+            0xffffff,
+            0.45,
+          )
+        }
+      },
+      cams: [
+        { from: [4.4, 1.5, 9.4], to: [-0.6, 1.2, -4], fov: 46 },
+        { from: [-4.6, 1.7, 9], to: [0.8, 1.2, -4], fov: 46 },
+      ],
+    },
+  })
+  shots["o-mascot"].pick = [0, 1]
+  shots["o-eighty"].pick = [0, 1]
+}

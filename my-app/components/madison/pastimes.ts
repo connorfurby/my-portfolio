@@ -1,3 +1,4 @@
+import { originalIds, originals, type OriginalId } from "./originals"
 import { STAND } from "./outdoors"
 import { at237 } from "./spots"
 import type { Field, P2, Pads, Sport, V3 } from "./play"
@@ -39,6 +40,7 @@ export type SportId =
   | "chess"
   | "checkers"
   | "four"
+  | OriginalId
 export type Pastime = {
   id: SportId
   name: string
@@ -76,7 +78,7 @@ export type Pastime = {
   begin(): Promise<(w: Field) => Sport>
 }
 const HOUSE = at237(0, 7)
-export const pastimes: Record<SportId, Pastime> = {
+const plain: Record<Exclude<SportId, OriginalId>, Pastime> = {
   kicks: {
     id: "kicks",
     name: "Spot kicks",
@@ -609,6 +611,12 @@ export const pastimes: Record<SportId, Pastime> = {
     tucked: true,
     begin: () => import("./tables").then((m) => m.fourTable),
   },
+}
+export const pastimes: Record<SportId, Pastime> = {
+  ...plain,
+  ...(Object.fromEntries(
+    originalIds.map((id) => [id, { pads: "stick", ...originals[id], id }]),
+  ) as unknown as Record<OriginalId, Pastime>),
 }
 // Two that need no sign and no start: under the water, or a line in it, from
 // wherever somebody happens to be. They end by carrying on from there.

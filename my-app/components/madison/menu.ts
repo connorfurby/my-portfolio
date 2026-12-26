@@ -12,6 +12,7 @@ import { read } from "./best"
 import { fleet } from "./fleet"
 import { courses, rides, type Course } from "./rides"
 import { caught } from "./hunt"
+import { originalIds, originals } from "./originals"
 import { pastimes } from "./pastimes"
 import { most, type Sheet } from "./records"
 import type { CraftId } from "./vessel"
@@ -270,7 +271,16 @@ const play: Shelf[] = [
   },
   {
     name: "Sports",
-    items: Object.values(pastimes).map((p) => out(p.id, p.name, p.line)),
+    items: Object.values(pastimes)
+      .filter((p) => !(p.id in originals))
+      .map((p) => out(p.id, p.name, p.line)),
+  },
+  {
+    name: "Only in Madison",
+    short: "The odd ones",
+    items: originalIds.map((id) =>
+      out(id, originals[id].name, originals[id].line),
+    ),
   },
   {
     name: "Same games, other places",
@@ -568,10 +578,21 @@ const world = (
   shot,
   items: every.filter((i) => {
     const g = gradedAs(i.id)
+    // The odd ones have a world of their own.
+    if (g && g in originals) return false
     return g ? gameOf(g)?.dept === id : homes[i.id] === id
   }),
 })
 export const worlds: World[] = [
+  {
+    id: "odd",
+    name: "Only in Madison",
+    line: "Runaway Zambonis, flamingos and a very large badger.",
+    ink: "#ff8cc0",
+    art: "M4 0h1v3h4v1H7v2h1v3H6V7H3v2H1V6h1V4H0V3h4z",
+    shot: "o-giant",
+    items: every.filter((i) => (gradedAs(i.id) ?? "") in originals),
+  },
   world(
     "aim",
     "Blasters",

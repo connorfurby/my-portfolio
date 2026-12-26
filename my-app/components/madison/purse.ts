@@ -1,4 +1,5 @@
 import { bonus } from "./twists"
+import { originals, type OriginalId } from "./originals"
 import type { Graded } from "./ladder"
 import { read } from "./best"
 import { tally, trophies } from "./records"
@@ -295,7 +296,10 @@ export function finished(
   graded: Graded | null = null,
 ) {
   if (score <= 0) return 0
-  const par = pars[mode] ?? max(1, read("madison-best-" + mode) * 0.8 || score),
+  const par =
+      pars[mode] ??
+      originals[mode.slice(4) as OriginalId]?.stars[1] ??
+      max(1, read("madison-best-" + mode) * 0.8 || score),
     pay =
       (12 + 33 * min(2.4, score / par) + (fresh ? 20 : 0)) *
       max(0.4, 1 + bonus())

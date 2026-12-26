@@ -144,6 +144,7 @@ Keep it that way: nothing new belongs in the first download.
 | People on the sidewalk | `life.ts`, `manners.ts`, `crash.ts`, `strangers.ts` |
 | The regulars and the story | `roster.ts`, `neighbors.ts`, `story.ts` |
 | Sports out in the city | `pastimes.ts`, `play.ts`, then the sport's own file |
+| The odd games | `originals.ts`, `romp.ts`, then the game's own file |
 | Lake: boats, swimming, diving, fishing | `fleet.ts`, `vessel.ts`, `swim.ts`, `strokes.ts`, `plunge.ts`, `deep.ts`, `angling.ts` |
 | Blasters | `arms.ts`, `arsenal.ts`, `gear.ts`, `gunplay.ts`, `mastery.ts`, `corps.ts` |
 | Aliens and waves | `invaders.ts`, `menagerie.ts`, `waves.ts`, `siege.ts` |
@@ -322,6 +323,26 @@ for one: `sim.sh scripts/stuck/flat.ts "name,x,z,wide,long"`.
 The card before a game is `StartCard` in `GameMenu.tsx`, over the real place. Night, snow,
 mirror, big heads and the rest are in `twists.ts`, and work on every game that starts from
 that card. A new one goes in `twists`, and does its work in `askew()` or in `stage.ts`.
+
+### A game that isn't a sport
+
+The odd ones (flamingos, the runaway Zamboni, a goose for a day) skip most of the list
+above. Each is one entry in `originals.ts` and one file. The map, Explore, the levels,
+the controls card, the wallet and the trophies all read that entry.
+
+1. Copy the nearest: `flamingos.ts` on foot, `mascot.ts` for sneaking, `zam.ts` for
+   something with wheels, `drones.ts` for flying.
+2. Build it on `romp.ts`: `romp()` is somebody who runs and jumps with a camera that
+   stays out of walls, `folk()` is people, `notice()` and `beam()` are lookouts, `drive()`
+   is anything with a front, `route()` is a line on the ground.
+3. It has to end by itself. Aim about two minutes.
+4. Give it a bot in `scripts/sports/romp.ts` and run `scripts/dev/sim.sh
+   scripts/sports/romp.ts <id>`. It plays levels 1, 5 and 10 well, badly and hopelessly.
+   Three stars should be work for the good one. `TRACE=1` prints where the bot is.
+5. Its picture is `o-<id>` in `scripts/studio/sports.js`.
+
+`tallAt` is measured up from the ground, not from the lake. The Capitol's streets are 27
+metres up, so never compare a roof's full height with a number of floors.
 
 ### A vehicle
 The model in `autos.ts`, `cycles.ts` or `flotilla.ts`. Its numbers in `rides.ts`

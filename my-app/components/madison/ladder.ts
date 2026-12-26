@@ -1,5 +1,6 @@
 import { heats } from "./heats"
 import { count } from "./count"
+import { originalIds, originals } from "./originals"
 
 // How hard every game is, and how good somebody is at each. A game has ten
 // levels. One star on a level opens the next, and a game asks here, while it is
@@ -182,6 +183,11 @@ export const games: Game[] = [
   sport("mind", "feed", "The feeding train", [250, 520, 800], ["quick"]),
   sport("mind", "scoop", "Scoop line", [40, 90, 150], ["quick"]),
   sport("mind", "dig", "Bone dig", [18, 34, 52]),
+  ...originalIds.map((id) =>
+    sport(originals[id].dept, id, originals[id].name, originals[id].stars, [
+      "quick",
+    ]),
+  ),
   {
     ...g("aim", "fight", "Snowball fight", [6, 10, 16], "fight"),
     words: ["Score ten", "Win", "Win by seven"],
@@ -225,10 +231,11 @@ export const gameOf = (id: string) => table.get(id)
 // These can only go so high, so what they ask for stays put.
 const level3 =
   /^(race-|tag-|craft-(plane|train|jetski|sail|kayak|jet))|^(royale|fight|discs|photos|papers|sprint|geese|lunch|dive|dig|defend|rush|show|zone|lone|bosses|draft|raid|lanes|bags|rally|volley|barn|pool|pong|chess|checkers|four)$/
+const kept = new Set<string>(originalIds.filter((id) => originals[id].fixed))
 export const goalsAt = (game: Game, level: number) =>
   // Harder already pays less, so what it takes only creeps up.
   game.goals.map((v) => {
-    if (level3.test(game.id)) return v
+    if (level3.test(game.id) || kept.has(game.id)) return v
     const n = v * (1 + (level - 1) * 0.045)
     return n >= 200 ? round(n / 10) * 10 : round(n)
   }) as [number, number, number]

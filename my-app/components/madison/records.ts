@@ -1,3 +1,4 @@
+import { originalIds, originals } from "./originals"
 import { heats } from "./heats"
 import { runs } from "./planks"
 import { arms } from "./arms"
@@ -580,4 +581,15 @@ export const trophies = (t: Sheet): Trophy[] => [
     goal: 5,
     go: "roam:bucky",
   },
+  // Each of the odd games brings its own.
+  ...originalIds.map((id) => {
+    const [name, line, goal] = originals[id].mark
+    return {
+      name,
+      line,
+      now: read("madison-best-out-" + id),
+      goal,
+      go: "roam:out-" + id,
+    }
+  }),
 ]
