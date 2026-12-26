@@ -1663,4 +1663,23 @@ shots["o-heist"] = {
         { from: [-4, 2.2, 3.4], to: [0.6, 0.9, 0.4], fov: 52 },
       ],
     })
+  // One on one.
+  for (const id of [
+    "boxing",
+    "fencing",
+    "joust",
+    "sumo",
+    "wrestling",
+    "tug",
+    "logroll",
+  ])
+    act(id, "~1.2,w,~0.4,Space,~0.3", {
+      n: 4,
+      pick: [0, ["boxing", "tug", "wrestling"].includes(id) ? 0 : 1],
+      cams: [
+        { game: {} },
+        { from: [4.4, 1.9, 1.4], to: [0, 1.1, 0.9], fov: 46 },
+        { from: [3, 2.6, 4.6], to: [-0.2, 0.9, 0.2], fov: 46 },
+      ],
+    })
 }

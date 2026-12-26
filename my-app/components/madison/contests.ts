@@ -32,6 +32,14 @@ export type ContestId =
   | "badminton"
   | "squash"
   | "spikeball"
+  // One against one, more or less.
+  | "boxing"
+  | "fencing"
+  | "joust"
+  | "sumo"
+  | "wrestling"
+  | "tug"
+  | "logroll"
 const steps = "A, then D, then A: a step each time the bar is in the green.",
   taps = "Left, right, left: a step each time the bar is in the green.",
   feet = "A=Left foot|D=Right foot",
@@ -483,5 +491,119 @@ export const contests: Record<ContestId, Entry> = {
     ...versus,
     mark: ["All the way round", "Win at spikeball by six", 100],
     begin: () => import("./roundnet").then((m) => m.spikeball),
+  },
+  boxing: {
+    name: "Boxing",
+    line: "Three rounds in a ring on the fifty. College boxing used to be a very big deal here.",
+    sign: "Gloves are by the bucket",
+    label: "Glove up",
+    start: [-2314, 512],
+    see: [-2322, 519],
+    goal: "Land more than they do in three rounds, or end it early.",
+    keys: "W and S move you in and out. Space jabs, and stepping in as you press throws the big right. Hold E to guard, and put it up just as theirs comes in to leave them wide open.",
+    thumbs:
+      "The pad moves you in and out. The big button jabs, and stepping in as you press throws the big right. Hold the small one to guard, right as theirs comes in to leave them wide open.",
+    rows: "W S=In and out|Space=Jab|W + Space=Big right|E=Hold to guard",
+    ...versus,
+    mark: ["Sweet science", "Win a boxing match by knockout", 100],
+    begin: () => import("./bouts").then((m) => m.boxing),
+  },
+  fencing: {
+    name: "Fencing",
+    line: "A strip outside the Red Gym, one long arm each, and five touches.",
+    sign: "Masks down",
+    label: "En garde",
+    start: [-1174, -181],
+    see: [-1179, -187],
+    goal: "First to five touches.",
+    keys: "W and S move you along the strip. Space thrusts, and stepping in as you press lunges further. Tap E as theirs arrives to parry it, then hit them back.",
+    thumbs:
+      "The pad moves you along the strip. The big button thrusts, and stepping in as you press lunges further. Tap the small one as theirs arrives to parry, then hit them back.",
+    rows: "W S=Forward and back|Space=Thrust|W + Space=Lunge|E=Parry",
+    ...versus,
+    mark: ["Touché", "Win at fencing five to nothing", 100],
+    begin: () => import("./bouts").then((m) => m.fencing),
+  },
+  joust: {
+    name: "Paddleboard jousting",
+    line: "Two boards off the Terrace, two padded poles, one dry person.",
+    sign: "You will get wet",
+    label: "Grab a board",
+    start: [-1262, -262],
+    see: [-1262, -345],
+    goal: "First to put the other one in the lake three times.",
+    keys: "W and S slide your board in and out. Space pokes, and moving in as you press is a big swing. Hold E to brace: right as theirs lands, and they’re the one wobbling.",
+    thumbs:
+      "The pad slides your board in and out. The big button pokes, and moving in as you press is a big swing. Hold the small one to brace, right as theirs lands.",
+    rows: "W S=In and out|Space=Poke|W + Space=Big swing|E=Brace",
+    ...versus,
+    wet: true,
+    mark: ["Dry socks", "Win a joust three to nothing", 100],
+    begin: () => import("./bouts").then((m) => m.joust),
+  },
+  sumo: {
+    name: "Sumo suits",
+    line: "Two inflatable suits and one circle, on the lawn at James Madison Park.",
+    sign: "Please remove your shoes",
+    label: "Get in the suit",
+    start: [-1, -676],
+    see: [6, -682],
+    goal: "Bump them out of the ring, or over, three times.",
+    keys: "Move with WASD. Hold Space to load up and let go to launch yourself. Hold E to brace when they’re about to do it to you.",
+    thumbs:
+      "Move with the pad. Hold the big button to load up and let go to launch yourself. Hold the small one to brace when they’re about to do it to you.",
+    rows: "W A S D=Waddle|Space=Hold to load up, let go to launch|E=Brace",
+    ...versus,
+    mark: ["Immovable object", "Win at sumo suits three to nothing", 100],
+    begin: () => import("./shoves").then((m) => m.sumo),
+  },
+  wrestling: {
+    name: "Wrestling",
+    line: "Takedowns, near falls and escapes, on a mat at midfield.",
+    sign: "Trim your nails",
+    label: "Step on the mat",
+    start: [-2314, 526],
+    see: [-2322, 519],
+    goal: "Be ahead after three periods, or pin them.",
+    keys: "On your feet, press Space to shoot when the green mark shows and E to sprawl on the red one. On top, lean with A and D to stay on them. Underneath, go left, right, left to get out.",
+    thumbs:
+      "On your feet, press the big button to shoot when the green mark shows and the small one to sprawl on the red one. On top, lean with the pad to stay on them. Underneath, go left, right, left to get out.",
+    rows: "Space=Shoot, on green|E=Sprawl, on red|A D=Lean, or fight out",
+    ...versus,
+    mark: ["Fall", "Pin somebody", 100],
+    begin: () => import("./shoves").then((m) => m.wrestling),
+  },
+  tug: {
+    name: "Tug of war",
+    line: "Five on five, one rope, on the rec fields.",
+    sign: "No wrapping it round your hand",
+    label: "Grab the rope",
+    start: [-2730, -248],
+    see: [-2738, -256],
+    goal: "Pull their front foot over your line. Best of three.",
+    keys: "Press Space on the beat to pull together: the bar goes green. When they heave, hold E and dig in.",
+    thumbs:
+      "Press the big button on the beat to pull together: the bar goes green. When they heave, hold the small one and dig in.",
+    rows: "Space=Pull, on the beat|E=Hold to dig in",
+    ...versus,
+    mark: ["Anchor", "Win at tug of war two to nothing", 100],
+    begin: () => import("./shoves").then((m) => m.tug),
+  },
+  logroll: {
+    name: "Log rolling",
+    line: "One log, two people, and a lake that’s going to win eventually.",
+    sign: "Eyes on their feet",
+    label: "Get on the log",
+    start: [-1232, -262],
+    see: [-1232, -338],
+    goal: "Stay up longer than they do, three times.",
+    keys: "Step with A and D to stay on top as the log turns: the bar is where you’re standing. Space digs your heels in and stops it dead, which they won’t enjoy.",
+    thumbs:
+      "Step with the pad to stay on top as the log turns: the bar is where you’re standing. The button digs your heels in and stops it dead, which they won’t enjoy.",
+    rows: "A D=Step|Space=Snub it: stop the log",
+    ...versus,
+    wet: true,
+    mark: ["Lumberjack", "Win at log rolling three to nothing", 100],
+    begin: () => import("./shoves").then((m) => m.logroll),
   },
 }

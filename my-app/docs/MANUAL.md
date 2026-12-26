@@ -376,6 +376,9 @@ Aiming at a round target (archery, axes, darts) is `bullseye.ts`, and getting cl
 somebody else (bocce, shuffleboard, horseshoes) is `bowls.ts`: again a set of rules each.
 Pickleball, badminton and squash are `rackets.ts`, where
 each shot is laid out whole when it's struck, and spikeball is `roundnet.ts`.
+One against one with something to swing (boxing, fencing, jousting) is a set of rules in
+`bouts.ts`; the shoving kind (sumo, wrestling, tug, log rolling) are four games in
+`shoves.ts`.
 A lane laid on a lawn has to pass its box as the second argument of `engine.empty`, which
 cuts the grass there, or blades come up through it.
 

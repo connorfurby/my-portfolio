@@ -125,7 +125,7 @@ or the city behind it.
 | `academy.ts` | 2488 | The class buildings, each in a few lines: the county's outline, its height and floors, what it is made of and how its windows run, from photos where there were any. edifice.ts builds them. Heights are metres over the ground under `on`. |
 | `acorn.ts` | 439 | Bascom Hill in November, from about eight inches off the ground. Trees to climb, things to glide between, two neighbors who watch where you dig, and a hawk. |
 | `air.ts` | 1021 | A floatplane off the lake, and a jet pack over the rooftops. Both know how tall everything is, so a roof is somewhere to land or somewhere to hit. |
-| `aisles.ts` | 178 | Where every game is kept. One home each, by what somebody does in it: Free play no clock and no score Sports real sports with their real rules On foot made-up missions, running, climbing and hiding Wheels, The lake, The air: by what they are on Game night… |
+| `aisles.ts` | 182 | Where every game is kept. One home each, by what somebody does in it: Free play no clock and no score Sports real sports with their real rules On foot made-up missions, running, climbing and hiding Wheels, The lake, The air: by what they are on Game night… |
 | `aloft.ts` | 136 | Things that leave the ground. |
 | `angling.ts` | 1165 | Fishing. Wind up, let go, work the lure, and strike when the float goes under and not before. After that it is an argument about line. |
 | `annex.ts` | 8 | Two rooms that are built out of what somebody has found and bought. They fill this in when a walk begins, so a list of doors doesn't have to know how. |
@@ -150,6 +150,7 @@ or the city behind it.
 | `boot.ts` | 417 | Field goals, at the real end of the real field. The snap, the hold, three steps, and whatever the wind is doing. They back it up after every one. |
 | `borders.ts` | 78 | The parts of town drawn over the map: a veil on whatever hasn't been walked yet, a line round each, and how far along it is. |
 | `bossing.ts` | 717 | What the bosses do. Every attack shows where it is going to be before it is there, and every one of them has a way out: step off it, jump it, dash under it or run. siege.ts owns the player and the boss. This owns whatever is on the ground between. |
+| `bouts.ts` | 834 | Two people, one line between them, and something to hit each other with: boxing, fencing and paddleboard jousting. In or out, swing or guard. A swing shows before it lands, and a guard put up at the last moment is worth more than one held all day. |
 | `bowls.ts` | 706 | Getting closer than somebody else: bocce, shuffleboard and horseshoes. Turn about, a line to pick and how hard to send it, and whatever is already down there can be knocked somewhere worse. |
 | `bubbles.ts` | 73 | A few words over somebody's head, for as long as it takes to read them. |
 | `bullseye.ts` | 691 | Things thrown or shot at a round target: archery, axes and darts. The sight never quite stops moving. Holding steadies it, and holding too long doesn't. What differs is in the rules at the bottom. |
@@ -166,7 +167,7 @@ or the city behind it.
 | `climb.ts` | 444 | Mt. Mendota, on the wall it is built on. Lean toward a hold, coil up, and let go with just enough to get there. Tapping gets nobody anywhere. Up one line, down on the rope, and over to a harder one. |
 | `company.ts` | 708 | Everything that goes along on a walk: the pet at your heels, things to find, the regulars, passers-by with opinions, and the two rooms that are yours. Roam.tsx calls step once a frame and leaves the rest to this. |
 | `cone.ts` | 314 | The scoop line at Babcock, from the working side of the freezer. Six tubs, one cone, and a line that only gets longer. |
-| `contests.ts` | 487 | Real sports, played by their real rules or near enough. The same kind of entry as the odd games in originals.ts, which takes these in, so the map, Explore, levels, controls and trophies all know about them already. |
+| `contests.ts` | 609 | Real sports, played by their real rules or near enough. The same kind of entry as the odd games in originals.ts, which takes these in, so the map, Explore, levels, controls and trophies all know about them already. |
 | `controls.ts` | 98 | What every key does in every game, a few words each, so the same list can be drawn as keycaps before a game, while Tab is held down, and when it's paused. |
 | `corners.ts` | 381 | Small scenes on the grass between the big buildings: places somebody was a minute ago. Each is on open lawn a few steps off a path, clear of streets, walls and anything you have to stand on. The last number turns the front toward the path. |
 | `corps.ts` | 488 | The Defense Corps: one rank for everything done with any blaster, a point to spend at every rank, orders that change by the day and the week, and a field manual that never quite runs out. None of it is for sale. |
@@ -371,6 +372,7 @@ or the city behind it.
 | `sharks.ts` | 167 | Whoever will sit down and play cards, and where they are. Everybody here is made up. Their looks are the "cards" rows in rivals.ts, in this order; easiest first. |
 | `shoals.ts` | 901 | The rest of the fish. A row is: name, body, colors (back, belly, marks), marks, extras, pounds, how common, where and when, what it eats, where it's from and something to say. Everything from l, r, g and c really does swim in Wisconsin; x does not swim… |
 | `shore.ts` | 410 | The shore between the Kronshage houses and the woods, from photos and the county's outlines: the crew's boathouse, and Adams and Tripp, two rings of sandstone houses with red tile roofs. |
+| `shoves.ts` | 1410 | Moving somebody who doesn't want to be moved: sumo suits, wrestling, tug of war and log rolling. Each plays differently, so each is its own game; what they share is a place to stand, a scoreboard and a way to finish. |
 | `siege.ts` | 5762 | Holding a landmark against whatever comes out of the sky. Everything here is the game itself: Defend.tsx puts the numbers and the buttons around it. |
 | `sight.ts` | 104 | Which pieces of the city can be seen from where. The rides follow fixed paths, so scripts/sight worked it out once, by drawing every cell in its own colour from all along both rides, looking left, right, up and down. Houses hide most of the town behind them,… |
 | `signals.ts` | 208 | Traffic lights that really run the traffic, walk signs that really run the crosswalks, and stop signs everywhere else. One mesh for the whole town: each lamp works out from the clock whether it is its turn, the same way roads.ts does for the cars. |

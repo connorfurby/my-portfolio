@@ -102,6 +102,49 @@ const courts: Brain = (f, t, s) => {
     return { x, y, main: random() < 0.12 + s * 0.7, second: random() < 0.04 }
   return { x: 0, main: random() < (1 - s) * 0.01 }
 }
+// One on one, bouts.ts and shoves.ts.
+let up_ = 0
+const fighting: Brain = (f, t, s) => {
+  const { n } = probe
+  up_ = max(0, up_ - 1 / 40)
+  if (n === 2 && random() < 0.06 + s * 0.5) up_ = 0.3
+  if (up_) return { second: true }
+  if (n === 1)
+    return { y: random() < 0.3 ? 1 : 0, main: random() < 0.02 + s * 0.12 }
+  return { y: 0.8 }
+}
+const bumping: Brain = (f, t, s) => {
+  const { n } = probe
+  if (n === 2 && random() < s * 0.4) up_ = 0.6
+  up_ = max(0, up_ - 1 / 40)
+  if (up_) return { second: true }
+  return { x: sin(t) * 0.3, y: t % 3 < 1.6 ? 1 : 0.1, main: t % 3 < 0.7 + s }
+}
+const grappling: Brain = (f, t, s) => {
+  const { n } = probe,
+    quick = random() < 0.03 + s * 0.3
+  if (n === 1) return { main: quick }
+  if (n === 2) return { second: quick }
+  if (n === 3) return { x: Math.floor(t * (3 + s * 5)) % 2 ? 1 : -1 }
+  if (n === 4) return { x: random() < 0.3 + s * 0.6 ? 0.8 : -0.4 }
+  if (n === 5) return { x: random() < 0.3 + s * 0.6 ? -0.8 : 0.4 }
+  return { main: random() < (1 - s) * 0.01 }
+}
+const pulling: Brain = (f, t, s) => {
+  const { n } = probe
+  if (n === 2) return { second: random() < 0.3 + s * 0.7 }
+  return {
+    main: n === 1 ? random() < 0.1 + s * 0.8 : random() < (1 - s) * 0.02,
+  }
+}
+const stepping: Brain = (f, t, s) => {
+  const { n } = probe,
+    ok = random() < 0.5 + s * 0.5
+  return {
+    x: n === 1 ? (ok ? -1 : 0) : n === 2 ? (ok ? 1 : 0) : 0,
+    main: random() < 0.004 * s,
+  }
+}
 // A sight to put on something, held until it settles. See bullseye.ts.
 let grip = 0,
   slack = 0
@@ -171,6 +214,13 @@ const teaming: Brain = (f, t, s) => {
 let jammed = 0,
   stood = [0, 0, 0]
 export const brains: Partial<Record<OriginalId, Brain>> = {
+  boxing: fighting,
+  fencing: fighting,
+  joust: fighting,
+  sumo: bumping,
+  wrestling: grappling,
+  tug: pulling,
+  logroll: stepping,
   pickleball: courts,
   badminton: courts,
   squash: courts,

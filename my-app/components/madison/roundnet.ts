@@ -41,7 +41,7 @@ export function spikeball(w: Field): Sport {
           0.07,
           0xffd04a,
           0.3,
-          a,
+          -a,
         ]
       }),
       ...Array.from({ length: 5 }, (_, i): Bit => {
