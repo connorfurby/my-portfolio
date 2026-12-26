@@ -18,6 +18,7 @@ import {
   type Graded,
 } from "./ladder"
 import { STAR } from "./Levels"
+import { Loot } from "./Lockers"
 import { Curd } from "./Wallet"
 
 // How it went, for every game there is: the score running up, the stars landing
@@ -269,6 +270,7 @@ export default function Finale({
               )}
             </dl>
           )}
+          {g && <Loot game={g.id.replace(/^out-/, "")} stars={stars} />}
           {children}
         </div>
         <footer className="fnKeys">

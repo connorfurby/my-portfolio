@@ -38,6 +38,7 @@ import { buildGarden } from "./garden"
 import { builder } from "./edifice"
 import { buildAcademy, onAcademy } from "./academy"
 import { buildCamp, onCamp } from "./camp"
+import { buildFurniture } from "./furniture"
 import { buildWaterfront, graded, onWaterfront, openHere } from "./waterfront"
 import { buildMosse } from "./mosse"
 import { BASCOM_X, buildHalls, buildOld, clad, hallIds } from "./halls"
@@ -2619,6 +2620,7 @@ export function buildCampus(
   buildAcademy(works)
   buildCamp(kit, works, ground)
   buildWaterfront(kit)
+  buildFurniture(kit)
   buildVerge(kit)
   // Drop whatever a neighbor hides, and brick up the windows it cuts through.
   // A list made for another version of the city is left alone.

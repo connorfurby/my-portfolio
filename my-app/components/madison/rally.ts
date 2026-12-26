@@ -1,6 +1,7 @@
 import { edge, matched, saw, twisted } from "./ladder"
 import type { Bit } from "./engine"
-import { outfit, person } from "./figures"
+import { held } from "./kitroom"
+import { beat as bested, opponent } from "./rivals"
 import { LIFT } from "./ground"
 import {
   aim,
@@ -29,7 +30,7 @@ import { COURTS } from "./west"
 // The court runs downhill a little, as it does, so heights are the city's own.
 const { sin, cos, abs, min, max, PI, hypot, exp } = Math
 let [CX, CZ] = COURTS[4]
-const   WIDE = 5.5,
+const WIDE = 5.5,
   LONG = 12,
   G = 11,
   R = 0.12,
@@ -40,7 +41,6 @@ const BASE_: P2 = [CX, CZ]
 export const BASE: P2 = [CX, CZ + 10.4]
 export const NET: P2 = [CX, CZ]
 export type Rival = {
-  name: string
   pace: number
   wild: number
   // How much a hard one, or a long run for it, bothers them.
@@ -53,14 +53,6 @@ export type Rival = {
 export const rivalOf = (n: number): Rival => {
   const k = 1 - exp(-n / 3.4)
   return {
-    name: [
-      "Roommate",
-      "Intramurals",
-      "Club team",
-      "Varsity",
-      "Coach",
-      "Ranked",
-    ][min(5, Math.floor(n))],
     pace: mix(3, 7.4, k) + n * 0.32,
     wild: mix(0.17, 0.015, k),
     nerve: mix(1, 0.22, k),
@@ -95,21 +87,11 @@ export function rally(w: Field): Sport {
     Z = (v: number) => CZ - v
   e.empty([CX - 6.9, CX + 6.9, CZ - 17, CZ + 15])
   const ball = kit.make(round(R * 1.5, 0xe4ff4a)),
-    mine = kit.make(racket),
+    mine = kit.make(held("racket")),
     theirs = kit.make(racket),
     bits = kit.keep(dust(e, 90, 40)),
     me = kit.figure(w.body),
-    looks = [7, 19, 44].map((s, i) =>
-      kit.figure(
-        person({
-          ...outfit(s),
-          coat: [0xfff6ec, 0x2f74c0, 0x2a2440][i],
-          trim: [0x3f8a5a, 0xfff6ec, 0xffd04a][i],
-          pack: undefined,
-          scarf: undefined,
-        }),
-      ),
-    ),
+    them = opponent(kit, "rally", edge(1)),
     p = posed(0.9)
   let phase: "feed" | "play" | "point" | "over" = "feed",
     // Points in this game, theirs and mine, and whose serve it is.
@@ -225,9 +207,12 @@ export function rally(w: Field): Sport {
       if (mine_ >= 4 && mine_ - his_ >= 2) {
         // Game. Somebody better walks on.
         gm++
+        if (!w.endless) bested(them.who)
         if (w.endless) {
           level++
           foe = rivalOf(level + edge(7))
+          bested(them.who)
+          them.be((level + edge(7)) / 8)
         }
         score += 25
         mine_ = his_ = 0
@@ -362,7 +347,7 @@ export function rally(w: Field): Sport {
     }
   }
   feed()
-  w.shout(foe.name)
+  w.shout(them.who.name + ". " + them.who.line)
   return {
     frame(dt, time) {
       t += dt
@@ -443,13 +428,15 @@ export function rally(w: Field): Sport {
                 ["Points won", String(won)],
                 ["Longest rally", String(longest)],
                 w.endless
-                  ? ["Beaten by", foe.name]
+                  ? ["Beaten by", them.who.name]
                   : ["Games", `${gm} to ${gm > 1 ? gh : gh + 1}`],
               ],
             })
           } else {
             if (fresh)
-              w.shout(w.endless ? "Game. Next up: " + foe.name : "Your game")
+              w.shout(
+                w.endless ? "Game. Next up: " + them.who.name : "Your game",
+              )
             else w.shout(call())
             fresh = false
             feed()
@@ -569,10 +556,7 @@ export function rally(w: Field): Sport {
         swing < 0.5 ? mix(-1.7, 0.6, s) : -0.6,
         1.15,
       )
-      looks.forEach((m, i) => {
-        const on = i === level % 3
-        m.show(on)
-        if (!on) return
+      {
         stride(p, obeat, abs(ovu) / 3.4, time + 1)
         p.x = X(ou)
         p.y = floor(ov) + bob(obeat, abs(ovu) / 3.4)
@@ -580,8 +564,8 @@ export function rally(w: Field): Sport {
         p.yaw = 0
         p.floor = floor(ov)
         p.swing[2] = oswing < 0.4 ? mix(-0.8, 2.4, oswing / 0.4) : 0.9
-        m.pose(p)
-      })
+        them.pose(p)
+      }
       theirs.at(
         X(ou) - 0.7,
         floor(ov) + (oswing < 0.4 ? 1.5 : 1.1),
@@ -639,7 +623,7 @@ export function rally(w: Field): Sport {
         1 - exp(-dt * 4.5),
       )
       f.big = String(score)
-      f.small = `${call()} · ${foe.name}`
+      f.small = `${call()} · ${them.who.name}`
       f.bar = phase === "feed" && toss ? clamp(toss / 1.15) : ripe
       f.lo = phase === "feed" ? 0.4 : 1 - (MEET + 0.13) / 0.9
       f.hi = phase === "feed" ? 0.6 : 1 - (MEET - 0.1) / 0.9

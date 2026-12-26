@@ -1,6 +1,7 @@
 import { edge, saw, twisted } from "./ladder"
 import type { Bit } from "./engine"
-import { outfit, person } from "./figures"
+import { held } from "./kitroom"
+import { beat, opponent } from "./rivals"
 import {
   aim,
   any,
@@ -24,7 +25,7 @@ import {
 const { sin, cos, abs, min, max, PI, hypot, exp } = Math
 export const HOME: [number, number] = [-1287, -259]
 let [X, Z] = HOME
-const   MOUND = 17,
+const MOUND = 17,
   R = 0.075,
   G = 9.8,
   FENCE = 76
@@ -50,11 +51,6 @@ export const carry = (v: number, up: number) => {
   }
   return x
 }
-const wood: Bit[] = [
-  [0, 0, 0, 0.06, 0.4, 0.06, 0x8a5a34],
-  [0, 0.4, 0, 0.09, 0.3, 0.09, 0xc89a60, 0.2],
-  [0, 0.68, 0, 0.13, 0.42, 0.13, 0xd8aa70, 0.2],
-]
 const raft: Bit[] = [
   [0, -0.1, 0, 4, 0.5, 3.4, 0x9a7a5c],
   [0, 0.4, 0, 3.6, 0.06, 0.5, 0xfff6ec, 0.3],
@@ -79,11 +75,9 @@ export function derby(w: Field): Sport {
     y0 = g.low(X, Z) ?? e.height(X, Z) + 0.1,
     bits = kit.keep(dust(e, 200, 150)),
     ball = kit.make(round(R * 1.5, 0xfff6ec, 0xc5203a)),
-    lumber = kit.make(wood),
+    lumber = kit.make(held("bat")),
     me = kit.figure(w.body),
-    arm = kit.figure(
-      person({ ...outfit(21), coat: 0x2f74c0, hat: 0x2f74c0, pack: undefined }),
-    ),
+    arm = opponent(kit, "pitcher", edge(1)),
     p = posed(0.9)
   kit.make(raft).at(X, lie(X, Z - MOUND), Z - MOUND)
   kit.make([[0, 0, 0, 0.5, 0.05, 0.5, 0xfff6ec, 0.5]]).at(X, y0, Z, PI / 4)
@@ -265,6 +259,7 @@ export function derby(w: Field): Sport {
           if (fair && m > FENCE) {
             runs++
             streak++
+            beat(arm.who)
             far = max(far, d)
             let got = 5 + Math.floor((m - FENCE) / 5) + min(5, streak - 1)
             if (on) {
@@ -353,8 +348,7 @@ export function derby(w: Field): Sport {
         q.hit = max(0, q.hit - dt * 0.4)
         q.prop.at(
           q.x,
-          q.y +
-            sin(time * 1.4 + i * 2) * 0.12 + sin(q.hit * 20) * q.hit * 0.8,
+          q.y + sin(time * 1.4 + i * 2) * 0.12 + sin(q.hit * 20) * q.hit * 0.8,
           q.z,
           time * 0.1 + i,
         )

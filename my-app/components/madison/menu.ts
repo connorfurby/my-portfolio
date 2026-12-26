@@ -277,7 +277,7 @@ const play: Shelf[] = [
     short: "More courts",
     items: turfs.map((t) => ({
       ...out(keyOf(t), t.name, t.line),
-      shot: "t-" + t.id,
+      shot: t.shot ?? "t-" + t.id,
     })),
   },
 ]

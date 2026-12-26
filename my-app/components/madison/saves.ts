@@ -1,5 +1,6 @@
 import { edge, saw, twisted } from "./ladder"
 import { outfit, person } from "./figures"
+import { held } from "./kitroom"
 import { fly, GOAL, strike, type Ball } from "./pitch"
 import {
   aim,
@@ -12,7 +13,6 @@ import {
   frame,
   mix,
   posed,
-  round,
   stride,
   type Field,
   type Sport,
@@ -58,15 +58,10 @@ export function keeping(w: Field): Sport {
     X = (d: number) => GX + d,
     Z = (u: number) => GZ - u
   e.empty([GX - 8, GX + 44, GZ - 30, GZ + 30])
-  const ball = kit.make(round(R, 0xfff6ec, 0x2a2440)),
+  const ball = kit.make(held("soccer", R)),
     paper = kit.keep(dust(e, 140, 260)),
     me = kit.figure(w.body),
-    gloves = [0, 1].map(() =>
-      kit.make([
-        [0, -0.16, 0, 0.32, 0.34, 0.26, 0xffd04a, 0.5],
-        [0, -0.24, 0, 0.26, 0.1, 0.24, 0x2a2440],
-      ]),
-    ),
+    gloves = [0, 1].map(() => kit.make(held("gloves"))),
     them = [12, 45, 78].map((s, i) =>
       kit.figure(
         person({

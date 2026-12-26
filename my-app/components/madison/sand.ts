@@ -1,5 +1,7 @@
 import { edge, matched, twisted } from "./ladder"
 import { outfit, person } from "./figures"
+import { held } from "./kitroom"
+import { beat, everybody, opponent } from "./rivals"
 import {
   aim,
   any,
@@ -12,7 +14,6 @@ import {
   frame,
   mix,
   posed,
-  round,
   stride,
   type Field,
   type P2,
@@ -44,7 +45,12 @@ type Player = {
   pace: number
 }
 export const pairs = [
-  { name: "Two guys from the floor", get: 0.55, hit: 0.35, pace: 3.4 },
+  {
+    name: "A guy from the floor and his other half",
+    get: 0.55,
+    hit: 0.35,
+    pace: 3.4,
+  },
   { name: "The RAs", get: 0.66, hit: 0.5, pace: 3.9 },
   { name: "Intramural champs", get: 0.75, hit: 0.65, pace: 4.4 },
   { name: "Club team", get: 0.83, hit: 0.78, pace: 4.9 },
@@ -62,7 +68,7 @@ export function volley(w: Field): Sport {
     Z = (v: number) => CZ - v
   f.room = !!w.at
   e.empty([CX - 9, CX + 9, CZ - 15, CZ + 15])
-  const ball = kit.make(round(R, 0xfff6ec, 0xffd04a)),
+  const ball = kit.make(held("volley", R)),
     bits = kit.keep(dust(e, 200, 140)),
     who: Player[] = [
       { u: -1.8, v: -5.5, y: 0, vy: 0, side: -1, arms: 0, beat: 0, pace: 0 },
@@ -70,21 +76,25 @@ export function volley(w: Field): Sport {
       { u: -2, v: 5, y: 0, vy: 0, side: 1, arms: 0, beat: 2, pace: 0 },
       { u: 2, v: 5, y: 0, vy: 0, side: 1, arms: 0, beat: 3, pace: 0 },
     ],
-    bodies = who.map((q, i) =>
+    // A friend, then whoever is across the net: two of them, and a new two for
+    // every set.
+    others = everybody.sand,
+    bodies = [
+      kit.figure(w.body),
       kit.figure(
-        i
-          ? person({
-              ...outfit(i * 13 + 5),
-              coat: q.side < 0 ? 0xc5203a : 0x24b0c8,
-              trim: 0xfff6ec,
-              pants: q.side < 0 ? 0x2a2440 : 0xffd04a,
-              pack: undefined,
-              scarf: undefined,
-              hat: undefined,
-            })
-          : w.body,
+        person({
+          ...outfit(18),
+          coat: 0xc5203a,
+          trim: 0xfff6ec,
+          pants: 0x2a2440,
+          pack: undefined,
+          scarf: undefined,
+          hat: undefined,
+        }),
       ),
-    ),
+      opponent(kit, "sand"),
+      opponent(kit, "sand"),
+    ],
     p = posed(0.9)
   let phase: "serve" | "play" | "point" | "over" = "serve",
     t = 0,
@@ -116,6 +126,15 @@ export function volley(w: Field): Sport {
     lv = 0,
     power = 0,
     press = 9
+  // Who they are this time.
+  const pair = () => {
+    const i = min(pairs.length - 1, Math.floor(level + edge(5))) * 2
+    for (const q of [0, 1]) {
+      const b = bodies[2 + q]
+      if ("be" in b) b.be(others[i + q])
+    }
+  }
+  pair()
   const foe = () => {
     // Between two of them, for the levels in between.
     const at = min(pairs.length - 1, level + edge(5)),
@@ -498,11 +517,13 @@ export function volley(w: Field): Sport {
         if (t > 1.8) {
           const won = us >= 5 && us > they,
             lost = they >= 5
+          if (won) for (const b of bodies) if ("who" in b) beat(b.who)
           if (won && w.endless) {
             sets++
             level++
             score += 40
             us = they = 0
+            pair()
             w.shout("Set. Next up: " + foe().name)
             w.sound("all")
             serve()

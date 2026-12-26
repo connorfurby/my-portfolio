@@ -634,3 +634,35 @@ html[data-motion="on"] .finale.grand .nextUp {
     filter: brightness(1.14);
   }
 }
+/* What turned up. */
+.loot {
+  display: grid;
+  gap: 8px;
+}
+.loot > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 12px 6px 6px;
+  background: #1d1738;
+  border-left: 5px solid;
+}
+.loot > div p {
+  flex: 1;
+  margin: 0;
+  display: grid;
+}
+.loot small {
+  color: #ffd98a;
+  font-size: 15px;
+}
+.loot b {
+  color: #fff4e0;
+  font-size: 19px;
+  font-weight: 400;
+}
+.lootNear {
+  margin: 0;
+  color: #cfc3ea;
+  font-size: 16px;
+}

@@ -1,3 +1,5 @@
+import { pieces, plays, room as space, within } from "./furniture"
+import { kitchenOf } from "./larder"
 import type { Bit } from "./engine"
 import { fit, sheet } from "./interiors"
 import type { Folk, Picture, Room, Spot } from "./rooms"
@@ -475,37 +477,6 @@ function fitter(w: number, l: number, h: number) {
         [x, y, z, size, 0.38, size, shade, 0.15],
         [x, y - 0.08, z, size * 0.6, 0.1, size * 0.6, lampC, 1],
       )
-    },
-    pool(x: number, z: number, cloth = 0x1f7a5a) {
-      add(
-        [x, 0.86, z, 2.3, 0.42, 4.2, dark(oak)],
-        [x, 1.28, z, 1.9, 0.05, 3.8, cloth, 0.12],
-      )
-      for (const [a, b] of [
-        [-0.9, -1.8],
-        [0.9, -1.8],
-        [-0.9, 1.8],
-        [0.9, 1.8],
-      ])
-        add([x + a, 0, z + b, 0.3, 0.86, 0.3, oak])
-      ;[0xffd04a, 0x3a5ac8, red, 0xf07a3c, 0x2f7a4a, white, ink].forEach(
-        (c, i) =>
-          add([
-            x - 0.5 + ((i * 5) % 7) * 0.17,
-            1.33,
-            z - 1.1 + i * 0.4,
-            0.13,
-            0.12,
-            0.13,
-            c,
-            0.2,
-          ]),
-      )
-      add(
-        [x, 3, z, 0.8, 0.34, 2.8, 0x2f6a4a, 0.2],
-        [x, 2.94, z, 0.6, 0.08, 2.6, lampC, 1],
-      )
-      solid(x, z, 2.5, 4.4)
     },
     darts(on: -1 | 1, z: number) {
       const x = on * (w / 2 - 0.5)
@@ -1102,7 +1073,6 @@ export const plans: Record<string, () => Plan> = {
           [0xff4a8a, 0x6aff9a, 0x4a9aff, 0xffd04a][i % 4],
           1,
         ])
-      k.pool(5.6, -8.4)
       k.high("z", 6.2, -1.6, 3.4, 0x9a6238, black)
       k.high("z", 6.2, 3, 3.4, 0x9a6238, black)
       for (const z of [-6, -3, 0, 3])
@@ -2524,7 +2494,6 @@ export const plans: Record<string, () => Plan> = {
       // Red lamps low over the booths.
       for (let i = 0; i < 6; i++)
         k.lamp(-5.3, -8.8 + i * 3.4, 0xc5402f, 2.7, 0.6)
-      k.pool(1.4, 8.4, 0x1f6a4a)
       k.lamp(1.4, 8.4, 0x2f7a4a, 2.9, 1.3)
       k.darts(1, 10)
       k.tv(1, -7.4, 3, 1.7)
@@ -2816,6 +2785,20 @@ export const barroom = (id: string): Room => {
     [w, l, h] = p.size,
     k = fitter(w, l, h)
   p.fill(k, w, l, h)
+  // Something to play on in the back. See furniture.ts.
+  const tables = within.filter((t) => t.room === id)
+  for (const { of, at } of tables) {
+    k.add(
+      ...pieces[of].map((b): Bit => {
+        const q = [...b] as Bit
+        q[0] += at[0]
+        q[2] += at[1]
+        return q
+      }),
+    )
+    if (of === "pool") k.lamp(at[0], at[1], 0x2f6a4a, 3, 1.4)
+    k.solid(at[0], at[1], ...space[of])
+  }
   const till = p.till
   const room = fit({
     id: "bar-" + id,
@@ -2838,12 +2821,26 @@ export const barroom = (id: string): Room => {
     pictures: k.pictures,
     spots: [
       ...k.spots,
+      ...tables.flatMap(({ of, at }) =>
+        plays[of].map(([game, label], i) => ({
+          // Around the side of it, one place each.
+          at: [
+            at[0] - space[of][0] / 2 - 0.7,
+            at[1] + (i - (plays[of].length - 1) / 2) * 1.5,
+          ] as [number, number],
+          r: 2.6,
+          label,
+          act: `play:${game}@${id.toLowerCase()}`,
+        })),
+      ),
       ...(till
         ? [
             {
               at: till,
               r: 2.6,
-              label: "Get " + (p.buy ?? "a root beer"),
+              label: kitchenOf("bar-" + id, id in plans ? "bar" : "")
+                ? "See the menu"
+                : "Get " + (p.buy ?? "something"),
               act: "buy",
             },
           ]

@@ -550,7 +550,7 @@ export const pastimes: Record<SportId, Pastime> = {
     label: "Play ping pong",
     start: HOUSE,
     see: [-900, -200],
-    goal: "First to seven, win by two. Pick your shot, and get him out of position.",
+    goal: "First to seven, win by two. Pick your shot, and get them out of position.",
     keys: "The bat follows by itself. Space swings as the bar turns green. A and D aim, W hits harder, S drops it short.",
     thumbs:
       "The bat follows by itself. Swing as the bar turns green. Lean to aim, push up to hit harder, pull down to drop it short.",
@@ -567,7 +567,7 @@ export const pastimes: Record<SportId, Pastime> = {
     label: "Play chess",
     start: HOUSE,
     see: [-900, -200],
-    goal: "Checkmate Marcus. He gets better every level.",
+    goal: "Checkmate whoever’s across from you. They get better every level.",
     keys: "WASD moves around the board. Space picks up and puts down, and E puts it back. Green dots are where it can go, and red ones take something.",
     thumbs:
       "The pad moves around the board. Tap to pick up and put down. Green dots are where it can go, and red ones take something.",
@@ -584,7 +584,7 @@ export const pastimes: Record<SportId, Pastime> = {
     label: "Play checkers",
     start: HOUSE,
     see: [-900, -200],
-    goal: "Take everything he has. If you can jump, you have to.",
+    goal: "Take everything they have. If you can jump, you have to.",
     keys: "WASD moves around the board. Space picks up and puts down, and E puts it back. Green dots are where it can go, and red ones take something.",
     thumbs:
       "The pad moves around the board. Tap to pick up and put down. Green dots are where it can go, and red ones take something.",
@@ -601,7 +601,7 @@ export const pastimes: Record<SportId, Pastime> = {
     label: "Play four in a row",
     start: HOUSE,
     see: [-900, -200],
-    goal: "Line up four before Marcus does.",
+    goal: "Line up four before they do.",
     keys: "A and D pick a column, and Space drops one in.",
     thumbs: "The pad picks a column. Tap to drop one in.",
     pads: "stick",

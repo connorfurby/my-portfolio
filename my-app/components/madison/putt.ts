@@ -1,3 +1,4 @@
+import { held } from "./kitroom"
 import { edge, twisted } from "./ladder"
 import type { Bit, Prop } from "./engine"
 import {
@@ -11,7 +12,6 @@ import {
   frame,
   mix,
   posed,
-  round,
   stride,
   type Field,
   type P2,
@@ -326,11 +326,8 @@ export function minigolf(w: Field): Sport {
     // Away from the tee is toward the lake.
     Z = (z: number) => LZ + 7 - z,
     me = kit.figure(w.body),
-    club = kit.make([
-      [0, 0, 0, 0.06, 1.05, 0.06, 0xcfd2e4, 0.3],
-      [0, -0.02, 0.1, 0.09, 0.12, 0.36, gold, 0.4],
-    ]),
-    ball = kit.make(round(R, 0xffffff)),
+    club = kit.make(held("putter")),
+    ball = kit.make(held("golf", R)),
     shade = kit.make([[0, 0, 0, R * 1.9, 0.012, R * 1.9, 0x1c3a2c]]),
     dots = kit.keep(dust(e, 170, 130)),
     p = posed(0.86),

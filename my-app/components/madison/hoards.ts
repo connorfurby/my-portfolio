@@ -1,11 +1,35 @@
 import { baits, catches, fish, heft, likes, model } from "./angling"
 import { bitsFor, hint } from "./creatures"
+import {
+  everySkin,
+  has,
+  kindOf,
+  kinds,
+  priceOf,
+  since,
+  stood,
+  using,
+  way,
+} from "./kitroom"
 import type { Bit } from "./engine"
 import { entry, everyone, goals, marks as ranks, tier } from "./fieldbook"
 import { foes, type Foe } from "./invaders"
 import { life } from "./lakelife"
 import { from } from "./shoals"
 import { families, familyName, familyOf } from "./strays"
+import { finds, foundIt, natureSets, satchel, type Find } from "./satchel"
+import { gnomes, gnomeSets } from "./gnomes"
+import { lids, lidSets } from "./lids"
+import { eateries } from "./eateries"
+import {
+  counterOf,
+  dishes,
+  foodSets,
+  fruits,
+  kitchenOf,
+  produce,
+} from "./larder"
+import { sprigOf } from "./sprigs"
 import { lakeLog } from "./tackle"
 import {
   bitsOf,
@@ -35,6 +59,9 @@ export type Piece = {
   tags?: string[]
   stars?: number
   gold?: boolean
+  // Something to play with: whether it is the one in use, and what it costs
+  // while it is still in the shop.
+  kit?: { on: boolean; price: number; far: number; of: number }
   // Can come along on walks.
   pal?: string
   bits(): Bit[]
@@ -189,6 +216,62 @@ const visitor = (k: Foe): Piece => {
     bits: () => f.limbs.flatMap((l) => l.bits),
   }
 }
+const found = (hoard: Find["hoard"], hint: (f: Find) => string): Piece[] => {
+  const got = satchel().got
+  return finds
+    .filter((f) => f.hoard === hoard)
+    .map((f): Piece => {
+      const g = got[f.id]
+      return {
+        id: f.id,
+        name: f.name,
+        set: f.set,
+        rare: f.rare,
+        got: foundIt(f),
+        at: g?.[1],
+        line: f.line,
+        hint: hint(f),
+        tags: g && hoard === "nature" ? [`Found ${g[0]}`] : [],
+        bits: f.shown ?? f.bits,
+      }
+    })
+}
+// Up to three places a dish might be found.
+const whoMakes = (id: string) => {
+  const d = dishes.find((d) => d.id === id)!,
+    sure = eateries.filter(([door, , trade]) =>
+      counterOf(door, trade, "").always.some((a) => a.id === id),
+    ),
+    could = eateries.filter(([door, , trade]) =>
+      d.of.split(" ").some((c) => kitchenOf(door, trade).includes(c)),
+    )
+  return (sure.length ? sure : could).slice(0, 3).map((e) => e[1])
+}
+const seasons: Record<string, string> = {
+    S: "spring",
+    U: "summer",
+    F: "fall",
+    W: "winter",
+  },
+  grounds: Record<string, string> = {
+    w: "under the trees",
+    l: "out on the grass",
+    s: "close to the water",
+  }
+const spell = (list: string[]) =>
+  list.length < 2
+    ? list.join("")
+    : list.slice(0, -1).join(", ") + " or " + list[list.length - 1]
+const wheres = (f: Find) => {
+  const s = sprigOf(f.id)
+  if (!s) return ""
+  const at = spell(s.where.split("").map((w) => grounds[w]))
+  return `Look ${at}${
+    s.when.length > 3
+      ? ", any time of year"
+      : " in " + spell(s.when.split("").map((w) => seasons[w]))
+  }. What’s out changes every day.`
+}
 export const hoards: Hoard[] = [
   {
     id: "wild",
@@ -265,6 +348,72 @@ export const hoards: Hoard[] = [
     pieces: () => everyone.map(visitor),
   },
   {
+    id: "nature",
+    name: "Field notes",
+    line: "Mushrooms, leaves, wildflowers and what fell off a tree",
+    ink: "#ffc27a",
+    deep: "#4a3a18",
+    sets: natureSets,
+    verb: "noted",
+    go: { label: "Go for a walk", to: "roam" },
+    pieces: () => found("nature", wheres),
+  },
+  {
+    id: "gnomes",
+    name: "Gnomes",
+    line: "A hundred of them, each up to something",
+    ink: "#ff8f8a",
+    deep: "#5a1f34",
+    sets: gnomeSets,
+    verb: "greeted",
+    go: { label: "Go looking", to: "roam" },
+    pieces: () => {
+      const at = new Map(gnomes.map((g) => [g.id, g.hint]))
+      return found("gnomes", (f) => `${at.get(f.id)}. Listen for whistling.`)
+    },
+  },
+  {
+    id: "lids",
+    name: "Lids and markers",
+    line: "What’s underfoot, and what it says on the sign",
+    ink: "#e0c890",
+    deep: "#3c3650",
+    sets: lidSets,
+    verb: "read",
+    go: { label: "Go and look down", to: "roam" },
+    pieces: () => {
+      const at = new Map(lids.map((l) => [l.id, l.hint]))
+      return found("lids", (f) => `${at.get(f.id)}.`)
+    },
+  },
+  {
+    id: "food",
+    name: "Food",
+    line: "Every counter in town, the market, and what grows by itself",
+    ink: "#ffb070",
+    deep: "#52281c",
+    sets: foodSets,
+    verb: "had",
+    go: { label: "Go and eat", to: "roam" },
+    pieces: () => {
+      const made = new Map(
+        [...dishes, ...produce, ...fruits].map((d) => [d.id, d]),
+      )
+      return found("food", (f) => {
+        const d = made.get(f.id)
+        if (!d) return `Order something at ${f.name}.`
+        if (d.set === "market")
+          return `At the stands around the Square in ${spell(d.of.split("").map((w) => seasons[w]))}.`
+        if (d.set === "fruit")
+          return `Look ${spell(d.where.split("").map((w) => grounds[w]))} in ${spell(d.of.split("").map((w) => seasons[w]))}.`
+        const at = whoMakes(d.id)
+        return d.rare > 2
+          ? `Somebody’s special of the day. Try ${spell(at)}.`
+          : `Try ${spell(at)}.`
+      })
+    },
+  },
+  {
     id: "museum",
     name: "Lost and found",
     line: "Buried, sunk, dropped and left on rooftops",
@@ -288,5 +437,42 @@ export const hoards: Hoard[] = [
         bits: () => bitsOf(t.id),
       }))
     },
+  },
+  {
+    id: "gear",
+    name: "Equipment",
+    line: "Paddles, helmets, bats, boards and everything else you play with",
+    ink: "#ff9f8a",
+    deep: "#5a2420",
+    sets: kinds.map(({ id, name, ink, deep }) => ({ id, name, ink, deep })),
+    verb: "yours",
+    go: { label: "Go and play something", to: "map" },
+    pieces: () =>
+      everySkin().map((s): Piece => {
+        const w = way(s),
+          mine = has(s)
+        return {
+          id: s.id,
+          name: s.name,
+          set: s.kind,
+          rare: s.rare,
+          got: mine,
+          at: since(s),
+          line: s.line,
+          hint:
+            w.text +
+            (w.of > 1
+              ? `. You’re at ${Math.min(w.now, w.of)} of ${w.of}.`
+              : "."),
+          tags: [w.text, kindOf(s.kind).name],
+          kit: {
+            on: mine && using(s.kind).id === s.id,
+            price: priceOf(s),
+            far: w.now,
+            of: w.of,
+          },
+          bits: () => stood(s),
+        }
+      }),
   },
 ]

@@ -1,6 +1,7 @@
 import { edge, matched, twisted } from "./ladder"
 import type { Bit } from "./engine"
-import { outfit, person } from "./figures"
+import { held } from "./kitroom"
+import { beat, opponent } from "./rivals"
 import {
   aim,
   any,
@@ -33,13 +34,6 @@ const [X0, Y0, Z0] = PLACE,
   // Where the bats meet it, past the end of the table.
   END = LONG + 0.38
 export const foe = (n: number) => ({
-  name: [
-    "Danny",
-    "Danny, shoes off",
-    "The treasurer",
-    "Two-time house champ",
-    "A guy named Lin",
-  ][min(4, Math.floor(n))],
   // How often it comes back, how fast, and how close to the edges.
   get: 1 - 0.24 * exp(-n * 0.55),
   pace: 1 + min(1.1, n * 0.15),
@@ -90,7 +84,7 @@ const shots_ = [
   },
   {
     name: "Drop",
-    note: "When he’s deep",
+    note: "When they’re deep",
     ink: "#b896ff",
     reach: 0.9,
     long: 0.6,
@@ -110,10 +104,10 @@ export function pingPong(w: Field): Sport {
     f = frame(46)
   f.room = true
   const ball = kit.make(round(R, 0xffb03a)),
-    mine = kit.make(bat(0xd8324a)),
+    mine = kit.make(held("paddle")),
     his = kit.make(bat(0x3a6ae0)),
     bits = kit.keep(dust(e, 90, 30)),
-    him = kit.figure(person({ ...outfit(12), hat: undefined })),
+    him = opponent(kit, "pong", edge(1)),
     p = posed(0.8)
   // From here: u is to the right, v is away, h is up off the table.
   let u = 0,
@@ -151,6 +145,7 @@ export function pingPong(w: Field): Sport {
     high = 0
   const nextUp = () => {
     const r = foe(level + edge(5.5))
+    him.be((level + edge(5.5)) / 7)
     return { ...r, pace: r.pace * (twisted("quick") ? 1.18 : 1) }
   }
   let rival = foe(edge(5.5))
@@ -294,7 +289,7 @@ export function pingPong(w: Field): Sport {
     if (Math.random() < 0.035) vu += any(-1, 1) * 1.4
   }
   serve()
-  w.shout(rival.name)
+  w.shout(him.who.name + ". " + him.who.line)
   return {
     frame(dt, time) {
       t += dt
@@ -357,7 +352,7 @@ export function pingPong(w: Field): Sport {
                 !ok ? toMe : !toMe,
                 !ok
                   ? toMe
-                    ? "He put it down short"
+                    ? "They put it down short"
                     : "Short"
                   : toMe
                     ? "Two bounces"
@@ -375,7 +370,7 @@ export function pingPong(w: Field): Sport {
             const gone = v < -END - 0.9 || v > END + 0.9 || h < -0.6
             if (gone) {
               if (!bounced) point(toMe, toMe ? "Long" : "Off the table")
-              else point(!toMe, toMe ? "Past you" : "Past him")
+              else point(!toMe, toMe ? "Past you" : "Past them")
             }
           }
         }
@@ -384,6 +379,7 @@ export function pingPong(w: Field): Sport {
         const top = max(a, b)
         if (top >= 7 && abs(a - b) > 1) {
           if (a > b && w.endless) {
+            beat(him.who)
             wins++
             const got = 60 + (a - b) * 5
             score += got
@@ -396,9 +392,10 @@ export function pingPong(w: Field): Sport {
             serving = false
             serve()
             t = -1.6
-            said = rival.name
+            said = him.who.name
           } else {
             if (a > b) {
+              beat(him.who)
               wins++
               w.sound("roar")
               cheer(bits, X, Y + 1, Z, 40)
@@ -427,7 +424,7 @@ export function pingPong(w: Field): Sport {
                 ? "The line for next game got very quiet."
                 : wins
                   ? "Winner stays on. You stayed on, once."
-                  : "In fairness, he practices instead of studying.",
+                  : "In fairness, they practice instead of studying.",
           rows: [
             w.endless ? ["Games won", String(wins)] : ["Final", `${a}–${b}`],
             ["Longest rally", String(longest)],
@@ -520,7 +517,7 @@ export function pingPong(w: Field): Sport {
         1 - exp(-dt * 7),
       )
       f.big = `${a}–${b}`
-      f.small = rival.name
+      f.small = him.who.name
       f.picks = shots_.map((s, i) =>
         i === 1
           ? {

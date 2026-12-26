@@ -502,7 +502,6 @@ export const stores: Record<string, () => Plan> = {
         wall: 1.9,
       })
       for (const z of [-5.6, -1.8, 2]) k.booth(4, z, 1, 0x5a1f2a, 0x4a3024)
-      k.pool(2, 7.6, 0x8a2a34)
       k.neon(1, -8, 2.2, 0xff6a5a)
       k.neon(1, 4.6, 2.2, 0x6aff9a, 1.4)
       k.neon(-1, 6, 2.2, 0x6ac8ff)
@@ -652,7 +651,8 @@ export const stores: Record<string, () => Plan> = {
   "STADIUM LOFTS": room("STADIUM LOFTS", {
     name: "Stadium Lofts",
     line: "The lobby at Monroe and Regent, looking at the stadium.",
-    words: "It was HotelRED until 2020. Now fifty people get this view every Saturday.",
+    words:
+      "It was HotelRED until 2020. Now fifty people get this view every Saturday.",
     size: [18, 22, 5.6],
     wall: 0xa8a4a4,
     dado: 0x3a3840,

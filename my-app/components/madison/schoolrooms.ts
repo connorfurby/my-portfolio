@@ -1799,7 +1799,6 @@ export const schools: Record<string, () => Plan> = {
     tiles: [0xa08a74, 0x98826c],
     fill(k, w, l, h) {
       dorm(k, w, l, h, 0x3a6a8a)
-      k.pool(-5.4, 4, 0x2a5a8a)
       person(
         k,
         [

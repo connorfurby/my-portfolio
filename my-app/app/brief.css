@@ -847,3 +847,66 @@ html[data-mirror] canvas.flyover {
 .tackleLog [data-got="false"] b {
   color: #857ba6;
 }
+/* Who is waiting, and what to play them with. */
+.tonight {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 10px 0 0;
+}
+.tonightWho {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px 4px 6px;
+  background: #1d1738e6;
+}
+.tonightWho p {
+  margin: 0;
+  display: grid;
+  gap: 2px;
+}
+.tonightWho b {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 400;
+}
+.tonightWho span {
+  font-size: 15px;
+}
+.tonightKit h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 4px;
+}
+.roam .tonightKit h3 button,
+.explore .tonightKit h3 button,
+.tonightKit h3 button {
+  min-height: 0;
+  padding: 2px 4px;
+  background: none;
+  box-shadow: none;
+  color: #ffd98a;
+  font-size: 15px;
+}
+.tonightKit > div {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.roam .tonightKit > div button,
+.tonightKit > div button {
+  flex: none;
+  min-height: 0;
+  padding: 2px;
+  background: #1d1738e6;
+  border: 2px solid;
+  box-shadow: none;
+  opacity: 0.75;
+}
+.tonightKit > div button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ink) 40%, #1d1738);
+  opacity: 1;
+}

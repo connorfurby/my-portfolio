@@ -1,3 +1,4 @@
+import { held } from "./kitroom"
 import { edge, saw } from "./ladder"
 import type { Bit } from "./engine"
 import { outfit, person } from "./figures"
@@ -41,14 +42,6 @@ export const lineAt = (z: number, run: number, seed: number) => {
   )
 }
 export const halfOf = (run: number) => max(2, 3.6 - run * 0.26)
-const plate = (snow: boolean): Bit[] => [
-  [0, 0.04, 0, 1.15, 0.08, 1.5, 0xc5203a, 0.25],
-  [0, 0.08, 0.76, 1.15, 0.2, 0.08, 0xe04a5a, 0.3],
-  [0, 0.08, -0.76, 1.15, 0.2, 0.08, 0xe04a5a, 0.3],
-  [-0.58, 0.08, 0, 0.08, 0.2, 1.5, 0xe04a5a, 0.3],
-  [0.58, 0.08, 0, 0.08, 0.2, 1.5, 0xe04a5a, 0.3],
-  ...(snow ? [] : ([[0, 0.12, 0, 0.9, 0.02, 1.2, 0xa81a30]] as Bit[])),
-]
 const flag = (ink: number): Bit[] => [
   [0, -0.4, 0, 0.12, 2.9, 0.12, 0xfff6ec, 0.4],
   [0.42, 1.7, 0, 0.8, 0.7, 0.08, ink, 0.7],
@@ -64,7 +57,7 @@ export function traying(w: Field): Sport {
     f = frame(52),
     snow = current.theme.snow > 0.4,
     H = (x: number, z: number) => e.height(x, z) + 0.12,
-    sled = kit.make(plate(snow)),
+    sled = kit.make(held("tray")),
     me = kit.figure(w.body),
     fans = [9, 27, 41, 63, 71, 82].map((s) => kit.figure(person(outfit(s)))),
     powder = kit.keep(dust(e, 220, 60)),

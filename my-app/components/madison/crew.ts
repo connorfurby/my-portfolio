@@ -1,3 +1,4 @@
+import { held } from "./kitroom"
 import { edge, saw, twisted } from "./ladder"
 import type { Bit } from "./engine"
 import { outfit, person } from "./figures"
@@ -45,9 +46,15 @@ const hull = (ink: number): Bit[] => [
     0x8a8a9a,
   ]),
 ]
-const oar = (s: number, ink: number, z = 0): Bit[] => [
+const oar = (s: number, ink: number, z = 0, mine = false): Bit[] => [
   [s * 1.05, 0, z, 3.4, 0.06, 0.06, 0xe8d8b8],
-  [s * 2.95, -0.12, z, 0.7, 0.3, 0.06, ink, 0.3],
+  ...(mine
+    ? held("oar").map((b): Bit => {
+        const q = [...b] as Bit
+        q[0] = s * (2.95 + q[0])
+        return q
+      })
+    : ([[s * 2.95, -0.12, z, 0.7, 0.3, 0.06, ink, 0.3]] as Bit[])),
 ]
 // How well one half of a stroke was timed: how far from the mark, in seconds.
 export const timed = (off: number) => clamp(1.12 - abs(off) * 3.4, 0.05, 1)
@@ -64,7 +71,7 @@ export function eights(w: Field): Sport {
     mine = {
       boat: kit.make(hull(CARDINAL)),
       oars: Array.from({ length: 8 }, (_, i) =>
-        kit.make(oar(i % 2 ? 1 : -1, CARDINAL)),
+        kit.make(oar(i % 2 ? 1 : -1, CARDINAL, 0, true)),
       ),
       crew: Array.from({ length: 9 }, (_, i) =>
         kit.figure(

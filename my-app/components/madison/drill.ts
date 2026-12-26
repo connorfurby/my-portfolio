@@ -1,5 +1,6 @@
+import { held as gripped } from "./kitroom"
 import { edge, saw, twisted } from "./ladder"
-import type { Bit, Limb } from "./engine"
+import type { Limb } from "./engine"
 import { outfit, person } from "./figures"
 import {
   aim,
@@ -93,18 +94,13 @@ const suit = (seed: number, home: boolean): Limb[] =>
     pack: undefined,
     scarf: undefined,
   })
-const skin: Bit[] = [
-  [0, -0.12, 0, 0.2, 0.22, 0.32, 0x8a4a2c, 0.2],
-  [0, -0.08, 0, 0.14, 0.14, 0.46, 0x8a4a2c, 0.2],
-  [0, 0.09, 0, 0.05, 0.03, 0.2, 0xfff6ec, 0.6],
-]
 export function twoMinutes(w: Field): Sport {
   const { engine: e, ground: g, hands: k } = w,
     kit = bag(e),
     f = frame(46),
     gy = g.low(CX, CZ) ?? e.height(CX, CZ) + 0.6,
     lv = edge(1),
-    ball = kit.make(skin),
+    ball = kit.make(gripped("football")),
     bits = kit.keep(dust(e, 160, 110)),
     p = posed(0.92),
     man = (top: number): Man => ({

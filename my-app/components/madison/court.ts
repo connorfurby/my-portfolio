@@ -1,5 +1,7 @@
 import { edge, saw, twisted } from "./ladder"
 import { outfit, person } from "./figures"
+import { held } from "./kitroom"
+import { beat as lost, opponent } from "./rivals"
 import {
   aim,
   any,
@@ -14,7 +16,6 @@ import {
   frame,
   mix,
   posed,
-  round,
   stride,
   wild,
   wrap,
@@ -87,22 +88,12 @@ export function pickup(w: Field): Sport {
   f.room = !!w.at
   // This court and no other: the games either side go on.
   e.empty([CX - 6.7, CX + 6.7, CZ - 14, CZ + 14])
-  const ball = kit.make(round(R, 0xe8803a, 0x4a2a30)),
+  const ball = kit.make(held("basket", R)),
     ring = kit.make(hoop),
     strings = kit.swarm(70),
     bits = kit.keep(dust(e, 90, 80)),
     me = kit.figure(w.body),
-    him = kit.figure(
-      person({
-        ...outfit(12),
-        coat: 0x2f74c0,
-        trim: 0xfff6ec,
-        pants: 0x2f74c0,
-        hat: undefined,
-        pack: undefined,
-        scarf: undefined,
-      }),
-    ),
+    him = opponent(kit, "hoops", edge(1)),
     crowd = [21, 34, 47, 58, 66].map((s) => kit.figure(person(outfit(s))))
   ring.at(X(0), rim, Z(0))
   const p = posed(0.92)
@@ -432,6 +423,8 @@ export function pickup(w: Field): Sport {
     } else {
       phase = "over"
       w.sound("horn")
+      // Two stars or better is a win.
+      if (score >= 42) lost(him.who)
       w.done({
         score,
         text:

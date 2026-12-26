@@ -6,6 +6,8 @@ import { writeFileSync } from "fs"
 import { fish } from "../../components/madison/angling"
 import { everyone } from "../../components/madison/fieldbook"
 import { treasures } from "../../components/madison/treasures"
+import { everySkin } from "../../components/madison/kitroom"
+import { finds } from "../../components/madison/satchel"
 import { wild } from "../../components/madison/wildbook"
 
 const now = Date.now(),
@@ -22,6 +24,17 @@ writeFileSync(
       at: now - i * 9e6,
       ...(i % 13 ? {} : { gold: 1 }),
     })),
+    "madison-gear": {
+      got: some(everySkin(), (i) => now - i * 4e6),
+      use: {},
+      n: {},
+    },
+    "madison-satchel": {
+      got: some(finds, (i) => [1 + (i % 5), now - i * 3e6]),
+      day: "",
+      bare: [],
+      sets: [],
+    },
     "madison-catches": some(fish, (i) => 1.5 + (i % 9)),
     "madison-treasures": {
       got: some(treasures, (i) => now - i * 5e6),

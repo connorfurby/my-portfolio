@@ -10,6 +10,8 @@ import { quests, stamped } from "./quests"
 import { most, tally, trophies, type Trophy } from "./records"
 import { has, stock } from "./stock"
 import { metWild, WILD } from "./tamed"
+import { everySkin, has as geared } from "./kitroom"
+import { tally as onFoot } from "./satchel"
 import { treasures } from "./treasures"
 
 // Everything there is to finish, in one place. Each line of it is something
@@ -94,6 +96,40 @@ export function ledger(): Ledger {
         worth: 2,
         go: "museum",
         shot: "o-dig",
+      },
+      {
+        id: "gear",
+        name: "Equipment",
+        line: "Something better to play with, for every sport",
+        ink: "#ff9f8a",
+        done: everySkin().filter(geared).length,
+        of: everySkin().length,
+        worth: 2,
+        go: "album:gear",
+        shot: "o-pong",
+      },
+      {
+        id: "afoot",
+        name: "Found on foot",
+        line: "What grows, a hundred gnomes, and what’s underfoot",
+        ink: "#ffc27a",
+        done:
+          onFoot("nature").done + onFoot("gnomes").done + onFoot("lids").done,
+        of: onFoot("nature").of + onFoot("gnomes").of + onFoot("lids").of,
+        worth: 3,
+        go: "album:gnomes",
+        shot: "roam",
+      },
+      {
+        id: "food",
+        name: "Food",
+        line: "Every counter in town, and the market",
+        ink: "#ffb070",
+        done: onFoot("food").done,
+        of: onFoot("food").of,
+        worth: 2,
+        go: "album:food",
+        shot: "o-scoop",
       },
       {
         id: "wild",

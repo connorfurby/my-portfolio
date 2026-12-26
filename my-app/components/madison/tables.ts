@@ -1,6 +1,8 @@
 import { edge, matched, saw } from "./ladder"
 import type { Bit, Prop } from "./engine"
-import { outfit, person, stance } from "./figures"
+import { stance } from "./figures"
+import { using } from "./kitroom"
+import { beat, opponent } from "./rivals"
 import {
   aim,
   any,
@@ -36,9 +38,7 @@ const [X0, Y0, Z0] = PLACE,
   Y = Y0 + 0.88,
   Z = Z0 + 1,
   S = 0.26
-const cream = 0xffeccc,
-  dark = 0x8a4a34,
-  ivory = 0xfff6e4,
+const ivory = 0xfff6e4,
   plum = 0x4a2a68,
   red = 0xd8324a,
   coal = 0x2f2748
@@ -134,8 +134,8 @@ const disc = (ink: number, lit: number, king = false): Bit[] => [
       ] as Bit[])
     : []),
 ]
-const checker: Bit[] = [
-  [0, -0.07, 0, S * 8 + 0.2, 0.06, S * 8 + 0.2, 0x5a3428],
+const checker = (cream: number, dark: number, rim: number): Bit[] => [
+  [0, -0.07, 0, S * 8 + 0.2, 0.06, S * 8 + 0.2, rim],
   ...Array.from({ length: 64 }, (_, i): Bit => [
     ((i & 7) - 3.5) * S,
     -0.02,
@@ -174,7 +174,8 @@ const rack: Bit[] = [
 ]
 type Table<T> = {
   rules: Rules<T>
-  board: Bit[]
+  // The squares, unless it has something else to play on.
+  board?: Bit[]
   // What to draw for a number on the board.
   piece: Record<string, Bit[]>
   where(i: number): [number, number, number]
@@ -198,8 +199,8 @@ const table =
       kit = bag(e),
       f = frame(42)
     f.room = true
-    kit.make(d.board).at(X, Y, Z)
-    const marcus = kit.figure(person({ ...outfit(23), hat: undefined })),
+    kit.make(d.board ?? checker(...using("board").ink)).at(X, Y, Z)
+    const marcus = opponent(kit, "board", edge(1)),
       sat = posed(0.8)
     let nod = 0
     const pool: Record<string, Prop[]> = {},
@@ -237,6 +238,7 @@ const table =
       out = 0,
       told = false
     const again = () => {
+      marcus.be((wins + edge(6)) / 7)
       s = d.rules.start()
       list = d.rules.moves(s)
       from = -1
@@ -258,6 +260,7 @@ const table =
       end = 0.01
       games++
       if (how && mine) {
+        beat(marcus.who)
         wins++
         saw(true, 4)
         const got = 100 + max(0, 60 - turns)
@@ -273,7 +276,7 @@ const table =
       } else {
         out = 0.01
         score += min(30, turns)
-        w.shout("Marcus wins", true)
+        w.shout(marcus.who.name + " wins", true)
         w.sound("gasp")
       }
     }
@@ -518,7 +521,11 @@ const table =
           )
         f.big = `${wins}–${games - wins - draws}`
         f.small =
-          end || out ? "Marcus" : mine ? "Your move" : "Marcus is thinking"
+          end || out
+            ? marcus.who.name
+            : mine
+              ? "Your move"
+              : marcus.who.name + " is thinking"
         f.bar = -1
         f.main = on
           ? d.columns
@@ -543,7 +550,6 @@ const pieces = (a: Bit[][], b: Bit[][]) => {
 }
 export const chessTable = table<Chess>({
   rules: chess,
-  board: checker,
   piece: pieces(men(ivory, 0xe0a848), men(plum, 0xff9ac0)),
   where: flat,
   mind: (n) => [
@@ -559,7 +565,6 @@ export const chessTable = table<Chess>({
 })
 export const checkerTable = table<Checkers>({
   rules: checkers,
-  board: checker,
   piece: pieces(
     [[], disc(red, 0xff9a8a), disc(red, 0xff9a8a, true)],
     [[], disc(coal, 0x6a5a98), disc(coal, 0x6a5a98, true)],

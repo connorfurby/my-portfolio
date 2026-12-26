@@ -8,7 +8,10 @@ import { flight } from "./flight"
 import { ArrowLeft, Check, X } from "./icons"
 import { Mark } from "./kitbag"
 import { Stars } from "./Marks"
+import { everySkin, GEARED, take, use } from "./kitroom"
+import { PICKED } from "./satchel"
 import { keepPet, myPet } from "./pets"
+import { buy, purse } from "./purse"
 import { COLLECTED } from "./treasures"
 import Turntable from "./Turntable"
 import { SPOTTED } from "./wildbook"
@@ -102,7 +105,7 @@ export default function Album({
     }),
     [set, shelve] = useState(""),
     [show, only] = useState<Show>("all"),
-    [who, pick] = useState(() => first.split(".")[1] ?? ""),
+    [who, pick] = useState(() => first.split(".").slice(1).join(".")),
     [pal, keep] = useState(myPet),
     all = useMemo<Shown[]>(
       () =>
@@ -122,7 +125,7 @@ export default function Album({
     box.current?.focus()
     count("/collections")
     const more = () => again((n) => n + 1),
-      told = [SPOTTED, COLLECTED, "madison-found"]
+      told = [SPOTTED, COLLECTED, GEARED, PICKED]
     told.forEach((t) => addEventListener(t, more))
     return () => told.forEach((t) => removeEventListener(t, more))
   }, [])
@@ -468,6 +471,39 @@ export default function Album({
                   ))}
                   {day(p.at) && <li>{day(p.at)}</li>}
                 </ul>
+              )}
+              {p.kit && !p.got && p.kit.of > 1 && (
+                <Bar n={Math.min(p.kit.far, p.kit.of)} of={p.kit.of} />
+              )}
+              {p.kit && !p.got && p.kit.price > 0 && (
+                <button
+                  className="main"
+                  disabled={purse().curds < p.kit.price}
+                  onClick={() => {
+                    const s = everySkin().find((v) => v.id === p.id)!
+                    if (!buy("gear:" + s.id, p.kit!.price)) return
+                    take(s)
+                    use(s)
+                    flight.sfx("all")
+                  }}
+                >
+                  {purse().curds < p.kit.price
+                    ? `${p.kit.price - purse().curds} curds short`
+                    : `Buy for ${p.kit.price} curds`}
+                </button>
+              )}
+              {p.kit && p.got && (
+                <button
+                  className="main"
+                  aria-pressed={p.kit.on}
+                  disabled={p.kit.on}
+                  onClick={() => {
+                    use(everySkin().find((v) => v.id === p.id)!)
+                    flight.sfx("grab")
+                  }}
+                >
+                  {p.kit.on ? "You’re using this one" : "Use this one"}
+                </button>
               )}
               {p.pal && (
                 <button

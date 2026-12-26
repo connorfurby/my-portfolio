@@ -3,6 +3,8 @@ import { FLOOR, RINK as HALL } from "./bakke"
 import { clearIce, ICE, onLake } from "./pond"
 import type { Bit } from "./engine"
 import { outfit, person } from "./figures"
+import { held } from "./kitroom"
+import { beat as lost, opponent } from "./rivals"
 import {
   aim,
   any,
@@ -31,10 +33,6 @@ let RINK = HALL,
 // The goal is at the east end.
 const HALF = 1,
   BAR = 1.35
-const stick: Bit[] = [
-  [0, 0, 0, 0.07, 1.5, 0.07, 0x2a2440],
-  [0.02, -0.02, 0.24, 0.07, 0.14, 0.5, 0xffd04a, 0.3],
-]
 const pads: Bit[] = [
   [-0.26, 0, 0.14, 0.34, 0.86, 0.2, 0xfff6ec],
   [0.26, 0, 0.14, 0.34, 0.86, 0.2, 0xfff6ec],
@@ -58,19 +56,9 @@ export function shootout(w: Field): Sport {
     f = frame(52),
     ice = kit.keep(dust(e, 200, 60)),
     me = kit.figure(w.body),
-    mine = kit.make(stick),
+    mine = kit.make(held("stick")),
     puck = kit.make([[0, 0, 0, 0.26, 0.1, 0.26, 0x17102d, 0.2]]),
-    him = kit.figure(
-      person({
-        ...outfit(58),
-        coat: 0xc5203a,
-        trim: 0xfff6ec,
-        pants: 0x2a2440,
-        pack: undefined,
-        scarf: undefined,
-        hat: 0xfff6ec,
-      }),
-    ),
+    him = opponent(kit, "goalie", edge(0.75)),
     armor = kit.make(pads),
     chaser = kit.figure(
       person({
@@ -175,6 +163,7 @@ export function shootout(w: Field): Sport {
     saw(good)
     if (good) {
       goals++
+      lost(him.who)
       run++
       longest = max(longest, run)
       const got = 10 + more + min(15, (run - 1) * 3)
@@ -212,6 +201,7 @@ export function shootout(w: Field): Sport {
       t += dt
       deke += dt
       const g = goalieOf(n + edge(30))
+      him.be((n + edge(30)) / 40)
       if (twisted("small")) g.wide *= 1.18
       if (phase === "in") {
         vx = ease(vx, 7.4 + k.y * 2.2 - wind * 2.4, 2.2, dt)

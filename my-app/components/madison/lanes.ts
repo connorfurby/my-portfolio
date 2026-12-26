@@ -1,3 +1,4 @@
+import { held } from "./kitroom"
 import { edge, saw, twisted } from "./ladder"
 import type { Bit } from "./engine"
 import {
@@ -10,7 +11,6 @@ import {
   frame,
   mix,
   posed,
-  round,
   stride,
   type Field,
   type Sport,
@@ -136,7 +136,7 @@ export function tenPins(w: Field): Sport {
     f = frame(46),
     lv = edge(1),
     gy = Y + 0.1,
-    ball = kit.make(round(BALL, 0x7a4ae0, 0xffd04a)),
+    ball = kit.make(held("bowl", BALL)),
     set = Array.from({ length: 10 }, () => kit.make(skittle)),
     bits = kit.keep(dust(e, 140, 60)),
     me = kit.figure(w.body),

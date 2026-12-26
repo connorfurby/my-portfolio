@@ -133,6 +133,8 @@ export type Field = {
   home?: P2
   // For a place without a court of its own: what to put up, and what on.
   rig?: [Rig, Deck]
+  // Usually played indoors, and this time it isn’t: how high its own floor is.
+  floor?: number
   // And which of those places it is.
   turf?: string
   sound(s: SoundName): void
@@ -466,6 +468,15 @@ export function askew(make: (w: Field) => Sport): (w: Field) => Sport {
                     )
                   }),
                 ),
+      // From the floor it was written on to the ground it is on now.
+      rise =
+        w.floor === undefined
+          ? 0
+          : max(
+              ...[-1, 0, 1].flatMap((i) =>
+                [-1, 0, 1].map((j) => e.height(TX + i, TZ + j)),
+              ),
+            ) - w.floor,
       laid = (x: number, z: number) => {
         if (deck === undefined || !gear) return false
         const [a, b, p, q] = gear.area,
@@ -478,7 +489,7 @@ export function askew(make: (w: Field) => Sport): (w: Field) => Sport {
       },
       prop = (p: Prop): Prop => ({
         at: (x, y, z, yaw = 0, pitch, roll, size) =>
-          p.at(X(x, z), y, Z(x, z), yaw + turn, pitch, roll, size),
+          p.at(X(x, z), y + rise, Z(x, z), yaw + turn, pitch, roll, size),
         show: (on) => p.show(on),
         drop: () => p.drop(),
       }),
@@ -515,6 +526,10 @@ export function askew(make: (w: Field) => Sport): (w: Field) => Sport {
               Object.assign(kept, p)
               kept.x = X(p.x, p.z)
               kept.z = Z(p.x, p.z)
+              if (rise) {
+                kept.y = p.y + rise
+                if (p.floor !== undefined) kept.floor = p.floor + rise
+              }
               kept.yaw = p.yaw + turn
               if (scale !== 1) kept.size = (p.size ?? 1) * scale
               f.pose(kept)
@@ -527,7 +542,7 @@ export function askew(make: (w: Field) => Sport): (w: Field) => Sport {
           const q = e.swarm(n)
           return {
             set: (i, x, y, z, ...rest) =>
-              q.set(i, X(x, z), y, Z(x, z), ...rest),
+              q.set(i, X(x, z), y + rise, Z(x, z), ...rest),
             draw: (k) => q.draw(k),
             drop: () => q.drop(),
           }
@@ -581,6 +596,8 @@ export function askew(make: (w: Field) => Sport): (w: Field) => Sport {
         engine.make([...platform(w.rig![0], on), ...gear.bits(on)] as Bit[]),
       seen = frame()
     stand?.at(A, deck!, B)
+    // Nobody strolls through a game that was carried outdoors.
+    if (rise) e.empty([TX - 4, TX + 4, TZ - 4, TZ + 4])
     return {
       frame(dt, time) {
         const f = game.frame(dt, time)
@@ -591,8 +608,9 @@ export function askew(make: (w: Field) => Sport): (w: Field) => Sport {
           k = box_ ? 1.5 : scale > 1 ? 1.45 : 1,
           x = lx + (ex - lx) * k,
           z = lz + (ez - lz) * k
-        seen.eye = [X(x, z), ey + up, Z(x, z)]
-        seen.look = [X(lx, lz), ly, Z(lx, lz)]
+        seen.eye = [X(x, z), ey + up + rise, Z(x, z)]
+        seen.look = [X(lx, lz), ly + rise, Z(lx, lz)]
+        if (rise) seen.room = false
         if (quake) {
           seen.roll = f.roll + sin(time * 13) * 0.018 + sin(time * 2.1) * 0.03
           seen.eye[1] += sin(time * 17) * 0.07
@@ -603,6 +621,7 @@ export function askew(make: (w: Field) => Sport): (w: Field) => Sport {
       },
       drop() {
         stand?.drop()
+        if (rise) e.empty(null)
         game.drop()
       },
     }

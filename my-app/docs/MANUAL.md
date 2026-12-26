@@ -315,6 +315,10 @@ doesn't run north and south, and `home` if the game only knows its own spot. `as
 `play.ts` moves the whole game there, so the game itself never has to change. Give it a
 picture (`t-` and its id).
 
+Tables (ping pong, pool, stone chess tables) are in `furniture.ts`: `outside` ones are
+built into the city, `within` ones go in a room. Both need a turf. To find somewhere level
+for one: `sim.sh scripts/stuck/flat.ts "name,x,z,wide,long"`.
+
 The card before a game is `StartCard` in `GameMenu.tsx`, over the real place. Night, snow,
 mirror, big heads and the rest are in `twists.ts`, and work on every game that starts from
 that card. A new one goes in `twists`, and does its work in `askew()` or in `stage.ts`.
@@ -369,6 +373,33 @@ entry in `hoards` in `hoards.ts` gives it shelves, sets, rarity, search by what'
 and a place on the front wall. Give it an icon in `kitbag.tsx`, and a line in `sums.ts` so
 progress counts it. To look at it full: `sim.sh scripts/look/found.ts` makes a save, and
 `SAVE=/tmp/found.json look.py ...` loads it. Add the new key to `found.ts`.
+
+**Things come across on foot** go through `satchel.ts` (what they are, what's been found,
+what they pay) and `strewn.ts` (putting them out, the button, the glint):
+- What grows is a line in one of the lists in `sprigs.ts`, built from the shapes above
+  them. It says when and where; `strewn.ts` scatters it by the day, the season and the
+  ground. Only things that really live in Wisconsin, and never a word about eating them.
+- A gnome is a line in `gnomes.ts`, a cover or marker one in `lids.ts`. Everything on a
+  marker has to be true. Equipment that lies about has `f` in `kitroom.ts`.
+- Those three have fixed places, in `hides.ts`. Give a rough spot and run
+  `sim.sh scripts/scatter/make.ts`: it finds a corner nobody can miss forever. Run it
+  after a bake too.
+
+**Food** is in `larder.ts`: dishes, market produce and wild fruit as text tables, and which
+kitchens (letters) each place has. `counterOf()` picks what a place has today, `Order.tsx`
+is the menu, and it never claims to be anybody's real one: no real dish names, no real
+prices. After adding a shop or bar, give it its letters in `serves` and run
+`sim.sh scripts/scatter/eat.ts`.
+
+### Equipment
+`kitroom.ts` has every paddle, bat, ball and helmet as text tables, with how each one is
+come by. A sport draws `held(kind)` instead of its own model, and helmets, caps and skates
+go on with `suited()`. `Lockers.tsx` is the row of them on the start card and what was
+won on the last one. (`gear.ts` is blaster fittings, not this.)
+
+### Somebody to play against
+`rivals.ts` has a cast for each game: looks, manner and name. A sport asks for
+`opponent(kit, game, k)` and poses it. They get harder down the list.
 
 ### A picture for the Explore menu
 Three sizes of webp in `public/imgs/explore`: `b/` (1664×936) for the big screen, which

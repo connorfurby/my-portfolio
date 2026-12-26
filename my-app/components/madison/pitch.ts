@@ -1,5 +1,7 @@
 import { edge, saw, twisted } from "./ladder"
 import { outfit, person } from "./figures"
+import { held } from "./kitroom"
+import { beat, opponent } from "./rivals"
 import {
   aim,
   any,
@@ -13,7 +15,6 @@ import {
   frame,
   mix,
   posed,
-  round,
   stride,
   wild,
   type Field,
@@ -140,21 +141,11 @@ export function spotKicks(w: Field): Sport {
     X = (d: number) => GX + d,
     Z = (u: number) => GZ - u
   e.empty([GX - 6, GX + 44, GZ - 30, GZ + 30])
-  const ball = kit.make(round(R, 0xfff6ec, 0x2a2440)),
+  const ball = kit.make(held("soccer", R)),
     paper = kit.keep(dust(e, 120, 90)),
     net = kit.swarm(620),
     me = kit.figure(w.body),
-    his = kit.figure(
-      person({
-        ...outfit(31),
-        coat: 0xffd04a,
-        trim: 0x2a2440,
-        pants: 0x2a2440,
-        hat: undefined,
-        pack: undefined,
-        scarf: undefined,
-      }),
-    ),
+    his = opponent(kit, "keeper", edge(0.75)),
     wall = [3, 14, 25, 36, 47].map((s, i) =>
       kit.figure(
         person({
@@ -228,6 +219,7 @@ export function spotKicks(w: Field): Sport {
     phase = "aim"
     t = 0
     best = keeperOf(n + edge(40))
+    his.be((n + edge(40)) / 52)
     // Gusts push it one way or the other once it is on its way.
     gust = twisted("wind") ? any(-0.75, 0.75) : 0
     free = n % 3 === 2
@@ -296,6 +288,7 @@ export function spotKicks(w: Field): Sport {
     saw(good)
     if (good) {
       goals++
+      beat(his.who)
       run++
       longest = max(longest, run)
       const more = points + min(10, (run - 1) * 2)

@@ -1,5 +1,6 @@
 import { kohl } from "./arena"
 import { outdoors } from "./outdoors"
+import { counterOf } from "./larder"
 import type { Bit } from "./engine"
 import { annex } from "./annex"
 import { barIds, barroom, planOf, schoolIds } from "./barrooms"
@@ -1562,7 +1563,8 @@ function storeRoom(s: Store, i: number): Room {
       0,
     ),
     bits: Bit[] = [],
-    solids: Solid[] = []
+    solids: Solid[] = [],
+    made = counterOf(id, t, "")
   const goods = [
     s.band,
     0xffd04a,
@@ -1574,6 +1576,27 @@ function storeRoom(s: Store, i: number): Room {
     0x4f9e68,
   ]
   bits.push(...counter(back, w - 5, s.band))
+  // What they make, on stands along the counter under a warm light.
+  made.always.forEach((d, k) => {
+    const x = -w / 2 + 3.6 + k * 1.25
+    if (x > w * 0.32 - 1.7) return
+    bits.push(
+      [x, 1.66, back - 0.1, 0.62, 0.05, 0.62, 0xfff4e0],
+      ...d.bits().map((b): Bit => {
+        const q = [...b] as unknown as Bit
+        q[0] = x + b[0] * 0.62
+        q[1] = 1.71 + b[1] * 0.62
+        q[2] = back - 0.1 + b[2] * 0.62
+        q[3] *= 0.62
+        q[4] *= 0.62
+        q[5] *= 0.62
+        return q
+      }),
+      [x, 5.1, back - 0.1, 0.05, h - 5.1, 0.05, ink],
+      [x, 4.9, back - 0.1, 0.5, 0.24, 0.5, s.band, 0.3],
+      [x, 4.84, back - 0.1, 0.34, 0.07, 0.34, 0xfff2c0, 1],
+    )
+  })
   solids.push([0, back, w - 4.6, 1.6])
   if (t === "food" || t === "coffee") {
     const spots: [number, number][] = [
@@ -1809,7 +1832,9 @@ function storeRoom(s: Store, i: number): Room {
       {
         at: [0, back - (t === "bar" ? 2.4 : 1.6)],
         r: 3,
-        label: (GIVEN.includes(t) ? "Take " : "Buy ") + buys[t][0][0],
+        label: made.always.length
+          ? "See the menu"
+          : (GIVEN.includes(t) ? "Take " : "Buy ") + buys[t][0][0],
         act: "buy",
       },
     ],
@@ -1831,8 +1856,14 @@ function storeRoom(s: Store, i: number): Room {
           c.font = `bold ${size}px monospace`
           c.fillText(text, max(4, 56 - text.length * size * 0.301), 5)
           c.font = "8px monospace"
-          // Real prices belong to the people who set them.
+          // What's made here, in chalk. Real prices belong to the people who set them.
+          made.always
+            .filter((d) => d.name.length < 13)
+            .forEach((d, k) =>
+              c.fillText(d.name, 4 + (k % 2) * 56, 21 + floor(k / 2) * 9),
+            )
           if (id.startsWith("front-")) return
+          if (made.always.length) return
           menus[t].forEach(([n, p], k) =>
             c.fillText(n + " " + p, 4 + (k % 2) * 58, 22 + floor(k / 2) * 9),
           )

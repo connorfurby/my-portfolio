@@ -39,6 +39,7 @@ import {
 } from "./treasures"
 import { dressed, mine, whole } from "./wardrobe"
 import type { Ground } from "./walk"
+import type { Strewn } from "./strewn"
 import type { Wildlife } from "./wildlife"
 
 // Everything that goes along on a walk: the pet at your heels, things to find,
@@ -125,6 +126,8 @@ export function company(
     flagged = true
   // Everybody wild is a long list, so it comes along a little later.
   let fauna: Wildlife | null = null,
+    // What grows, and what's hidden.
+    lying: Strewn | null = null,
     gone = false,
     // What moves in a place without a roof, while somebody is there.
     air: OpenAir | null = null,
@@ -139,6 +142,11 @@ export function company(
       view.append(f)
     },
   }
+  const host_ = {
+    offer: (d: number, r: number, n: Near) => offer(d, r, n),
+    sound: host.sound,
+    toast: host.toast,
+  }
   import("./wildlife")
     .then((m) => {
       if (gone) return
@@ -146,6 +154,11 @@ export function company(
       if (/^local/.test(location.hostname))
         Object.assign(window, { fauna, wild: m })
       if (petId.startsWith("wild:")) swap()
+      return import("./strewn").then((s) => {
+        if (gone) return
+        lying = s.strewn(engine, city, host_, m.season)
+        if (/^local/.test(location.hostname)) Object.assign(window, { lying })
+      })
     })
     .catch(() => {})
   const swap = () => {
@@ -528,6 +541,7 @@ export function company(
           s.busy || (s.riding && me.pace > 3),
           false,
         )
+        if (!s.riding) lying?.step(me, dt, s.busy)
         folk.step(
           {
             ...me,
@@ -635,6 +649,7 @@ export function company(
     drop() {
       gone = true
       fauna?.drop()
+      lying?.drop()
       air?.drop()
       removeEventListener(PETTED, swap)
       removeEventListener(MOVED, raise)

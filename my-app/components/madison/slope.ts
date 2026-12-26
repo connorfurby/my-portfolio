@@ -1,3 +1,4 @@
+import { held } from "./kitroom"
 import { edge } from "./ladder"
 import type { Bit } from "./engine"
 import { outfit, person } from "./figures"
@@ -52,15 +53,27 @@ const flag = (ink: number): Bit[] => [
   [0, -0.4, 0, 0.12, 2.5, 0.12, 0xfff6ec, 0.4],
   [0, 1.3, 0, 0.08, 0.8, 0.9, ink, 0.8],
 ]
-const planks: Bit[] = [-0.17, 0.17].flatMap((x): Bit[] => [
-  [x, 0, 0, 0.13, 0.05, 1.9, 0x24b0c8, 0.3],
-  [x, 0.03, 1, 0.12, 0.05, 0.3, 0xffd04a, 0.4],
-])
-const deck: Bit[] = [
-  [0, 0, 0, 0.34, 0.06, 1.5, 0xf9772f, 0.3],
-  [0, 0.03, 0.84, 0.3, 0.06, 0.28, 0xffd04a, 0.4],
-  [0, 0.03, -0.84, 0.3, 0.06, 0.28, 0xffd04a, 0.4],
-]
+// Two skis, or one board, cut from whatever they have picked. The pattern runs
+// the length of both.
+const planks = (): Bit[] =>
+  held("planks").flatMap((b): Bit[] => {
+    const col = Math.round((b[0] / 0.62 + 0.5) * 5 - 0.5)
+    if (col !== 1 && col !== 3) return []
+    const q = [...b] as Bit
+    q[0] = col === 1 ? -0.17 : 0.17
+    q[3] = 0.13
+    q[4] = Math.abs(b[2]) > 0.85 ? 0.1 : 0.05
+    return [q]
+  })
+const deck = (): Bit[] =>
+  held("planks").map((b): Bit => {
+    const q = [...b] as Bit
+    q[0] *= 0.56
+    q[3] *= 0.56
+    q[2] *= 0.86
+    q[5] *= 0.86
+    return q
+  })
 // The tow: two rows of steel posts, a rope going up at hand height, and the
 // same rope coming back down over everyone's heads.
 const HOLD = 1.3,
@@ -140,8 +153,8 @@ export function hill(w: Field): Sport {
     f = frame(54),
     H = (x: number, z: number) => e.height(x, z) + 0.14,
     me = kit.figure(w.body),
-    ski = kit.make(planks),
-    snowboard = kit.make(deck),
+    ski = kit.make(planks()),
+    snowboard = kit.make(deck()),
     powder = kit.keep(dust(e, 260, 300)),
     p = posed(0.9),
     riders = [17, 34, 51].map((s, i) => ({

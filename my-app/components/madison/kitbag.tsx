@@ -25,6 +25,23 @@ const art: Record<string, [string, string]> = {
     "#7ce0a0",
     "M1 0h1v1h1v1h3V1h1V0h1v2H7v1h1v4H7V5H6v4H5V7H4v2H3V5H2v2H1V3h1V2H1zM3 3v1h1V3zM5 3v1h1V3z",
   ],
+  gear: [
+    "#ff9f8a",
+    "M2 0h4v1h1v1h1v4H7v1H5v1h1v1H3V8h1V7H2V6H1V2h1V1h1zM3 2v3h3V2z",
+  ],
+  nature: [
+    "#ffc27a",
+    "M3 0h3v1h2v1h1v3H6v3h1v1H2V8h1V5H0V2h1V1h2zM3 2v1h1V2zM6 2v1h1V2z",
+  ],
+  gnomes: [
+    "#ff8f8a",
+    "M4 0h1v2h1v2h1v2H6v2h1v1H2V8h1V6H2V4h1V2h1zM3 5v1h1V5zM5 5v1h1V5z",
+  ],
+  lids: [
+    "#e0c890",
+    "M3 0h3v1h2v2h1v3H8v2H6v1H3V8H1V6H0V3h1V1h2zM3 2v1H2v3h1v1h3V6h1V3H6V2zM4 3h1v1h1v1H5v1H4V5H3V4h1z",
+  ],
+  food: ["#ffb070", "M1 0h1v3h1V0h1v4H3v5H2V4H1zM6 0h2v5H7v4H6z"],
   album: [
     "#ffcf8a",
     "M0 0h9v4H0zM1 1v2h2V1zM4 1v2h1V1zM6 1v2h2V1zM0 5h9v4H0zM1 6v2h1V6zM3 6v2h3V6zM7 6v2h1V6z",

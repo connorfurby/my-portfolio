@@ -1,4 +1,5 @@
 "use client"
+import { suited } from "./kitroom"
 import { turfOf } from "./turfs"
 import { lakeLog } from "./tackle"
 import { sites } from "./wrecks"
@@ -83,7 +84,7 @@ import { mark } from "./models"
 import { traces, type Traces } from "./traces"
 import { surveyed } from "./picnic"
 import { dress, rate, twisted, twistOff, undress } from "./twists"
-import { groundOf, placeOf, type Room } from "./rooms"
+import { groundOf, PLACE, placeOf, type Room } from "./rooms"
 import {
   day,
   errands,
@@ -94,6 +95,8 @@ import {
 } from "./story"
 import { resume } from "./stories"
 import { openPanel } from "./travel"
+import { COUNTER } from "./larder"
+import type { Counter } from "./Order"
 import {
   dressed,
   EVENT,
@@ -112,6 +115,8 @@ import { overlap } from "./wheels"
 import { loadGround, type Ground } from "./walk"
 
 const Spotted = dynamic(() => import("./Spotted"), { ssr: false })
+const Order = dynamic(() => import("./Order"), { ssr: false })
+const PickedCard = dynamic(() => import("./Picked"), { ssr: false })
 // Off the rides and on foot. The camera follows a pixel person who can go
 // anywhere there is a floor, indoors included.
 const known = [
@@ -258,6 +263,9 @@ export default function Roam({
     } | null>(null),
     gauge = useRef<(d: Dial) => void>(() => {}),
     choosing = useRef(false),
+    ordering = useRef(false),
+    serve = useRef<(bits: Bit[]) => void>(() => {}),
+    [counter, sitDown] = useState<Counter | null>(null),
     pressing = useRef(0),
     needle = useRef<HTMLElement>(null),
     far = useRef<HTMLSpanElement>(null),
@@ -275,6 +283,7 @@ export default function Roam({
   const tellMap = useCallback(() => told.current(), [])
   asked.current = list
   choosing.current = !!picking
+  ordering.current = !!counter
   const out = useRef(leave)
   out.current = leave
   useEffect(() => {
@@ -750,7 +759,8 @@ export default function Roam({
       const turf = turfOf(where)
       if (!engine || !city || game) return
       // Some are played in a room of their own.
-      const { room: hall, spot } = specOf(id)
+      const { spot } = specOf(id),
+        hall = turf ? turf.room : specOf(id).room
       if (room && room.id !== hall) enter(null)
       if (hall && room?.id !== hall) {
         const door = doorOf(hall)
@@ -907,13 +917,21 @@ export default function Roam({
           mine_.sport = askew(make)({
             engine: e,
             ground: g,
-            body: dressed({ ...outfit, hand: "none" }),
+            body:
+              outfit.who === "person"
+                ? suited(
+                    id,
+                    dressed({ ...outfit, hand: "none" }),
+                    dressed({ ...outfit, hand: "none", hat: "none" }),
+                  )
+                : dressed({ ...outfit, hand: "none" }),
             hands: mine_.hands,
             from,
             spot: turf?.spot,
             turn: turf?.turn,
             home: turf?.home,
             rig: turf?.rig,
+            floor: turf?.out ? PLACE[1] : undefined,
             turf: turf?.id,
             endless: long,
             at: spot && [
@@ -1239,7 +1257,7 @@ export default function Roam({
       footed = false,
       // How many looks in a row there has been nothing under their feet.
       astray = 0
-    const busy = () => shut || asked.current,
+    const busy = () => shut || asked.current || ordering.current,
       touch = () => matchMedia("(hover: none)").matches
     // For tests: somewhere to stand, and what they are doing.
     if (/^local/.test(location.hostname))
@@ -2088,9 +2106,17 @@ export default function Roam({
                 return openPanel(sectionOf("internships"))
               if (s.act === "order")
                 return speak(people.find((p) => p.id === "keeper")!.chat, () =>
-                  hold(buys.sweet[0][1]),
+                  sitDown({ door: here.id, name: here.name, trade: "bar" }),
                 )
               if (s.act === "buy") {
+                if (s.label === "See the menu") {
+                  document.exitPointerLock?.()
+                  return sitDown({
+                    door: here.id,
+                    name: here.name,
+                    trade: tradeOf(here.id),
+                  })
+                }
                 const [what, bits] = buys[tradeOf(here.id)][0]
                 hold(bits)
                 flight.sfx("coin")
@@ -2107,11 +2133,22 @@ export default function Roam({
               }
               if (s.act.startsWith("play:")) {
                 const id = s.act.slice(5)
-                return isSport(id) ? kick(id) : undefined
+                {
+                  const t = turfOf(id)
+                  if (t) return kick(t.of, id)
+                  return isSport(id) ? kick(id) : undefined
+                }
               }
-              if (s.act === "cone" || s.act === "coffee") {
-                const [what, bits] =
-                  buys[s.act === "cone" ? "sweet" : "coffee"][0]
+              if (s.act === "cone") {
+                document.exitPointerLock?.()
+                return sitDown({
+                  door: "babcock",
+                  name: here.name,
+                  trade: "sweet",
+                })
+              }
+              if (s.act === "coffee") {
+                const [what, bits] = buys.coffee[0]
                 hold(bits)
                 flight.sfx("coin")
                 return toast(`You got ${what}. It’s on me.`)
@@ -2437,6 +2474,15 @@ export default function Roam({
     }
     let edge = 0,
       sprint = 0
+    const stand = (e: Event) => {
+      document.exitPointerLock?.()
+      sitDown((e as CustomEvent<Counter>).detail)
+    }
+    addEventListener(COUNTER, stand)
+    serve.current = (b) => {
+      hold(b)
+      flight.sfx("coin")
+    }
     const hold = (bits: Bit[]) => {
       carried?.drop()
       carried = engine?.make(bits) ?? null
@@ -2973,6 +3019,7 @@ export default function Roam({
       removeEventListener(EVENT, restyle)
       removeEventListener("roammap", spread)
       removeEventListener("roamride", fetched)
+      removeEventListener(COUNTER, stand)
       wake?.drop()
       prints?.drop()
       along_?.drop()
@@ -3068,6 +3115,14 @@ export default function Roam({
       )}
       {!playing && <Finding />}
       {!playing && <Spotted />}
+      {!playing && <PickedCard />}
+      {counter && (
+        <Order
+          at={counter}
+          close={() => sitDown(null)}
+          took={(b) => serve.current(b)}
+        />
+      )}
       {!inside_ && state === "ready" && !playing && (
         <button
           className="miniMap"

@@ -1,6 +1,7 @@
 import { edge, matched, saw, twisted } from "./ladder"
 import type { Bit } from "./engine"
-import { outfit, person } from "./figures"
+import { held } from "./kitroom"
+import { beat, opponent } from "./rivals"
 import {
   aim,
   any,
@@ -23,7 +24,7 @@ const { sin, cos, abs, min, max, PI, hypot, exp, sqrt } = Math
 export const LINE: [number, number] = [-1247, -68]
 // Moved before a game when it's played somewhere else.
 let [X, Z] = LINE
-const   // The board, seen from the line: how far to its foot, how long and how wide.
+const // The board, seen from the line: how far to its foot, how long and how wide.
   FOOT = 7.4,
   LONG = 1.22,
   WIDE = 0.61,
@@ -156,7 +157,6 @@ const board: Bit[] = flat([
   [0, HIGH - 0.075, LONG - 0.23, 0.2, 0.045, 0.2, 0x140e24],
   [0, LOW + 0.03, 0.34, 0.34, 0.03, 0.06, 0xfff6ec, 0.5],
 ])
-const foes = ["Theo", "Grace", "A guy in jorts", "The league champ", "His dad"]
 export function cornhole(w: Field): Sport {
   ;[X, Z] = w.spot ?? LINE
   const { engine: e, ground: g, hands: k } = w,
@@ -165,15 +165,19 @@ export function cornhole(w: Field): Sport {
     gy = max(g.low(X, Z) ?? -9, e.height(X, Z)) + 0.12,
     bits = kit.keep(dust(e, 120, 60)),
     me = kit.figure(w.body),
-    him = kit.figure(person({ ...outfit(33), pack: undefined })),
+    him = opponent(kit, "bags", edge(1)),
     p = posed(0.9),
     // Throwing along +x, with the right hand towards +z.
     wx = (b: { x: number }) => X + b.x,
     sacks = Array.from({ length: 8 }, (_, i) =>
-      kit.make([
-        [0, -0.035, 0, 0.16, 0.07, 0.16, i % 2 ? 0x2f74c0 : 0xffd04a, 0.35],
-        [0, 0.03, 0, 0.06, 0.012, 0.06, 0xfff6ec, 0.4],
-      ]),
+      kit.make(
+        i % 2
+          ? [
+              [0, -0.035, 0, 0.16, 0.07, 0.16, 0x2f74c0, 0.35],
+              [0, 0.03, 0, 0.06, 0.012, 0.06, 0xfff6ec, 0.4],
+            ]
+          : held("sacks"),
+      ),
     )
   e.empty([X - 6, X + 11, Z - 4, Z + 4])
   kit.make(board).at(X + FOOT, gy, Z, PI / 2)
@@ -245,7 +249,7 @@ export function cornhole(w: Field): Sport {
         ? "All square"
         : a > b
           ? `${a - b} to you`
-          : `${b - a} to ${foes[min(4, wins)]}`,
+          : `${b - a} to ${him.who.name}`,
       a < b,
     )
     w.sound(a > b ? "roar" : a < b ? "gasp" : "tap")
@@ -299,7 +303,7 @@ export function cornhole(w: Field): Sport {
           w.sound("coin")
           if (who?.mine) holes++
           if (b)
-            w.shout(who?.mine ? "In the hole!" : "He drained it", !who?.mine)
+            w.shout(who?.mine ? "In the hole!" : "They drained it", !who?.mine)
         } else if (hit) w.sound(hit === "board" ? "thump" : "thud")
       }
       if (
@@ -322,11 +326,15 @@ export function cornhole(w: Field): Sport {
           // Twelve times round and it goes to whoever is ahead.
           if (mine >= WIN || his >= WIN || rounds >= 12) {
             rounds = 0
-            if (mine > his) wins++
-            if (mine > his && wins < foes.length && w.endless) {
+            if (mine > his) {
+              beat(him.who)
+              wins++
+            }
+            if (mine > his && wins < 7 && w.endless) {
               score += 10
               mine = his = 0
-              w.shout(`Beat him. ${foes[min(4, wins)]} is next`)
+              him.be((wins + edge(1) * 7) / 7)
+              w.shout(`Yours. ${him.who.name} is next`)
               w.sound("all")
               next()
             } else {
@@ -341,11 +349,11 @@ export function cornhole(w: Field): Sport {
                     ),
                 text:
                   !w.endless && wins
-                    ? "He’s bought the next round. That’s only fair."
-                    : wins >= foes.length
-                      ? "You beat his dad. Nobody beats his dad."
+                    ? "The next round’s on them. That’s only fair."
+                    : wins >= 7
+                      ? "You beat the cow. Nobody beats the cow."
                       : wins
-                        ? "He’s bought the next round. That’s only fair."
+                        ? "The next round’s on them. That’s only fair."
                         : "It’s the bags. Everybody agrees it was the bags.",
                 rows: [
                   w.endless
@@ -426,7 +434,7 @@ export function cornhole(w: Field): Sport {
       )
       f.big = `${mine}–${his}`
       const left = 4 - all.filter((b) => b.mine).length
-      f.small = `${foes[min(4, wins)]} · ${left} ${left === 1 ? "bag" : "bags"} left`
+      f.small = `${him.who.name} · ${left} ${left === 1 ? "bag" : "bags"} left`
       f.bar = phase === "power" ? power : -1
       // Short of the hole, so that it slides in.
       const good = (HOLE - (slick < 1 ? 0.95 : 0.62) - 4.6) / 5.8

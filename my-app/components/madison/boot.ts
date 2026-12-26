@@ -1,3 +1,4 @@
+import { held } from "./kitroom"
 import { edge, saw, twisted } from "./ladder"
 import { outfit, person } from "./figures"
 import {
@@ -38,11 +39,7 @@ export function kicking(w: Field): Sport {
     f = frame(44),
     gy = g.low(CX, CZ - 20) ?? e.height(CX, CZ) + 0.6,
     paper = kit.keep(dust(e, 160, 120)),
-    ball = kit.make([
-      [0, -0.12, 0, 0.24, 0.24, 0.34, 0x8a4a2c, 0.2],
-      [0, -0.08, 0, 0.16, 0.16, 0.5, 0x8a4a2c, 0.2],
-      [0, 0.11, 0, 0.05, 0.03, 0.2, 0xfff6ec, 0.6],
-    ]),
+    ball = kit.make(held("football")),
     me = kit.figure(w.body),
     // The holder, seven in front, and as many again who would rather it missed.
     line = Array.from({ length: 14 }, (_, i) =>

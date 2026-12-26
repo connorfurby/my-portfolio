@@ -1,6 +1,7 @@
 import { edge } from "./ladder"
 import type { Bit, Engine, Limb } from "./engine"
 import { posed, stride } from "./play"
+import { held } from "./kitroom"
 import type { SoundName } from "./sound"
 import type { Ground } from "./walk"
 
@@ -41,12 +42,6 @@ const basket: Bit[] = [
   [0, 2.6, 0, 0.1, 2.4, 0.1, 0xfff6ec],
   [0.5, 4.3, 0, 1, 0.7, 0.08, 0xc5203a, 0.6],
 ]
-const disc: Bit[] = [
-  [0, 0, 0, 0.62, 0.1, 0.36, 0xff7a3c, 0.6],
-  [0, 0, 0, 0.36, 0.1, 0.62, 0xff7a3c, 0.6],
-  [0, 0.05, 0, 0.5, 0.09, 0.5, 0xff7a3c, 0.6],
-  [0, 0.12, 0, 0.24, 0.05, 0.24, 0xfff6ec, 0.6],
-]
 export function discs(
   engine: Engine,
   g: Ground,
@@ -58,7 +53,7 @@ export function discs(
 ) {
   const me = body && engine.figure(body),
     p = posed()
-  const flying = engine.make(disc),
+  const flying = engine.make(held("disc")),
     pins = holes.map((h) => {
       const p = engine.make(basket)
       p.at(h.pin[0], g.low(...h.pin) ?? 0, h.pin[1], 0.4)

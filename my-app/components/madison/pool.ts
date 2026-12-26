@@ -1,6 +1,7 @@
 import { edge, matched, twisted } from "./ladder"
 import type { Bit } from "./engine"
-import { outfit, person } from "./figures"
+import { held } from "./kitroom"
+import { beat, opponent } from "./rivals"
 import {
   aim,
   any,
@@ -250,27 +251,15 @@ const drawn = (n: number): Bit[] => {
     ...(n ? ([[0, R, 0, 0.05, 0.004, 0.05, 0xffffff, 0.5]] as Bit[]) : []),
   ]
 }
-const stick: Bit[] = [
-  [0, 0, -0.03, 0.022, 0.022, 0.06, 0x7addd6, 0.4],
-  [0, -0.002, -0.7, 0.028, 0.028, 1.3, 0xe8c890, 0.2],
-  [0, -0.006, -1.75, 0.04, 0.04, 0.85, 0x6a2a34, 0.2],
-]
-const foes = [
-  "Ben",
-  "Ben, trying",
-  "Ben’s big brother",
-  "An alum from 1987",
-  "Somebody with their own cue",
-]
 export function eightBall(w: Field): Sport {
   const { engine: e, hands: k } = w,
     kit = bag(e),
     f = frame(46)
   f.room = true
   const props = Array.from({ length: 16 }, (_, n) => kit.make(drawn(n))),
-    cue = kit.make(stick),
+    cue = kit.make(held("cue")),
     bits = kit.keep(dust(e, 80, 80)),
-    him = kit.figure(person(outfit(41))),
+    him = opponent(kit, "pool", edge(1)),
     p = posed(0.8)
   kit
     .make(
@@ -340,7 +329,8 @@ export function eightBall(w: Field): Sport {
     mine = 0
     me = true
     run = 0
-    w.shout(foes[min(4, Math.floor(level + edge(4)))])
+    him.be((level + edge(6)) / 7)
+    w.shout(him.who.name + ". " + him.who.line)
     next()
     plan = { a: 0, v: HARD }
     if (me) a = 0
@@ -371,6 +361,7 @@ export function eightBall(w: Field): Sport {
     } else if (eight) {
       const won = ready && !cue_ ? me : !me
       if (won) {
+        beat(him.who)
         wins++
         level++
         const got = 100 + left(theirs()) * 10
@@ -502,7 +493,7 @@ export function eightBall(w: Field): Sport {
               wins > 3
                 ? "There’s a trophy on the shelf that’s being quietly moved to your side of it."
                 : wins > 1
-                  ? "Ben has stopped saying “eight ball, corner pocket.”"
+                  ? "Nobody’s saying “eight ball, corner pocket” any more."
                   : wins
                     ? "One frame up on the house. Nobody’s happy about it."
                     : "The table leans a little toward the stairs. Everyone who loses says so.",
@@ -655,7 +646,7 @@ export function eightBall(w: Field): Sport {
           1 - exp(-dt * 6),
         )
       f.big = `${wins}`
-      f.small = `${me ? "You" : foes[min(4, Math.floor(level + edge(4)))]}${mine ? ` · ${mine === 1 ? "Solids" : "Stripes"}, ${left(mine)} left` : " · Open table"}`
+      f.small = `${me ? "You" : him.who.name}${mine ? ` · ${mine === 1 ? "Solids" : "Stripes"}, ${left(mine)} left` : " · Open table"}`
       f.bar = phase === "pull" ? power : -1
       f.lo = 0.3
       f.hi = 0.7

@@ -65,7 +65,7 @@ const gild = (bits: Bit[]): Bit[] =>
     return c
   })
 // What time of year a scene is. The ones that could be any time say so.
-const season = () => {
+export const season = () => {
   const id = current.theme.id
   return /winter|holidays/.test(id)
     ? "W"

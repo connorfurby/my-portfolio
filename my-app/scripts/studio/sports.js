@@ -833,4 +833,19 @@ shots["r-regatta"] = boating([-900, -640, -60, 0.1], true)
   again("lakefront", "bat")
   again("monona", "skate", cold)
   again("causeway", "puck", cold)
+  // The tables, indoors and out: t-pool-chasers and so on.
+  const table = (of, ids) =>
+    ids.split(" ").forEach((id) => {
+      const game = of === "board" ? "chess" : of
+      shots[`t-${of}-${id}`] = {
+        ...shots["o-" + game],
+        go: `roam:out-${game}@${id}`,
+      }
+    })
+  table(
+    "pool",
+    "whiskey-jacks plaza chasers city-bar churchkey sellery sac ogg paradise",
+  )
+  table("pong", "witte ogg chadbourne nick park union mall kron")
+  table("board", "collegelibrary bookstore park mall square hill")
 }
