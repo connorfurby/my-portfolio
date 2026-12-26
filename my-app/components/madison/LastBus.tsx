@@ -695,7 +695,6 @@ export default function LastBus({ leave }: { leave: () => void }) {
           id="royale"
           name="Last one off the 80"
           line="Fifty people, one bus, no return ticket"
-          shot="royale"
           keys="royale"
           thumbs={thumbs}
           pick={() => again((n) => n + 1)}

@@ -174,7 +174,7 @@ export const sills: Record<string, [x: number, z: number, out: number]> = {
   "STELLAS BAKERY": [-1777.1, 796.9, 3.13],
   "INDIE COFFEE": [-1785.7, 791.1, 1.55],
   FABIOLAS: [-1894, 808, 1.57],
-  "NAMS NOODLE": [-1912, 764.5, -0.01],
+  "NAMS NOODLE": [-1912, 765.5, -0.01],
   "GREENBUSH BAKERY": [-2046.9, 754, -0.01],
   LEOPOLDS: [-1905, 801, 3.14],
   "BUDGET BICYCLE": [-1792, 766.3, -0.01],

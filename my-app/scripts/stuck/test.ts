@@ -162,7 +162,14 @@ const run = async () => {
         off++
         console.log("  can't reach", q.label, "in", d.name)
       }
-    const w = feet(d.name, X + r.start[0], Z + r.start[1], Y + 1.2, ground, 20)
+    const w = feet(
+      d.name,
+      X + r.start[0],
+      Z + r.start[1],
+      Y + 1.2 + (r.floor(r.start[0], r.start[1]) ?? 0),
+      ground,
+      20,
+    )
     if (w && w.worst > 6) {
       off++
       console.log("  stuck in", d.name, JSON.stringify(w))

@@ -387,7 +387,7 @@ export default function CraftStage({
           id={own}
           name={spec.name}
           line={spec.line}
-          shot={"c-" + id}
+          wet={!/plane|jet$|train/.test(id)}
           keys={id}
           thumbs={spec.thumbs}
           modes={spec.modes}

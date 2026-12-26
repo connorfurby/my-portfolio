@@ -1,3 +1,4 @@
+import { kohl } from "./arena"
 import { outdoors } from "./outdoors"
 import type { Bit } from "./engine"
 import { annex } from "./annex"
@@ -1927,7 +1928,7 @@ export const doors = (): Door[] =>
     own(bowling, "Seven lanes. One of them is yours."),
     own(big.geology, "A mastodon, a duck-billed dinosaur and rocks that glow."),
     own(big.babcock, "About twenty flavors, all made down the hall."),
-    own(big.kohl, "Center court, and somebody left a ball out."),
+    own(kohl, "Center court, and somebody left a ball out."),
     own(big.field, "The Barn, since 1930. Volleyball lives here."),
     ...Object.values(outdoors).map((o) =>
       own(o.room, o.line, "edges" in o ? o.edges : undefined),

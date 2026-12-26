@@ -28,7 +28,7 @@ export const surveyed = (height: (x: number, z: number) => number) => {
 let s = 97
 const rand = () => (s = (s * 16807) % 2147483647) / 2147483647,
   any = (a: number, b: number) => a + rand() * (b - a)
-const WEST = -346,
+const WEST = -353,
   MOUND: P2 = [-303, 241],
   HUT: P2 = [-318, 203]
 const gravel = 0xa89c84,
@@ -490,12 +490,12 @@ export function pointRoom(): Room {
   return {
     ...pointDoor,
     out: PI / 2,
-    start: [TRAIL[3][0], TRAIL[3][1], look],
+    start: [TRAIL[8][0], TRAIL[8][1], look],
     bits: squared(bits),
     pictures,
     lid: 60,
     spots: [
-      { at: TRAIL[1], r: 4, label: "Walk back to the path", act: "out" },
+      { at: TRAIL[3], r: 4, label: "Walk back to the path", act: "out" },
       {
         at: FIRE,
         r: 5.4,

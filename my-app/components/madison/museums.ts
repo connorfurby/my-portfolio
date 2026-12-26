@@ -1,8 +1,8 @@
 import type { Bit } from "./engine"
 import { fit, pendant, plant, sheet, table } from "./interiors"
 
-// Six more real rooms, from photos and from what each place says about itself:
-// the Geology Museum in Weeks Hall, the Babcock Dairy Store, the Kohl Center, the
+// Five more real rooms, from photos and from what each place says about itself:
+// the Geology Museum in Weeks Hall, the Babcock Dairy Store, the
 // Field House, the Wisconsin Veterans Museum and the Discovery Building.
 const { PI, sin, cos, abs, floor, max, round } = Math
 const oak = 0x7a4a30,
@@ -44,7 +44,7 @@ const fan = (x: number, y: number, z: number, n: number): Bit[] => {
   ]
 }
 // Letters and logos laid in the floor, a square at a time.
-const inlay = (
+export const inlay = (
   rows: string[],
   x: number,
   y: number,
@@ -72,7 +72,7 @@ const inlay = (
     }
     return out
   })
-const bigW = [
+export const bigW = [
   "WWWW.WWWW.WWWW",
   ".WW...WW...WW.",
   ".WW...WW...WW.",
@@ -717,7 +717,7 @@ const stands = (
       ]
     }),
   )
-const hoop = (z: number, s: number): Bit[] => [
+export const hoop = (z: number, s: number): Bit[] => [
   [0, 0, z + s * 3.4, 1.6, 1.2, 2.4, red],
   [0, 1.2, z + s * 3, 0.4, 3.4, 0.4, ink],
   [0, 4.3, z + s * 1.7, 0.36, 0.36, 3, ink],
@@ -761,7 +761,7 @@ const hoop = (z: number, s: number): Bit[] => [
     ]
   }),
 ]
-const ring = (
+export const ring = (
   x: number,
   z: number,
   r: number,
@@ -786,197 +786,6 @@ const ring = (
       ],
     ]
   })
-export const kohl = () =>
-  fit({
-    id: "kohl",
-    aside: 5,
-    name: "The Kohl Center",
-    door: [-1030, 515.6],
-    label: "Go into the Kohl Center",
-    out: PI,
-    words: "Section 101, row floor. The ball’s still bouncing.",
-    w: 52,
-    l: 66,
-    h: 24,
-    wall: 0x4a3a50,
-    dado: 0x7d1730,
-    tiles: [0x5a5468, 0x544e62],
-    tile: 4,
-    dark: true,
-    solids: [
-      [-19, 3, 14, 52],
-      [19, 3, 14, 52],
-      [0, 30, 26, 6],
-      [0, 27.6, 2, 3.4],
-      [0, -21.6, 2, 3.4],
-      [-11.6, 3, 1.2, 14],
-    ],
-    spots: [
-      { at: [0, 14], r: 5, label: "Play a game", act: "play:kohl" },
-      {
-        at: [0, 3],
-        r: 3.4,
-        label: "Stand on the W",
-        act: "say:Seventeen thousand seats, and tonight they’re all looking at your shoes.",
-      },
-    ],
-    folk: [
-      {
-        at: [-8, 9],
-        face: 1,
-        seed: 14,
-        name: "A manager",
-        say: [
-          "Shoot all you want. Just don’t run across the W in wet boots.",
-          "Hockey nights we take the whole floor up. There’s ice under there.",
-        ],
-      },
-      { at: [6, 20], face: 3.6, seed: 29 },
-      { at: [3.4, 21.4], face: 4, seed: 66, wave: true },
-    ],
-    bits: [
-      // Maple, in long boards, inside a red border.
-      [0, 0, 3, 24.6, 0.03, 45.4, 0xa81c34],
-      ...many(22, (i) => [
-        [
-          -10.5 + i,
-          0.02,
-          3,
-          1,
-          0.035,
-          41.6,
-          [0xe0b078, 0xd8a66c, 0xe6b980][(i * 7) % 3],
-        ],
-      ]),
-      // Lines: midcourt, lanes, arcs.
-      [0, 0.06, 3, 22, 0.03, 0.12, white],
-      ...ring(0, 3, 3.9, white),
-      ...[-1, 1].flatMap((s): Bit[] => [
-        [s * 11, 0.06, 3, 0.12, 0.03, 41.6, white],
-        [0, 0.06, 3 + s * 20.8, 22, 0.03, 0.12, white],
-        [0, 0.055, 3 + s * 17.1, 7, 0.03, 7.4, 0xb8263c],
-        [0, 0.065, 3 + s * 13.4, 7, 0.03, 0.12, white],
-        ...ring(0, 3 + s * 13.4, 2.6, white),
-        ...ring(
-          0,
-          3 + s * 18.6,
-          9.6,
-          white,
-          s > 0 ? PI * 1.08 : PI * 0.08,
-          s > 0 ? PI * 1.92 : PI * 0.92,
-          30,
-        ),
-      ]),
-      [0, 0.065, 3, 7.4, 0.03, 0.2, 0xe0b078],
-      ...inlay(bigW, 0, 0.09, 3, 0.52, { W: red }),
-      ...hoop(25.4, 1),
-      ...hoop(-19.4, -1),
-      // Benches and the scorer's table.
-      [-11.6, 0, 3, 0.9, 1.4, 9, red],
-      [-11.1, 0.4, 3, 0.1, 0.7, 8.6, 0xffe6ea, 0.7],
-      ...many(8, (i) => [
-        [-11.6, 0, -8.5 + i * 0.9 - (i > 3 ? -15.6 : 0), 0.8, 0.8, 0.7, ink],
-      ]),
-      ...stands(13.2, 3, 50, 7, 0.72, 0.6, 0xb8202e, 1, 0.72),
-      // The deck above, with a lit ribbon along its lip.
-      ...[-1, 1].flatMap((s): Bit[] => [
-        [s * 23.4, 9.2, 3, 5.4, 1.2, 56, 0x3f394e],
-        [s * 20.6, 9.5, 3, 0.2, 0.7, 56, 0xff3a4c, 1],
-        ...many(4, (r): Bit[] => [
-          [s * (21.4 + r * 1.2), 10.4, 3, 1.2, r * 1 + 0.3, 56, 0x4a4458],
-          ...many(34, (i): Bit[] =>
-            dice(i * 5.3 + r * 9 + s * 21) < 0.66
-              ? fan(
-                  s * (21.4 + r * 1.2),
-                  10.7 + r,
-                  -23.6 + i * 1.6,
-                  i * 2 + r * 60 + s * 3,
-                )
-              : [],
-          ),
-        ]),
-      ]),
-      // The student end.
-      ...many(5, (r) => [
-        [0, 0, 28.4 + r * 1.1, 25, 0.8 + r * 0.9, 1.1, 0x4a4458],
-        ...many(17, (i): Bit[] =>
-          dice(i + r * 31) < 0.92
-            ? fan(-12 + i * 1.5, 0.8 + r * 0.9, 28.4 + r * 1.1, i * 6 + r)
-            : [],
-        ),
-      ]),
-      // The big board in the middle, hung on cables.
-      ...[-1, 1].flatMap((a) =>
-        [-1, 1].map((b): Bit => [
-          a * 2.6,
-          17.4,
-          3 + b * 2.6,
-          0.12,
-          6.6,
-          0.12,
-          iron,
-        ]),
-      ),
-      [0, 13, 3, 7.4, 4.4, 7.4, ink],
-      [0, 12.4, 3, 8, 0.6, 8, red],
-      [0, 17.4, 3, 7.8, 0.4, 7.8, red],
-      // Trusses and rows of white light.
-      ...many(8, (i) => [
-        [0, 21.6, -28 + i * 8.4, 52, 0.5, 0.5, iron],
-        ...many(6, (k): Bit[] => [
-          [-20 + k * 8, 21.2, -28 + i * 8.4, 2.4, 0.3, 0.9, 0xf4f8ff, 1],
-        ]),
-      ]),
-    ],
-    pictures: [
-      ...[PI, 0].map((yaw, i) => ({
-        wide: 6.8,
-        high: 3.8,
-        at: [0, 15.2, 3 + (i ? 3.76 : -3.76)] as [number, number, number],
-        yaw,
-        w: 136,
-        h: 76,
-        draw: sheet(
-          136,
-          76,
-          "#0c0a1e",
-          [
-            ["BADGERS", 10, 8, 14, "#ff5a68"],
-            ["VISITORS", 78, 11, 10, "#c8c0e0"],
-            ["68", 18, 28, 26, "#ffd04a"],
-            ["67", 84, 28, 26, "#ffd04a"],
-            ["2ND HALF  0:00", 28, 60, 10, "#7addd6"],
-          ],
-          (c) => {
-            c.fillStyle = "#c5203a"
-            c.fillRect(0, 0, 136, 3)
-            c.fillRect(0, 73, 136, 3)
-            c.fillRect(67, 8, 1, 44)
-          },
-        ),
-      })),
-      ...(
-        [
-          ["NCAA", "CHAMPIONS", "1941"],
-          ["FINAL FOUR", "2000", "MEN"],
-          ["FINAL FOUR", "2014 2015", "MEN"],
-        ] as const
-      ).map(([a, b, d], i) => ({
-        wide: 5.4,
-        high: 3.6,
-        at: [-8 + i * 8, 15.4, 32.8] as [number, number, number],
-        yaw: PI,
-        w: 90,
-        h: 60,
-        draw: sheet(90, 60, i ? "#fff6ec" : "#c5203a", [
-          [a, 45 - a.length * 3.6, 8, 12, i ? "#c5203a" : "#fff6ec"],
-          [b, 45 - b.length * 3.6, 25, 12, i ? "#241c3a" : "#fff6ec"],
-          [d, 45 - d.length * 3.6, 42, 12, i ? "#c5203a" : "#ffd04a"],
-        ]),
-      })),
-    ],
-  })
-
 // ------------------------------------------------------------ The Field House
 export const field = () =>
   fit({

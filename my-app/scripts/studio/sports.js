@@ -338,6 +338,8 @@ Object.assign(shots, {
   },
   "o-hoops": hoop("hoops"),
   "t-sellery": hoop("hoops@sellery"),
+  "t-waterfront": hoop("hoops@waterfront"),
+  "t-beach": spike("volley@beach"),
   "o-kohl": { ...hoop("kohl"), flat: true },
   "o-rally": out("rally", { cams: tennis }),
   "t-kronshage": out("rally@kronshage", { cams: tennis }),

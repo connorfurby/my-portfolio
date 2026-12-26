@@ -1,4 +1,5 @@
 "use client"
+import { rate, twisted, twistOff } from "./twists"
 import { useEffect, useRef, useState } from "react"
 import type { Engine, Free } from "./engine"
 import { flight, type Track } from "./flight"
@@ -75,6 +76,7 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
           if (held.has("d") || held.has("arrowright")) x += 1
           if (held.has("w") || held.has("arrowup")) y += 1
           if (held.has("s") || held.has("arrowdown")) y -= 1
+          if (twisted("mirror")) x = -x
           return {
             x: Math.max(-1, Math.min(1, x)),
             y: Math.max(-1, Math.min(1, y)),
@@ -83,7 +85,7 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
         drag() {
           const { x, y } = moved
           moved.x = moved.y = 0
-          return { x, y }
+          return { x: twisted("mirror") ? -x : x, y }
         },
         zoom() {
           const z = moved.zoom
@@ -96,7 +98,7 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
       })
       set("ready")
       time += dt
-      play.frame(dt, time)
+      play.frame(dt * rate(), time)
     }
     const down = (e: KeyboardEvent) => {
       if (busy() || e.metaKey || e.ctrlKey) return held.clear()
@@ -303,6 +305,7 @@ export function useStage(on: boolean, run: Run, leave: () => void) {
     return () => {
       alive = false
       play?.stop?.()
+      twistOff()
       if (document.pointerLockElement) document.exitPointerLock()
       flight.tracks.delete(track)
       flight.free = null

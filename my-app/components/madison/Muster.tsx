@@ -5,7 +5,7 @@ import { armOf, rarity } from "./arms"
 import type { Bit } from "./engine"
 import { armRank } from "./mastery"
 import { Pips } from "./Levels"
-import { Keys } from "./GameMenu"
+import { Keys, Way } from "./GameMenu"
 import Turntable from "./Turntable"
 
 // What a round of anything with a blaster starts from: whoever is playing,
@@ -18,20 +18,7 @@ export type MusterPlace = {
   note?: ReactNode
 }
 const step = <T extends { id: string }>(list: T[], now: string, by: number) =>
-  list[
-    (list.findIndex((v) => v.id === now) + by + list.length) % list.length
-  ]
-const Way = ({ back }: { back?: boolean }) => (
-  <svg viewBox="0 0 7 9" shapeRendering="crispEdges" aria-hidden>
-    <path
-      d={
-        back
-          ? "M5 0h2v2H6v1H5v1H4v1h1v1h1v1h1v2H5V8H4V7H3V6H2V5H1V4h1V3h1V2h1V1h1z"
-          : "M2 0H0v2h1v1h1v1h1v1H2v1H1v1H0v2h2V8h1V7h1V6h1V5h1V4H5V3H4V2H3V1H2z"
-      }
-    />
-  </svg>
-)
+  list[(list.findIndex((v) => v.id === now) + by + list.length) % list.length]
 export default function Muster({
   modes,
   mode,
@@ -193,7 +180,9 @@ export default function Muster({
                   style={{ ["--rare" as string]: rarity[a.rare][1] }}
                   aria-label={`${a.name}, rank ${armRank(id)}. Change it in the armory`}
                   onClick={() =>
-                    dispatchEvent(new CustomEvent("explore", { detail: "arms" }))
+                    dispatchEvent(
+                      new CustomEvent("explore", { detail: "arms" }),
+                    )
                   }
                 >
                   <Turntable bits={models[i] ?? a.bits} wide={104} high={46} />

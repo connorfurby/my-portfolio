@@ -1,5 +1,6 @@
 import type { Bit, Engine, Figure, Limb, Pose, Prop, Swarm } from "./engine"
 import type { SoundName } from "./sound"
+import { twisted } from "./twists"
 import type { Ground } from "./walk"
 
 // What every sport played out in the city has in common. One of these takes the
@@ -122,8 +123,13 @@ export type Field = {
   // Indoors, where in the building it is played.
   at?: V3
   from?: From
-  // Somewhere other than where it is usually played, outdoors.
+  // Somewhere other than where it is usually played, outdoors, and which way
+  // the place runs when that isn't north and south. The game never knows: see
+  // askew().
   spot?: P2
+  turn?: number
+  // For one that only knows its own spot: where that is.
+  home?: P2
   // And which of those places it is.
   turf?: string
   sound(s: SoundName): void
@@ -405,4 +411,153 @@ export const cheer = (
       any(0.9, 1.9),
       5,
     )
+}
+
+// ----------------------------------------------- somewhere else, or some other way
+// Every game is written for one spot, and to run north and south. This is one of
+// them stood somewhere else, some other way round, or with one of the twists on:
+// whatever it puts in the world is moved on the way out, and whatever it asks about
+// the ground is moved on the way in. The game never knows.
+export function askew(make: (w: Field) => Sport): (w: Field) => Sport {
+  return (w) => {
+    const turn = w.turn ?? 0,
+      to = w.spot ?? [0, 0],
+      from = w.home ?? to,
+      heads = twisted("heads"),
+      scale = twisted("tiny") ? 0.56 : twisted("giant") ? 1.7 : 1,
+      quake = twisted("quake"),
+      box_ = twisted("box")
+    if (!turn && !w.home && !heads && scale === 1 && !quake && !box_)
+      return make(w)
+    const c = cos(turn),
+      s = sin(turn),
+      [A, B] = from,
+      [TX, TZ] = to,
+      X = (x: number, z: number) => TX + (x - A) * c + (z - B) * s,
+      Z = (x: number, z: number) => TZ - (x - A) * s + (z - B) * c,
+      e = w.engine,
+      prop = (p: Prop): Prop => ({
+        at: (x, y, z, yaw = 0, pitch, roll, size) =>
+          p.at(X(x, z), y, Z(x, z), yaw + turn, pitch, roll, size),
+        show: (on) => p.show(on),
+        drop: () => p.drop(),
+      }),
+      grown = (limbs: Limb[]) =>
+        heads
+          ? limbs.map((l, i) =>
+              i === 1
+                ? {
+                    ...l,
+                    bits: l.bits.map((b): Bit => {
+                      const q = [...b] as Bit
+                      for (let k = 0; k < 6; k++) (q as number[])[k] *= 1.8
+                      return q
+                    }),
+                  }
+                : l,
+            )
+          : limbs,
+      kept: Pose = { x: 0, y: 0, z: 0, yaw: 0 },
+      engine: Engine = {
+        ...e,
+        height: (x, z) => e.height(X(x, z), Z(x, z)),
+        foot: (x, z) => e.foot(X(x, z), Z(x, z)),
+        make: (...a) => prop(e.make(...a)),
+        panel: (...a) => {
+          const p = e.panel(...a)
+          return { ...p, ...prop(p) }
+        },
+        figure: (limbs, ...a) => {
+          const f = e.figure(grown(limbs), ...a)
+          return {
+            pose(p) {
+              Object.assign(kept, p)
+              kept.x = X(p.x, p.z)
+              kept.z = Z(p.x, p.z)
+              kept.yaw = p.yaw + turn
+              if (scale !== 1) kept.size = (p.size ?? 1) * scale
+              f.pose(kept)
+            },
+            show: (on) => f.show(on),
+            drop: () => f.drop(),
+          }
+        },
+        swarm: (n) => {
+          const q = e.swarm(n)
+          return {
+            set: (i, x, y, z, ...rest) =>
+              q.set(i, X(x, z), y, Z(x, z), ...rest),
+            draw: (k) => q.draw(k),
+            drop: () => q.drop(),
+          }
+        },
+        empty(area) {
+          if (!area) return e.empty(area)
+          const [a, b, p, q] = area,
+            u = [X(a, p), X(a, q), X(b, p), X(b, q)],
+            v = [Z(a, p), Z(a, q), Z(b, p), Z(b, q)]
+          e.empty([min(...u), max(...u), min(...v), max(...v)])
+        },
+        fell(gone) {
+          // The other way round: it is told about real trees.
+          e.fell(
+            gone &&
+              ((x, y, z, size) => {
+                const u = x - TX,
+                  v = z - TZ
+                return gone(A + u * c - v * s, y, B + u * s + v * c, size)
+              }),
+          )
+        },
+      },
+      g = w.ground,
+      ground: Ground = {
+        ...g,
+        floor: (x, z, y) => g.floor(X(x, z), Z(x, z), y),
+        low: (x, z) => g.low(X(x, z), Z(x, z)),
+        over: (x, z, y) => g.over(X(x, z), Z(x, z), y),
+      },
+      game = make({
+        ...w,
+        spot: w.home ? undefined : w.spot,
+        engine,
+        ground,
+        done: (r) =>
+          w.done(
+            r.to
+              ? {
+                  ...r,
+                  to: {
+                    x: X(r.to.x, r.to.z),
+                    z: Z(r.to.x, r.to.z),
+                    yaw: r.to.yaw + turn,
+                  },
+                }
+              : r,
+          ),
+      }),
+      seen = frame()
+    return {
+      frame(dt, time) {
+        const f = game.frame(dt, time)
+        Object.assign(seen, f)
+        const [ex, ey, ez] = f.eye,
+          [lx, ly, lz] = f.look,
+          up = box_ ? 9 : scale > 1 ? 1.6 : 0,
+          k = box_ ? 1.5 : scale > 1 ? 1.45 : 1,
+          x = lx + (ex - lx) * k,
+          z = lz + (ez - lz) * k
+        seen.eye = [X(x, z), ey + up, Z(x, z)]
+        seen.look = [X(lx, lz), ly, Z(lx, lz)]
+        if (quake) {
+          seen.roll = f.roll + sin(time * 13) * 0.018 + sin(time * 2.1) * 0.03
+          seen.eye[1] += sin(time * 17) * 0.07
+          seen.look[0] += sin(time * 11) * 0.12
+          seen.look[1] += sin(time * 15) * 0.1
+        }
+        return seen
+      },
+      drop: () => game.drop(),
+    }
+  }
 }

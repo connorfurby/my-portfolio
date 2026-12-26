@@ -38,6 +38,7 @@ import { buildGarden } from "./garden"
 import { builder } from "./edifice"
 import { buildAcademy, onAcademy } from "./academy"
 import { buildCamp, onCamp } from "./camp"
+import { buildWaterfront, graded, onWaterfront, openHere } from "./waterfront"
 import { buildMosse } from "./mosse"
 import { BASCOM_X, buildHalls, buildOld, clad, hallIds } from "./halls"
 import { buildFields, fieldHalls, trueHeights } from "./fields"
@@ -93,8 +94,12 @@ export function terrain({ pixels, w, h, level }: MapData) {
     const hills = rise(x, z)
     return d <= 0.5
       ? -1.4
-      : (1.2 + min(d / 22, 7) + hills * smooth(0, 90, d)) * LIFT +
-          (level ? cut(level, x, z) : 0)
+      : graded(
+          x,
+          z,
+          (1.2 + min(d / 22, 7) + hills * smooth(0, 90, d)) * LIFT +
+            (level ? cut(level, x, z) : 0),
+        )
   }
 }
 
@@ -996,7 +1001,8 @@ export function buildCampus(
       onKohl(p) ||
       onShore(p) ||
       onAcademy(p) ||
-      onCamp(p)
+      onCamp(p) ||
+      onWaterfront(p)
     )
       continue
     let mx = 0,
@@ -2510,7 +2516,7 @@ export function buildCampus(
     if (inMorgridge(x, z) || (x > -1970 && x < -1760 && z > 235 && z < 292))
       continue
     if (clear.some(([a, b, r]) => hypot(x - a, z - b) < r)) continue
-    if (onPoint(x - POINT[0], z - POINT[1])) continue
+    if (openHere(x, z) || onPoint(x - POINT[0], z - POINT[1])) continue
     const pine = view.getUint8(at + 5)
     kept.push(
       x,
@@ -2612,6 +2618,7 @@ export function buildCampus(
   buildMosse(kit, works)
   buildAcademy(works)
   buildCamp(kit, works, ground)
+  buildWaterfront(kit)
   buildVerge(kit)
   // Drop whatever a neighbor hides, and brick up the windows it cuts through.
   // A list made for another version of the city is left alone.

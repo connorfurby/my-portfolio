@@ -1,5 +1,6 @@
 import type { SportId } from "./pastimes"
 import type { P2 } from "./play"
+import { ALONG, HOOPS, inPark, SANDLOT } from "./waterfront"
 
 // The same games somewhere else. Each of these is a sport from pastimes.ts and
 // another place to play it, and all of them count toward the same best score.
@@ -13,12 +14,40 @@ export type Turf = {
   start: P2
   see: P2
   spot: P2
+  // Which way it runs, if not north and south. See askew() in play.ts.
+  turn?: number
+  // For a game that only knows its own place: the middle of that.
+  home?: P2
+  // What its picture is called, when that isn't t- and its id.
+  shot?: string
   // On the lake, so it waits for ice.
   icy?: boolean
   // On the lake, so it waits for a thaw.
   wet?: boolean
 }
 export const turfs: Turf[] = [
+  {
+    id: "waterfront",
+    of: "hoops",
+    name: "James Madison Park courts",
+    line: "Two full courts with the lake behind the hoop. Mind where the misses go.",
+    label: "Play pickup",
+    start: inPark(46, -76),
+    see: HOOPS,
+    spot: inPark(57.7, -88.5),
+    turn: ALONG,
+  },
+  {
+    id: "beach",
+    of: "volley",
+    name: "Volleyball at James Madison Beach",
+    line: "Sand, a net and the whole lake to chase the ball into.",
+    label: "Play volleyball",
+    start: inPark(283, -27),
+    see: SANDLOT,
+    spot: SANDLOT,
+    turn: ALONG,
+  },
   {
     id: "sellery",
     of: "hoops",

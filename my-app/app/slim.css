@@ -46,7 +46,7 @@
       .closetSide > *,
       .jukeBox > *,
       .pauseBox > *,
-      .starter > *,
+      .starter > :not(footer),
       .atlas > header
     ) {
     zoom: 0.87;

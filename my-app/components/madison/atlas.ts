@@ -6,6 +6,7 @@ import { errands, people } from "./story"
 import { sites } from "./invaders"
 import { courses } from "./rides"
 import { boards } from "./spots"
+import { BOATS, GATE, inPark, PLAY } from "./waterfront"
 import { BOX, WALL } from "./yard"
 import type { Ground } from "./walk"
 
@@ -541,6 +542,32 @@ export const stations: P2[] = [
   [-2930, -232],
 ]
 const sights: Poi[] = [
+  {
+    id: "gates",
+    name: "Gates of Heaven",
+    kind: "see",
+    at: GATE,
+    stand: inPark(29.3, -8),
+    line: "A synagogue from 1863 that took a ride across town.",
+    tell: "Built on West Washington Avenue in 1863, and one of the oldest synagogue buildings left in the country. In 1971 it was jacked up on 96 aircraft wheels and rolled here to save it. People get married in it now.",
+  },
+  {
+    id: "boathouse",
+    name: "Bernard-Hoover boathouse",
+    kind: "see",
+    at: BOATS,
+    stand: inPark(370, -62),
+    line: "The oldest boathouse on Lake Mendota.",
+    tell: "The Bernards were building and renting boats on this spot from 1855. This one went up in 1915 after the last one burned, and the Mendota Rowing Club has kept its shells in it since 1975.",
+  },
+  {
+    id: "swings",
+    name: "James Madison Park",
+    kind: "see",
+    at: PLAY,
+    stand: inPark(238, -28),
+    line: "Twelve acres of lawn, a beach, two courts and a playground.",
+  },
   {
     id: "abe",
     name: "Abe Lincoln",

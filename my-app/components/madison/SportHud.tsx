@@ -239,15 +239,21 @@ export default function SportHud({
           id={"" + spec.id}
           name={spec.name}
           line={spec.goal}
-          shot={"o-" + spec.id}
+          sport
+          wet={!!spec.wet}
           keys={"" + spec.id}
           thumbs={spec.thumbs}
           leave={stop}
           modes={
             elsewhere.length
               ? [
-                  ["", spec.name, spec.line],
-                  ...elsewhere.map((t): Mode => [keyOf(t), t.name, t.line]),
+                  ["", spec.name, spec.line, "o-" + spec.id],
+                  ...elsewhere.map((t): Mode => [
+                    keyOf(t),
+                    t.name,
+                    t.line,
+                    t.shot ?? "t-" + t.id,
+                  ]),
                 ]
               : undefined
           }

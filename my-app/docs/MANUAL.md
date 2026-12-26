@@ -301,7 +301,14 @@ itself, from `from`, `odds` and `cost`. Collections lists it by itself.
 6. `scripts/studio/sports.js`: how to pose its picture, then make it (see below).
 7. `scripts/sports/play.ts`: a bot that can finish it.
 
-Another place to play the same thing is one entry in `turfs.ts`.
+Another place to play the same thing is one entry in `turfs.ts`: where it is, `turn` if it
+doesn't run north and south, and `home` if the game only knows its own spot. `askew()` in
+`play.ts` moves the whole game there, so the game itself never has to change. Give it a
+picture (`t-` and its id).
+
+The card before a game is `StartCard` in `GameMenu.tsx`, over the real place. Night, snow,
+mirror, big heads and the rest are in `twists.ts`, and work on every game that starts from
+that card. A new one goes in `twists`, and does its work in `askew()` or in `stage.ts`.
 
 ### A vehicle
 The model in `autos.ts`, `cycles.ts` or `flotilla.ts`. Its numbers in `rides.ts`

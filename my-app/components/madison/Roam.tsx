@@ -28,6 +28,7 @@ import {
 } from "./outings"
 import { isSport, pastimes, specOf, type Handy, type Playing } from "./pastimes"
 import {
+  askew,
   hands as idle,
   signpost,
   type From,
@@ -81,6 +82,7 @@ import { drawMini } from "./minimap"
 import { mark } from "./models"
 import { traces, type Traces } from "./traces"
 import { surveyed } from "./picnic"
+import { dress, rate, twisted, twistOff, undress } from "./twists"
 import { groundOf, placeOf, type Room } from "./rooms"
 import {
   day,
@@ -821,6 +823,7 @@ export default function Roam({
         setTheme("winter", false, false)
         thawed = () => setTheme(was.id, was.live, false)
       }
+      dress()
       held.clear()
       tell(false)
       toastUp("")
@@ -863,8 +866,12 @@ export default function Roam({
           const still = busy() || cardOn.current
           if (still || told) h.x = h.y = h.dx = h.dy = 0
           h.aspect = innerWidth / innerHeight
-          const step = still ? 0 : min(dt, 0.05)
+          const step = still ? 0 : min(dt, 0.05) * rate()
           clock += step
+          if (twisted("mirror")) {
+            h.x = -h.x
+            h.dx = -h.dx
+          }
           const f = mine_.sport.frame(step, clock)
           h.hits = h.lets = h.hits2 = h.hitsL = h.dx = h.dy = 0
           h.pick = -1
@@ -897,13 +904,15 @@ export default function Roam({
         .begin()
         .then((make) => {
           if (dropped_()) return
-          mine_.sport = make({
+          mine_.sport = askew(make)({
             engine: e,
             ground: g,
             body: dressed({ ...outfit, hand: "none" }),
             hands: mine_.hands,
             from,
             spot: turf?.spot,
+            turn: turf?.turn,
+            home: turf?.home,
             turf: turf?.id,
             endless: long,
             at: spot && [
@@ -943,6 +952,7 @@ export default function Roam({
       game = null
       match = null
       offLevel()
+      undress()
       thawed?.()
       thawed = null
       if (document.pointerLockElement) document.exitPointerLock()
@@ -955,7 +965,10 @@ export default function Roam({
       after = null
       then?.(to)
     }
-    sit.current = () => leaveSport()
+    sit.current = () => {
+      leaveSport()
+      twistOff()
+    }
     again.current = () => {
       if (!match) return
       const { id, where } = match

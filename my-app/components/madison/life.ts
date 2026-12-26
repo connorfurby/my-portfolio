@@ -34,6 +34,7 @@ import {
   FLOOR as LOBBY,
 } from "./morgridge"
 import { stroll as gardenWalk } from "./garden"
+import { inPark } from "./waterfront"
 import { BEACH, COURTS, SELLERY, TURF } from "./west"
 import { eased, traffic as driven, type Network } from "./roads"
 import { homeward, lakePath, STAIR, willow } from "./dorm"
@@ -1516,6 +1517,52 @@ export function cast(
       o[4] = 0
     })
   })
+  // James Madison Park: a run on the near court, and people on the sand.
+  for (let i = 0; i < 6; i++)
+    add(
+      K.walk + (i % 3) * 4,
+      3,
+      (t, o) => {
+        const side = i < 3 ? -1 : 1,
+          u = 46 + side * (4 + (i % 3) * 2.6 + sin(t * 0.8 + i * 2) * 1.6),
+          [x, z] = inPark(
+            u,
+            -106.5 + ((i % 3) - 1) * 3.4 + sin(t * 1.1 + i) * 1.2,
+          )
+        o[0] = x
+        o[2] = z
+        o[1] = height(x, z)
+        o[3] = -side * 0.72
+        o[4] = side * 0.69
+      },
+      2,
+      4,
+    )
+  add(K.ball, 0.9, (t, o) => {
+    const q = sin(t * 1.4),
+      [x, z] = inPark(46 + q * 9, -106.5 + sin(t * 0.9) * 3)
+    o[0] = x
+    o[2] = z
+    o[1] = height(x, z) + 1.7 + (1 - q * q) * 2.6
+    o[3] = 1
+    o[4] = 0
+  })
+  for (let i = 0; i < 7; i++) {
+    const [x, z] = inPark(257 + i * 7, -59 - (i % 3) * 2.4)
+    add(
+      K.walk + (i % 3) * 4,
+      3,
+      (t, o) => {
+        o[0] = x + sin(t * 0.21 + i * 2.2) * 2.6
+        o[2] = z + sin(t * 0.21 + i * 2.2) * -2.4
+        o[1] = height(o[0], o[2])
+        o[3] = cos(t * 0.21 + i * 2.2)
+        o[4] = -cos(t * 0.21 + i * 2.2)
+      },
+      1,
+      4,
+    )
+  }
   // Two on two behind Witte, and the ball going back and forth.
   BEACH.forEach(([x, z], c) => {
     for (let i = 0; i < 4; i++)

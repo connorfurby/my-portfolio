@@ -3,6 +3,7 @@
 // They hold distances rather than colours, so kerbs, path edges and lane lines
 // stay sharp however close the camera gets. scripts/ground traced the paving
 // from aerial photographs.
+import { slabs } from "./waterfront"
 import type { MapData } from "./campus"
 
 // The mapped area, as in campus.ts, at two and a half metres a pixel.
@@ -99,7 +100,7 @@ export function readPaved(data: ArrayBuffer | null) {
     }
     out.push(ring)
   }
-  return out
+  return out.concat(slabs)
 }
 // How far each spot is from the nearest edge: under 128 on the paving, over it
 // off. Only a band along the edges is worked out.
