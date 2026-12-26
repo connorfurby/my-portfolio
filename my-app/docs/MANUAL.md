@@ -372,6 +372,11 @@ takes the same entry as the odd games below, so nothing else has to know. Give i
 one, and the bot called `running` in `romp.ts` can already play it. Its picture is one line
 at the end of `scripts/studio/sports.js`.
 
+Aiming at a round target (archery, axes, darts) is `bullseye.ts`, and getting closer than
+somebody else (bocce, shuffleboard, horseshoes) is `bowls.ts`: again a set of rules each.
+A lane laid on a lawn has to pass its box as the second argument of `engine.empty`, which
+cuts the grass there, or blades come up through it.
+
 Two sides and a ball are all `squad.ts`: a new one is a set of rules at the bottom of it
 (where, how big, what carries the ball, what a score is) and an entry in `contests.ts` with
 `...versus`. The `teaming` bot in `romp.ts` plays any of them.

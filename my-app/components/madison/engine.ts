@@ -1582,6 +1582,7 @@ export async function createEngine(canvas: HTMLCanvasElement, root = "/map/") {
     uAlone: { value: 0 },
     // A patch of town with nobody in it: west, east, north, south.
     uEmpty: { value: new Vector4(0, 0, 0, 0) },
+    uMown: { value: new Vector4(0, 0, 0, 0) },
     uSky: { value: sky },
     uMap: { value: mask },
     uStreets: { value: paint },
@@ -5242,8 +5243,13 @@ void main(){
       }
       return false
     },
-    empty(box: [number, number, number, number] | null) {
+    // Clears people out of a box, and cuts the grass in another.
+    empty(
+      box: [number, number, number, number] | null,
+      mown?: [number, number, number, number],
+    ) {
       uniforms.uEmpty.value.set(...(box ?? [0, 0, 0, 0]))
+      uniforms.uMown.value.set(...(mown ?? [0, 0, 0, 0]))
     },
     // What the right side of the screen shows, and where it starts.
     xray(layer: number, split: number) {

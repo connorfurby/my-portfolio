@@ -91,6 +91,52 @@ const running: Brain = (f, t, s) => {
   if (random() < (1 - s) ** 2 * 0.03) out.second = true
   return out
 }
+// A sight to put on something, held until it settles. See bullseye.ts.
+let grip = 0,
+  slack = 0
+const aiming: Brain = (f, t, s) => {
+  const { me, to, n } = probe
+  if (!me || !to) return {}
+  const dx = to.x - Number(me.x),
+    dy = to.z - Number(me.z),
+    much = f.lo < 0.5 && f.main === "Let go" ? 6 : 9
+  if (n === 1) {
+    slack += 1 / 40
+    if (slack > 1.2 + random()) {
+      slack = 0
+      grip = 1
+    }
+  } else if (n === 2 && random() < 0.05 + s * 0.6) grip = 0
+  const d = hypot(dx, dy) * much
+  return {
+    x: max(-1, min(1, dx * much * s + (random() - 0.5) * (1 - s) * 2)),
+    y: max(-1, min(1, dy * much * s + (random() - 0.5) * (1 - s) * 2)),
+    main: !!grip && d > -1,
+  }
+}
+// A line and how hard. See bowls.ts.
+let miss_ = 0,
+  hold_ = false
+const rolling: Brain = (f, t, s) => {
+  const { me, to, n } = probe
+  if (!me || !to) return {}
+  if (n === 1) {
+    const dx = to.x - Number(me.x) + miss_ * 0.03
+    slack += 1 / 40
+    if (slack > 1.5) {
+      slack = 0
+      hold_ = true
+      miss_ = (random() + random() - 1) * (1 - s)
+    }
+    return { x: max(-1, min(1, dx * 60)), main: hold_ }
+  }
+  if (n === 2) {
+    if (Number(me.z) >= min(0.95, to.z * (1 + miss_ * 0.3))) hold_ = false
+    return { main: hold_ }
+  }
+  hold_ = false
+  return {}
+}
 // Any of the team games in squad.ts.
 const teaming: Brain = (f, t, s) => {
   const { me, to, n } = probe
@@ -114,6 +160,12 @@ const teaming: Brain = (f, t, s) => {
 let jammed = 0,
   stood = [0, 0, 0]
 export const brains: Partial<Record<OriginalId, Brain>> = {
+  archery: aiming,
+  axes: aiming,
+  darts: aiming,
+  bocce: rolling,
+  shuffleboard: rolling,
+  horseshoes: rolling,
   soccer: teaming,
   fieldhockey: teaming,
   lacrosse: teaming,

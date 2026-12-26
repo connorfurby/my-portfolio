@@ -1637,4 +1637,19 @@ shots["o-heist"] = {
   }
   for (const id in best)
     act(id, "~1.4,d,~2.4", { cams: [low, off, { game: {} }], pick: best[id] })
+  // Aiming and getting close.
+  const by = { from: [2.4, 1.7, 2.6], to: [-0.6, 1.1, -1.4], fov: 46 },
+    back = { from: [1.3, 2.3, -3.4], to: [-0.3, 0.7, 4], fov: 44 }
+  for (const id of ["archery", "axes", "darts"])
+    act(id, "~0.6,+Space,~0.5", {
+      n: 4,
+      cams: [{ game: {} }, by, back],
+      pick: [id === "archery" ? 0 : 1, 2],
+    })
+  for (const id of ["bocce", "shuffleboard", "horseshoes"])
+    act(id, "~0.6,+Space,~1.1", {
+      n: 4,
+      cams: [{ game: {} }, by, back],
+      pick: [0, 2],
+    })
 }

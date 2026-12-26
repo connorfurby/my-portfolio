@@ -42,6 +42,10 @@ export const aisles: Aisle[] = [
         "out:gridiron out:drill out:boot out:kicks out:saves out:hoops out:kohl out:bat",
       ],
       [
+        "Aim and get close",
+        "out:archery out:axes out:darts out:bocce out:shuffleboard out:horseshoes",
+      ],
+      [
         "Two sides and a ball",
         "out:soccer out:fieldhockey out:lacrosse out:broomball out:waterpolo out:ultimate out:rugby",
       ],

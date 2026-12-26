@@ -214,9 +214,9 @@ export function meadow(w: {
       side: DoubleSide,
       vertexShader: /* glsl */ `
 attribute vec4 aSpot; attribute vec2 aKind,aBlade; varying vec3 vWorld; varying vec4 vB; varying float vSeed;
-uniform float uTime,uFar,uOver; uniform vec3 uWho;
+uniform vec4 uMown; uniform float uTime,uFar,uOver; uniform vec3 uWho;
 void main(){
- vec2 to=aSpot.xz-uWho.xz; float d=length(to), edge=1.-smoothstep(uFar*.72,uFar*.98,d), size=aSpot.w*edge*step(.5,aKind.x);
+ vec2 to=aSpot.xz-uWho.xz; float d=length(to), edge=1.-smoothstep(uFar*.72,uFar*.98,d), size=aSpot.w*edge*step(.5,aKind.x); if(aSpot.x>uMown.x&&aSpot.x<uMown.y&&aSpot.z>uMown.z&&aSpot.z<uMown.w) size=0.;
  float turn=aKind.y*6.28; mat2 m=mat2(cos(turn),sin(turn),-sin(turn),cos(turn)); vec3 q=position; q.xz=m*q.xz;
  float bloom=step(1.5,aKind.x); if(aBlade.y>.5) q*=bloom; q*=size;
  // Gusts cross the lawn in long waves, with a shiver on top.

@@ -216,7 +216,8 @@
       size = [w, h]
       resize(...(st.small ? [w / 3, h / 3] : size))
     }
-    c.empty = (b) => empty(st.crowd ? b : [-1e5, 1e5, -1e5, 1e5])
+    c.empty = (b, m) =>
+      empty(st.crowd ? b : [-1e5, 1e5, -1e5, 1e5], (st.mown = m))
     st.play = (small) => {
       st.small = small
       c.resize(...size)
@@ -230,7 +231,7 @@
           ]
         : p
     c.draw = (s) => {
-      if (!st.crowd) empty([-1e5, 1e5, -1e5, 1e5])
+      if (!st.crowd) empty([-1e5, 1e5, -1e5, 1e5], st.mown)
       if (st.quiet) c.traffic(false)
       if (!st.cams || st.left <= 0 || !s.free) return draw(s)
       st.left--

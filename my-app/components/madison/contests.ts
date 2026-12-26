@@ -20,6 +20,13 @@ export type ContestId =
   | "waterpolo"
   | "ultimate"
   | "rugby"
+  // Aim, and get close.
+  | "archery"
+  | "axes"
+  | "darts"
+  | "bocce"
+  | "shuffleboard"
+  | "horseshoes"
 const steps = "A, then D, then A: a step each time the bar is in the green.",
   taps = "Left, right, left: a step each time the bar is in the green.",
   feet = "A=Left foot|D=Right foot",
@@ -30,6 +37,13 @@ const steps = "A, then D, then A: a step each time the bar is in the green.",
     dept: "ball",
     stars: [20, 60, 84],
   },
+  sight = "Mouse=Aim|W A S D=Aim, slowly|",
+  roll =
+    "A D=Pick a line|Mouse=Pick a line|Space=Hold for how hard, then let go",
+  rolls =
+    "A and D pick a line. Hold Space and let go when the bar’s in the green: it goes up, then back down.",
+  rollsToo =
+    "The pad picks a line. Hold the button and let go when the bar’s in the green: it goes up, then back down.",
   how =
     "WASD runs, Shift sprints. With the ball, hold Space to shoot and press E to pass the way you’re pushing. Without it, Space tackles and E switches who you are.",
   touch =
@@ -281,5 +295,107 @@ export const contests: Record<ContestId, Entry> = {
     ...versus,
     mark: ["Over the line", "Win at rugby by four tries", 100],
     begin: () => import("./squad").then((m) => m.rugby),
+  },
+  archery: {
+    name: "Archery",
+    line: "Four distances, three arrows at each, and a flag to read.",
+    sign: "Range is live",
+    label: "Pick up the bow",
+    start: [-2781, -230],
+    see: [-2768, -238],
+    goal: "Score as many as you can out of 120.",
+    keys: "Aim with the mouse or WASD. Hold Space to draw, wait for the sight to settle, and let go before your arms shake. Aim off for the wind.",
+    thumbs:
+      "Drag or use the pad to aim. Hold the button to draw, wait for the sight to settle, and let go before your arms shake. Aim off for the wind.",
+    rows: sight + "Space=Hold to draw, let go to shoot",
+    mouse: true,
+    dept: "ball",
+    stars: [55, 80, 98],
+    mark: ["Robin who", "Score 98 at archery", 98],
+    begin: () => import("./bullseye").then((m) => m.archery),
+  },
+  axes: {
+    name: "Axe throwing",
+    line: "Wood, a painted target, and something heavy to put in it.",
+    sign: "Closed toes only",
+    label: "Throw some axes",
+    start: [-1186, -44],
+    see: [-1192, -52],
+    goal: "Fifteen axes. Six for the middle, eight for the blue dots up top.",
+    keys: "Aim with the mouse or WASD. Hold Space to wind up, and let go in the green so it lands blade first.",
+    thumbs:
+      "Drag or use the pad to aim. Hold the button to wind up, and let go in the green so it lands blade first.",
+    rows: sight + "Space=Hold to wind up, let go in the green",
+    mouse: true,
+    dept: "ball",
+    stars: [30, 46, 62],
+    mark: ["Lumber", "Score 62 throwing axes", 62],
+    begin: () => import("./bullseye").then((m) => m.axes),
+  },
+  darts: {
+    name: "Darts",
+    line: "Twenties down to seventeens, then bulls. Hit the one that’s called.",
+    sign: "Mind the board",
+    label: "Play darts",
+    start: [-1192, -28],
+    see: [-1190, -24.5],
+    goal: "Three darts at each number. The thin ring in the middle is worth the most.",
+    keys: "Aim with the mouse or WASD at the number that’s circled. Hold Space until the sight settles, then let go.",
+    thumbs:
+      "Drag or use the pad to aim at the number that’s circled. Hold the button until the sight settles, then let go.",
+    rows: sight + "Space=Hold to steady, let go to throw",
+    mouse: true,
+    dept: "ball",
+    stars: [22, 40, 58],
+    mark: ["On the oche", "Score 58 at darts", 58],
+    begin: () => import("./bullseye").then((m) => m.darts),
+  },
+  bocce: {
+    name: "Bocce",
+    line: "Get nearer the little white one than they do.",
+    sign: "Loser rakes",
+    label: "Roll some bocce",
+    start: [6, -684],
+    see: [14, -690],
+    goal: "Closest ball counts, and so does every other one of yours that beats theirs.",
+    keys: rolls,
+    thumbs: rollsToo,
+    rows: roll,
+    mouse: true,
+    ...versus,
+    mark: ["Pallino", "Win at bocce by six", 100],
+    begin: () => import("./bowls").then((m) => m.bocce),
+  },
+  shuffleboard: {
+    name: "Shuffleboard",
+    line: "Slide it far enough, and not one inch further.",
+    sign: "Shoes off the court",
+    label: "Play shuffleboard",
+    start: [-1217, -29],
+    see: [-1210, -31.6],
+    goal: "Land on the numbers. The dark strip at the back takes ten off.",
+    keys: rolls,
+    thumbs: rollsToo,
+    rows: roll,
+    mouse: true,
+    ...versus,
+    mark: ["All aboard", "Win at shuffleboard by forty", 100],
+    begin: () => import("./bowls").then((m) => m.shuffleboard),
+  },
+  horseshoes: {
+    name: "Horseshoes",
+    line: "Forty feet, one stake, and the only sport where close counts.",
+    sign: "Stand well back",
+    label: "Pitch horseshoes",
+    start: [-6, -668],
+    see: [4, -674],
+    goal: "Three for a ringer, two for a leaner, one for close. Yours and theirs cancel out.",
+    keys: rolls,
+    thumbs: rollsToo,
+    rows: roll,
+    mouse: true,
+    ...versus,
+    mark: ["Ringer", "Win at horseshoes by six", 100],
+    begin: () => import("./bowls").then((m) => m.horseshoes),
   },
 }
