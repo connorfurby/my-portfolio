@@ -217,18 +217,33 @@ export function tools(k: Kit) {
     kind = PAVE,
     glow = 0.1,
     line: (x: number) => number = () => 0,
+    // How far in from its west and east ends it slopes down to the ground, where
+    // it runs out onto a street.
+    ramp: [number, number] = [0, 0],
   ) => {
-    const n = max(1, round((x1 - x0) / 16)),
-      m = max(1, round((z1 - z0) / 16))
+    const [r0, r1] = ramp,
+      inner = max(1, round((x1 - x0) / 16)),
+      xs = [
+        ...(r0 ? [x0] : []),
+        ...Array.from(
+          { length: inner + 1 },
+          (_, i) => x0 + r0 + ((x1 - r1 - x0 - r0) * i) / inner,
+        ),
+        ...(r1 ? [x1] : []),
+      ],
+      n = xs.length - 1,
+      m = max(1, round((z1 - z0) / 16)),
+      rise = (x: number) =>
+        lift * ((r0 && x === x0) || (r1 && x === x1) ? 0.17 : 1)
     for (let i = 0; i < n; i++)
       for (let j = 0; j < m; j++) {
-        const a = x0 + ((x1 - x0) * i) / n,
-          b = x0 + ((x1 - x0) * (i + 1)) / n,
+        const a = xs[i],
+          b = xs[i + 1],
           c = z0 + ((z1 - z0) * j) / m,
           d = z0 + ((z1 - z0) * (j + 1)) / m
         const p = (x: number, z: number): V => [
           x,
-          up(x, z + line(x)) + lift,
+          up(x, z + line(x)) + rise(x),
           z + line(x),
         ]
         quad(p(a, d), p(b, d), p(b, c), p(a, c), rgb, kind, glow)

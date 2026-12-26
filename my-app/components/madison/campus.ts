@@ -2655,7 +2655,7 @@ export function buildCampus(
     joins = keep(idx, joins)
     fits.wide.length = keep(fits.wide, fits.wide.length)
     fits.tall.length = keep(fits.tall, fits.tall.length)
-    for (let i = 4 + h; i < tidy.length; i += 3) {
+    for (let i = 4 + h; i < tidy.length && tidy[i] >= 0; i += 3) {
       const v = tidy[i],
         u0 = min(uv[v * 2], uv[v * 2 + 2]),
         wide = abs(uv[v * 2] - uv[v * 2 + 2]),
@@ -2694,6 +2694,19 @@ export function buildCampus(
   }
   // After the tidying, which counts corners.
   buildYards(kit)
+  // And what scripts/tidy/flicker.mjs found lying in the same place as something
+  // else, a hair further out.
+  const apart = tidy ? tidy.indexOf(-1) : -1
+  if (tidy && apart > 0 && tidy[apart + 1] === corners) {
+    const soft = tidy.indexOf(-1, apart + 1)
+    for (let i = apart + 2; i < soft; i += 3)
+      for (let v = tidy[i]; v < tidy[i] + tidy[i + 1]; v++)
+        for (let k = 0; k < 3; k++)
+          pos[v * 3 + k] += (nor[v * 4 + k] / 127) * (tidy[i + 2] / 1000)
+    // The ground goes down a little where it came up through a walk.
+    for (let i = soft + 1; i < tidy.length; i += 2)
+      gp[tidy[i] * 3 + 1] -= tidy[i + 1] / 1000
+  }
   const position = pos.slice(0, corners * 3),
     kinds = fx.slice(0, corners * 4),
     ground3 = new Float32Array(gp),

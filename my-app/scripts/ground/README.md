@@ -17,5 +17,6 @@ tiles. The photos are only used for tracing and are not part of the site.
 
 `check.sh` looks over the whole map afterwards: poles, signs and trees in the
 road, trees on paths, posts off the ground, paths over water, and hand-laid
-ground that disagrees with the photo. Then bake: `scripts/tidy`, `walk`, `tops`
+ground that disagrees with the photo. `square.py` then lays the wide areas
+straight, block by block; `-n` only draws it. Then bake: `scripts/tidy`, `walk`, `tops`
 and `sight`.

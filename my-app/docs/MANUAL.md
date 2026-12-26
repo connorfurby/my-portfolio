@@ -548,6 +548,16 @@ The shore is a step: `engine.height` drops from the bank (1.6) straight to the l
 On foot, `lake()` in `Roam.tsx` lets people off the bank and swims them from where they
 land, or walks them out on the ice. `scripts/water/shore.py` walks in and out all along it.
 
+**Surfaces that flash.** Two pieces in the same place fight over every pixel. The bake
+runs `scripts/tidy/flicker.mjs --write`, which moves the smaller one 3 cm out and lowers
+ground that comes up through a walk. Run it without `--write` to see what is left. Still,
+lay things 5 cm apart in the first place.
+
+**Paving.** `scripts/ground/square.py` straightened `paved.bin.gz` block by block. It runs
+once, after `shape.py`, never on its own output. Add places that really are round, or are
+laid by hand, to its `KEEP`. A `lay` that runs out onto a street takes a `ramp`, so it ends
+flush and not in a step. State Street stops at `SQUARE`.
+
 ## 8. Checking your work
 
 Everything is in `scripts/dev`. Run it from `my-app`.

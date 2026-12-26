@@ -241,6 +241,8 @@ export const corners: [string, number, number][] = [
 export const FRONT = 9.6
 // Buses only run from the Capitol to Gorham. The next three blocks are for feet.
 export const FEET = -625
+// Where it runs out into the streets around the Capitol.
+export const SQUARE = -170
 export const patios = shops.filter((s) => s.patio !== undefined)
 export const flock: [number, number] = [-852, stateLine(-852)]
 
@@ -471,11 +473,23 @@ export function buildStreet(k: Kit) {
     seam = 0x574d73,
     curb = 0xb3a8c2
   const line = stateLine
-  lay(-1078, -132, -FRONT - 0.4, FRONT + 0.4, side, 0.3, PAVE, 0.1, line)
-  lay(-1078, -132, -4.4, 4.4, road, 0.42, PAVE, 0.1, line)
+  // It stops at the corner of Mifflin and Carroll, which the ground carries.
+  lay(
+    -1078,
+    SQUARE,
+    -FRONT - 0.4,
+    FRONT + 0.4,
+    side,
+    0.3,
+    PAVE,
+    0.1,
+    line,
+    [0, 3],
+  )
+  lay(-1078, SQUARE, -4.4, 4.4, road, 0.42, PAVE, 0.1, line, [0, 3])
   const open = (x: number, pad = 2) =>
     corners.every(([, c, w]) => abs(x - c) > w + pad)
-  for (let x = -136; x > -1076; x -= 4)
+  for (let x = SQUARE - 4; x > -1076; x -= 4)
     if (open(x))
       for (const q of [-1, 1]) {
         lay(
@@ -503,7 +517,7 @@ export function buildStreet(k: Kit) {
           )
       }
   // The bus blocks keep their centre line. Crosswalks at every corner.
-  for (let x = -146; x > FEET; x -= 9)
+  for (let x = SQUARE - 6; x > FEET; x -= 9)
     if (open(x, 4)) lay(x - 3.6, x, -0.13, 0.13, 0xffd166, 0.5, PAVE, 0.6, line)
   // The streets that cross, on their real curves. The ground carries them on
   // from where these stop.

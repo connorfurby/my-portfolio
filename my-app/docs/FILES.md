@@ -132,7 +132,7 @@ or the city behind it.
 | `arsenal.ts` | 779 | The second rack. Eighteen more to hold, from something off a professor's desk to something off the top of the Capitol. |
 | `atlas.ts` | 1064 | The map in free roam: the painted sheets, everything marked on it, and the way from one place to another. scripts/atlas paints the sheets from the city. |
 | `autos.ts` | 571 | Four wheels, more or less. Every one of these was made up for this city, so none of them has a real badge or anybody's real bodywork. |
-| `avenue.ts` | 822 | University Avenue from Lake Street to Randall, looking west with traffic. Cars run one way, westbound. From south to north: sidewalk, terrace with railings, the eastbound contraflow bike lane, a raised median with a yellow curb, three westbound lanes, the… |
+| `avenue.ts` | 837 | University Avenue from Lake Street to Randall, looking west with traffic. Cars run one way, westbound. From south to north: sidewalk, terrace with railings, the eastbound contraflow bike lane, a raised median with a yellow curb, three westbound lanes, the… |
 | `bags.ts` | 453 | Bags on Library Mall. One for the board, three for the hole, and whatever both sides get cancels out. First to seven. Win, and somebody better steps up. |
 | `bakke.ts` | 1408 | The Bakke Recreation & Wellbeing Center, outside and in. The outline is from OpenStreetMap and the rooms follow photos: a stone base under bronze panels and long bands of glass, a wood-ceilinged lobby, four floors of fitness around an open atrium with slatted… |
 | `barrooms.ts` | 2856 | The insides of the bars, restaurants and shops people know by sight, each set out from photographs of the real room: which wall the bar is on, what the seats and ceiling are, and what hangs up. Nothing here lists what a place sells or charges. A room is only… |
@@ -152,7 +152,7 @@ or the city behind it.
 | `byways.ts` | 131 | The way there by road, for anything with wheels: corner to corner over the real street map. Loaded once, the first time a game wants it. |
 | `cabinet.ts` | 484 | The gallery: one real museum, one made-up room in it. Six cases, one to a set, with a dark shape standing in for anything still missing. |
 | `camp.ts` | 330 | Around Camp Randall: the Kellner Family Athletic Center east of the bowl, as it stood in the fall of 2026, and the street end of the Field House. The practice hall opened that August where the Shell had been. The McClain Center came down that spring, and the… |
-| `campus.ts` | 2762 | Madison from map data. Footprints, shorelines, streets and trees were traced from OpenStreetMap (public/map) and landmarks are modelled on top in metres. The Capitol is the origin. x runs east, z runs south. |
+| `campus.ts` | 2775 | Madison from map data. Footprints, shorelines, streets and trees were traced from OpenStreetMap (public/map) and landmarks are modelled on top in metres. The Capitol is the origin. x runs east, z runs south. |
 | `campus.worker.ts` | 43 | Builds the city off the main thread so the page keeps scrolling meanwhile. |
 | `cart.ts` | 345 | Noon at Library Mall, and one cart with one cook. The cart's made up. The line isn't. |
 | `cast.ts` | 64 | Fishing from wherever somebody is standing: the same rod, the same fish and the same argument about line as on the pier, in the city's own controls. |
@@ -384,7 +384,7 @@ or the city behind it.
 | `story.ts` | 459 | People with something to say, a handful of errands, and one long day. |
 | `strangers.ts` | 277 | Anybody on the sidewalk, once you stop and say hello. Who they are comes from the number they were made with, so the same person is the same person all day, and remembers you. |
 | `strays.ts` | 448 | The third lot. They turned themselves into whatever they saw first, and came in families: a kitchen, a desk drawer, a toy box. One to a row: name/manners/legs/arms/eyes@height/shape/health,speed,hurt/wave/habit/role/tell Legs: 2 or 4 or 6, 0 floats, s a… |
-| `street.ts` | 1586 | State Street from the Capitol to Lake Street, shop by shop. Order, widths and addresses follow the map, and the notable fronts follow photos. Positions are metres from the Capitol, x east and z south. |
+| `street.ts` | 1600 | State Street from the Capitol to Lake Street, shop by shop. Order, widths and addresses follow the map, and the notable fronts follow photos. Positions are metres from the Capitol, x east and z south. |
 | `streets.ts` | 345 | Every street, from public/map/streets.bin, and everything that is paved, from public/map/paved.bin.gz, drawn into small textures the ground shader reads. They hold distances rather than colours, so kerbs, path edges and lane lines stay sharp however close the… |
 | `strewn.ts` | 355 | Puts everything there is to come across out in the city, a few dozen metres at a time. Some of it has a place of its own (gnomes, covers, markers). What grows is different every day, by the season and the kind of ground, and the same for anybody who comes… |
 | `strokes.ts` | 172 | How somebody swims on top of the water: treading, a crawl, a butterfly when they are in a hurry, on their back in reverse, and out of it like a dolphin. Everything hangs from the chest, which is what floats, rather than the feet. |

@@ -91,7 +91,7 @@ export function buildMall(k: Kit) {
     for (let z = -29; z < -11; z += 1.7)
       lay(x - 1.5, x + 1.5, z, z + 0.85, white, 0.52, PAVE, 0.7)
   // The pedestrian mall: light concrete, darker granite bands, the bike line.
-  lay(-1262, -1083.6, -34, -9, pale, 0.3)
+  lay(-1262, -1082.4, -34, -9, pale, 0.3, PAVE, 0.1, undefined, [0, 3.4])
   for (let x = -1087; x > -1258; x -= 7.5) lay(x - 0.5, x, -34, -9, dark, 0.35)
   for (let x = -1098; x > -1176; x -= 5)
     lay(x - 2.6, x, -21.7, -21.4, white, 0.38, PAVE, 0.6)

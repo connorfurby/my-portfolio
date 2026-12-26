@@ -19,6 +19,8 @@ export NODE_OPTIONS=--max-old-space-size=8000
 # from empty.
 sed -i -E 's/"[A-Za-z0-9+\/=]{20,}"/""/g' components/madison/yardlist.ts
 for k in tidy walk tops yards tidy walk tops; do step node scripts/$k/make.mjs $X; done
+# Whatever lies in the same place as something else, once the yards are settled.
+step node scripts/tidy/flicker.mjs $X --write
 step python3 scripts/sight/make.py $X
 for i in 1 2 3; do
   step python3 scripts/atlas/make.py $X
