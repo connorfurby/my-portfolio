@@ -82,6 +82,7 @@ import { solid as walls_ } from "./solid"
 import { type Cart, manners, spread } from "./manners"
 import { sightlines } from "./sight"
 import { lamplight } from "./lamplight"
+import { thicket } from "./thicket"
 import { meadow } from "./meadow"
 import { wisps } from "./wisps"
 import { herds } from "./herd"
@@ -2835,6 +2836,13 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float aw
       foot,
       small: typeof innerWidth !== "undefined" && innerWidth < 700,
     }),
+    brush = thicket({
+      common,
+      material,
+      grass: turf.grass,
+      trees: wood.count,
+      small: typeof innerWidth !== "undefined" && innerWidth < 700,
+    }),
     net = network(readStreets(files.streets)),
     strollers = walkers(net, foot, 420),
     shore = shoreline(world.trail),
@@ -2847,6 +2855,8 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float aw
   let crowded = 0
   trash.push({ dispose: turf.drop }, { dispose: lamps_.drop })
   add(solid, turf.mesh)
+  trash.push({ dispose: brush.drop })
+  brush.meshes.forEach((m) => add(solid, m))
   add(sparks, lamps_.cones)
   const flit = wisps(swarm(400), turf.grass)
   void walls_.load(root)
@@ -4742,6 +4752,7 @@ void main(){
           grassy.includes(round(uniforms.uStyle.value)) &&
           !uniforms.uYear.value.x,
       )
+      brush.around(gx, gz, turf.mesh.visible)
       const calm =
         turf.mesh.visible &&
         uniforms.uSnow.value < 0.2 &&

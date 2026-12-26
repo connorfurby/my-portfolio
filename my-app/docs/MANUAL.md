@@ -477,6 +477,15 @@ come by. A sport draws `held(kind)` instead of its own model, and helmets, caps 
 go on with `suited()`. `Lockers.tsx` is the row of them on the start card and what was
 won on the last one. (`gear.ts` is blaster fittings, not this.)
 
+### What grows by itself
+
+Three files, none of which need a list of places. `flora.ts` turns a tree near the camera
+into a real one; its leaves get smaller the closer they are, so they are always a few
+pixels across. `meadow.ts` is the grass at your feet. `thicket.ts` is ferns, brush,
+woodland flowers and fallen leaves: it counts trees, so it only grows where there are
+some, and it keeps off anything that isn't lawn, the lakeshore path and Picnic Point's
+trails. A new path through trees that isn't painted on the map needs adding to `grow()`.
+
 ### Somebody to play against
 
 `rivals.ts` has a cast for each game: looks, manner and name. A sport asks for

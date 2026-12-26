@@ -15,7 +15,7 @@ import { habits } from "./grow"
 // were round, so the crown has a sunny side, a dark underside, and light coming
 // through it from behind. The two fade into each other with the same dots.
 const { sin, cos, sqrt, PI, floor, hypot, abs } = Math
-const CLUMPS = 30,
+const CLUMPS = 42,
   LIMBS = 7,
   // How many can be solid at once, and from how far.
   MOST = 110
@@ -123,32 +123,38 @@ export function flora({ material, keep, add, common, uniforms, lists }: Deps) {
     material(
       /* glsl */ `
 ${uniformsIn} attribute vec3 aLeaf; attribute float aNo; attribute vec4 aPlace; attribute vec2 aWhat;
-varying vec3 vWorld; varying vec2 vQ; flat varying vec3 vOut; flat varying float vKind,vId,vAway,vUp;
+varying vec3 vWorld; varying vec2 vQ; flat varying vec3 vOut; flat varying float vKind,vId,vAway,vUp,vWide;
 ${shape}
 void main(){ float k=aWhat.x, seed=aWhat.y, fir=step(k,2.5), turn=seed*6.283, c=cos(turn), s=sin(turn);
- vec3 l=vec3(aLeaf.x*c-aLeaf.z*s,aLeaf.y,aLeaf.x*s+aLeaf.z*c); vec3 p=crown_(k,l); float r=.102+.032*fract(aNo*.37+seed);
- if(fir>.5){ float h=(aNo+.5)/${CLUMPS}., a=aNo*2.39996+turn, w=(1.-h)*.2; p=vec3(cos(a)*w,.1+h*.84,sin(a)*w); r=.035+(1.-h)*.12; l=vec3(cos(a),h*.6,sin(a)); }
+ vec3 l=vec3(aLeaf.x*c-aLeaf.z*s,aLeaf.y,aLeaf.x*s+aLeaf.z*c); vec3 p=crown_(k,l); float r=.088+.036*fract(aNo*.37+seed);
+ if(fir>.5){ float h=(aNo+.5)/${CLUMPS}., a=aNo*2.39996+turn, w=(1.-h)*.2; p=vec3(cos(a)*w,.1+h*.84,sin(a)*w); r=.03+(1.-h)*.105; l=vec3(cos(a),h*.6,sin(a)); }
  vec3 at=aPlace.xyz+p*aPlace.w; float sway=sin(uTime*1.1+aPlace.x+p.y*3.)*.5+sin(uTime*2.3+aNo)*.22; at.xz+=vec2(.8,.6)*sway*.012*aPlace.w*p.y;
  vec3 f=normalize(uEye-at), side=normalize(vec3(f.z,0.,-f.x)), up=cross(f,side); vec2 q=position.xy*vec2(1.12,fir>.5?.8:.96);
- vWorld=at+(side*q.x+up*q.y+f*.25)*r*aPlace.w; vOut=normalize(l+vec3(0.,.12,0.)); vQ=position.xy; vKind=k; vId=aNo+seed*97.; vUp=clamp(l.y*.7+.5,0.,1.);
+ vWorld=at+(side*q.x+up*q.y+f*.25)*r*aPlace.w; vOut=normalize(l+vec3(0.,.12,0.)); vQ=position.xy; vKind=k; vWide=r*aPlace.w; vId=aNo+seed*97.; vUp=clamp(l.y*.7+.5,0.,1.);
  vAway=length(aPlace.xz-uEye.xz); gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.); }`,
       /* glsl */ `
 ${common}
-varying vec3 vWorld; varying vec2 vQ; flat varying vec3 vOut; flat varying float vKind,vId,vAway,vUp; uniform float uMirror,uNear; uniform vec3 uStadium;
+varying vec3 vWorld; varying vec2 vQ; flat varying vec3 vOut; flat varying float vKind,vId,vAway,vUp,vWide; uniform float uMirror,uNear; uniform vec3 uStadium;
 ${tones}
 uniform vec4 uFollow;
 // How much something is in the way of whoever the camera is following.
 float inWay(vec3 w,float wide){ if(uFollow.w<.5) return 0.; vec3 d=uFollow.xyz-uEye; float l=length(d), t=dot(w-uEye,d)/(l*l); return (1.-smoothstep(wide*.7,wide,length(w-uEye-d*t)))*step(0.,t)*(1.-smoothstep(.87,.96,t)); }
 void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float dist=length(ray);
  if(hash(floor(gl_FragCoord.xy)+.5)<max(max(1.-smoothstep(1.2,3.6,dist),inWay(vWorld,3.)*.88),smoothstep(uNear*.82,uNear,vAway))) discard;
- float grain=vKind<2.5?5.:5.5; vec2 cell=floor(vQ*grain+.5), at=cell/grain; float bit=hash(cell+vId*3.7), r=length(at*vec2(1.,1.06));
- if(r+.42*(bit-.5)>.88||hash(cell*1.7+vId+9.)>.965) discard;
+ // The nearer it is the smaller the leaves, so a leaf is always a few pixels across
+ // and never a slab. One size melts into the next with the usual dots.
+ float fine=clamp(floor(log2(vWide*17./max(dist,1.))+.5+.3*(hash(floor(gl_FragCoord.xy)+3.)-.5)),0.,4.), grain=(vKind<2.5?5.:5.5)*exp2(fine);
+ vec2 big=floor(vQ*5.+.5), cell=floor(vQ*grain+.5), at=cell/grain; float bunch=hash(big+vId*3.7), leafy=hash(cell+vId*1.9), bit=fine<.5?bunch:mix(leafy,bunch,.34), r=length(at*vec2(1.,1.06));
+ // Ragged at the edge, with gaps to see through between the bunches.
+ if(r+.42*(bit-.5)>.88||leafy>.965-.03*fine||(fine>.5&&bunch*.62+leafy*.38>.86-.02*fine)) discard;
  // Round clumps on a round crown.
  vec3 v=normalize(-ray), side=normalize(vec3(v.z,0.,-v.x)), up=cross(v,side), n=normalize(vOut*.75+(side*at.x+up*at.y)*1.15+v*.3);
  vec3 sun=normalize(uShadeL+vec3(0.,.35,0.)); float l=.5+.5*dot(n,sun); l=l*(.5+.5*vUp)+.34*(bit-.5)+.16*(fract(vId*.37)-.5)+.12*at.y; l=clamp((l-.42)*1.5+.45,0.,1.);
  vec3 c=tone_(vKind,clamp(floor(l*4.4),0.,3.)); float lum=dot(c,vec3(.3,.55,.15));
- if(vKind<2.5) c=mix(c*uGain,mix(uLeafA*.5,uLeafB*.78,smoothstep(.1,.95,l)),uLeaf*.85);
- else c=mix(c,mix(uLeafA*.82,uLeafB,floor(smoothstep(.1,.95,l)*4.+.5)/4.),uLeaf);
+ if(vKind<2.5) c=mix(c*uGain,mix(uLeafA*.62,uLeafB*.8,smoothstep(.1,.95,l)),uLeaf*.85);
+ else c=mix(c,mix(uLeafA*.82,uLeafB,floor(smoothstep(.1,.95,l)*(4.+fine)+.5)/(4.+fine)),uLeaf);
+ // The shaded side has leaves in it as well.
+ c*=mix(mix(.8,1.2,floor(leafy*3.99)/3.),1.,smoothstep(.1,.55,l));
  // No two crowns are quite the same green.
  c*=mix(vec3(.9,.97,.9),vec3(1.1,1.03,.94),fract(vId*.618));
  // Leaves let light through: the far side of the crown glows toward the sun.
@@ -236,6 +242,23 @@ void main(){ if(uMirror>.5&&vWorld.y<.2) discard; vec3 ray=vWorld-uEye; float di
           }
         }
       return found.sort((a, b) => a[4] - b[4])
+    },
+    // How many of them there are, quickly.
+    count(x: number, z: number, far: number) {
+      let n = 0
+      for (let i = floor((x - far) / EACH); i <= floor((x + far) / EACH); i++)
+        for (
+          let j = floor((z - far) / EACH);
+          j <= floor((z + far) / EACH);
+          j++
+        ) {
+          const list = plots.get(plot(i * EACH + 1, j * EACH + 1))
+          if (!list) continue
+          for (let k = 0; k < list.length; k += 5)
+            if (list[k + 3] > 0 && hypot(list[k] - x, list[k + 2] - z) < far)
+              n++
+        }
+      return n
     },
     // Takes out the trees this says yes to. Told nothing, it puts them all back.
     fell(gone?: (x: number, y: number, z: number, size: number) => boolean) {

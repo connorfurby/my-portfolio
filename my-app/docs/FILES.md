@@ -190,7 +190,7 @@ or the city behind it.
 | `edifice.ts` | 702 | A building in a few lines: an outline, how tall, how many floors, what the walls are made of and what shape the windows are. Each wall is one painted quad, so a whole hall costs less than one window used to. What stands proud of the wall, like piers,… |
 | `eggs.ts` | 397 | Everything hidden around the city. Each one belongs to a sign on one of the rides and can be tapped while that sign is up. |
 | `eighty.ts` | 285 | The 80, from the driver's seat. Nobody remembers a good bus driver. Everybody remembers a bad one. |
-| `engine.ts` | 5416 | Paints the campus in the style of the opening skyline. The scene is drawn at the same pixel scale, roof edges get a one-pixel highlight, haze separates it into flat layers, and every colour snaps to the skyline's own palette. |
+| `engine.ts` | 5427 | Paints the campus in the style of the opening skyline. The scene is drawn at the same pixel scale, roof edges get a one-pixel highlight, haze separates it into flat layers, and every colour snaps to the skyline's own palette. |
 | `entries.ts` | 229 | The front doors of the six buildings that open from museums.ts, so there is something to walk up to. Local z runs back into the wall, and everything here stands a little proud of it. |
 | `extent.ts` | 2 | The corner of the detailed map, and how far it runs, in metres. |
 | `fables.ts` | 399 | The few that aren't shaped like anything else. |
@@ -206,7 +206,7 @@ or the city behind it.
 | `flamingos.ts` | 283 | Bascom Hill, long before sunrise. One truck, a thousand flamingos and somebody whose whole job is the grass. Red light, green light. |
 | `fleet.ts` | 252 | Everything on the lake, in the air and on the rails: what it's called, how it is worked with keys or with thumbs, and what there is to do in it. |
 | `flight.ts` | 43 | Whether the city is up, or the page is being read as plain sections. |
-| `flora.ts` | 308 | Trees with a far side. Across the lake a tree is a picture, but near enough to walk under it, it turns into a trunk, a handful of limbs and two dozen clumps of leaves. Every clump turns to face the camera and is lit as if it were round, so the crown has a… |
+| `flora.ts` | 331 | Trees with a far side. Across the lake a tree is a picture, but near enough to walk under it, it turns into a trunk, a handful of limbs and two dozen clumps of leaves. Every clump turns to face the camera and is lit as if it were round, so the crown has a… |
 | `flotilla.ts` | 315 | Everything that floats and can be taken out from the garage. The waterline is at nought. Invented, like the cars. |
 | `flyers.ts` | 119 | Paper on the campus kiosks. Read all of them and somebody notices. |
 | `football.ts` | 149 | The last play. Offense in red, defense in white, one long throw to the south end zone. Everything is a function of q, from 0 at the snap to 1, so the play runs with the scroll and rewinds with it. |
@@ -399,6 +399,7 @@ or the city behind it.
 | `tamed.ts` | 12 | How many wild ones there are, and how many have had their picture taken, for screens that don't need the whole list of them. scripts/wild/check.ts makes sure the number is right. |
 | `taverns.ts` | 1150 | The bars everybody knows, outside: each one matched to photographs of its own front, on its own lot. The rooms behind the doors are in barrooms.ts. |
 | `themes.ts` | 1722 | Every look the city can wear. The renderer blends between them, and the page picks up the matching accent, particles and print treatment. |
+| `thicket.ts` | 303 | What grows under trees: ferns, brush, woodland flowers and last year's leaves. Like the grass (meadow.ts) it is only there round whoever is walking, but it knows how many trees are close by, so lawns stay mown and woods don't. The same spot always grows the… |
 | `tilt.ts` | 48 | Steering by leaning the phone. Off until somebody asks for it, since some phones want to be asked first and most people don't want it. |
 | `tops.ts` | 50 | How high the city stands, for anything in the air. scripts/tops works it out: two-metre squares, in half metres above the ground or the lake. |
 | `tow.ts` | 659 | Everything done on the end of a rope. The boat holds its line and its speed. The rider swings behind it like a weight on a string, and an edge dug in is what moves them from one side to the other. |
