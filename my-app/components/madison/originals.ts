@@ -32,6 +32,7 @@ export type OriginalId =
   | "liberty"
   | "marching"
   | "lamps"
+  | "heist"
 type Entry = {
   name: string
   line: string
@@ -557,6 +558,24 @@ export const originals: Record<OriginalId, Entry> = {
     stars: [900, 1700, 2600],
     mark: ["Stage crew", "Score 2,600 on the follow spot", 2600],
     begin: () => import("./lamps").then((m) => m.lighting),
+  },
+  heist: {
+    name: "The heist",
+    line: "Slip in past the guards, crack the safe, then outrun every siren in town.",
+    sign: "Closed for the evening",
+    label: "Case the Pelham house",
+    start: [-700, -192],
+    see: [-712, -214],
+    goal: "Empty the cases, get out the back, and reach the hideout with the bag.",
+    keys: "Inside: WASD moves, E creeps, hold Space to take something. The safe wants three turns in the green. Outside: WASD drives, Space is nitro, E spills curds.",
+    thumbs:
+      "Inside: the pad moves, Creep keeps you quiet, hold the button to take something. The safe wants three taps in the green. Outside: the pad drives, with nitro and curds to spill.",
+    rows: "W A S D=Move, then drive|Shift=Run inside|Space=Take, turn the dial, nitro|E=Creep, or spill curds",
+    dept: "feet",
+    stars: [350, 700, 1200],
+    fixed: true,
+    mark: ["Gentleman thief", "Score 1,200 on one heist", 1200],
+    begin: () => import("./heist").then((m) => m.robbing),
   },
 }
 export const originalIds = Object.keys(originals) as OriginalId[]

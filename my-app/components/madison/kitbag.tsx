@@ -41,6 +41,10 @@ const art: Record<string, [string, string]> = {
     "#e0c890",
     "M3 0h3v1h2v2h1v3H8v2H6v1H3V8H1V6H0V3h1V1h2zM3 2v1H2v3h1v1h3V6h1V3H6V2zM4 3h1v1h1v1H5v1H4V5H3V4h1z",
   ],
+  loot: [
+    "#ffd766",
+    "M2 1h5v1h1v1h1v2H8v1H7v1H6v1H5v1H4V8H3V7H2V6H1V5H0V3h1V2h1zM2 3v1h1V3zM4 3v1h1V3zM6 3v1h1V3z",
+  ],
   food: ["#ffb070", "M1 0h1v3h1V0h1v4H3v5H2V4H1zM6 0h2v5H7v4H6z"],
   album: [
     "#ffcf8a",

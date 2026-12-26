@@ -30,6 +30,7 @@ import {
   produce,
 } from "./larder"
 import { sprigOf } from "./sprigs"
+import { valuables, valueSets } from "./valuables"
 import { lakeLog } from "./tackle"
 import {
   bitsOf,
@@ -90,6 +91,16 @@ export const rarity: { name: string; ink: string }[] = rares.map((r) => ({
   ink: r.ink || "#cfc8de",
 }))
 const say = (n: number) => n.toLocaleString("en-US")
+const whose: Record<string, string> = {
+  pelham: "the Pelham house",
+  gilt: "the Gilded Goose Jewelers",
+  quill: "Professor Quill’s study",
+  vane: "the Vane mansion",
+  trust: "Curd & Trust",
+  museum: "the Museum of Slightly Famous Things",
+  commodore: "the Commodore’s boathouse",
+  auction: "the auction house",
+}
 const waters = [
     { id: "l", name: "Our lakes", ink: "#6ac8ff", deep: "#1c3f6e" },
     { id: "c", name: "Creeks", ink: "#8fe07a", deep: "#27502c" },
@@ -370,6 +381,23 @@ export const hoards: Hoard[] = [
     pieces: () => {
       const at = new Map(gnomes.map((g) => [g.id, g.hint]))
       return found("gnomes", (f) => `${at.get(f.id)}. Listen for whistling.`)
+    },
+  },
+  {
+    id: "loot",
+    name: "Valuables",
+    line: "Jewels, gold and other people’s heirlooms",
+    ink: "#ffd766",
+    deep: "#4a2a5a",
+    sets: valueSets,
+    verb: "stolen",
+    go: { label: "Plan a heist", to: "roam:out-heist" },
+    pieces: () => {
+      const at = new Map(valuables.map((v) => [v.id, v]))
+      return found("loot", (f) => {
+        const v = at.get(f.id)!
+        return `Kept at ${whose[v.home]}.${v.rare > 3 ? " It’s only out on the harder levels." : ""}`
+      })
     },
   },
   {

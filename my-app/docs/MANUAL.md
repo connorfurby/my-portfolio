@@ -349,6 +349,15 @@ Needs a room? `den.ts` stands one up from rows of letters, far off, with its own
 `tallAt` is measured up from the ground, not from the lake. The Capitol's streets are 27
 metres up, so never compare a roof's full height with a number of floors.
 
+### Something worth stealing
+
+`valuables.ts` holds eight things for each of the eight places in `heist.ts`. A new one is a
+line in `rows`; a new place is an entry in `marks`, eight lines under its `@name`, and a
+turf in `turfs.ts`. Owners and shops there are made up, and have to stay that way. They
+only reach the collection through `pickUp()` once the car's in the garage.
+`TURF=vane sim.sh scripts/sports/romp.ts heist` plays one place. `byways.ts` is directions
+by road, for any game with wheels.
+
 ### A vehicle
 The model in `autos.ts`, `cycles.ts` or `flotilla.ts`. Its numbers in `rides.ts`
 (`all`). Price in `prices.ts`. Then `sim.sh scripts/drive/test.ts`, which drives it and

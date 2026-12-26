@@ -16,6 +16,8 @@ import * as rides from "../../components/madison/rides"
 import * as suits from "../../components/madison/suits"
 import * as loose from "../../components/madison/loose"
 import * as controls from "../../components/madison/menu"
+import { squad } from "../../components/madison/heist"
+import { valuables } from "../../components/madison/valuables"
 import { reginald } from "../../components/madison/mascot"
 Object.assign(window, {
   kit: {
@@ -37,5 +39,7 @@ Object.assign(window, {
     suits,
     menu: controls,
     reginald,
+    squad,
+    valuables,
   },
 })

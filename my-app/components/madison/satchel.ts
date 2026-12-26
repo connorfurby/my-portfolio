@@ -7,6 +7,7 @@ import { eateries } from "./eateries"
 import { dishes, foodSets, fruits, produce, togo } from "./larder"
 import { earn } from "./purse"
 import { sprigs } from "./sprigs"
+import { valuables, valueSets } from "./valuables"
 
 // What somebody has come across on foot: things that grow, gnomes, covers and
 // markers, and whatever else is lying about. strewn.ts puts them in the city;
@@ -15,7 +16,7 @@ export type Find = {
   id: string
   name: string
   // The collection and the part of it. See hoards.ts.
-  hoard: "nature" | "gnomes" | "lids" | "gear" | "food"
+  hoard: "nature" | "gnomes" | "lids" | "gear" | "food" | "loot"
   set: string
   rare: number
   line: string
@@ -81,6 +82,7 @@ export const finds: Find[] = [
     verb: "Take it",
     bits: () => togo(name, band, ink, i),
   })),
+  ...valuables.map((v): Find => ({ ...v, hoard: "loot", verb: "Take it" })),
   ...everySkin()
     .filter((s) => gearSpots[s.id])
     .map((s): Find => ({
@@ -105,7 +107,9 @@ export const shelfOf = (f: Find): Shelf =>
         ? lidSets
         : f.hoard === "food"
           ? foodSets
-          : kinds
+          : f.hoard === "loot"
+            ? valueSets
+            : kinds
   ).find((s) => s.id === f.set)!
 export const grades = [
   "",

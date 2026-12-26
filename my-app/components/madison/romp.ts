@@ -501,7 +501,7 @@ export function notice(
     in_ = (d < reach && off < half) || d < 1.5 * hidden
   if (in_ && r.sees(q.x, q.z, q.y, me.x, me.z, me.y))
     return min(1, q.n + dt * (0.5 + 2.6 * (1 - d / max(1, reach))))
-  return max(0, q.n - dt * 0.45)
+  return q.n < 0 ? min(0, q.n + dt) : max(0, q.n - dt * 0.45)
 }
 // Their view, laid out on the ground so it can be walked around.
 export function beam(

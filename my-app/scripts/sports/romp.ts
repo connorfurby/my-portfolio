@@ -37,6 +37,7 @@ import {
 } from "../../components/madison/play"
 import { probe } from "../../components/madison/romp"
 import { knowTops } from "../../components/madison/tops"
+import { turfOf } from "../../components/madison/turfs"
 import { loadGround } from "../../components/madison/walk"
 
 const { atan2, hypot, PI, max, min, sin, cos, random } = Math,
@@ -282,6 +283,34 @@ export const brains: Partial<Record<OriginalId, Brain>> = {
       pick: probe.n >= 0 && random() < s * 0.3 ? probe.n : -1,
     }
   },
+  // Quiet inside, flat out outside.
+  heist: (f, t, s) => {
+    const { me, to, bad, n } = probe
+    if (n >= 5) {
+      const a = steer(s)
+      if (t - stood[2] > 0.9) {
+        if (me && hypot(me.x - stood[0], me.z - stood[1]) < 1.5)
+          jammed = t + 1 + random()
+        stood = [me?.x ?? 0, me?.z ?? 0, t]
+      }
+      if (t < jammed) return { x: -(a.x ?? 0), y: -1 }
+      return {
+        x: a.x,
+        // Lifts off for corners.
+        y: Math.abs(a.x ?? 0) > 0.8 && Number(me?.go) > 13 ? -0.7 : 1,
+        main: s > 0.4 && Math.abs(a.x ?? 0) < 0.2,
+        second: n === 6 && s > 0.6 && sin(t * 3) > 0.9,
+      }
+    }
+    if (n === 1) return {}
+    if (n === 2) return { main: random() < 0.2 + s * 0.6 }
+    if (n === 3) return { main: true }
+    if (n === 4) return { main: sin(t * 5) > 0 }
+    if (!me || !to) return {}
+    // Waits for anybody who's looking to finish looking.
+    const near = bad.some((b) => hypot(b.x - me.x, b.z - me.z) < 5.5)
+    return { ...toward(s, near ? 6 : 0), second: near && s > 0.5 }
+  },
 }
 // Toward the light, but round whatever's in the way: one side, then the other.
 function around(t: number, skill: number, shy = 0): Out {
@@ -387,6 +416,10 @@ const run = async () => {
           hands: k,
           sound() {},
           endless: false,
+          // Another place to play it: TURF=vane, say.
+          turf: process.env.TURF,
+          home: turfOf(id + "@" + process.env.TURF)?.home,
+
           shout: (v: string) => said.push(v),
           done: (r: typeof end) => (end = end ?? r),
         } as unknown as Field)

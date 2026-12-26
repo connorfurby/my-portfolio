@@ -1524,3 +1524,53 @@ Object.assign(shots, {
   ])
     shots["o-" + id].pick = [0, n]
 }
+
+shots["o-heist"] = {
+  base: [-560, -11, 90],
+  theme: "dusk",
+  scene(S) {
+    S.thing(S.k.autos.muscle, 0, 0, { roll: 0.05, face: 6 })
+    S.thing(S.k.squad, -4.2, -9, { face: 8 })
+    S.thing(S.k.squad, 3.6, -12, { face: -6 })
+    S.thing(S.k.squad, -0.6, -19, {})
+    for (const [a, b] of [
+      [-4.2, -9],
+      [3.6, -12],
+      [-0.6, -19],
+    ])
+      for (const s of [-1, 1]) {
+        S.dot(a + s * 0.45, 2.1, b - 0.3, 0.46, s > 0 ? 0xff3a4a : 0x4a7aff)
+        for (let i = 0; i < 10; i++)
+          S.dot(
+            a + s * (0.6 + i * 0.12),
+            2.1 + Math.sin(i) * 0.3,
+            b,
+            0.1,
+            s > 0 ? 0xff3a4a : 0x4a7aff,
+          )
+      }
+    const got = S.k.valuables.filter((v) =>
+      /Crown, Kept|Goose Egg|Violin|Rubies/.test(v.name),
+    )
+    got.forEach((v, i) =>
+      S.thing(v.bits(), i * 0.7 - 1.05, -1.9, {
+        up: 1.1,
+        face: 160,
+        size: 0.8,
+      }),
+    )
+    for (let i = 0; i < 26; i++)
+      S.dot(
+        Math.sin(i * 2.4) * 1.6,
+        0.1,
+        -4.6 + Math.cos(i * 2.4) * 1,
+        0.24,
+        i % 2 ? 0xffb03a : 0xffd77a,
+        0.5,
+      )
+  },
+  cams: [
+    { from: [3.2, 1.2, 8.4], to: [-0.8, 1.1, -7], fov: 48 },
+    { from: [-3.4, 2.2, 8], to: [0.6, 1, -7], fov: 50 },
+  ],
+}

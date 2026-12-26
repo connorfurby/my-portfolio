@@ -132,6 +132,17 @@ export function ledger(): Ledger {
         shot: "o-scoop",
       },
       {
+        id: "loot",
+        name: "Valuables",
+        line: "Whatever made it to the hideout",
+        ink: "#ffd766",
+        done: onFoot("loot").done,
+        of: onFoot("loot").of,
+        worth: 5,
+        go: "album:loot",
+        shot: "o-heist",
+      },
+      {
         id: "wild",
         name: "Wildlife",
         line: "Everybody with feathers, fur, scales or too many legs",
